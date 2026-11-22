@@ -1,0 +1,94 @@
+/*
+  BASE
+  Reset and element defaults. Headings use the crest's engraved
+  capitals; body text uses a bookish serif.
+*/
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+    background: var(--color-bg);
+    background-image: radial-gradient(
+            ellipse at top,
+            color-mix(in srgb, var(--color-gold) 8%, transparent),
+            transparent 60%
+    );
+    background-attachment: fixed;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0;
+    line-height: var(--leading-tight);
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    color: var(--color-primary);
+}
+
+h1 { font-size: var(--text-2xl); }
+h2 { font-size: var(--text-xl); }
+h3 { font-size: var(--text-lg); }
+
+p {
+    margin: 0;
+}
+
+a {
+    color: var(--color-primary);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+}
+
+/* Shared text helpers */
+.muted {
+    color: var(--color-text-muted);
+}
+
+.center {
+    text-align: center;
+}
+
+.eyebrow {
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}

@@ -1,0 +1,142 @@
+/*
+  LAYOUT
+  Page structure and layout primitives. Components build on these.
+*/
+
+.container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: var(--space-5) var(--space-4);
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.stack--sm { gap: var(--space-2); }
+.stack--md { gap: var(--space-4); }
+.stack--lg { gap: var(--space-5); }
+.stack--xl { gap: var(--space-6); }
+
+.row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.row-between {
+    justify-content: space-between;
+}
+
+.grid-auto {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--space-4);
+}
+
+.page-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.list-reset {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Horizontal rule that fades out at both ends */
+.divider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+}
+
+.divider::before,
+.divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(
+            to right,
+            transparent,
+            var(--color-border-strong),
+            transparent
+    );
+}
+
+.full-page-center {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+}
+
+/* Auth pages: crest on top, card centered below */
+.auth-shell {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-rows: auto 1fr;
+}
+
+.auth-header {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-5) var(--space-4) 0;
+}
+
+.auth-main {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: var(--space-4) var(--space-4) var(--space-8);
+}
+
+.auth-page {
+    width: min(100%, 26rem);
+}
+
+/* App shell: sticky header above the page content */
+.app-shell {
+    min-height: 100dvh;
+}
+
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: 0 var(--space-4);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-strong);
+}
+
+.app-header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.app-header__email {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-sm);
+}
+
+@media (max-width: 640px) {
+    .app-header__email {
+        display: none;
+    }
+}

@@ -1,0 +1,27 @@
+/*
+  RECIPE IMPORT
+  The link box and its button sit on one line, matching the form fields.
+*/
+
+.recipe-import {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-3);
+}
+
+.recipe-import .input {
+    height: var(--form-control-height);
+    padding-block: 0;
+}
+
+.recipe-import .btn {
+    height: var(--form-control-height);
+    padding-block: 0;
+}
+
+@media (max-width: 640px) {
+    .recipe-import {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

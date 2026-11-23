@@ -1,0 +1,152 @@
+/*
+  PETS: today board, feeding log, and routine manager
+*/
+
+.pet-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.pet-label {
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
+}
+
+.pet-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+/* ---------- Feeding log ---------- */
+
+.feed-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.feed-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+}
+
+.feed-item__time {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.feed-item__title {
+    flex: 1 1 10rem;
+}
+
+.pet-extra {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.pet-extra .input {
+    max-width: 16rem;
+}
+
+/* ---------- Routine rows (today board) ---------- */
+
+.routine-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.routine-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+}
+
+.routine-row--done {
+    opacity: 0.75;
+    border-left-color: var(--color-primary);
+}
+
+.routine-row__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.routine-row__title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.routine-row__detail,
+.routine-row__status {
+    font-size: var(--text-sm);
+}
+
+.routine-row__actions {
+    flex-shrink: 0;
+}
+
+.pill--kind {
+    margin-left: var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-text-muted);
+}
+
+/* ---------- Routine manager ---------- */
+
+.routine-manage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.routine-manage__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+}
+
+.routine-manage__row--off {
+    opacity: 0.6;
+}
+
+.routine-manage__info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.routine-manage__actions {
+    display: flex;
+    gap: var(--space-1);
+    flex-shrink: 0;
+}

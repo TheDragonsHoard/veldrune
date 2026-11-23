@@ -1,0 +1,70 @@
+/*
+  CALENDAR ACTIONS
+  The action row under the heading: refresh and add event on the left,
+  disconnect pushed to the right.
+*/
+
+/* ---------- Action row ---------- */
+
+.calendar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-2);
+}
+
+/* Pushes an action to the right edge of the row */
+.calendar-actions__end {
+    margin-inline-start: auto;
+}
+
+/* Give text buttons the same height as the round icon button */
+.calendar-actions .btn--sm {
+    min-height: 2.25rem;
+    padding-block: 0;
+    padding-inline: var(--space-3);
+}
+
+/* ---------- Icon button ---------- */
+
+.icon-btn {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    padding: 0;
+    color: var(--color-primary);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out);
+}
+
+.icon-btn--md {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 1.1rem;
+}
+
+.icon-btn--sm {
+    width: 1.9rem;
+    height: 1.9rem;
+    font-size: 0.95rem;
+}
+
+.icon-btn:hover:not(:disabled) {
+    background: var(--color-surface-muted);
+}
+
+.icon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.icon-btn__glyph {
+    display: grid;
+    place-items: center;
+}

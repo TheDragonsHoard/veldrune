@@ -1,0 +1,294 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { cn } from '../../lib/cn';
+import { getErrorMessage } from '../../lib/auth';
+import { fetchMyPersonId } from '../calendar/calendarApi';
+import { useAccess } from '../members';
+import { addShoppingItem } from '../shopping/shoppingApi';
+import {
+    addPantryItem,
+    deletePantryItem,
+    fetchPantry,
+    setPantryQuantity,
+    type NewPantryItem,
+    type PantryItem,
+    type PantryLocation,
+} from './kitchenApi';
+import { expiryStatus, isLowStock } from './pantryRules';
+
+const LOCATIONS: PantryLocation[] = ['pantry', 'fridge', 'freezer'];
+const LOCATION_LABELS: Record<PantryLocation, string> = {
+    pantry: 'Pantry',
+    fridge: 'Fridge',
+    freezer: 'Freezer',
+};
+
+interface Notice {
+    tone: 'success' | 'error';
+    text: string;
+}
+
+export function PantryTab({ householdId }: { householdId: string }) {
+    const access = useAccess(householdId);
+    const canManage = access.can('manage_content');
+
+    const [items, setItems] = useState<PantryItem[]>([]);
+    const [myPersonId, setMyPersonId] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [notice, setNotice] = useState<Notice | null>(null);
+
+    const load = useCallback(async () => {
+        try {
+            const [list, me] = await Promise.all([fetchPantry(householdId), fetchMyPersonId()]);
+            setItems(list);
+            setMyPersonId(me);
+        } catch (err) {
+            setNotice({ tone: 'error', text: getErrorMessage(err) });
+        } finally {
+            setLoading(false);
+        }
+    }, [householdId]);
+
+    useEffect(() => {
+        void load();
+    }, [load]);
+
+    /** Runs a change, shows the result, and reloads the pantry. */
+    async function attempt(action: () => Promise<unknown>, success?: string) {
+        setNotice(null);
+        try {
+            await action();
+            if (success) setNotice({ tone: 'success', text: success });
+            await load();
+        } catch (err) {
+            setNotice({ tone: 'error', text: getErrorMessage(err) });
+        }
+    }
+
+    function handleDelete(item: PantryItem) {
+        if (!window.confirm(`Remove ${item.name} from the pantry?`)) return;
+        void attempt(() => deletePantryItem(item.id), `${item.name} removed.`);
+    }
+
+    return (
+        <Card elevated>
+            <Stack gap="lg">
+                <header className="page-heading">
+                    <p className="eyebrow">Inventory</p>
+                    <h2>Pantry</h2>
+                    <p className="muted">
+                        Track what you have. Items marked Low can go straight onto the shopping list.
+                    </p>
+                </header>
+
+                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+                <AddPantryForm
+                    householdId={householdId}
+                    onSave={(input) => attempt(() => addPantryItem(input), `Added ${input.name}.`)}
+                />
+
+                {loading ? (
+                    <div className="center">
+                        <Spinner size="lg" />
+                    </div>
+                ) : items.length === 0 ? (
+                    <p className="muted">Nothing in the pantry yet.</p>
+                ) : (
+                    <ul className="list-reset pantry-list">
+                        {items.map((item) => {
+                            const low = isLowStock(item);
+                            const expiry = expiryStatus(item);
+                            const removable = item.added_by === myPersonId || canManage;
+
+                            return (
+                                <li key={item.id} className={cn('pantry-item', low && 'pantry-item--low')}>
+                                    <div className="pantry-item__body">
+                    <span className="pantry-item__name">
+                      {item.name}
+                        {low && <span className="pill pill--warn">Low</span>}
+                        {expiry && (
+                            <span className="pill pill--alert">
+                          {expiry === 'expired' ? 'Expired' : 'Expiring'}
+                        </span>
+                        )}
+                    </span>
+                                        <span className="muted pantry-item__meta">
+                      {LOCATION_LABELS[item.location]}
+                                            {item.expires_on &&
+                                                ` · expires ${new Date(`${item.expires_on}T00:00:00`).toLocaleDateString()}`}
+                    </span>
+                                    </div>
+
+                                    <div className="pantry-item__count">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={`Use one ${item.name}`}
+                                            disabled={item.quantity <= 0}
+                                            onClick={() =>
+                                                void attempt(() => setPantryQuantity(item.id, Math.max(0, item.quantity - 1)))
+                                            }
+                                        >
+                                            −
+                                        </Button>
+                                        <span className="pantry-item__amount">
+                      {item.quantity} {item.unit}
+                    </span>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={`Add one ${item.name}`}
+                                            onClick={() => void attempt(() => setPantryQuantity(item.id, item.quantity + 1))}
+                                        >
+                                            +
+                                        </Button>
+                                    </div>
+
+                                    <div className="pantry-item__actions">
+                                        {low && (
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                onClick={() =>
+                                                    void attempt(
+                                                        () =>
+                                                            addShoppingItem({
+                                                                householdId,
+                                                                name: item.name,
+                                                                quantity: null,
+                                                                notes: 'Low in pantry',
+                                                                storeId: null,
+                                                            }),
+                                                        `${item.name} added to the shopping list.`,
+                                                    )
+                                                }
+                                            >
+                                                Add to list
+                                            </Button>
+                                        )}
+                                        {removable && (
+                                            <Button variant="ghost" size="sm" onClick={() => handleDelete(item)}>
+                                                Delete
+                                            </Button>
+                                        )}
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </Stack>
+        </Card>
+    );
+}
+
+interface AddPantryFormProps {
+    householdId: string;
+    onSave: (input: NewPantryItem) => Promise<void>;
+}
+
+function AddPantryForm({ householdId, onSave }: AddPantryFormProps) {
+    const [name, setName] = useState('');
+    const [quantity, setQuantity] = useState('1');
+    const [unit, setUnit] = useState('each');
+    const [lowAt, setLowAt] = useState('');
+    const [location, setLocation] = useState<PantryLocation>('pantry');
+    const [expires, setExpires] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const amount = Number(quantity);
+        if (!name.trim() || Number.isNaN(amount) || amount < 0) return;
+
+        setBusy(true);
+        try {
+            await onSave({
+                householdId,
+                name: name.trim(),
+                quantity: amount,
+                unit: unit.trim() || 'each',
+                lowAt: lowAt === '' ? null : Number(lowAt),
+                location,
+                expiresOn: expires || null,
+            });
+            setName('');
+            setQuantity('1');
+            setLowAt('');
+            setExpires('');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <form className="pantry-add" onSubmit={handleSubmit}>
+            <FormField label="Item" htmlFor="pantryName">
+                <Input
+                    id="pantryName"
+                    required
+                    maxLength={120}
+                    placeholder="Rice"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                />
+            </FormField>
+            <FormField label="Quantity" htmlFor="pantryQty">
+                <Input
+                    id="pantryQty"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                />
+            </FormField>
+            <FormField label="Unit" htmlFor="pantryUnit">
+                <Input
+                    id="pantryUnit"
+                    maxLength={20}
+                    placeholder="lb"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                />
+            </FormField>
+            <FormField label="Low at" htmlFor="pantryLow">
+                <Input
+                    id="pantryLow"
+                    type="number"
+                    min={0}
+                    step="any"
+                    placeholder="Optional"
+                    value={lowAt}
+                    onChange={(e) => setLowAt(e.target.value)}
+                />
+            </FormField>
+            <FormField label="Where" htmlFor="pantryLocation">
+                <select
+                    id="pantryLocation"
+                    className="input"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value as PantryLocation)}
+                >
+                    {LOCATIONS.map((loc) => (
+                        <option key={loc} value={loc}>
+                            {LOCATION_LABELS[loc]}
+                        </option>
+                    ))}
+                </select>
+            </FormField>
+            <FormField label="Expires" htmlFor="pantryExpires">
+                <Input
+                    id="pantryExpires"
+                    type="date"
+                    value={expires}
+                    onChange={(e) => setExpires(e.target.value)}
+                />
+            </FormField>
+            <Button type="submit" loading={busy}>
+                Add to pantry
+            </Button>
+        </form>
+    );
+}

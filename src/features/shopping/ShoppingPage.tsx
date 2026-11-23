@@ -1,0 +1,344 @@
+import { useState, type FormEvent } from 'react';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
+import { cn } from '../../lib/cn';
+import { HouseholdShell } from '../households/HouseholdShell';
+import { useAccess } from '../members';
+import {
+    addShoppingItem,
+    addStore,
+    clearCheckedItems,
+    deleteShoppingItem,
+    deleteStore,
+    setItemChecked,
+    type ShoppingItem,
+    type Store,
+} from './shoppingApi';
+import { useShopping } from './useShopping';
+
+export function ShoppingPage() {
+    return (
+        <HouseholdShell>
+            {(household) => <ShoppingBoard householdId={household.id} />}
+        </HouseholdShell>
+    );
+}
+
+function ShoppingBoard({ householdId }: { householdId: string }) {
+    const { items, stores, myPersonId, loading, error, refresh } = useShopping(householdId);
+    const access = useAccess(householdId);
+    const canManage = access.can('manage_content');
+
+    const [showChecked, setShowChecked] = useState(false);
+    const [actionError, setActionError] = useState<string | null>(null);
+
+    /** Runs a change, shows any error, and refreshes. Returns true on success. */
+    async function run(action: () => Promise<unknown>): Promise<boolean> {
+        setActionError(null);
+        try {
+            await action();
+            await refresh();
+            return true;
+        } catch (err) {
+            setActionError(getErrorMessage(err));
+            return false;
+        }
+    }
+
+    const checkedCount = items.filter((i) => i.checked_at).length;
+    const visible = showChecked ? items : items.filter((i) => !i.checked_at);
+
+    const groups = [
+        ...stores.map((store) => ({
+            key: store.id,
+            label: store.name,
+            items: visible.filter((i) => i.store_id === store.id),
+        })),
+        {
+            key: 'none',
+            label: 'No store',
+            items: visible.filter((i) => !i.store_id || !stores.some((s) => s.id === i.store_id)),
+        },
+    ].filter((group) => group.items.length > 0);
+
+    function handleClear() {
+        if (!window.confirm('Remove every checked item from the list?')) return;
+        void run(() => clearCheckedItems(householdId));
+    }
+
+    return (
+        <Stack gap="lg">
+            <Card elevated>
+                <Stack gap="md">
+                    <header className="page-heading">
+                        <p className="eyebrow">Shared</p>
+                        <h2>Shopping list</h2>
+                    </header>
+
+                    {error && <Alert tone="error">{error}</Alert>}
+                    {actionError && <Alert tone="error">{actionError}</Alert>}
+
+                    <AddItemForm
+                        stores={stores}
+                        onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
+                    />
+                </Stack>
+            </Card>
+
+            <StoreManager
+                householdId={householdId}
+                stores={stores}
+                myPersonId={myPersonId}
+                canManage={canManage}
+                onChange={refresh}
+                onError={setActionError}
+            />
+
+            <div className="shopping-toolbar">
+                <Button variant="secondary" size="sm" onClick={() => setShowChecked((v) => !v)}>
+                    {showChecked ? 'Hide checked' : `Show checked (${checkedCount})`}
+                </Button>
+                {canManage && checkedCount > 0 && (
+                    <Button variant="ghost" size="sm" onClick={handleClear}>
+                        Clear checked
+                    </Button>
+                )}
+            </div>
+
+            {loading ? (
+                <div className="center">
+                    <Spinner size="lg" />
+                </div>
+            ) : groups.length === 0 ? (
+                <p className="muted">Nothing on the list yet.</p>
+            ) : (
+                groups.map((group) => (
+                    <section key={group.key} className="shop-group" aria-label={group.label}>
+                        <h3 className="shop-group__label">{group.label}</h3>
+                        <ul className="list-reset shop-list">
+                            {group.items.map((item) => (
+                                <ShoppingRow
+                                    key={item.id}
+                                    item={item}
+                                    canDelete={item.added_by === myPersonId || canManage}
+                                    onToggle={(checked) => run(() => setItemChecked(item.id, checked))}
+                                    onDelete={() => run(() => deleteShoppingItem(item.id))}
+                                />
+                            ))}
+                        </ul>
+                    </section>
+                ))
+            )}
+        </Stack>
+    );
+}
+
+interface AddItemFormProps {
+    stores: Store[];
+    onAdd: (input: {
+        name: string;
+        quantity: string | null;
+        notes: string | null;
+        storeId: string | null;
+    }) => Promise<boolean>;
+}
+
+function AddItemForm({ stores, onAdd }: AddItemFormProps) {
+    const [name, setName] = useState('');
+    const [quantity, setQuantity] = useState('');
+    const [storeId, setStoreId] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        const trimmed = name.trim();
+        if (!trimmed) return;
+
+        setBusy(true);
+        const ok = await onAdd({
+            name: trimmed,
+            quantity: quantity.trim() || null,
+            notes: null,
+            storeId: storeId || null,
+        });
+        setBusy(false);
+
+        if (ok) {
+            setName('');
+            setQuantity('');
+        }
+    }
+
+    return (
+        <form className="shop-add" onSubmit={handleSubmit}>
+            <FormField label="Item" htmlFor="shopItem">
+                <Input
+                    id="shopItem"
+                    required
+                    maxLength={120}
+                    placeholder="Paper towels"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                />
+            </FormField>
+            <FormField label="Quantity" htmlFor="shopQty">
+                <Input
+                    id="shopQty"
+                    maxLength={40}
+                    placeholder="2 packs"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value)}
+                />
+            </FormField>
+            <FormField label="Store" htmlFor="shopStore">
+                <select
+                    id="shopStore"
+                    className="input"
+                    value={storeId}
+                    onChange={(e) => setStoreId(e.target.value)}
+                >
+                    <option value="">No store</option>
+                    {stores.map((store) => (
+                        <option key={store.id} value={store.id}>
+                            {store.name}
+                        </option>
+                    ))}
+                </select>
+            </FormField>
+            <Button type="submit" loading={busy}>
+                Add
+            </Button>
+        </form>
+    );
+}
+
+interface ShoppingRowProps {
+    item: ShoppingItem;
+    canDelete: boolean;
+    onToggle: (checked: boolean) => Promise<boolean>;
+    onDelete: () => Promise<boolean>;
+}
+
+function ShoppingRow({ item, canDelete, onToggle, onDelete }: ShoppingRowProps) {
+    const done = Boolean(item.checked_at);
+
+    return (
+        <li className={cn('shop-item', done && 'shop-item--done')}>
+            <label className="shop-item__check">
+                <input
+                    type="checkbox"
+                    checked={done}
+                    onChange={(e) => void onToggle(e.target.checked)}
+                />
+                <span className="shop-item__name">{item.name}</span>
+                {item.quantity && <span className="muted shop-item__qty">{item.quantity}</span>}
+            </label>
+
+            {canDelete && (
+                <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
+                    Remove
+                </Button>
+            )}
+        </li>
+    );
+}
+
+interface StoreManagerProps {
+    householdId: string;
+    stores: Store[];
+    myPersonId: string | null;
+    canManage: boolean;
+    onChange: () => Promise<void>;
+    onError: (message: string | null) => void;
+}
+
+function StoreManager({
+                          householdId,
+                          stores,
+                          myPersonId,
+                          canManage,
+                          onChange,
+                          onError,
+                      }: StoreManagerProps) {
+    const [name, setName] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    async function handleAdd(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        if (!name.trim()) return;
+
+        setBusy(true);
+        onError(null);
+        try {
+            await addStore(householdId, name);
+            setName('');
+            await onChange();
+        } catch (err) {
+            onError(getErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function handleRemove(store: Store) {
+        if (!window.confirm(`Remove ${store.name}? Items from this store stay on the list.`)) return;
+        onError(null);
+        try {
+            await deleteStore(store.id);
+            await onChange();
+        } catch (err) {
+            onError(getErrorMessage(err));
+        }
+    }
+
+    return (
+        <Card>
+            <Stack gap="md">
+                <header className="page-heading">
+                    <p className="eyebrow">Stores</p>
+                    <h3>Where you shop</h3>
+                </header>
+
+                {stores.length === 0 ? (
+                    <p className="muted">No stores yet. Add one to group items by where they're bought.</p>
+                ) : (
+                    <ul className="list-reset store-chips">
+                        {stores.map((store) => {
+                            const removable = store.created_by === myPersonId || canManage;
+                            return (
+                                <li key={store.id} className="store-chip">
+                                    <span>{store.name}</span>
+                                    {removable && (
+                                        <button
+                                            type="button"
+                                            className="store-chip__remove"
+                                            aria-label={`Remove ${store.name}`}
+                                            onClick={() => handleRemove(store)}
+                                        >
+                                            ×
+                                        </button>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+
+                <form className="store-add" onSubmit={handleAdd}>
+                    <FormField label="New store" htmlFor="storeName">
+                        <Input
+                            id="storeName"
+                            maxLength={60}
+                            placeholder="Costco, Kroger, farmers market"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                        />
+                    </FormField>
+                    <Button type="submit" variant="secondary" loading={busy}>
+                        Add store
+                    </Button>
+                </form>
+            </Stack>
+        </Card>
+    );
+}

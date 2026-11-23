@@ -1,0 +1,189 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { getAccessToken } from '../_shared/google.ts';
+import { listGoogleEvents, type GoogleEvent } from '../_shared/googlePull.ts';
+
+const DAY = 24 * 60 * 60 * 1000;
+const WINDOW_BACK_DAYS = 30;
+const WINDOW_AHEAD_DAYS = 180;
+
+const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function json(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+}
+
+/** Converts a Google event's start and end into Veldrune timestamps. */
+function toRange(ge: GoogleEvent): { starts_at: string; ends_at: string | null } | null {
+    if (ge.start?.dateTime) {
+        return {
+            starts_at: new Date(ge.start.dateTime).toISOString(),
+            ends_at: ge.end?.dateTime ? new Date(ge.end.dateTime).toISOString() : null,
+        };
+    }
+    if (ge.start?.date) {
+        // All-day events: Google's end date is exclusive
+        return {
+            starts_at: `${ge.start.date}T00:00:00Z`,
+            ends_at: ge.end?.date ? `${ge.end.date}T00:00:00Z` : null,
+        };
+    }
+    return null;
+}
+
+Deno.serve(async (req) => {
+    if (req.method === 'OPTIONS') {
+        return new Response('ok', { headers: corsHeaders });
+    }
+    if (req.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+
+    const jwt = req.headers.get('Authorization')?.replace('Bearer ', '');
+    if (!jwt) return json({ error: 'Please sign in first.' }, 401);
+
+    const admin = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { persistSession: false } },
+    );
+
+    try {
+        const { data: userData, error: userError } = await admin.auth.getUser(jwt);
+        if (userError || !userData.user) return json({ error: 'Please sign in first.' }, 401);
+
+        const { data: person } = await admin
+            .from('people')
+            .select('id')
+            .eq('user_id', userData.user.id)
+            .maybeSingle();
+        if (!person) return json({ error: 'Create a household first.' }, 400);
+
+        const { data: conn } = await admin
+            .from('calendar_connections')
+            .select('refresh_token, google_calendar_id, household_id')
+            .eq('person_id', person.id)
+            .maybeSingle();
+
+        // Not connected: nothing to sync
+        if (!conn || !conn.household_id) {
+            return json({ created: 0, updated: 0, removed: 0 });
+        }
+
+        // Only someone who still holds the Calendar permission can sync
+        const { data: allowed, error: permError } = await admin.rpc('person_has_permission', {
+            pid: person.id,
+            hid: conn.household_id,
+            perm: 'manage_calendar',
+        });
+        if (permError) throw permError;
+        if (!allowed) {
+            return json({ error: 'You no longer have the Calendar permission for this household.' }, 403);
+        }
+
+        let accessToken: string;
+        try {
+            accessToken = await getAccessToken(conn.refresh_token);
+        } catch (err) {
+            return json({ error: err instanceof Error ? err.message : 'Google access failed.' }, 502);
+        }
+
+        const now = Date.now();
+        const googleEvents = await listGoogleEvents(
+            accessToken,
+            conn.google_calendar_id,
+            new Date(now - WINDOW_BACK_DAYS * DAY).toISOString(),
+            new Date(now + WINDOW_AHEAD_DAYS * DAY).toISOString(),
+        );
+
+        const { data: links, error: linksError } = await admin
+            .from('sync_links')
+            .select('event_id, google_event_id')
+            .eq('person_id', person.id);
+        if (linksError) throw linksError;
+
+        const linkByGoogleId = new Map(
+            (links ?? []).map((l) => [l.google_event_id as string, l.event_id as string]),
+        );
+
+        const result = { created: 0, updated: 0, removed: 0 };
+
+        for (const ge of googleEvents) {
+            // Events Veldrune pushed to this calendar already exist here
+            if (ge.extendedProperties?.private?.veldruneEventId) continue;
+
+            const existingId = linkByGoogleId.get(ge.id);
+
+            // Deleted in Google: remove the imported copy
+            if (ge.status === 'cancelled') {
+                if (existingId) {
+                    const { error } = await admin
+                        .from('events')
+                        .delete()
+                        .eq('id', existingId)
+                        .eq('source', 'google');
+                    if (error) throw error;
+                    result.removed++;
+                }
+                continue;
+            }
+
+            const range = toRange(ge);
+            if (!range) continue;
+            const title = ge.summary?.trim() || '(No title)';
+
+            // Already imported: keep it current
+            if (existingId) {
+                const { error } = await admin
+                    .from('events')
+                    .update({ title, starts_at: range.starts_at, ends_at: range.ends_at })
+                    .eq('id', existingId)
+                    .eq('source', 'google');
+                if (error) throw error;
+                result.updated++;
+                continue;
+            }
+
+            // New in Google: import it for the whole household
+            const { data: created, error: insertError } = await admin
+                .from('events')
+                .insert({
+                    household_id: conn.household_id,
+                    scope: 'household',
+                    scope_ref: null,
+                    source: 'google',
+                    title,
+                    starts_at: range.starts_at,
+                    ends_at: range.ends_at,
+                    created_by: person.id,
+                })
+                .select('id')
+                .single();
+            if (insertError) throw insertError;
+
+            const { error: linkError } = await admin.from('sync_links').insert({
+                event_id: created.id,
+                person_id: person.id,
+                google_event_id: ge.id,
+                remote_updated_at: ge.updated ?? null,
+            });
+            if (linkError) throw linkError;
+
+            result.created++;
+        }
+
+        await admin
+            .from('calendar_connections')
+            .update({ last_synced_at: new Date().toISOString() })
+            .eq('person_id', person.id);
+
+        return json(result);
+    } catch (err) {
+        console.error(err);
+        return json({ error: 'Something went wrong syncing the calendar.' }, 500);
+    }
+});

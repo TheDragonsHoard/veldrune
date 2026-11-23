@@ -1,0 +1,100 @@
+import { supabase } from '../../lib/supabase';
+import { fetchMyPersonId } from '../calendar/calendarApi';
+
+export interface Store {
+    id: string;
+    name: string;
+    created_by: string | null;
+}
+
+export interface ShoppingItem {
+    id: string;
+    store_id: string | null;
+    name: string;
+    quantity: string | null;
+    notes: string | null;
+    added_by: string | null;
+    checked_at: string | null;
+}
+
+export interface NewShoppingItem {
+    householdId: string;
+    name: string;
+    quantity: string | null;
+    notes: string | null;
+    storeId: string | null;
+}
+
+export async function fetchStores(householdId: string): Promise<Store[]> {
+    const { data, error } = await supabase
+        .from('stores')
+        .select('id, name, created_by')
+        .eq('household_id', householdId)
+        .order('name');
+    if (error) throw error;
+    return (data ?? []) as Store[];
+}
+
+export async function addStore(householdId: string, name: string): Promise<void> {
+    const personId = await fetchMyPersonId();
+    const { error } = await supabase.from('stores').insert({
+        household_id: householdId,
+        name: name.trim(),
+        created_by: personId,
+    });
+    if (error) {
+        if (error.code === '23505') throw new Error('You already have a store with that name.');
+        throw error;
+    }
+}
+
+export async function deleteStore(storeId: string): Promise<void> {
+    const { error } = await supabase.from('stores').delete().eq('id', storeId);
+    if (error) throw error;
+}
+
+export async function fetchShoppingItems(householdId: string): Promise<ShoppingItem[]> {
+    const { data, error } = await supabase
+        .from('shopping_items')
+        .select('id, store_id, name, quantity, notes, added_by, checked_at')
+        .eq('household_id', householdId)
+        .order('created_at');
+    if (error) throw error;
+    return (data ?? []) as ShoppingItem[];
+}
+
+export async function addShoppingItem(input: NewShoppingItem): Promise<void> {
+    const personId = await fetchMyPersonId();
+    const { error } = await supabase.from('shopping_items').insert({
+        household_id: input.householdId,
+        name: input.name.trim(),
+        quantity: input.quantity,
+        notes: input.notes,
+        store_id: input.storeId,
+        added_by: personId,
+    });
+    if (error) throw error;
+}
+
+export async function setItemChecked(itemId: string, checked: boolean): Promise<void> {
+    const personId = checked ? await fetchMyPersonId() : null;
+    const { error } = await supabase
+        .from('shopping_items')
+        .update({
+            checked_at: checked ? new Date().toISOString() : null,
+            checked_by: personId,
+        })
+        .eq('id', itemId);
+    if (error) throw error;
+}
+
+export async function deleteShoppingItem(itemId: string): Promise<void> {
+    const { error } = await supabase.from('shopping_items').delete().eq('id', itemId);
+    if (error) throw error;
+}
+
+export async function clearCheckedItems(householdId: string): Promise<number> {
+    const { data, error } = await supabase.rpc('clear_checked_items', { hid: householdId });
+    if (error) throw error;
+    return (data as number) ?? 0;
+}

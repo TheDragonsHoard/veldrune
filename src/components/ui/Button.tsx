@@ -1,8 +1,10 @@
 import { motion, type HTMLMotionProps } from 'motion/react';
+import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Spinner } from './Spinner';
 
-export interface ButtonProps extends HTMLMotionProps<'button'> {
+export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
+    children?: ReactNode;
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
     size?: 'sm' | 'md' | 'lg';
     loading?: boolean;

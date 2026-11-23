@@ -1,0 +1,63 @@
+/*
+  HOUSEHOLD LAYOUT
+
+  Row 1: Calendar, Lists, and Chores as three equal columns.
+  Row 2: Members and Roles.
+
+  SIZE CONTROLS:
+  --household-gap: space between the three cards in row 1.
+  --household-tile-min: the narrowest a column can get before the row stacks.
+*/
+
+:root {
+    --household-gap: var(--space-5);
+    --household-tile-min: 18rem;
+}
+
+/* ---------- Row 1: three equal columns ---------- */
+
+.household-row--top {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--household-gap);
+    align-items: stretch;
+}
+
+/* Every card in row 1 fills its column, so widths never change with content */
+.household-row--top > .calendar-section,
+.household-row--top > .household-tile {
+    width: 100%;
+    min-width: 0;
+    margin-inline: 0;
+}
+
+.household-row--top > .household-tile > .card {
+    height: 100%;
+}
+
+/* The calendar fills its card instead of holding a fixed width */
+.household-row--top .calendar,
+.household-row--top .day-panel {
+    width: 100%;
+}
+
+/* ---------- Row 2: members and roles ---------- */
+
+.household-row--people {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--household-gap);
+    align-items: start;
+}
+
+.household-row--people > .household-tile {
+    min-width: 0;
+}
+
+/* ---------- Narrow screens: stack everything ---------- */
+
+@media (max-width: 1000px) {
+    .household-row--top {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

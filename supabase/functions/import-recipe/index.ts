@@ -1,0 +1,323 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const MAX_BYTES = 2_000_000;
+const MAX_REDIRECTS = 3;
+const TIMEOUT_MS = 8_000;
+
+/** Errors whose messages are safe to show to the person who pasted the link. */
+class PageError extends Error {}
+
+function json(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+}
+
+/** Blocks addresses that point at this server, the local network, or internal names. */
+function isPrivateHost(hostname: string): boolean {
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+
+    if (host === 'localhost' || /\.(localhost|local|internal|localdomain)$/.test(host)) return true;
+    // Single-word hostnames like "intranet" only resolve on private networks
+    if (!host.includes('.') && !host.includes(':')) return true;
+
+    const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (v4) {
+        const a = Number(v4[1]);
+        const b = Number(v4[2]);
+        return (
+            a === 0 ||
+            a === 10 ||
+            a === 127 ||
+            (a === 100 && b >= 64 && b <= 127) ||
+            (a === 169 && b === 254) ||
+            (a === 172 && b >= 16 && b <= 31) ||
+            (a === 192 && b === 168) ||
+            a >= 224
+        );
+    }
+
+    if (host.includes(':')) {
+        return (
+            host === '::' ||
+            host === '::1' ||
+            host.startsWith('fc') ||
+            host.startsWith('fd') ||
+            host.startsWith('fe80') ||
+            host.startsWith('::ffff:')
+        );
+    }
+
+    return false;
+}
+
+function parseTarget(raw: string): URL | null {
+    let url: URL;
+    try {
+        url = new URL(raw.trim());
+    } catch {
+        return null;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (url.username || url.password) return null;
+    if (isPrivateHost(url.hostname)) return null;
+    return url;
+}
+
+async function readLimited(res: Response): Promise<string> {
+    const reader = res.body?.getReader();
+    if (!reader) return '';
+
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+
+    while (total < MAX_BYTES) {
+        const { done, value } = await reader.read();
+        if (done || !value) break;
+
+        const remaining = MAX_BYTES - total;
+        const piece = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+        chunks.push(piece);
+        total += piece.byteLength;
+    }
+    await reader.cancel().catch(() => {});
+
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return new TextDecoder().decode(merged);
+}
+
+function isTimeout(err: unknown): boolean {
+    return err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError');
+}
+
+/** Fetches a page, checking every redirect hop against the same rules. */
+async function fetchPage(start: URL): Promise<{ url: URL; html: string }> {
+    let current = start;
+
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+        let res: Response;
+        try {
+            res = await fetch(current, {
+                redirect: 'manual',
+                signal: AbortSignal.timeout(TIMEOUT_MS),
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (compatible; VeldruneRecipeImport/1.0)',
+                    Accept: 'text/html,application/xhtml+xml',
+                },
+            });
+        } catch (err) {
+            throw new PageError(
+                isTimeout(err) ? 'That page took too long to load.' : "Couldn't open that page.",
+            );
+        }
+
+        if (res.status >= 300 && res.status < 400) {
+            const location = res.headers.get('location');
+            await res.body?.cancel().catch(() => {});
+            if (!location) throw new PageError("That page redirected without a destination.");
+
+            const next = parseTarget(new URL(location, current).toString());
+            if (!next) throw new PageError("That link redirects somewhere Veldrune can't open.");
+            current = next;
+            continue;
+        }
+
+        if (!res.ok) {
+            await res.body?.cancel().catch(() => {});
+
+            if (res.status === 401 || res.status === 403 || res.status === 429) {
+                throw new PageError(
+                    "This site doesn't allow automatic recipe reading. Enter the recipe by hand and add the link in Source link.",
+                );
+            }
+            throw new PageError(`That page returned an error (${res.status}).`);
+        }
+
+        const type = res.headers.get('content-type') ?? '';
+        if (!type.includes('text/html') && !type.includes('application/xhtml')) {
+            await res.body?.cancel().catch(() => {});
+            throw new PageError("That link isn't a web page.");
+        }
+
+        return { url: current, html: await readLimited(res) };
+    }
+
+    throw new PageError('That link redirected too many times.');
+}
+
+/** Finds every schema.org Recipe object in the page's JSON-LD blocks. */
+function extractRecipeNodes(html: string): Record<string, unknown>[] {
+    const nodes: Record<string, unknown>[] = [];
+    const pattern = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+
+    for (const match of html.matchAll(pattern)) {
+        let parsed: unknown;
+        try {
+            parsed = JSON.parse(match[1].trim());
+        } catch {
+            continue;
+        }
+        collectRecipes(parsed, nodes);
+    }
+    return nodes;
+}
+
+function isRecipeType(type: unknown): boolean {
+    if (typeof type === 'string') return type === 'Recipe';
+    if (Array.isArray(type)) return type.includes('Recipe');
+    return false;
+}
+
+function collectRecipes(value: unknown, out: Record<string, unknown>[]): void {
+    if (Array.isArray(value)) {
+        for (const item of value) collectRecipes(item, out);
+        return;
+    }
+    if (value && typeof value === 'object') {
+        const obj = value as Record<string, unknown>;
+        if (isRecipeType(obj['@type'])) out.push(obj);
+        if (obj['@graph']) collectRecipes(obj['@graph'], out);
+    }
+}
+
+/** Strips tags, decodes common entities, and collapses whitespace. */
+function cleanText(text: string): string {
+    return text
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;|&#x27;/g, "'")
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function parseServings(value: unknown): number | null {
+    const first = Array.isArray(value) ? value[0] : value;
+    const match = String(first ?? '').match(/\d+/);
+    if (!match) return null;
+    const amount = Number(match[0]);
+    return amount > 0 && amount <= 500 ? amount : null;
+}
+
+/** Steps can be plain strings, HowToStep objects, or HowToSection groups. */
+function flattenInstructions(value: unknown): string[] {
+    if (typeof value === 'string') return [cleanText(value)];
+    if (Array.isArray(value)) return value.flatMap(flattenInstructions);
+    if (value && typeof value === 'object') {
+        const obj = value as Record<string, unknown>;
+        if (obj.itemListElement) return flattenInstructions(obj.itemListElement);
+        if (typeof obj.text === 'string') return [cleanText(obj.text)];
+        if (typeof obj.name === 'string') return [cleanText(obj.name)];
+    }
+    return [];
+}
+
+/**
+ * Splits a leading amount from an ingredient line, e.g. "2 cups flour"
+ * becomes quantity "2 cups" and name "flour". Lines without an amount stay whole.
+ */
+const LEADING_AMOUNT =
+    /^((?:\d+\s+)?\d+(?:[\/.]\d+)?|[¼½¾⅓⅔⅛])(\s*(?:-|–|to)\s*\d+(?:[\/.]\d+)?)?\s*(?:cups?|tbsps?|tablespoons?|tsps?|teaspoons?|lbs?|pounds?|oz|ounces?|g|grams?|kg|ml|l|liters?|cans?|cloves?|pieces?|slices?|sticks?|packages?|pkgs?|bunches?)?\s+(.+)$/i;
+
+function parseIngredient(raw: string): { name: string; quantity: string } {
+    const text = cleanText(raw);
+    const match = text.match(LEADING_AMOUNT);
+    if (match && match[3]) {
+        return {
+            name: match[3].slice(0, 120),
+            quantity: text.slice(0, text.length - match[3].length).trim().slice(0, 60),
+        };
+    }
+    return { name: text.slice(0, 120), quantity: '' };
+}
+
+function toRecipe(node: Record<string, unknown>, sourceUrl: string) {
+    const title = cleanText(String(node.name ?? '')).slice(0, 120);
+
+    const rawIngredients = Array.isArray(node.recipeIngredient) ? node.recipeIngredient : [];
+    const ingredients = rawIngredients
+        .filter((item): item is string => typeof item === 'string')
+        .map(parseIngredient)
+        .filter((item) => item.name.length > 0)
+        .slice(0, 80);
+
+    const instructions = flattenInstructions(node.recipeInstructions)
+        .filter(Boolean)
+        .join('\n')
+        .slice(0, 10000);
+
+    return {
+        title: title || 'Imported recipe',
+        servings: parseServings(node.recipeYield),
+        ingredients,
+        instructions,
+        sourceUrl,
+    };
+}
+
+Deno.serve(async (req) => {
+    if (req.method === 'OPTIONS') {
+        return new Response('ok', { headers: corsHeaders });
+    }
+    if (req.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+
+    const jwt = req.headers.get('Authorization')?.replace('Bearer ', '');
+    if (!jwt) return json({ error: 'Please sign in first.' }, 401);
+
+    const admin = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { persistSession: false } },
+    );
+
+    const { data: userData, error: userError } = await admin.auth.getUser(jwt);
+    if (userError || !userData.user) return json({ error: 'Please sign in first.' }, 401);
+
+    let body: { url?: unknown };
+    try {
+        body = await req.json();
+    } catch {
+        return json({ error: 'Invalid request.' }, 400);
+    }
+    if (typeof body.url !== 'string') {
+        return json({ error: 'Paste a link to a recipe.' }, 400);
+    }
+
+    const start = parseTarget(body.url);
+    if (!start) {
+        return json({ error: "That link can't be opened. Use a full http or https address." }, 400);
+    }
+
+    try {
+        const page = await fetchPage(start);
+        const node = extractRecipeNodes(page.html)[0];
+
+        if (!node) {
+            return json(
+                { error: 'No recipe was found on that page. You can fill it in by hand.' },
+                422,
+            );
+        }
+
+        return json({ recipe: toRecipe(node, page.url.toString()) });
+    } catch (err) {
+        if (err instanceof PageError) return json({ error: err.message }, 422);
+        console.error(err);
+        return json({ error: 'Something went wrong importing that recipe.' }, 500);
+    }
+});

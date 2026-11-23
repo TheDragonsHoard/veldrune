@@ -1,0 +1,76 @@
+import { useEffect, type ReactNode } from 'react';
+import { NavLink, useParams } from 'react-router-dom';
+import { Alert, Spinner, Stack } from '../../components/ui';
+import { cn } from '../../lib/cn';
+import type { Household } from './householdApi';
+import { rememberHousehold } from './lastHousehold';
+import { useHouseholds } from './useHouseholds';
+
+interface HouseholdShellProps {
+    children: (household: Household) => ReactNode;
+}
+
+export function HouseholdShell({ children }: HouseholdShellProps) {
+    const { householdId = '' } = useParams<{ householdId: string }>();
+    const { households, loading, error } = useHouseholds();
+
+    useEffect(() => {
+        if (householdId) rememberHousehold(householdId);
+    }, [householdId]);
+
+    if (loading) {
+        return (
+            <div className="full-page-center">
+                <Spinner size="lg" />
+            </div>
+        );
+    }
+
+    if (error) {
+        return <Alert tone="error">{error}</Alert>;
+    }
+
+    const household = households.find((h) => h.id === householdId);
+
+    if (!household) {
+        return (
+            <Alert tone="error">
+                This household couldn't be found, or you don't have access to it.
+            </Alert>
+        );
+    }
+
+    const links = [
+        { to: `/h/${householdId}`, label: 'Overview', end: true },
+        { to: `/h/${householdId}/shopping`, label: 'Shopping', end: false },
+        { to: `/h/${householdId}/kitchen`, label: 'Kitchen', end: false },
+        { to: `/h/${householdId}/chores`, label: 'Chores', end: false },
+        { to: `/h/${householdId}/pets`, label: 'Pets', end: false },
+    ];
+
+    return (
+        <Stack gap="xl">
+            <header className="page-heading">
+                <p className="eyebrow">Household</p>
+                <h1>{household.name}</h1>
+            </header>
+
+            <nav className="household-nav" aria-label="Household sections">
+                {links.map((link) => (
+                    <NavLink
+                        key={link.to}
+                        to={link.to}
+                        end={link.end}
+                        className={({ isActive }) =>
+                            cn('household-nav__link', isActive && 'household-nav__link--active')
+                        }
+                    >
+                        {link.label}
+                    </NavLink>
+                ))}
+            </nav>
+
+            {children(household)}
+        </Stack>
+    );
+}

@@ -1,0 +1,66 @@
+/*
+  INVITES, SWITCHER, AND JOIN PAGE
+*/
+
+/* ---------- Household switcher (header) ---------- */
+
+.household-switcher {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.household-switcher__select {
+    width: auto;
+    max-width: 13rem;
+    padding: 0.35rem var(--space-3);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.household-switcher__new {
+    font-size: var(--text-sm);
+    white-space: nowrap;
+}
+
+/* ---------- Invite panel ---------- */
+
+.invite-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-3);
+}
+
+.invite-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.invite-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+}
+
+.invite-item__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* ---------- Join page ---------- */
+
+.join-page {
+    width: min(100%, 26rem);
+    margin-inline: auto;
+}

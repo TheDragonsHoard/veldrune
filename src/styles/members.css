@@ -1,0 +1,185 @@
+/*
+  MEMBERS, ROLES, AND INVITATIONS
+*/
+
+/* ---------- Invite form ---------- */
+
+.invite-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    align-items: end;
+    gap: var(--space-3);
+}
+
+.invite-form .btn {
+    justify-self: start;
+}
+
+/* ---------- Member and pending lists ---------- */
+
+.member-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.member-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+}
+
+.member-item__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.member-item__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.member-item__meta {
+    font-size: var(--text-sm);
+}
+
+.input--compact.input {
+    width: auto;
+    padding: 0.3rem var(--space-2);
+    font-size: var(--text-sm);
+}
+
+/* ---------- Roles ---------- */
+
+.role-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.role-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+}
+
+.role-item__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: var(--text-sm);
+}
+
+.role-item__name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.role-item__perms {
+    overflow-wrap: anywhere;
+}
+
+.role-item__actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.role-badge {
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--color-gold);
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
+}
+
+.role-editor {
+    padding: var(--space-4);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+}
+
+.role-editor__perms {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.role-editor__perms legend {
+    margin-bottom: var(--space-2);
+}
+
+.role-editor__option {
+    align-items: flex-start;
+}
+
+.role-editor__option-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.role-editor__hint {
+    font-size: var(--text-sm);
+}
+
+/* ---------- Invitations (shown on every signed-in page) ---------- */
+
+.invitations-card {
+    margin-bottom: var(--space-4);
+}
+
+.invitation-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.invitation-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+}
+
+.invitation-item__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.invitation-item__name {
+    font-weight: 600;
+}
+
+.invitation-item__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}

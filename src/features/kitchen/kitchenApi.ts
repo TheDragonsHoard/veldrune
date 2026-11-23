@@ -1,0 +1,220 @@
+import { FunctionsHttpError } from '@supabase/supabase-js';
+import { supabase } from '../../lib/supabase';
+import { fetchMyPersonId } from '../calendar/calendarApi';
+import type { Course } from './courses';
+
+export type PantryLocation = 'pantry' | 'fridge' | 'freezer';
+export type RecipeStatus = 'to_try' | 'house';
+
+export interface PantryItem {
+    id: string;
+    name: string;
+    quantity: number;
+    unit: string;
+    low_at: number | null;
+    location: PantryLocation;
+    expires_on: string | null;
+    added_by: string | null;
+}
+
+export interface NewPantryItem {
+    householdId: string;
+    name: string;
+    quantity: number;
+    unit: string;
+    lowAt: number | null;
+    location: PantryLocation;
+    expiresOn: string | null;
+}
+
+export interface Recipe {
+    id: string;
+    title: string;
+    status: RecipeStatus;
+    course: Course | null;
+    servings: number | null;
+    instructions: string | null;
+    source_url: string | null;
+    created_by: string | null;
+}
+
+export interface RecipeIngredient {
+    recipe_id: string;
+    name: string;
+    quantity: string | null;
+    position: number;
+}
+
+export interface NewRecipe {
+    householdId: string;
+    title: string;
+    status: RecipeStatus;
+    course: Course | null;
+    servings: number | null;
+    instructions: string;
+    ingredients: { name: string; quantity: string }[];
+    sourceUrl: string | null;
+}
+
+export interface ImportedRecipe {
+    title: string;
+    servings: number | null;
+    ingredients: { name: string; quantity: string }[];
+    instructions: string;
+    sourceUrl: string;
+}
+
+/** What happened to each ingredient when a recipe was added to the shopping list. */
+export interface ShoppingAddResult {
+    added: number;
+    inPantry: number;
+    alreadyListed: number;
+}
+
+// ---------- Pantry ----------
+
+export async function fetchPantry(householdId: string): Promise<PantryItem[]> {
+    const { data, error } = await supabase
+        .from('pantry_items')
+        .select('id, name, quantity, unit, low_at, location, expires_on, added_by')
+        .eq('household_id', householdId)
+        .order('name');
+    if (error) throw error;
+    return (data ?? []) as PantryItem[];
+}
+
+export async function addPantryItem(input: NewPantryItem): Promise<void> {
+    const personId = await fetchMyPersonId();
+    const { error } = await supabase.from('pantry_items').insert({
+        household_id: input.householdId,
+        name: input.name.trim(),
+        quantity: input.quantity,
+        unit: input.unit.trim() || 'each',
+        low_at: input.lowAt,
+        location: input.location,
+        expires_on: input.expiresOn,
+        added_by: personId,
+    });
+    if (error) throw error;
+}
+
+export async function setPantryQuantity(itemId: string, quantity: number): Promise<void> {
+    const { error } = await supabase
+        .from('pantry_items')
+        .update({ quantity, updated_at: new Date().toISOString() })
+        .eq('id', itemId);
+    if (error) throw error;
+}
+
+export async function deletePantryItem(itemId: string): Promise<void> {
+    const { error } = await supabase.from('pantry_items').delete().eq('id', itemId);
+    if (error) throw error;
+}
+
+// ---------- Recipes ----------
+
+export async function fetchRecipes(householdId: string): Promise<Recipe[]> {
+    const { data, error } = await supabase
+        .from('recipes')
+        .select('id, title, status, course, servings, instructions, source_url, created_by')
+        .eq('household_id', householdId)
+        .order('title');
+    if (error) throw error;
+    return (data ?? []) as Recipe[];
+}
+
+export async function fetchRecipeIngredients(recipeIds: string[]): Promise<RecipeIngredient[]> {
+    if (recipeIds.length === 0) return [];
+    const { data, error } = await supabase
+        .from('recipe_ingredients')
+        .select('recipe_id, name, quantity, position')
+        .in('recipe_id', recipeIds)
+        .order('position');
+    if (error) throw error;
+    return (data ?? []) as RecipeIngredient[];
+}
+
+export async function saveRecipe(input: NewRecipe): Promise<void> {
+    const { error } = await supabase.rpc('save_recipe', {
+        hid: input.householdId,
+        title_input: input.title,
+        status_input: input.status,
+        servings_input: input.servings,
+        instructions_input: input.instructions,
+        ingredients_input: input.ingredients,
+        source_url_input: input.sourceUrl,
+        course_input: input.course,
+    });
+    if (error) throw error;
+}
+
+/** Replaces every field of a recipe, including its ingredient list. */
+export async function updateRecipe(recipeId: string, input: NewRecipe): Promise<void> {
+    const { error } = await supabase.rpc('update_recipe', {
+        recipe_id_input: recipeId,
+        title_input: input.title,
+        status_input: input.status,
+        servings_input: input.servings,
+        instructions_input: input.instructions,
+        ingredients_input: input.ingredients,
+        source_url_input: input.sourceUrl,
+        course_input: input.course,
+    });
+    if (error) throw error;
+}
+
+export async function setRecipeStatus(recipeId: string, status: RecipeStatus): Promise<void> {
+    const { error } = await supabase.from('recipes').update({ status }).eq('id', recipeId);
+    if (error) throw error;
+}
+
+export async function setRecipeCourse(recipeId: string, course: Course | null): Promise<void> {
+    const { error } = await supabase.from('recipes').update({ course }).eq('id', recipeId);
+    if (error) throw error;
+}
+
+export async function deleteRecipe(recipeId: string): Promise<void> {
+    const { error } = await supabase.from('recipes').delete().eq('id', recipeId);
+    if (error) throw error;
+}
+
+/**
+ * Adds the recipe's out-of-stock ingredients to the shopping list.
+ * Ingredients already in the pantry, or already on the list, are skipped.
+ */
+export async function addRecipeToShopping(
+    recipeId: string,
+    storeId: string | null,
+): Promise<ShoppingAddResult> {
+    const { data, error } = await supabase.rpc('add_recipe_to_shopping', {
+        recipe_id_input: recipeId,
+        store_id_input: storeId,
+    });
+    if (error) throw error;
+
+    const row = (data as { added: number; in_pantry: number; already_listed: number }[])[0];
+    return {
+        added: row?.added ?? 0,
+        inPantry: row?.in_pantry ?? 0,
+        alreadyListed: row?.already_listed ?? 0,
+    };
+}
+
+async function readFunctionError(error: unknown): Promise<string> {
+    if (error instanceof FunctionsHttpError) {
+        const body = (await error.context.json().catch(() => null)) as { error?: string } | null;
+        return body?.error ?? error.message;
+    }
+    return error instanceof Error ? error.message : 'Something went wrong.';
+}
+
+/** Reads a recipe from a web page. Nothing is saved until the person presses Save. */
+export async function importRecipeFromUrl(url: string): Promise<ImportedRecipe> {
+    const { data, error } = await supabase.functions.invoke<{ recipe: ImportedRecipe }>(
+        'import-recipe',
+        { body: { url: url.trim() } },
+    );
+    if (error) throw new Error(await readFunctionError(error));
+    if (!data?.recipe) throw new Error('No recipe came back from that page.');
+    return data.recipe;
+}

@@ -1,0 +1,375 @@
+/*
+  SHOPPING, KITCHEN, AND HOUSEHOLD NAVIGATION
+*/
+
+/* ---------- Household navigation ---------- */
+
+.household-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.household-nav__link {
+    padding: var(--space-2) var(--space-4);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color var(--duration-fast) var(--ease-out);
+}
+
+.household-nav__link:hover {
+    color: var(--color-text);
+}
+
+.household-nav__link--active {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-gold);
+}
+
+/* ---------- Shared pills ---------- */
+
+.pill {
+    display: inline-block;
+    margin-left: var(--space-2);
+    padding: 0.05rem 0.5rem;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-display);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.pill--warn {
+    border: 1px solid var(--color-gold);
+    color: var(--color-gold-muted);
+}
+
+.pill--alert {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+
+/* ---------- Shopping ---------- */
+
+.shop-add,
+.pantry-add {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    align-items: end;
+    gap: var(--space-3);
+}
+
+.shop-add .btn,
+.pantry-add .btn {
+    justify-self: start;
+}
+
+.shopping-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.shop-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.shop-group__label {
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
+}
+
+.shop-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+}
+
+.shop-item__check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    cursor: pointer;
+}
+
+.shop-item__check input {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--color-primary);
+}
+
+.shop-item__name {
+    overflow-wrap: anywhere;
+}
+
+.shop-item__qty {
+    font-size: var(--text-sm);
+}
+
+.shop-item--done .shop-item__name {
+    text-decoration: line-through;
+    color: var(--color-text-muted);
+}
+
+.shop-item--done {
+    opacity: 0.7;
+}
+
+/* Stores */
+
+.store-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.store-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.2rem 0.4rem 0.2rem var(--space-3);
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+}
+
+.store-chip__remove {
+    background: none;
+    border: none;
+    padding: 0 var(--space-1);
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.store-chip__remove:hover {
+    color: var(--color-danger);
+}
+
+.store-add {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.store-add > .field {
+    flex: 1 1 14rem;
+}
+
+/* ---------- Pantry ---------- */
+
+.pantry-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.pantry-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+}
+
+.pantry-item--low {
+    border-left-color: var(--color-danger);
+}
+
+.pantry-item__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pantry-item__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pantry-item__meta {
+    font-size: var(--text-sm);
+}
+
+.pantry-item__count {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+}
+
+.pantry-item__amount {
+    min-width: 4.5rem;
+    text-align: center;
+    font-size: var(--text-sm);
+}
+
+.pantry-item__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+@media (max-width: 640px) {
+    .pantry-item {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- Kitchen tabs ---------- */
+
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-1);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-pill);
+    width: fit-content;
+    max-width: 100%;
+}
+
+.tabs__tab {
+    padding: var(--space-2) var(--space-4);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition:
+            background-color var(--duration-fast) var(--ease-out),
+            color var(--duration-fast) var(--ease-out);
+}
+
+.tabs__tab:hover {
+    color: var(--color-text);
+}
+
+.tabs__tab--active {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+/* ---------- Recipes ---------- */
+
+.recipe-toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.recipe-toolbar .field {
+    min-width: 12rem;
+}
+
+.recipe-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.recipe-card {
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.recipe-card__head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.recipe-card__title {
+    font-weight: 600;
+}
+
+.recipe-card__meta {
+    font-size: var(--text-sm);
+}
+
+.recipe-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: 0 var(--space-4) var(--space-4);
+}
+
+.recipe-ingredients {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-left: var(--space-4);
+    list-style: disc;
+}
+
+.recipe-card__steps {
+    white-space: pre-line;
+    font-size: var(--text-sm);
+}
+
+.recipe-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.recipe-form {
+    padding: var(--space-4);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+}
+
+.recipe-form__row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-3);
+}
+
+.recipe-form__textarea {
+    resize: vertical;
+    font-family: var(--font-body);
+    line-height: var(--leading-body);
+}

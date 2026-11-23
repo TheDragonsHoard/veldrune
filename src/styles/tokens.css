@@ -70,7 +70,7 @@
     --tracking-display: 0.08em;
 
     /* Layout */
-    --container-max: 1080px;
+    --container-max: 1320px;
     --header-height: 4.25rem;
 
     /* Motion timing (mirrors src/lib/motion.ts) */

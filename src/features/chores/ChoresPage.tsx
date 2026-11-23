@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Alert, Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -9,6 +9,8 @@ import { ThisWeekTab } from './ThisWeekTab';
 import { useChoreBoard } from './useChoreBoard';
 
 type Tab = 'week' | 'schedule' | 'list';
+
+const TAB_KEYS: Tab[] = ['week', 'schedule', 'list'];
 
 export function ChoresPage() {
     return (
@@ -22,7 +24,10 @@ function ChoresBoard({ householdId }: { householdId: string }) {
     const access = useAccess(householdId);
     const board = useChoreBoard(householdId);
     const canManage = access.can('manage_content');
-    const [tab, setTab] = useState<Tab>('week');
+
+    // The tab lives in the address (?tab=schedule), so refreshing keeps you on it
+    const [params, setParams] = useSearchParams();
+    const requested = params.get('tab') as Tab | null;
 
     const tabs: { key: Tab; label: string }[] = [
         { key: 'week', label: 'This week' },
@@ -30,7 +35,14 @@ function ChoresBoard({ householdId }: { householdId: string }) {
         { key: 'list', label: 'Chore list' },
     ];
 
-    const activeTab = tabs.some((t) => t.key === tab) ? tab : 'week';
+    const activeTab: Tab =
+        requested && TAB_KEYS.includes(requested) && tabs.some((t) => t.key === requested)
+            ? requested
+            : 'week';
+
+    function selectTab(key: Tab) {
+        setParams(key === 'week' ? {} : { tab: key }, { replace: true });
+    }
 
     if (board.loading) {
         return (
@@ -52,7 +64,7 @@ function ChoresBoard({ householdId }: { householdId: string }) {
                         role="tab"
                         aria-selected={activeTab === item.key}
                         className={cn('tabs__tab', activeTab === item.key && 'tabs__tab--active')}
-                        onClick={() => setTab(item.key)}
+                        onClick={() => selectTab(item.key)}
                     >
                         {item.label}
                     </button>

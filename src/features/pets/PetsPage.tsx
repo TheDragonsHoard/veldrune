@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -21,7 +21,15 @@ function PetsView({ householdId }: { householdId: string }) {
     const access = useAccess(householdId);
     const data = usePets(householdId);
     const canManage = access.can('manage_content');
-    const [tab, setTab] = useState<Tab>('today');
+
+    // The tab lives in the address (?tab=routines), so refreshing keeps you on it
+    const [params, setParams] = useSearchParams();
+    const requested = params.get('tab');
+    const activeTab: Tab = canManage && requested === 'routines' ? 'routines' : 'today';
+
+    function selectTab(key: Tab) {
+        setParams(key === 'today' ? {} : { tab: key }, { replace: true });
+    }
 
     if (data.loading) {
         return (
@@ -30,8 +38,6 @@ function PetsView({ householdId }: { householdId: string }) {
             </div>
         );
     }
-
-    const activeTab: Tab = canManage ? tab : 'today';
 
     return (
         <Stack gap="lg">
@@ -46,7 +52,7 @@ function PetsView({ householdId }: { householdId: string }) {
                             role="tab"
                             aria-selected={activeTab === key}
                             className={cn('tabs__tab', activeTab === key && 'tabs__tab--active')}
-                            onClick={() => setTab(key)}
+                            onClick={() => selectTab(key)}
                         >
                             {key === 'today' ? 'Today' : 'Routines'}
                         </button>

@@ -2,9 +2,18 @@ import { supabase } from './supabase';
 
 const origin = () => window.location.origin;
 
-/** Turns any thrown value into a message a person can read. */
+/**
+ * Turns any thrown value into a readable message. Supabase returns its own error
+ * objects, which aren't instances of Error, so their message is read directly.
+ */
 export function getErrorMessage(err: unknown): string {
     if (err instanceof Error && err.message) return err.message;
+
+    if (err && typeof err === 'object' && 'message' in err) {
+        const message = (err as { message: unknown }).message;
+        if (typeof message === 'string' && message.length > 0) return message;
+    }
+
     return 'Something went wrong. Please try again.';
 }
 

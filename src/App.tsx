@@ -10,7 +10,7 @@ import {
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ChoresPage } from './features/chores';
 import { HouseholdPage, NewHouseholdPage } from './features/households';
-import { KitchenPage } from './features/kitchen';
+import { KitchenPage, PantryPage, RecipeReaderPage } from './features/kitchen';
 import { PetsPage } from './features/pets';
 import { ShoppingPage } from './features/shopping';
 
@@ -32,6 +32,8 @@ export default function App() {
                     <Route path="/h/:householdId" element={<HouseholdPage />} />
                     <Route path="/h/:householdId/shopping" element={<ShoppingPage />} />
                     <Route path="/h/:householdId/kitchen" element={<KitchenPage />} />
+                    <Route path="/h/:householdId/kitchen/:recipeId" element={<RecipeReaderPage />} />
+                    <Route path="/h/:householdId/pantry" element={<PantryPage />} />
                     <Route path="/h/:householdId/chores" element={<ChoresPage />} />
                     <Route path="/h/:householdId/pets" element={<PetsPage />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />

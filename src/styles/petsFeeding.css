@@ -1,0 +1,41 @@
+/*
+  EXTRA FEEDING FORM
+  Label, time, note, and button share one row, and every control is the same height.
+*/
+
+.pet-extra-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+}
+
+.extra-feed {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) minmax(7.5rem, 9rem) minmax(0, 2fr) auto;
+    align-items: end;
+    gap: var(--space-3);
+}
+
+/* Every control in the row is the same height, so their tops and bottoms line up */
+.extra-feed .input,
+.extra-feed .btn {
+    height: var(--form-control-height);
+    padding-block: 0;
+}
+
+.extra-feed .btn {
+    align-self: end;
+}
+
+@media (max-width: 720px) {
+    .extra-feed {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .extra-feed > .field:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+}

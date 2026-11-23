@@ -7,6 +7,10 @@ export type RoutineKind = 'feed' | 'medication' | 'puppy_pads' | 'litter' | 'oth
 export type TimeOfDay = 'morning' | 'midday' | 'evening' | 'night' | 'anytime';
 export type RoutineFrequency = 'daily' | 'weekly';
 
+/** Labels offered when logging an extra feeding. Kept in step with the app, not the database. */
+export const EXTRA_FEED_LABELS = ['Extra feeding', 'Treat', 'Snack', 'Meal'] as const;
+export type ExtraFeedLabel = (typeof EXTRA_FEED_LABELS)[number];
+
 export const SPECIES_LABELS: Record<PetSpecies, string> = {
     dog: 'Dog',
     cat: 'Cat',
@@ -83,6 +87,16 @@ export interface RoutineInput {
     weekdays: number[];
     sortOrder: number;
     active: boolean;
+}
+
+export interface ExtraFeedingInput {
+    petId: string;
+    /** Local calendar day, as YYYY-MM-DD */
+    day: string;
+    /** The moment the feeding happened */
+    doneAt: string;
+    label: ExtraFeedLabel;
+    note: string | null;
 }
 
 /** Reads the message from Supabase errors, which aren't always Error instances. */
@@ -180,11 +194,14 @@ export async function logRoutine(
     if (error) throw error;
 }
 
-export async function logExtraFeeding(petId: string, day: string, note: string | null): Promise<void> {
+/** Logs a feeding outside the planned schedule, at the time given. */
+export async function logExtraFeeding(input: ExtraFeedingInput): Promise<void> {
     const { error } = await supabase.rpc('log_extra_pet_feeding', {
-        pet_id_input: petId,
-        day_input: day,
-        note_input: note,
+        pet_id_input: input.petId,
+        day_input: input.day,
+        note_input: input.note,
+        done_at_input: input.doneAt,
+        label_input: input.label,
     });
     if (error) throw error;
 }

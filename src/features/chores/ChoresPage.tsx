@@ -59,7 +59,9 @@ function ChoresBoard({ householdId }: { householdId: string }) {
                 ))}
             </div>
 
-            {activeTab === 'week' && <ThisWeekTab board={board} canManage={canManage} />}
+            {activeTab === 'week' && (
+                <ThisWeekTab householdId={householdId} board={board} canManage={canManage} />
+            )}
             {activeTab === 'schedule' && canManage && (
                 <ScheduleTab householdId={householdId} board={board} />
             )}

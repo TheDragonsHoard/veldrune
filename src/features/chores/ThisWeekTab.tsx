@@ -3,16 +3,37 @@ import { Alert, Card, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import { setChoreDone, type ChoreAssignment } from './choreApi';
-import { compareAssignments, formatDue, shiftDays, todayIso } from './choreUtils';
+import { formatDue, shiftDays, todayIso } from './choreUtils';
+import { deleteOneOff, setOneOffDone, type OneOffChore } from './oneOffApi';
+import { PushChoreForm } from './PushChoreForm';
 import type { ChoreBoard } from './useChoreBoard';
 
 interface ThisWeekTabProps {
+    householdId: string;
     board: ChoreBoard;
     canManage: boolean;
 }
 
-export function ThisWeekTab({ board, canManage }: ThisWeekTabProps) {
-    const [busyId, setBusyId] = useState<string | null>(null);
+interface Row {
+    key: string;
+    id: string;
+    source: 'schedule' | 'pushed';
+    title: string;
+    notes: string | null;
+    personId: string;
+    due: string | null;
+    done: boolean;
+}
+
+function byDueThenTitle(a: Row, b: Row): number {
+    return (
+        (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') ||
+        a.title.localeCompare(b.title)
+    );
+}
+
+export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps) {
+    const [busyKey, setBusyKey] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const titles = useMemo(
@@ -27,58 +48,117 @@ export function ThisWeekTab({ board, canManage }: ThisWeekTabProps) {
     // Show yesterday onward, so a chore finished late still shows
     const from = shiftDays(todayIso(), -1);
 
-    const visible = useMemo(
-        () =>
-            board.assignments
-                .filter(
-                    (a) =>
-                        (a.status === 'scheduled' || a.status === 'done') &&
-                        (a.due_on === null || a.due_on >= from),
-                )
-                .sort(compareAssignments(titles)),
-        [board.assignments, from, titles],
-    );
+    const rows = useMemo<Row[]>(() => {
+        const scheduled: Row[] = board.assignments
+            .filter(
+                (a) =>
+                    (a.status === 'scheduled' || a.status === 'done') &&
+                    (a.due_on === null || a.due_on >= from),
+            )
+            .map((a: ChoreAssignment) => ({
+                key: `s-${a.id}`,
+                id: a.id,
+                source: 'schedule' as const,
+                title: titles.get(a.definition_id) ?? 'Chore',
+                notes: null,
+                personId: a.person_id,
+                due: a.due_on,
+                done: a.status === 'done',
+            }));
 
-    const mine = visible.filter((a) => a.person_id === board.myPersonId);
+        const pushed: Row[] = board.oneOffs
+            .filter((o) => o.due_on >= from)
+            .map((o: OneOffChore) => ({
+                key: `p-${o.id}`,
+                id: o.id,
+                source: 'pushed' as const,
+                title: o.title,
+                notes: o.notes,
+                personId: o.assigned_to,
+                due: o.due_on,
+                done: o.status === 'done',
+            }));
+
+        return [...scheduled, ...pushed].sort(byDueThenTitle);
+    }, [board.assignments, board.oneOffs, titles, from]);
+
+    const mine = rows.filter((r) => r.personId === board.myPersonId);
 
     const dayGroups = useMemo(() => {
-        const map = new Map<string, ChoreAssignment[]>();
-        for (const a of visible) {
-            const key = a.due_on ?? 'none';
-            map.set(key, [...(map.get(key) ?? []), a]);
+        const map = new Map<string, Row[]>();
+        for (const row of rows) {
+            const key = row.due ?? 'none';
+            map.set(key, [...(map.get(key) ?? []), row]);
         }
         return [...map.entries()];
-    }, [visible]);
+    }, [rows]);
 
-    async function toggle(a: ChoreAssignment) {
-        setBusyId(a.id);
+    async function run(key: string, action: () => Promise<unknown>) {
+        setBusyKey(key);
         setError(null);
         try {
-            await setChoreDone(a.id, a.status !== 'done');
+            await action();
             await board.refresh();
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {
-            setBusyId(null);
+            setBusyKey(null);
         }
     }
 
-    function renderRow(a: ChoreAssignment) {
-        const done = a.status === 'done';
-        const editable = canManage || a.person_id === board.myPersonId;
+    function toggle(row: Row) {
+        const next = !row.done;
+        return run(row.key, () =>
+            row.source === 'pushed' ? setOneOffDone(row.id, next) : setChoreDone(row.id, next),
+        );
+    }
+
+    function remove(row: Row) {
+        if (!window.confirm(`Remove "${row.title}"?`)) return;
+        void run(row.key, () => deleteOneOff(row.id));
+    }
+
+    function renderRow(row: Row) {
+        const editable = canManage || row.personId === board.myPersonId;
 
         return (
-            <li key={a.id} className={cn('chore-row', done && 'chore-row--done')}>
+            <li
+                key={row.key}
+                className={cn(
+                    'chore-row',
+                    row.done && 'chore-row--done',
+                    row.source === 'pushed' && 'chore-row--pushed',
+                )}
+            >
                 <label className="chore-row__main">
                     <input
                         type="checkbox"
-                        checked={done}
-                        disabled={!editable || busyId === a.id}
-                        onChange={() => void toggle(a)}
+                        checked={row.done}
+                        disabled={!editable || busyKey === row.key}
+                        onChange={() => void toggle(row)}
                     />
-                    <span className="chore-row__title">{titles.get(a.definition_id) ?? 'Chore'}</span>
+                    <span className="chore-row__text">
+            <span className="chore-row__title">
+              {row.title}
+                {row.source === 'pushed' && <span className="pill pill--pushed">Pushed</span>}
+            </span>
+                        {row.notes && <span className="muted chore-row__notes">{row.notes}</span>}
+          </span>
                 </label>
-                <span className="muted chore-row__who">{names.get(a.person_id) ?? 'Unassigned'}</span>
+
+                <span className="chore-row__end">
+          <span className="muted chore-row__who">{names.get(row.personId) ?? 'Unassigned'}</span>
+                    {row.source === 'pushed' && canManage && (
+                        <button
+                            type="button"
+                            className="store-chip__remove"
+                            aria-label={`Remove ${row.title}`}
+                            onClick={() => remove(row)}
+                        >
+                            ×
+                        </button>
+                    )}
+        </span>
             </li>
         );
     }
@@ -93,6 +173,8 @@ export function ThisWeekTab({ board, canManage }: ThisWeekTabProps) {
                 </header>
 
                 {error && <Alert tone="error">{error}</Alert>}
+
+                {canManage && <PushChoreForm householdId={householdId} board={board} />}
 
                 <Stack gap="sm">
                     <h3 className="chore-group__label">Yours</h3>

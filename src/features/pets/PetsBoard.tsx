@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Stack } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { todayIso } from '../chores/choreUtils';
 import {
+    EXTRA_FEED_LABELS,
     KIND_LABELS,
+    SPECIES_LABELS,
     TIME_LABELS,
     TIME_ORDER,
     logExtraFeeding,
     logRoutine,
     messageOf,
-    SPECIES_LABELS,
     undoLog,
+    type ExtraFeedLabel,
+    type Pet,
     type PetLog,
     type Routine,
 } from './petsApi';
@@ -26,6 +29,28 @@ interface Notice {
     text: string;
 }
 
+interface ExtraDraft {
+    label: ExtraFeedLabel;
+    /** HH:MM. Empty means "now" at the moment of logging. */
+    time: string;
+    note: string;
+}
+
+/** Small allowance for clocks that don't quite agree. */
+const CLOCK_TOLERANCE_MS = 5 * 60 * 1000;
+
+function blankDraft(): ExtraDraft {
+    return { label: 'Extra feeding', time: '', note: '' };
+}
+
+/** Current local time as HH:MM. */
+function nowTime(): string {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+}
+
 function formatTime(iso: string): string {
     return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
@@ -39,7 +64,7 @@ function isDueToday(routine: Routine, weekday: number): boolean {
 export function PetsBoard({ data, canManage }: PetsBoardProps) {
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
-    const [extraNotes, setExtraNotes] = useState<Record<string, string>>({});
+    const [drafts, setDrafts] = useState<Record<string, ExtraDraft>>({});
 
     const day = todayIso();
     const weekday = new Date().getDay();
@@ -54,15 +79,30 @@ export function PetsBoard({ data, canManage }: PetsBoardProps) {
             .filter((l) => l.routine_id === routineId)
             .sort((a, b) => b.done_at.localeCompare(a.done_at))[0];
 
-    async function finish(key: string, action: () => Promise<unknown>, success?: string) {
+    function draftFor(petId: string): ExtraDraft {
+        return drafts[petId] ?? blankDraft();
+    }
+
+    function updateDraft(petId: string, patch: Partial<ExtraDraft>) {
+        setDrafts((prev) => ({ ...prev, [petId]: { ...draftFor(petId), ...patch } }));
+    }
+
+    /** Runs a change and reports whether it worked. */
+    async function finish(
+        key: string,
+        action: () => Promise<unknown>,
+        success?: string,
+    ): Promise<boolean> {
         setBusy(key);
         setNotice(null);
         try {
             await action();
             if (success) setNotice({ tone: 'success', text: success });
             await data.refresh();
+            return true;
         } catch (err) {
             setNotice({ tone: 'error', text: messageOf(err) });
+            return false;
         } finally {
             setBusy(null);
         }
@@ -96,6 +136,39 @@ export function PetsBoard({ data, canManage }: PetsBoardProps) {
                 );
             }
         }
+    }
+
+    async function submitExtra(pet: Pet) {
+        const draft = draftFor(pet.id);
+        const time = draft.time || nowTime();
+        const doneAt = new Date(`${day}T${time}:00`);
+
+        if (Number.isNaN(doneAt.getTime())) {
+            setNotice({ tone: 'error', text: 'Choose a valid time.' });
+            return;
+        }
+        if (doneAt.getTime() > Date.now() + CLOCK_TOLERANCE_MS) {
+            setNotice({
+                tone: 'error',
+                text: "That time hasn't happened yet. Choose the current time or earlier.",
+            });
+            return;
+        }
+
+        const ok = await finish(
+            `extra-${pet.id}`,
+            () =>
+                logExtraFeeding({
+                    petId: pet.id,
+                    day,
+                    doneAt: doneAt.toISOString(),
+                    label: draft.label,
+                    note: draft.note.trim() || null,
+                }),
+            `${draft.label} logged for ${pet.name} at ${formatTime(doneAt.toISOString())}.`,
+        );
+
+        if (ok) setDrafts((prev) => ({ ...prev, [pet.id]: blankDraft() }));
     }
 
     function renderRoutine(routine: Routine) {
@@ -141,10 +214,59 @@ export function PetsBoard({ data, canManage }: PetsBoardProps) {
         );
     }
 
-    function renderPet(petId: string) {
-        const pet = data.pets.find((p) => p.id === petId);
-        if (!pet) return null;
+    function renderExtraForm(pet: Pet) {
+        const draft = draftFor(pet.id);
 
+        return (
+            <div className="extra-feed">
+                <FormField label="What" htmlFor={`extra-label-${pet.id}`}>
+                    <select
+                        id={`extra-label-${pet.id}`}
+                        className="input"
+                        value={draft.label}
+                        onChange={(e) => updateDraft(pet.id, { label: e.target.value as ExtraFeedLabel })}
+                    >
+                        {EXTRA_FEED_LABELS.map((label) => (
+                            <option key={label} value={label}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </FormField>
+
+                <FormField label="Time" htmlFor={`extra-time-${pet.id}`}>
+                    <Input
+                        id={`extra-time-${pet.id}`}
+                        type="time"
+                        value={draft.time || nowTime()}
+                        max={nowTime()}
+                        onChange={(e) => updateDraft(pet.id, { time: e.target.value })}
+                    />
+                </FormField>
+
+                <FormField label="Note" htmlFor={`extra-note-${pet.id}`}>
+                    <Input
+                        id={`extra-note-${pet.id}`}
+                        maxLength={300}
+                        placeholder="Optional"
+                        value={draft.note}
+                        onChange={(e) => updateDraft(pet.id, { note: e.target.value })}
+                    />
+                </FormField>
+
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={busy === `extra-${pet.id}`}
+                    onClick={() => submitExtra(pet)}
+                >
+                    Log feeding
+                </Button>
+            </div>
+        );
+    }
+
+    function renderPet(pet: Pet) {
         const feeds = data.logs
             .filter((l) => l.pet_id === pet.id && l.kind === 'feed')
             .sort((a, b) => a.done_at.localeCompare(b.done_at));
@@ -195,34 +317,9 @@ export function PetsBoard({ data, canManage }: PetsBoardProps) {
                             </ul>
                         )}
 
-                        <div className="pet-extra">
-                            <input
-                                className="input input--compact"
-                                placeholder="Note (optional)"
-                                maxLength={300}
-                                aria-label={`Note for an extra feeding of ${pet.name}`}
-                                value={extraNotes[pet.id] ?? ''}
-                                onChange={(e) =>
-                                    setExtraNotes((prev) => ({ ...prev, [pet.id]: e.target.value }))
-                                }
-                            />
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                loading={busy === `extra-${pet.id}`}
-                                onClick={() =>
-                                    finish(
-                                        `extra-${pet.id}`,
-                                        async () => {
-                                            await logExtraFeeding(pet.id, day, (extraNotes[pet.id] ?? '').trim() || null);
-                                            setExtraNotes((prev) => ({ ...prev, [pet.id]: '' }));
-                                        },
-                                        `Extra feeding logged for ${pet.name}.`,
-                                    )
-                                }
-                            >
-                                Log extra feeding
-                            </Button>
+                        <div className="pet-extra-block">
+                            <h4 className="pet-label">Log an extra feeding</h4>
+                            {renderExtraForm(pet)}
                         </div>
                     </section>
 
@@ -259,7 +356,7 @@ export function PetsBoard({ data, canManage }: PetsBoardProps) {
     return (
         <Stack gap="lg">
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-            {data.pets.map((pet) => renderPet(pet.id))}
+            {data.pets.map((pet) => renderPet(pet))}
         </Stack>
     );
 }

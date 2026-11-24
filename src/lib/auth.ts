@@ -44,14 +44,14 @@ export async function signInWithEmail(email: string, password: string) {
 export async function signInWithGoogle() {
     const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${origin()}/app` },
+        options: { redirectTo: `${window.location.origin}/app` },
     });
     if (error) throw error;
 }
 
 export async function requestPasswordReset(email: string) {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${origin()}/reset-password`,
+        redirectTo: `${window.location.origin}/reset-password`,
     });
     if (error) throw error;
 }

@@ -93,10 +93,8 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
     const petOf = (routine: Routine) => data.pets.find((p) => p.id === routine.pet_id);
 
     /** An open chore already pushed today for this task, if any. */
-    const pushedFor = (routine: Routine) => {
-        const title = choreTitleFor(petOf(routine), routine);
-        return data.pushedToday.find((o) => o.title === title && o.status === 'open');
-    };
+    const pushedFor = (routine: Routine) =>
+        data.pushedToday.find((o) => o.pet_routine_id === routine.id && o.status === 'open');
 
     function openPush(routine: Routine) {
         setNotice(null);
@@ -124,6 +122,7 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
                     title,
                     notes: routine.detail ?? '',
                     dueOn: day,
+                    petRoutineId: routine.id,
                 }),
             `${title} is a chore for today. ${who}`,
         );

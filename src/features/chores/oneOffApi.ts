@@ -11,6 +11,8 @@ export interface OneOffChore {
     created_by: string | null;
     done_at: string | null;
     done_by: string | null;
+    /** The pet task this chore was pushed from, if any. Finishing one finishes the other. */
+    pet_routine_id: string | null;
 }
 
 export interface PushChoreInput {
@@ -19,13 +21,15 @@ export interface PushChoreInput {
     title: string;
     notes: string;
     dueOn: string;
+    /** Links the chore to a pet task, so finishing either one finishes both. */
+    petRoutineId?: string | null;
 }
 
 /** Pushed chores from yesterday onward, so recent ones stay visible. */
 export async function fetchOneOffs(householdId: string): Promise<OneOffChore[]> {
     const { data, error } = await supabase
         .from('one_off_chores')
-        .select('id, title, notes, assigned_to, due_on, status, created_by, done_at, done_by')
+        .select('id, title, notes, assigned_to, due_on, status, created_by, done_at, done_by, pet_routine_id')
         .eq('household_id', householdId)
         .gte('due_on', shiftDays(todayIso(), -1))
         .order('due_on');
@@ -40,6 +44,7 @@ export async function pushOneOff(input: PushChoreInput): Promise<void> {
         title_input: input.title,
         notes_input: input.notes || null,
         due_input: input.dueOn,
+        routine_input: input.petRoutineId ?? null,
     });
     if (error) throw error;
 }

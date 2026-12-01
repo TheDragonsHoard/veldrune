@@ -2,8 +2,14 @@ import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { rememberHousehold } from './lastHousehold';
 import { useHouseholds } from './useHouseholds';
 
-export function HouseholdSwitcher() {
-    const match = useMatch('/h/:householdId');
+interface HouseholdSwitcherProps {
+    /** Called after switching, so a surrounding menu can close. */
+    onNavigate?: () => void;
+}
+
+export function HouseholdSwitcher({ onNavigate }: HouseholdSwitcherProps) {
+    // Matches every page inside a household, not just its overview
+    const match = useMatch('/h/:householdId/*');
     const currentId = match?.params.householdId ?? '';
     const navigate = useNavigate();
     const { households, loading } = useHouseholds();
@@ -13,6 +19,7 @@ export function HouseholdSwitcher() {
     function handleChange(id: string) {
         rememberHousehold(id);
         navigate(`/h/${id}`);
+        onNavigate?.();
     }
 
     return (
@@ -36,7 +43,7 @@ export function HouseholdSwitcher() {
                     ))}
                 </select>
             )}
-            <Link to="/new-household" className="link household-switcher__new">
+            <Link to="/new-household" className="link household-switcher__new" aria-label="Create a new household">
                 + New
             </Link>
         </div>

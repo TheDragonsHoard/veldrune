@@ -138,7 +138,8 @@ export function MessagesPage() {
                     }}
                 />
             ) : (
-                <div className="messages-layout">
+                // On phones only one pane shows: the list, or the open conversation
+                <div className={cn('messages-layout', conversationId && 'messages-layout--thread-open')}>
                     <aside className="inbox" aria-label="Conversations">
                         {inbox.length === 0 ? (
                             <p className="muted">
@@ -181,6 +182,11 @@ export function MessagesPage() {
                     </aside>
 
                     <section className="thread-pane">
+                        {conversationId && (
+                            <Link to="/messages" className="link messages-back">
+                                ← All conversations
+                            </Link>
+                        )}
                         {!conversationId ? (
                             <Card>
                                 <p className="muted">Pick a conversation to read it.</p>

@@ -18,7 +18,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 | Folder | Contents |
 | --- | --- |
 | src/components/ui/ | Shared components: Button, IconButton, Input, FormField, Card, Alert, NoticeBar, Spinner, Stack |
-| src/styles/ | tokens.css (all design variables); index.css imports every stylesheet, ending with messages.css |
+| src/styles/ | tokens.css (all design variables); index.css imports every stylesheet, ending with responsive.css (phone header and menu, swipeable sections, single-pane messages, touch sizing) |
 | src/lib/ | auth.ts (getErrorMessage), motion.ts (page and stagger variants), useAsyncData.ts (load-on-mount data hook) |
 | src/features/households/ | HouseholdShell (header and nav), HouseholdPage (overview tiles) |
 | src/features/calendar/ | Calendar panel, month grid, Google sync APIs |
@@ -38,6 +38,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 ## Conventions
 
 - Style everything through tokens in tokens.css. Do not hardcode values.
+- Responsive: only two screen widths, phone @media (max-width: 600px) and tablet @media (max-width: 960px). Touch sizing uses @media (pointer: coarse) with --tap-min (44px). Text is at least --text-xs (13px); --text-badge (11px) is for count badges and tiny pills only. Fields use 16px text on touchscreens so iPhones don't zoom.
 - Use the shared UI components rather than raw elements.
 - Feature folders hold the page, components, API module, and hooks for that feature.
 - Row-level security is the real permission check. The UI only hides or shows controls.

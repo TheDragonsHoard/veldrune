@@ -30,7 +30,7 @@
     align-self: end;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 960px) {
     .extra-feed {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }

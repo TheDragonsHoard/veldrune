@@ -1,5 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { NavLink, useLocation, useParams } from 'react-router-dom';
 import { Alert, Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { Household } from './householdApi';
@@ -17,6 +17,14 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
     useEffect(() => {
         if (householdId) rememberHousehold(householdId);
     }, [householdId]);
+
+    // On phones the section links are one swipeable row; keep the current one in view
+    const navRef = useRef<HTMLElement>(null);
+    const { pathname } = useLocation();
+    useEffect(() => {
+        const active = navRef.current?.querySelector<HTMLElement>('.household-nav__link--active');
+        active?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [pathname, loading]);
 
     if (loading) {
         return (
@@ -57,7 +65,7 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
                 <h1>{household.name}</h1>
             </header>
 
-            <nav className="household-nav" aria-label="Household sections">
+            <nav ref={navRef} className="household-nav" aria-label="Household sections">
                 {links.map((link) => (
                     <NavLink
                         key={link.to}

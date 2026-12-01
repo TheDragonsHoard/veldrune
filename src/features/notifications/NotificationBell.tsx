@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BellIcon } from '../../components/icons';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
 import {
@@ -85,7 +86,7 @@ export function NotificationBell() {
                 aria-expanded={open}
                 onClick={toggle}
             >
-                <span aria-hidden="true">🔔</span>
+                <BellIcon />
                 {unread > 0 && <span className="bell__badge">{unread}</span>}
             </button>
 

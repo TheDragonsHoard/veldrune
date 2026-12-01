@@ -68,7 +68,10 @@
     --text-xl: 1.4rem;
     --text-2xl: 1.85rem;
     --text-3xl: clamp(2rem, 1.4rem + 2.4vw, 3rem);
-    --text-xs: 0.75rem;
+    /* The smallest running text. Below 13px is hard to read on a phone. */
+    --text-xs: 0.8125rem;
+    /* Count badges and tiny pills only */
+    --text-badge: 0.6875rem;
     --leading-tight: 1.2;
     --leading-body: 1.6;
     --tracking-display: 0.08em;
@@ -76,6 +79,18 @@
     /* Layout */
     --container-max: 1320px;
     --header-height: 4.25rem;
+
+    /*
+      SCREEN WIDTHS
+      CSS can't use variables inside @media, so every stylesheet uses these two
+      widths written out. Don't add others.
+        Phone:  @media (max-width: 600px)
+        Tablet: @media (max-width: 960px)   (phones match this too)
+      Touch sizing uses @media (pointer: coarse) instead of a width.
+    */
+
+    /* The smallest comfortable tap target on a touchscreen */
+    --tap-min: 2.75rem;
 
     /* Recipe book */
     --book-plate-min: 15rem;

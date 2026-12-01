@@ -56,7 +56,7 @@
 
 /* ---------- Narrow screens: stack everything ---------- */
 
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
     .household-row--top {
         grid-template-columns: minmax(0, 1fr);
     }

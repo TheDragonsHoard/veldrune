@@ -135,7 +135,7 @@
     font-size: var(--text-sm);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
     .app-header__email {
         display: none;
     }

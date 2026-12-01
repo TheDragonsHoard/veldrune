@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../brand';
+import { MessageIcon } from '../icons';
 import { AnimatedOutlet } from '../motion';
 import { Button } from '../ui';
 import { cn } from '../../lib/cn';
@@ -10,6 +11,7 @@ import { HouseholdSwitcher } from '../../features/households';
 import { useUnreadTotal } from '../../features/messages';
 import { NotificationBell } from '../../features/notifications';
 import { PendingInvitationsCard } from '../../features/members';
+import { HeaderMenu } from './HeaderMenu';
 
 export function AppShell() {
     const { user } = useAuth();
@@ -32,17 +34,23 @@ export function AppShell() {
     return (
         <div className="app-shell">
             <header className="app-header">
-                <Wordmark />
+                <Wordmark className="app-header__brand" />
                 <div className="app-header__actions">
-                    <HouseholdSwitcher />
+                    {/* On phones, the switcher, email and Sign out move into the menu */}
+                    <div className="app-header__wide">
+                        <HouseholdSwitcher />
+                    </div>
                     <NavLink
                         to="/messages"
                         className={({ isActive }) =>
                             cn('app-header__link', isActive && 'app-header__link--active')
                         }
-                        aria-label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : undefined}
+                        aria-label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'}
                     >
-                        Messages
+                        <span className="app-header__icon">
+                            <MessageIcon />
+                        </span>
+                        <span className="app-header__label">Messages</span>
                         {unreadMessages > 0 && (
                             <span className="unread-badge" aria-hidden="true">
                                 {unreadMessages > 99 ? '99+' : unreadMessages}
@@ -50,10 +58,17 @@ export function AppShell() {
                         )}
                     </NavLink>
                     <NotificationBell />
-                    <span className="app-header__email muted">{user?.email}</span>
-                    <Button variant="ghost" size="sm" onClick={handleSignOut} loading={signingOut}>
+                    <span className="app-header__email app-header__wide muted">{user?.email}</span>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="app-header__wide"
+                        onClick={handleSignOut}
+                        loading={signingOut}
+                    >
                         Sign out
                     </Button>
+                    <HeaderMenu email={user?.email} signingOut={signingOut} onSignOut={handleSignOut} />
                 </div>
             </header>
             <main className="container">

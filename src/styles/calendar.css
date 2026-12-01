@@ -54,7 +54,7 @@
 .calendar__weekdays {
     text-align: center;
     font-family: var(--font-display);
-    font-size: 0.6rem;
+    font-size: var(--text-badge);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--color-gold-muted);

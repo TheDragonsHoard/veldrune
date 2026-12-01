@@ -1,0 +1,323 @@
+/*
+  RESPONSIVE
+  The phone header and its menu, the swipeable household sections, single-pane
+  messages on phones, and touch sizing. Loaded last, so these rules can adjust the
+  defaults in any other stylesheet. Widths follow tokens.css: phone 600px, tablet 960px.
+*/
+
+/* ---------- Header (all sizes) ---------- */
+
+.app-header__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* The Messages icon only shows on phones, where the word is hidden */
+.app-header__icon {
+    display: none;
+    font-size: var(--text-xl);
+    line-height: 0;
+}
+
+/* The menu button only shows on phones */
+.header-menu {
+    display: none;
+    position: relative;
+}
+
+.header-menu__button {
+    display: inline-grid;
+    place-items: center;
+    width: var(--tap-min);
+    height: var(--tap-min);
+    font-size: var(--text-xl);
+    color: var(--color-primary);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+}
+
+.header-menu__button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.header-menu__panel {
+    position: fixed;
+    top: calc(var(--header-height) + var(--space-2));
+    left: var(--space-3);
+    right: var(--space-3);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.header-menu__label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
+}
+
+.header-menu__email {
+    margin: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.header-menu__panel .household-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.header-menu__panel .household-switcher__select {
+    flex: 1 1 12rem;
+    max-width: none;
+}
+
+.header-menu__panel .btn {
+    align-self: flex-start;
+}
+
+/* The "All conversations" link only shows on phones */
+.messages-back {
+    display: none;
+}
+
+.app-header .btn {
+    white-space: nowrap;
+}
+
+/* ---------- Tablets (and phones) ---------- */
+
+@media (max-width: 960px) {
+    /* The header is too tight for the email address; it stays in the phone menu */
+    .app-header__email {
+        display: none;
+    }
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 600px) {
+    .app-header {
+        gap: var(--space-2);
+        padding: 0 var(--space-3);
+    }
+
+    .app-header__actions {
+        gap: var(--space-2);
+    }
+
+    /* The switcher, email and Sign out live in the menu instead */
+    .app-header__wide {
+        display: none;
+    }
+
+    .brand {
+        gap: var(--space-2);
+        min-width: 0;
+    }
+
+    .brand__mark {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .brand__wordmark {
+        font-size: var(--text-md);
+        letter-spacing: 0.16em;
+    }
+
+    .header-menu {
+        display: block;
+    }
+
+    /* Messages becomes a round icon button, matching the bell and the menu */
+    .app-header__link {
+        position: relative;
+        justify-content: center;
+        min-width: var(--tap-min);
+        min-height: var(--tap-min);
+        padding: 0;
+        color: var(--color-primary);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-pill);
+    }
+
+    .app-header__link--active {
+        border-color: var(--color-gold);
+        box-shadow: inset 0 0 0 1px var(--color-gold);
+    }
+
+    .app-header__icon {
+        display: inline-grid;
+    }
+
+    /* Still read aloud by screen readers */
+    .app-header__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .app-header__link .unread-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        margin: 0;
+    }
+
+    .bell__button {
+        width: var(--tap-min);
+        height: var(--tap-min);
+        font-size: var(--text-xl);
+    }
+
+    /* The bell's panel spans the screen instead of hanging off the bell */
+    .bell__panel {
+        position: fixed;
+        top: calc(var(--header-height) + var(--space-2));
+        left: var(--space-3);
+        right: var(--space-3);
+        width: auto;
+        max-height: 70vh;
+    }
+
+    /* Household sections: one swipeable row instead of two wrapped rows */
+    .household-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+        /* Fade the right edge so it's clear there's more to swipe to */
+        mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+    }
+
+    .household-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .household-nav__link {
+        flex-shrink: 0;
+        padding: var(--space-3);
+        scroll-snap-align: center;
+    }
+
+    /* Messages: the list, or the open conversation, not both */
+    .messages-layout--thread-open .inbox {
+        display: none;
+    }
+
+    .messages-layout:not(.messages-layout--thread-open) .thread-pane {
+        display: none;
+    }
+
+    .messages-back {
+        display: inline-flex;
+        margin-bottom: var(--space-3);
+    }
+
+    /* Compose: the message box gets the full width, with Attach and Send below it */
+    .thread__compose {
+        flex-wrap: wrap;
+    }
+
+    .thread__compose .thread__input {
+        flex: 1 1 100%;
+        order: -1;
+    }
+
+    .thread__compose .btn[type='submit'] {
+        margin-left: auto;
+    }
+}
+
+/* ---------- Touchscreens ---------- */
+
+@media (pointer: coarse) {
+    /* Every control at least 44px tall, so it's easy to hit with a finger */
+    .btn,
+    .icon-btn,
+    .input,
+    .tabs__tab,
+    .book-toggle,
+    .list-tab,
+    .diet-chip,
+    .household-nav__link,
+    .book-contents__item,
+    .bookmarklet,
+    .household-switcher__new {
+        min-height: var(--tap-min);
+    }
+
+    .household-switcher__new {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .icon-btn,
+    .btn {
+        min-width: var(--tap-min);
+    }
+
+    /* Links that stand on their own line (not inside a sentence) get a full-height tap area */
+    :is(.stack, .row, .lists-tile__row, .folio__provenance, .thread-pane) > .link,
+    .book-filters__clear {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--tap-min);
+    }
+
+    /* 16px text in fields stops iPhones from zooming in on every tap */
+    .input,
+    .input.input--compact {
+        font-size: var(--text-md);
+    }
+
+    /* Rows whose whole label toggles a checkbox */
+    .shop-item__check,
+    .share-option,
+    .folio__ingredient-list label {
+        min-height: var(--tap-min);
+    }
+
+    input[type='checkbox'] {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    /* Small remove buttons get a bigger hit area without looking bigger */
+    .store-chip__remove {
+        min-width: 2rem;
+        min-height: 2rem;
+    }
+
+    .text-button,
+    .bubble__delete {
+        min-height: var(--tap-min);
+        padding-inline: var(--space-1);
+    }
+
+    /* Keyboard shortcuts don't apply on touchscreens */
+    .discussion__hint {
+        display: none;
+    }
+}

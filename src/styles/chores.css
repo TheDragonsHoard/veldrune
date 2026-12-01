@@ -107,7 +107,7 @@
     gap: var(--space-1);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 600px) {
     .schedule-row {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -246,7 +246,7 @@
     background: var(--color-gold);
     color: var(--color-forest-ink);
     border-radius: var(--radius-pill);
-    font-size: 0.65rem;
+    font-size: var(--text-badge);
     font-weight: 700;
 }
 

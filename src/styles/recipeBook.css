@@ -1309,7 +1309,7 @@
 
 /* ---------- Narrow screens ---------- */
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
     .book-layout,
     .folio__hero,
     .folio__body {
@@ -1348,7 +1348,7 @@
     }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 600px) {
     /* Two filters per row, with the type toggle across the full width */
     .book-filters__row {
         display: grid;

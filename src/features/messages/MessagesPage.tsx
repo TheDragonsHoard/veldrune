@@ -1,0 +1,188 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
+import { cn } from '../../lib/cn';
+import { getErrorMessage } from '../../lib/auth';
+import { fetchMyPersonId } from '../calendar/calendarApi';
+import { useHouseholds } from '../households/useHouseholds';
+import { listHouseholdMembers } from '../members/memberApi';
+import { ConnectionsPanel } from './ConnectionsPanel';
+import { NewConversationForm } from './NewConversationForm';
+import {
+    fetchConnections,
+    loadInbox,
+    type Candidate,
+    type ConnectionRow,
+    type InboxItem,
+} from './messagesApi';
+import { ThreadView } from './ThreadView';
+
+export function MessagesPage() {
+    const { conversationId } = useParams<{ conversationId?: string }>();
+    const navigate = useNavigate();
+    const [params, setParams] = useSearchParams();
+    const { households, loading: householdsLoading } = useHouseholds();
+
+    const [inbox, setInbox] = useState<InboxItem[]>([]);
+    const [connections, setConnections] = useState<ConnectionRow[]>([]);
+    const [candidates, setCandidates] = useState<Candidate[]>([]);
+    const [myPersonId, setMyPersonId] = useState<string | null>(null);
+    const [composing, setComposing] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    // The section lives in the address (?tab=connections), so refreshing keeps it
+    const tab = params.get('tab') === 'connections' ? 'connections' : 'messages';
+
+    const refresh = useCallback(async () => {
+        try {
+            const householdNames = new Map(households.map((h) => [h.id, h.name]));
+            const [items, conns, me, memberLists] = await Promise.all([
+                loadInbox(householdNames),
+                fetchConnections(),
+                fetchMyPersonId(),
+                Promise.all(households.map((h) => listHouseholdMembers(h.id))),
+            ]);
+
+            // Everyone you can start a conversation with: accepted connections and household members
+            const people = new Map<string, Candidate>();
+            for (const c of conns) {
+                if (c.status === 'accepted') {
+                    people.set(c.person_id, { person_id: c.person_id, display_name: c.display_name });
+                }
+            }
+            for (const list of memberLists) {
+                for (const m of list) {
+                    people.set(m.person_id, { person_id: m.person_id, display_name: m.display_name });
+                }
+            }
+            people.delete(me);
+
+            setInbox(items);
+            setConnections(conns);
+            setMyPersonId(me);
+            setCandidates(
+                [...people.values()].sort((a, b) => a.display_name.localeCompare(b.display_name)),
+            );
+            setError(null);
+        } catch (err) {
+            setError(getErrorMessage(err));
+        } finally {
+            setLoading(false);
+        }
+    }, [households]);
+
+    useEffect(() => {
+        if (!householdsLoading) void refresh();
+    }, [refresh, householdsLoading]);
+
+    if (loading || householdsLoading) {
+        return (
+            <div className="center">
+                <Spinner size="lg" />
+            </div>
+        );
+    }
+
+    const active = inbox.find((item) => item.id === conversationId);
+    const incomingCount = connections.filter((c) => c.status === 'pending' && c.incoming).length;
+
+    return (
+        <Stack gap="lg">
+            <header className="page-heading">
+                <p className="eyebrow">Connect</p>
+                <h1>Messages</h1>
+            </header>
+
+            <div className="messages-toolbar">
+                <div className="tabs" role="tablist" aria-label="Message sections">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === 'messages'}
+                        className={cn('tabs__tab', tab === 'messages' && 'tabs__tab--active')}
+                        onClick={() => setParams({}, { replace: true })}
+                    >
+                        Conversations
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === 'connections'}
+                        className={cn('tabs__tab', tab === 'connections' && 'tabs__tab--active')}
+                        onClick={() => setParams({ tab: 'connections' }, { replace: true })}
+                    >
+                        {incomingCount > 0 ? `Connections (${incomingCount})` : 'Connections'}
+                    </button>
+                </div>
+
+                {tab === 'messages' && (
+                    <Button variant="secondary" size="sm" onClick={() => setComposing((open) => !open)}>
+                        {composing ? 'Close' : 'New conversation'}
+                    </Button>
+                )}
+            </div>
+
+            {error && <Alert tone="error">{error}</Alert>}
+
+            {tab === 'connections' ? (
+                <ConnectionsPanel connections={connections} onChanged={refresh} />
+            ) : composing ? (
+                <NewConversationForm
+                    households={households}
+                    candidates={candidates}
+                    onCancel={() => setComposing(false)}
+                    onCreated={async (id) => {
+                        setComposing(false);
+                        await refresh();
+                        navigate(`/messages/${id}`);
+                    }}
+                />
+            ) : (
+                <div className="messages-layout">
+                    <aside className="inbox" aria-label="Conversations">
+                        {inbox.length === 0 ? (
+                            <p className="muted">
+                                No conversations yet. Start one, or connect with someone first.
+                            </p>
+                        ) : (
+                            <ul className="list-reset inbox-list">
+                                {inbox.map((item) => (
+                                    <li key={item.id}>
+                                        <Link
+                                            to={`/messages/${item.id}`}
+                                            className={cn('inbox-item', item.id === conversationId && 'inbox-item--active')}
+                                        >
+                                            <span className="inbox-item__label">{item.label}</span>
+                                            <span className="inbox-item__preview muted">
+                        {item.lastBody ?? 'No messages yet'}
+                      </span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </aside>
+
+                    <section className="thread-pane">
+                        {!conversationId ? (
+                            <Card>
+                                <p className="muted">Pick a conversation to read it.</p>
+                            </Card>
+                        ) : !active || myPersonId === null ? (
+                            <Alert tone="error">That conversation isn't available to you.</Alert>
+                        ) : (
+                            <ThreadView
+                                key={conversationId}
+                                conversationId={conversationId}
+                                label={active.label}
+                                myPersonId={myPersonId}
+                                onActivity={refresh}
+                            />
+                        )}
+                    </section>
+                </div>
+            )}
+        </Stack>
+    );
+}

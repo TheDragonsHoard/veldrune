@@ -11,6 +11,7 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ChoresPage } from './features/chores';
 import { HouseholdPage, NewHouseholdPage } from './features/households';
 import { KitchenPage, PantryPage, RecipeReaderPage } from './features/kitchen';
+import { MessagesPage } from './features/messages';
 import { PetsPage } from './features/pets';
 import { ShoppingPage } from './features/shopping';
 
@@ -29,6 +30,8 @@ export default function App() {
             <Route element={<RequireAuth />}>
                 <Route element={<AppShell />}>
                     <Route path="/app" element={<DashboardPage />} />
+                    <Route path="/messages" element={<MessagesPage />} />
+                    <Route path="/messages/:conversationId" element={<MessagesPage />} />
                     <Route path="/h/:householdId" element={<HouseholdPage />} />
                     <Route path="/h/:householdId/shopping" element={<ShoppingPage />} />
                     <Route path="/h/:householdId/kitchen" element={<KitchenPage />} />

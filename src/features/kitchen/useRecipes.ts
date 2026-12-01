@@ -10,7 +10,7 @@ import {
     type RecipeIngredient,
 } from './kitchenApi';
 import { fetchCommentCounts } from './recipeCommentsApi';
-import { fetchPhotoLinks } from './recipePhotosApi';
+import { fetchMadeCounts, fetchPhotoLinks } from './recipePhotosApi';
 
 const NO_RECIPES: Recipe[] = [];
 const NO_INGREDIENTS: RecipeIngredient[] = [];
@@ -19,12 +19,13 @@ const NO_MAP = new Map<string, never>();
 
 export function useRecipes(householdId: string) {
     const load = useCallback(async () => {
-        const [recipes, stores, myPersonId, members, commentCounts] = await Promise.all([
+        const [recipes, stores, myPersonId, members, commentCounts, madeCounts] = await Promise.all([
             fetchRecipes(householdId),
             fetchStores(householdId),
             fetchMyPersonId(),
             listHouseholdMembers(householdId),
             fetchCommentCounts(householdId),
+            fetchMadeCounts(householdId),
         ]);
         const photoPaths = recipes.map((r) => r.photo_path).filter((p): p is string => Boolean(p));
         const [ingredients, photoUrls] = await Promise.all([
@@ -33,7 +34,7 @@ export function useRecipes(householdId: string) {
             fetchPhotoLinks(photoPaths).catch(() => new Map<string, string>()),
         ]);
         const names = new Map(members.map((m) => [m.person_id, m.display_name]));
-        return { recipes, ingredients, stores, myPersonId, names, commentCounts, photoUrls };
+        return { recipes, ingredients, stores, myPersonId, names, commentCounts, madeCounts, photoUrls };
     }, [householdId]);
 
     const { data, loading, error, refresh } = useAsyncData(load);
@@ -65,6 +66,8 @@ export function useRecipes(householdId: string) {
         /** Display names by person id, for "added by" and the discussion. */
         names: (data?.names ?? NO_MAP) as Map<string, string>,
         commentCounts: (data?.commentCounts ?? NO_MAP) as Map<string, number>,
+        /** How many household "we made it" photos each recipe has. */
+        madeCounts: (data?.madeCounts ?? NO_MAP) as Map<string, number>,
         photoOf,
         loading,
         error,

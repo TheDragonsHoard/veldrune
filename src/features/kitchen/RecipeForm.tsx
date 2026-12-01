@@ -5,9 +5,11 @@ import { cn } from '../../lib/cn';
 import { CUISINES, CUISINE_LABELS, DIETS, DIET_LABELS, type Cuisine, type Diet } from './categories';
 import { COURSES, COURSE_LABELS, type Course } from './courses';
 import {
+    draftFromImport,
     importRecipeFromUrl,
     type NewRecipe,
     type Recipe,
+    type RecipeDraft,
     type RecipeIngredient,
     type RecipeStatus,
 } from './kitchenApi';
@@ -23,8 +25,16 @@ interface RecipeFormProps {
     /** create: a new recipe. edit: change this one. variation: a new recipe based on this one. */
     mode?: RecipeFormMode;
     initial?: { recipe: Recipe; ingredients: RecipeIngredient[]; photoUrl: string | null };
+    /** For a new recipe: start from an imported or library recipe instead of a blank form. */
+    prefill?: RecipeDraft;
+    /** Hide the "Import from a link" box, when the page already imported the recipe. */
+    hideImport?: boolean;
     onSave: (input: NewRecipe, photo: PhotoChange) => Promise<void>;
     onCancel: () => void;
+}
+
+function linesOf(ingredients: { name: string; quantity: string | null }[]): string {
+    return ingredients.map((ing) => (ing.quantity ? `${ing.name} | ${ing.quantity}` : ing.name)).join('\n');
 }
 
 /** Whole minutes from a text box, or null when empty. */
@@ -40,38 +50,53 @@ export function RecipeForm({
                                canHouse,
                                mode = 'create',
                                initial,
+                               prefill,
+                               hideImport = false,
                                onSave,
                                onCancel,
                            }: RecipeFormProps) {
     const existing = initial?.recipe;
     const isVariation = mode === 'variation';
+    const minutesText = (n: number | null | undefined) => (n != null ? String(n) : '');
 
     const [title, setTitle] = useState(
-        existing ? (isVariation ? `${existing.title} (my version)` : existing.title) : '',
+        existing ? (isVariation ? `${existing.title} (my version)` : existing.title) : prefill?.title ?? '',
     );
-    const [description, setDescription] = useState(existing?.description ?? '');
-    const [course, setCourse] = useState<Course | ''>(existing?.course ?? '');
-    const [cuisine, setCuisine] = useState<Cuisine | ''>(existing?.cuisine ?? '');
-    const [diets, setDiets] = useState<Diet[]>(existing?.diets ?? []);
-    const [prep, setPrep] = useState(existing?.prep_minutes != null ? String(existing.prep_minutes) : '');
-    const [cook, setCook] = useState(existing?.cook_minutes != null ? String(existing.cook_minutes) : '');
-    const [servings, setServings] = useState(existing?.servings ? String(existing.servings) : '');
+    const [description, setDescription] = useState(existing?.description ?? prefill?.description ?? '');
+    const [course, setCourse] = useState<Course | ''>(existing?.course ?? prefill?.course ?? '');
+    const [cuisine, setCuisine] = useState<Cuisine | ''>(existing?.cuisine ?? prefill?.cuisine ?? '');
+    const [diets, setDiets] = useState<Diet[]>(existing?.diets ?? prefill?.diets ?? []);
+    const [prep, setPrep] = useState(minutesText(existing ? existing.prep_minutes : prefill?.prepMinutes));
+    const [cook, setCook] = useState(minutesText(existing ? existing.cook_minutes : prefill?.cookMinutes));
+    const [servings, setServings] = useState(minutesText(existing ? existing.servings : prefill?.servings));
     // A variation starts on the to-try list unless a manager chooses otherwise
     const [status, setStatus] = useState<RecipeStatus>(
         existing && !isVariation ? existing.status : defaultStatus,
     );
     const [ingredientsText, setIngredientsText] = useState(
-        formatIngredientLines(initial?.ingredients ?? []),
+        existing ? formatIngredientLines(initial?.ingredients ?? []) : linesOf(prefill?.ingredients ?? []),
     );
-    const [instructions, setInstructions] = useState(existing?.instructions ?? '');
-    const [sourceLink, setSourceLink] = useState(existing && !isVariation ? existing.source_url ?? '' : '');
+    const [instructions, setInstructions] = useState(existing?.instructions ?? prefill?.instructions ?? '');
+    const [sourceLink, setSourceLink] = useState(
+        existing ? (isVariation ? '' : existing.source_url ?? '') : prefill?.sourceUrl ?? '',
+    );
 
-    // Photo: a variation starts without one, so the original's photo isn't shared by accident
-    const [photo, setPhoto] = useState<PhotoChange>({ kind: 'keep' });
+    // Photo: a variation starts without one, so the original's photo isn't shared by accident.
+    // A prefilled recipe brings its photo along, to be copied into the book on save.
+    const [photo, setPhoto] = useState<PhotoChange>(
+        prefill?.photoUrl ? { kind: 'url', url: prefill.photoUrl } : { kind: 'keep' },
+    );
     const [newPhotoUrl, setNewPhotoUrl] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const keptPhotoUrl = mode === 'edit' ? initial?.photoUrl ?? null : null;
-    const shownPhoto = photo.kind === 'set' ? newPhotoUrl : photo.kind === 'clear' ? null : keptPhotoUrl;
+    const shownPhoto =
+        photo.kind === 'set'
+            ? newPhotoUrl
+            : photo.kind === 'url'
+              ? photo.url
+              : photo.kind === 'clear'
+                ? null
+                : keptPhotoUrl;
 
     const [importLink, setImportLink] = useState('');
     const [importing, setImporting] = useState(false);
@@ -118,18 +143,21 @@ export function RecipeForm({
         setImportError(null);
         setImportNote(null);
         try {
-            const recipe = await importRecipeFromUrl(importLink);
-            setTitle(recipe.title);
-            setServings(recipe.servings === null ? '' : String(recipe.servings));
-            setIngredientsText(
-                recipe.ingredients
-                    .map((ing) => (ing.quantity ? `${ing.name} | ${ing.quantity}` : ing.name))
-                    .join('\n'),
-            );
-            setInstructions(recipe.instructions);
-            setSourceLink(recipe.sourceUrl);
+            const draft = draftFromImport(await importRecipeFromUrl(importLink));
+            setTitle(draft.title);
+            setDescription(draft.description ?? '');
+            setServings(minutesText(draft.servings));
+            setPrep(minutesText(draft.prepMinutes));
+            setCook(minutesText(draft.cookMinutes));
+            setIngredientsText(linesOf(draft.ingredients));
+            setInstructions(draft.instructions);
+            setSourceLink(draft.sourceUrl ?? '');
+            if (draft.photoUrl) {
+                setNewPhotoUrl(null);
+                setPhoto({ kind: 'url', url: draft.photoUrl });
+            }
             setImportNote(
-                `Filled in from ${new URL(recipe.sourceUrl).hostname}. Add a course, cuisine and times, then save.`,
+                `Filled in from ${new URL(draft.sourceUrl ?? importLink).hostname}. Add a course and cuisine, check the details, then save.`,
             );
         } catch (err) {
             setImportError(getErrorMessage(err));
@@ -200,7 +228,7 @@ export function RecipeForm({
                     </p>
                 )}
 
-                {mode === 'create' && (
+                {mode === 'create' && !hideImport && (
                     <>
                         <div className="recipe-import">
                             <FormField label="Import from a link" htmlFor="recipeLink">

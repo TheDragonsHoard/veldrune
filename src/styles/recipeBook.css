@@ -997,6 +997,316 @@
     font-size: var(--text-xs);
 }
 
+/* ---------- Title page extras ---------- */
+
+.book-title__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2);
+}
+
+/* A shorter title block for secondary pages such as Find recipes */
+.book-title--compact {
+    padding: var(--space-5) var(--space-4) var(--space-4);
+}
+
+.book-title--compact .book-title__name {
+    font-size: var(--text-2xl);
+}
+
+/* ---------- Find recipes ---------- */
+
+.find-tabs {
+    display: inline-flex;
+    align-self: center;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+
+.find-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.find-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+}
+
+.find-search__query {
+    flex: 1 1 16rem;
+    font-size: var(--text-lg);
+    font-style: italic;
+}
+
+.find-search .input--compact {
+    flex: 0 0 auto;
+}
+
+.find-credit,
+.find-tip,
+.find-count {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.find-ideas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.find-ideas .diet-chip {
+    text-transform: capitalize;
+}
+
+/* Library results look like the book's cards but aren't links */
+.plate--static:hover {
+    transform: none;
+}
+
+.plate--static .plate__footer {
+    align-items: flex-start;
+}
+
+.find-review__head p {
+    margin: 0;
+}
+
+/* The three steps on the From the web tab */
+.find-steps {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.find-step {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+}
+
+.find-step__number {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    line-height: 1;
+    color: var(--color-gold);
+    text-align: right;
+}
+
+.find-step__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.find-step__body p {
+    margin: 0;
+}
+
+/* The draggable bookmark button, styled like a gold bookplate */
+.bookmarklet {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-display);
+    color: var(--color-forest-ink);
+    text-decoration: none;
+    background: var(--color-gold-bright);
+    border: 1px solid var(--color-gold-muted);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-sm);
+    cursor: grab;
+}
+
+.bookmarklet::before {
+    content: '⇱';
+}
+
+.bookmarklet:active {
+    cursor: grabbing;
+}
+
+.bookmarklet:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* ---------- From our kitchen (household photos) ---------- */
+
+.made-it {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+}
+
+.made-it__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.made-it__head p {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+}
+
+.made-it__empty {
+    margin: 0;
+    font-style: italic;
+}
+
+.made-it__upload {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+}
+
+.made-it__preview {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+}
+
+.made-it__upload-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.made-it__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-3);
+}
+
+.made-it__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+/* Square prints with a white border, like snapshots tucked into the book */
+.made-it__thumb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    padding: var(--space-1);
+    overflow: hidden;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+    cursor: zoom-in;
+    transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.made-it__thumb:hover {
+    transform: rotate(-1deg) scale(1.02);
+}
+
+.made-it__thumb:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.made-it__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.made-it__thumb .plate__seal {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+}
+
+.made-it__byline {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.made-it__caption {
+    font-size: var(--text-sm);
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Full-size photo view ---------- */
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+    background: var(--color-scrim);
+}
+
+.lightbox__figure {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: min(100%, 60rem);
+    max-height: 100%;
+    margin: 0;
+    padding: var(--space-3);
+    background: var(--color-surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.lightbox__figure img {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+}
+
+.lightbox__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.lightbox__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 900px) {

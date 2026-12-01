@@ -246,8 +246,92 @@ function parseIngredient(raw: string): { name: string; quantity: string } {
     return { name: text.slice(0, 120), quantity: '' };
 }
 
+/** Minutes from an ISO 8601 duration such as PT1H15M or P0DT45M, or null. */
+function parseDuration(value: unknown): number | null {
+    if (typeof value !== 'string') return null;
+    const match = value.trim().match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/i);
+    if (!match) return null;
+    const minutes =
+        Number(match[1] ?? 0) * 1440 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0) + Math.round(Number(match[4] ?? 0) / 60);
+    return minutes > 0 && minutes <= 2880 ? minutes : null;
+}
+
+/** The recipe's main image address: a string, a list, or an ImageObject. */
+function pickImageUrl(value: unknown, pageUrl: string): string | null {
+    let raw: unknown = value;
+    if (Array.isArray(raw)) raw = raw[0];
+    if (raw && typeof raw === 'object') raw = (raw as Record<string, unknown>).url;
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    try {
+        return new URL(raw.trim(), pageUrl).toString();
+    } catch {
+        return null;
+    }
+}
+
+const IMAGE_MAX_BYTES = 3_000_000;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+/**
+ * Downloads the recipe's photo with the same address and redirect checks as the page,
+ * and returns it as a data URL. Any problem returns null; the recipe imports without it.
+ */
+async function fetchImage(raw: string): Promise<string | null> {
+    const start = parseTarget(raw);
+    if (!start) return null;
+    let current: URL = start;
+
+    try {
+        for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            const res: Response = await fetch(current, {
+                redirect: 'manual',
+                signal: AbortSignal.timeout(TIMEOUT_MS),
+                headers: {
+                    'User-Agent': 'Mozilla/5.0 (compatible; VeldruneRecipeImport/1.0)',
+                    Accept: 'image/jpeg,image/png,image/webp',
+                },
+            });
+
+            if (res.status >= 300 && res.status < 400) {
+                const location = res.headers.get('location');
+                await res.body?.cancel().catch(() => {});
+                const next: URL | null = location ? parseTarget(new URL(location, current).toString()) : null;
+                if (!next) return null;
+                current = next;
+                continue;
+            }
+
+            const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+            const declared = Number(res.headers.get('content-length') ?? 0);
+            if (!res.ok || !IMAGE_TYPES.includes(type) || declared > IMAGE_MAX_BYTES) {
+                await res.body?.cancel().catch(() => {});
+                return null;
+            }
+
+            const bytes = new Uint8Array(await res.arrayBuffer());
+            if (bytes.byteLength === 0 || bytes.byteLength > IMAGE_MAX_BYTES) return null;
+
+            let binary = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+                binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            }
+            return `data:${type};base64,${btoa(binary)}`;
+        }
+    } catch {
+        return null;
+    }
+    return null;
+}
+
 function toRecipe(node: Record<string, unknown>, sourceUrl: string) {
     const title = cleanText(String(node.name ?? '')).slice(0, 120);
+    const description = cleanText(String(node.description ?? '')).slice(0, 500);
+    const prepMinutes = parseDuration(node.prepTime);
+    const totalMinutes = parseDuration(node.totalTime);
+    // Some sites give only total time; the rest after prep counts as cooking
+    const cookMinutes =
+        parseDuration(node.cookTime) ??
+        (totalMinutes !== null && prepMinutes !== null && totalMinutes > prepMinutes ? totalMinutes - prepMinutes : null);
 
     const rawIngredients = Array.isArray(node.recipeIngredient) ? node.recipeIngredient : [];
     const ingredients = rawIngredients
@@ -267,6 +351,10 @@ function toRecipe(node: Record<string, unknown>, sourceUrl: string) {
         ingredients,
         instructions,
         sourceUrl,
+        description: description || null,
+        prepMinutes,
+        cookMinutes,
+        imageUrl: pickImageUrl(node.image, sourceUrl),
     };
 }
 
@@ -314,7 +402,10 @@ Deno.serve(async (req) => {
             );
         }
 
-        return json({ recipe: toRecipe(node, page.url.toString()) });
+        const recipe = toRecipe(node, page.url.toString());
+        // The photo is a bonus: if it can't be fetched, the recipe imports without it
+        const imageData = recipe.imageUrl ? await fetchImage(recipe.imageUrl) : null;
+        return json({ recipe: { ...recipe, imageData } });
     } catch (err) {
         if (err instanceof PageError) return json({ error: err.message }, 422);
         console.error(err);

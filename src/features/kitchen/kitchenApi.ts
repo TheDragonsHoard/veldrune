@@ -88,6 +88,48 @@ export interface ImportedRecipe {
     ingredients: { name: string; quantity: string }[];
     instructions: string;
     sourceUrl: string;
+    description?: string | null;
+    prepMinutes?: number | null;
+    cookMinutes?: number | null;
+    /** The recipe's photo as a data URL, when the site has one the importer could fetch. */
+    imageData?: string | null;
+}
+
+/**
+ * A recipe ready to fill the form, from a web import or the recipe library.
+ * Nothing is saved until the person presses Save.
+ */
+export interface RecipeDraft {
+    title: string;
+    description: string | null;
+    course: Course | null;
+    cuisine: Cuisine | null;
+    diets: Diet[];
+    servings: number | null;
+    prepMinutes: number | null;
+    cookMinutes: number | null;
+    ingredients: { name: string; quantity: string }[];
+    instructions: string;
+    sourceUrl: string | null;
+    /** A photo to copy into the book: a data URL, or an address the browser can fetch. */
+    photoUrl: string | null;
+}
+
+export function draftFromImport(recipe: ImportedRecipe): RecipeDraft {
+    return {
+        title: recipe.title,
+        description: recipe.description ?? null,
+        course: null,
+        cuisine: null,
+        diets: [],
+        servings: recipe.servings,
+        prepMinutes: recipe.prepMinutes ?? null,
+        cookMinutes: recipe.cookMinutes ?? null,
+        ingredients: recipe.ingredients,
+        instructions: recipe.instructions,
+        sourceUrl: recipe.sourceUrl,
+        photoUrl: recipe.imageData ?? null,
+    };
 }
 
 /** What happened to each ingredient when a recipe was added to the shopping list. */

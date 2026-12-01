@@ -15,7 +15,8 @@ export function RequireAuth() {
     }
 
     if (!user) {
-        return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
+        // Keep the query string too, so links like /save-recipe?url=… survive signing in
+        return <Navigate to="/sign-in" replace state={{ from: location.pathname + location.search }} />;
     }
 
     return <Outlet />;

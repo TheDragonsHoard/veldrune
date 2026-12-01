@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Input, Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households';
@@ -177,9 +177,14 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                     {data.recipes.length} recipe{data.recipes.length === 1 ? '' : 's'} · {houseCount} house ·{' '}
                     {data.recipes.length - houseCount} to try
                 </p>
-                <Button variant={creating ? 'ghost' : 'primary'} size="sm" onClick={() => setCreating((open) => !open)}>
-                    {creating ? 'Close' : 'Add a recipe'}
-                </Button>
+                <div className="book-title__actions">
+                    <Button variant={creating ? 'ghost' : 'primary'} size="sm" onClick={() => setCreating((open) => !open)}>
+                        {creating ? 'Close' : 'Add a recipe'}
+                    </Button>
+                    <Link to={`/h/${householdId}/kitchen/find`} className="btn btn--secondary btn--sm">
+                        Find recipes
+                    </Link>
+                </div>
             </header>
 
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
@@ -381,6 +386,7 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                                                         recipe={recipe}
                                                         photoUrl={data.photoOf(recipe)}
                                                         commentCount={data.commentCounts.get(recipe.id) ?? 0}
+                                                        madeCount={data.madeCounts.get(recipe.id) ?? 0}
                                                     />
                                                 ))}
                                             </div>

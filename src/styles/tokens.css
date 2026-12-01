@@ -29,6 +29,8 @@
     --color-on-primary: var(--color-parchment);
     --color-accent: var(--color-gold);
     --color-focus: var(--color-gold);
+    /* Dims the page behind a full-size photo */
+    --color-scrim: rgb(15 34 22 / 0.82);
 
     /* Status */
     --color-danger: #9a3a2b;
@@ -103,6 +105,7 @@
         --color-on-primary: var(--color-forest-ink);
         --color-accent: var(--color-gold-bright);
         --color-focus: var(--color-gold-bright);
+        --color-scrim: rgb(0 0 0 / 0.85);
 
         --color-danger: #e7a093;
         --color-danger-bg: #3a2019;

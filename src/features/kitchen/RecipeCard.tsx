@@ -8,9 +8,11 @@ interface RecipeCardProps {
     recipe: Recipe;
     photoUrl: string | null;
     commentCount: number;
+    /** How many household "we made it" photos the recipe has. */
+    madeCount?: number;
 }
 
-export function RecipeCard({ householdId, recipe, photoUrl, commentCount }: RecipeCardProps) {
+export function RecipeCard({ householdId, recipe, photoUrl, commentCount, madeCount = 0 }: RecipeCardProps) {
     const time = formatMinutes(totalMinutes(recipe));
     const cuisine = cuisineLabelOf(recipe);
     const facts = [time, recipe.servings ? `Serves ${recipe.servings}` : null].filter(Boolean);
@@ -47,9 +49,14 @@ export function RecipeCard({ householdId, recipe, photoUrl, commentCount }: Reci
                             ))}
                         </span>
                     )}
-                    {(recipe.based_on_id || commentCount > 0) && (
+                    {(recipe.based_on_id || commentCount > 0 || madeCount > 0) && (
                         <span className="plate__notes">
                             {recipe.based_on_id && <span>Variation</span>}
+                            {madeCount > 0 && (
+                                <span>
+                                    Made {madeCount === 1 ? 'once' : madeCount === 2 ? 'twice' : `${madeCount} times`}
+                                </span>
+                            )}
                             {commentCount > 0 && (
                                 <span>
                                     {commentCount} comment{commentCount === 1 ? '' : 's'}

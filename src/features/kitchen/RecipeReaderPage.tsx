@@ -16,6 +16,7 @@ import {
     type NewRecipe,
     type ShoppingAddResult,
 } from './kitchenApi';
+import { MadeItGallery } from './MadeItGallery';
 import { RecipeDiscussion } from './RecipeDiscussion';
 import { RecipeForm } from './RecipeForm';
 import { applyPhotoChange, type PhotoChange } from './recipePhotosApi';
@@ -390,6 +391,20 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                             </section>
                         )}
                     </>
+                )}
+
+                {mode === 'read' && (
+                    <MadeItGallery
+                        householdId={householdId}
+                        recipeId={recipe.id}
+                        recipeTitle={recipe.title}
+                        coverPath={recipe.photo_path}
+                        names={data.names}
+                        myPersonId={data.myPersonId}
+                        canEditRecipe={canEdit}
+                        canModerate={canManage}
+                        onCoverChanged={data.refresh}
+                    />
                 )}
 
                 <RecipeDiscussion

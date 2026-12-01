@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { useAccess } from '../members';
 import { addShoppingItem } from '../shopping/shoppingApi';
@@ -23,6 +24,8 @@ const LOCATION_LABELS: Record<PantryLocation, string> = {
     freezer: 'Freezer',
 };
 
+const NO_ITEMS: PantryItem[] = [];
+
 interface Notice {
     tone: 'success' | 'error';
     text: string;
@@ -32,26 +35,16 @@ export function PantryTab({ householdId }: { householdId: string }) {
     const access = useAccess(householdId);
     const canManage = access.can('manage_content');
 
-    const [items, setItems] = useState<PantryItem[]>([]);
-    const [myPersonId, setMyPersonId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
     const [notice, setNotice] = useState<Notice | null>(null);
 
-    const load = useCallback(async () => {
-        try {
-            const [list, me] = await Promise.all([fetchPantry(householdId), fetchMyPersonId()]);
-            setItems(list);
-            setMyPersonId(me);
-        } catch (err) {
-            setNotice({ tone: 'error', text: getErrorMessage(err) });
-        } finally {
-            setLoading(false);
-        }
+    const loadPantry = useCallback(async () => {
+        const [items, myPersonId] = await Promise.all([fetchPantry(householdId), fetchMyPersonId()]);
+        return { items, myPersonId };
     }, [householdId]);
 
-    useEffect(() => {
-        void load();
-    }, [load]);
+    const { data, loading, error: loadError, refresh: load } = useAsyncData(loadPantry);
+    const items = data?.items ?? NO_ITEMS;
+    const myPersonId = data?.myPersonId ?? null;
 
     /** Runs a change, shows the result, and reloads the pantry. */
     async function attempt(action: () => Promise<unknown>, success?: string) {
@@ -81,6 +74,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
                     </p>
                 </header>
 
+                {loadError && <Alert tone="error">{loadError}</Alert>}
                 {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
                 <AddPantryForm

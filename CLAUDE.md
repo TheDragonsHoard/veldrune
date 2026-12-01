@@ -19,7 +19,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 | --- | --- |
 | src/components/ui/ | Shared components: Button, IconButton, Input, FormField, Card, Alert, NoticeBar, Spinner, Stack |
 | src/styles/ | tokens.css (all design variables); index.css imports every stylesheet, ending with messages.css |
-| src/lib/ | auth.ts (getErrorMessage), motion.ts (page and stagger variants) |
+| src/lib/ | auth.ts (getErrorMessage), motion.ts (page and stagger variants), useAsyncData.ts (load-on-mount data hook) |
 | src/features/households/ | HouseholdShell (header and nav), HouseholdPage (overview tiles) |
 | src/features/calendar/ | Calendar panel, month grid, Google sync APIs |
 | src/features/members/ | Members, roles, role editor, invitations, permissions |
@@ -45,6 +45,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Built-in roles: Host, Manager, Member. Households can also create custom roles, which affect only that household.
 - Tab and filter state lives in URL query params (for example ?tab=), so refresh keeps the user on the same view.
 - Errors go through getErrorMessage so Supabase messages show in the UI.
+- Load data with useAsyncData(load), where load is a useCallback over its inputs (such as householdId). It keeps only the newest result and never sets state synchronously in an effect. Don't write useEffect(() => { refresh() }), which fails react-hooks/set-state-in-effect. Keep npm run lint at zero problems.
 - SQL is saved to supabase/ and run from the file, followed by check queries.
 
 ## Features built and confirmed working
@@ -113,7 +114,7 @@ Core tables from household\_phase1: households, people, units, memberships, even
 - [ ] Google app verification would end the weekly reconnect. On hold (owner decision, Dec 1, 2026): the app stays in Testing and no money is being spent yet. Notes for later: the weekly expiry comes from Testing status itself; switching to In production is free and ends it, with an "unverified app" warning and a 100-user cap. Full verification needs an owned domain verified in Search Console, a public home page and privacy policy on that domain, and the Google redirect URI moved off supabase.co (a Vercel rewrite to the callback function avoids a paid Supabase custom domain). The only sensitive scope is calendar.events.
 - [ ] Coupons and price estimates: columns are reserved, no logic yet.
 - [ ] Unit-aware pantry matching is not built.
-- [ ] npm run lint reports 22 older problems, mostly react-hooks/set-state-in-effect in load-on-mount hooks. Vercel does not lint, so deploys are unaffected. Keep TypeScript on 6.0 until typescript-eslint supports 7 (the 7.0 bump broke the Vercel install).
+- [x] npm run lint problems. Fixed Dec 1, 2026: lint passes with zero problems. Load-on-mount hooks and components moved to useAsyncData; dead code removed (src/features/invites, superseded by phase 4b, and kitchen/RecipesTab.tsx, replaced by the recipe book). Keep TypeScript on 6.0 until typescript-eslint supports 7 (the 7.0 bump broke the Vercel install).
 - [x] The chores\_update policy lets any member edit any field. Resolved (checked Dec 1, 2026): that policy belonged to the phase 1 chores table, which chores\_phase6 dropped. The current chore tables (chore\_definitions, chore\_schedules, chore\_assignments, one\_off\_chores, chore\_library) have select policies only, so every write goes through security definer functions. Each checks manage\_content, except set\_chore\_done and set\_one\_off\_done, which allow the assignee or a manager. Keep it that way: add new chore writes as functions, not as update policies.
 
 ## Working agreements

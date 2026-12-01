@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getErrorMessage } from '../../lib/auth';
+import { useCallback, useMemo } from 'react';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { fetchStores, type Store } from '../shopping/shoppingApi';
 import {
@@ -9,38 +9,23 @@ import {
     type RecipeIngredient,
 } from './kitchenApi';
 
+const NO_RECIPES: Recipe[] = [];
+const NO_INGREDIENTS: RecipeIngredient[] = [];
+const NO_STORES: Store[] = [];
+
 export function useRecipes(householdId: string) {
-    const [recipes, setRecipes] = useState<Recipe[]>([]);
-    const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
-    const [stores, setStores] = useState<Store[]>([]);
-    const [myPersonId, setMyPersonId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    const refresh = useCallback(async () => {
-        try {
-            const [list, storeList, me] = await Promise.all([
-                fetchRecipes(householdId),
-                fetchStores(householdId),
-                fetchMyPersonId(),
-            ]);
-            const ings = await fetchRecipeIngredients(list.map((r) => r.id));
-
-            setRecipes(list);
-            setIngredients(ings);
-            setStores(storeList);
-            setMyPersonId(me);
-            setError(null);
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
-        }
+    const load = useCallback(async () => {
+        const [recipes, stores, myPersonId] = await Promise.all([
+            fetchRecipes(householdId),
+            fetchStores(householdId),
+            fetchMyPersonId(),
+        ]);
+        const ingredients = await fetchRecipeIngredients(recipes.map((r) => r.id));
+        return { recipes, ingredients, stores, myPersonId };
     }, [householdId]);
 
-    useEffect(() => {
-        void refresh();
-    }, [refresh]);
+    const { data, loading, error, refresh } = useAsyncData(load);
+    const ingredients = data?.ingredients ?? NO_INGREDIENTS;
 
     /** Ingredients grouped by recipe, already in their recipe order. */
     const ingredientsByRecipe = useMemo(() => {
@@ -53,5 +38,13 @@ export function useRecipes(householdId: string) {
         return map;
     }, [ingredients]);
 
-    return { recipes, stores, myPersonId, loading, error, refresh, ingredientsByRecipe };
+    return {
+        recipes: data?.recipes ?? NO_RECIPES,
+        stores: data?.stores ?? NO_STORES,
+        myPersonId: data?.myPersonId ?? null,
+        loading,
+        error,
+        refresh,
+        ingredientsByRecipe,
+    };
 }

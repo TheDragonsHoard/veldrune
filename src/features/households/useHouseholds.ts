@@ -1,27 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getErrorMessage } from '../../lib/auth';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchHouseholds, type Household } from './householdApi';
 
+const NO_HOUSEHOLDS: Household[] = [];
+
 export function useHouseholds() {
-    const [households, setHouseholds] = useState<Household[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    const refresh = useCallback(async () => {
-        setLoading(true);
-        setError(null);
-        try {
-            setHouseholds(await fetchHouseholds());
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => {
-        refresh();
-    }, [refresh]);
-
-    return { households, loading, error, refresh };
+    const { data, loading, error, refresh } = useAsyncData(fetchHouseholds);
+    return { households: data ?? NO_HOUSEHOLDS, loading, error, refresh };
 }

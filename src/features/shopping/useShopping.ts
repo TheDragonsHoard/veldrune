@@ -1,36 +1,29 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getErrorMessage } from '../../lib/auth';
+import { useCallback } from 'react';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { fetchShoppingItems, fetchStores, type ShoppingItem, type Store } from './shoppingApi';
 
-export function useShopping(householdId: string) {
-    const [items, setItems] = useState<ShoppingItem[]>([]);
-    const [stores, setStores] = useState<Store[]>([]);
-    const [myPersonId, setMyPersonId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+const NO_ITEMS: ShoppingItem[] = [];
+const NO_STORES: Store[] = [];
 
-    const refresh = useCallback(async () => {
-        try {
-            const [list, storeList, me] = await Promise.all([
-                fetchShoppingItems(householdId),
-                fetchStores(householdId),
-                fetchMyPersonId(),
-            ]);
-            setItems(list);
-            setStores(storeList);
-            setMyPersonId(me);
-            setError(null);
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
-        }
+export function useShopping(householdId: string) {
+    const load = useCallback(async () => {
+        const [items, stores, myPersonId] = await Promise.all([
+            fetchShoppingItems(householdId),
+            fetchStores(householdId),
+            fetchMyPersonId(),
+        ]);
+        return { items, stores, myPersonId };
     }, [householdId]);
 
-    useEffect(() => {
-        void refresh();
-    }, [refresh]);
+    const { data, loading, error, refresh } = useAsyncData(load);
 
-    return { items, stores, myPersonId, loading, error, refresh };
+    return {
+        items: data?.items ?? NO_ITEMS,
+        stores: data?.stores ?? NO_STORES,
+        myPersonId: data?.myPersonId ?? null,
+        loading,
+        error,
+        refresh,
+    };
 }

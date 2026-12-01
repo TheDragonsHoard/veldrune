@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshIcon } from '../../components/icons';
 import { Alert, Button, Card, IconButton, NoticeBar, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { pageVariants, staggerContainer, staggerItem } from '../../lib/motion';
 import { useTimedNotice, type Notice } from '../../lib/useTimedNotice';
 import { AddEventForm } from './AddEventForm';
@@ -60,8 +61,10 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const connectMessage = useTimedNotice(5000);
     const syncMessage = useTimedNotice(3000);
 
-    const [status, setStatus] = useState<CalendarStatus | null>(null);
+    // The signed-in user's Google connection, or null. A failed check counts as not connected.
+    const { data: status, refresh: loadStatus } = useAsyncData<CalendarStatus | null>(fetchCalendarStatus);
     const [syncing, setSyncing] = useState(false);
+    const showSyncMessage = syncMessage.show;
 
     const [today] = useState(() => new Date());
     const todayKey = dayKey(today);
@@ -77,47 +80,37 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const selectedEvents = eventsByDay.get(selectedKey) ?? [];
     const connected = status !== null;
 
-    const loadStatus = useCallback(async () => {
+    /** The Refresh button: pulls the connected Google calendar, reloads events, and confirms briefly. */
+    async function syncNow() {
+        setSyncing(true);
         try {
-            setStatus(await fetchCalendarStatus());
-        } catch {
-            setStatus(null);
-        }
-    }, []);
-
-    /**
-     * Pulls the connected Google calendar, then reloads events.
-     * Automatic runs stay quiet on success. Manual runs confirm briefly.
-     */
-    const runSync = useCallback(
-        async (manual: boolean) => {
-            setSyncing(true);
-            try {
-                if (connected) {
-                    const result = await syncMyGoogleCalendar();
-                    if (manual) syncMessage.show({ tone: 'success', text: summarizePull(result) });
-                } else if (manual) {
-                    syncMessage.show({ tone: 'info', text: 'Events are up to date.' });
-                }
-                await refresh();
-            } catch (err) {
-                syncMessage.show({ tone: 'error', text: getErrorMessage(err) });
-            } finally {
-                setSyncing(false);
+            if (connected) {
+                const result = await syncMyGoogleCalendar();
+                showSyncMessage({ tone: 'success', text: summarizePull(result) });
+            } else {
+                showSyncMessage({ tone: 'info', text: 'Events are up to date.' });
             }
-        },
-        [connected, refresh, syncMessage.show],
-    );
+            await refresh();
+        } catch (err) {
+            showSyncMessage({ tone: 'error', text: getErrorMessage(err) });
+        } finally {
+            setSyncing(false);
+        }
+    }
 
-    // Check the connection when the calendar opens
+    // Sync quietly once the connection is known. Only a failure is shown.
     useEffect(() => {
-        void loadStatus();
-    }, [loadStatus]);
-
-    // Sync silently once the connection is known
-    useEffect(() => {
-        if (connected) void runSync(false);
-    }, [connected, runSync]);
+        if (!connected) return;
+        let active = true;
+        syncMyGoogleCalendar()
+            .then(() => (active ? refresh() : undefined))
+            .catch((err: unknown) => {
+                if (active) showSyncMessage({ tone: 'error', text: getErrorMessage(err) });
+            });
+        return () => {
+            active = false;
+        };
+    }, [connected, refresh, showSyncMessage]);
 
     // Show the Google redirect result, then clear it from the URL
     useEffect(() => {
@@ -185,7 +178,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                         icon={<RefreshIcon />}
                         spinning={syncing}
                         disabled={syncing}
-                        onClick={() => runSync(true)}
+                        onClick={() => void syncNow()}
                     />
 
                     <Button variant="secondary" size="sm" onClick={() => setShowForm((open) => !open)}>

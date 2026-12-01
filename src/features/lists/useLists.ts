@@ -1,34 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import { getErrorMessage } from '../../lib/auth';
+import { useCallback } from 'react';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { fetchListItems, fetchLists, type ListItem, type SharedList } from './listsApi';
 
-/** The household's lists and all of their items. */
-export function useLists(householdId: string) {
-    const [lists, setLists] = useState<SharedList[]>([]);
-    const [items, setItems] = useState<ListItem[]>([]);
-    const [myPersonId, setMyPersonId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+const NO_LISTS: SharedList[] = [];
+const NO_ITEMS: ListItem[] = [];
 
-    const refresh = useCallback(async () => {
-        try {
-            const [listRows, me] = await Promise.all([fetchLists(householdId), fetchMyPersonId()]);
-            const itemRows = await fetchListItems(listRows.map((l) => l.id));
-            setLists(listRows);
-            setItems(itemRows);
-            setMyPersonId(me);
-            setError(null);
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
-        }
+/** The household's lists, your private lists, and all of their items. */
+export function useLists(householdId: string) {
+    const load = useCallback(async () => {
+        const [lists, myPersonId] = await Promise.all([fetchLists(householdId), fetchMyPersonId()]);
+        const items = await fetchListItems(lists.map((l) => l.id));
+        return { lists, items, myPersonId };
     }, [householdId]);
 
-    useEffect(() => {
-        void refresh();
-    }, [refresh]);
+    const { data, loading, error, refresh } = useAsyncData(load);
 
-    return { lists, items, myPersonId, loading, error, refresh };
+    return {
+        lists: data?.lists ?? NO_LISTS,
+        items: data?.items ?? NO_ITEMS,
+        myPersonId: data?.myPersonId ?? null,
+        loading,
+        error,
+        refresh,
+    };
 }

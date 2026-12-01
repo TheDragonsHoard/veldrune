@@ -53,6 +53,11 @@ function nowTime(): string {
     return `${hh}:${mm}`;
 }
 
+/** True when the time is later than now, allowing for clocks that don't quite agree. */
+function isInTheFuture(time: Date): boolean {
+    return time.getTime() > Date.now() + CLOCK_TOLERANCE_MS;
+}
+
 function formatTime(iso: string): string {
     return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
@@ -197,7 +202,7 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
             setNotice({ tone: 'error', text: 'Choose a valid time.' });
             return;
         }
-        if (doneAt.getTime() > Date.now() + CLOCK_TOLERANCE_MS) {
+        if (isInTheFuture(doneAt)) {
             setNotice({
                 tone: 'error',
                 text: "That time hasn't happened yet. Choose the current time or earlier.",

@@ -71,11 +71,10 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
         onActivityRef.current = onActivity;
     }, [onActivity]);
 
-    // Load the latest messages and listen for new ones
+    // Load the latest messages and listen for new ones. MessagesPage gives each conversation
+    // its own ThreadView (key={conversationId}), so loading and error start fresh without a reset here.
     useEffect(() => {
         let active = true;
-        setLoading(true);
-        setError(null);
 
         Promise.all([fetchLatestMessages(conversationId), fetchParticipants(conversationId)])
             .then(([list, people]) => {

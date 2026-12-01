@@ -24,10 +24,22 @@ export function PendingInvitationsCard() {
         }
     }, []);
 
-    // Check again on each page change, so a new invitation appears without a reload
+    // Check again on each page change, so a new invitation appears without a reload.
+    // A check that finishes after the next page change is ignored.
     useEffect(() => {
-        void load();
-    }, [load, location.pathname]);
+        let active = true;
+        listMyInvitations().then(
+            (list) => {
+                if (active) setItems(list);
+            },
+            (err: unknown) => {
+                if (active) setError(getErrorMessage(err));
+            },
+        );
+        return () => {
+            active = false;
+        };
+    }, [location.pathname]);
 
     async function respond(invite: MyInvitation, accept: boolean) {
         setBusyId(invite.invitation_id);

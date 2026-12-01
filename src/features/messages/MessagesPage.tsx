@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
-import { getErrorMessage } from '../../lib/auth';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { useHouseholds } from '../households/useHouseholds';
 import { listHouseholdMembers } from '../members/memberApi';
@@ -18,64 +18,56 @@ import {
 } from './messagesApi';
 import { ThreadView } from './ThreadView';
 
+const NO_INBOX: InboxItem[] = [];
+const NO_CONNECTIONS: ConnectionRow[] = [];
+const NO_CANDIDATES: Candidate[] = [];
+
 export function MessagesPage() {
     const { conversationId } = useParams<{ conversationId?: string }>();
     const navigate = useNavigate();
     const [params, setParams] = useSearchParams();
     const { households, loading: householdsLoading } = useHouseholds();
 
-    const [inbox, setInbox] = useState<InboxItem[]>([]);
-    const [connections, setConnections] = useState<ConnectionRow[]>([]);
-    const [candidates, setCandidates] = useState<Candidate[]>([]);
-    const [myPersonId, setMyPersonId] = useState<string | null>(null);
     const [composing, setComposing] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
 
     // The section lives in the address (?tab=connections), so refreshing keeps it
     const tab = params.get('tab') === 'connections' ? 'connections' : 'messages';
 
-    const refresh = useCallback(async () => {
-        try {
-            const householdNames = new Map(households.map((h) => [h.id, h.name]));
-            const [items, conns, me, memberLists] = await Promise.all([
-                loadInbox(householdNames),
-                fetchConnections(),
-                fetchMyPersonId(),
-                Promise.all(households.map((h) => listHouseholdMembers(h.id))),
-            ]);
+    // Waits for households, since inbox labels and the people you can message depend on them
+    const loadPage = useCallback(async () => {
+        if (householdsLoading) return null;
 
-            // Everyone you can start a conversation with: accepted connections and household members
-            const people = new Map<string, Candidate>();
-            for (const c of conns) {
-                if (c.status === 'accepted') {
-                    people.set(c.person_id, { person_id: c.person_id, display_name: c.display_name });
-                }
-            }
-            for (const list of memberLists) {
-                for (const m of list) {
-                    people.set(m.person_id, { person_id: m.person_id, display_name: m.display_name });
-                }
-            }
-            people.delete(me);
+        const householdNames = new Map(households.map((h) => [h.id, h.name]));
+        const [inbox, connections, myPersonId, memberLists] = await Promise.all([
+            loadInbox(householdNames),
+            fetchConnections(),
+            fetchMyPersonId(),
+            Promise.all(households.map((h) => listHouseholdMembers(h.id))),
+        ]);
 
-            setInbox(items);
-            setConnections(conns);
-            setMyPersonId(me);
-            setCandidates(
-                [...people.values()].sort((a, b) => a.display_name.localeCompare(b.display_name)),
-            );
-            setError(null);
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setLoading(false);
+        // Everyone you can start a conversation with: accepted connections and household members
+        const people = new Map<string, Candidate>();
+        for (const c of connections) {
+            if (c.status === 'accepted') {
+                people.set(c.person_id, { person_id: c.person_id, display_name: c.display_name });
+            }
         }
-    }, [households]);
+        for (const list of memberLists) {
+            for (const m of list) {
+                people.set(m.person_id, { person_id: m.person_id, display_name: m.display_name });
+            }
+        }
+        people.delete(myPersonId);
+        const candidates = [...people.values()].sort((a, b) => a.display_name.localeCompare(b.display_name));
 
-    useEffect(() => {
-        if (!householdsLoading) void refresh();
-    }, [refresh, householdsLoading]);
+        return { inbox, connections, myPersonId, candidates };
+    }, [households, householdsLoading]);
+
+    const { data, error, refresh } = useAsyncData(loadPage);
+    const inbox = data?.inbox ?? NO_INBOX;
+    const connections = data?.connections ?? NO_CONNECTIONS;
+    const candidates = data?.candidates ?? NO_CANDIDATES;
+    const myPersonId = data?.myPersonId ?? null;
 
     // Keep previews and unread counts current as messages arrive in any conversation
     useEffect(() => {
@@ -83,7 +75,7 @@ export function MessagesPage() {
         return subscribeToAllMessages(() => void refresh());
     }, [refresh, householdsLoading]);
 
-    if (loading || householdsLoading) {
+    if (!data && !error) {
         return (
             <div className="center">
                 <Spinner size="lg" />

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { todayIso } from '../chores/choreUtils';
 import { fetchOneOffs, type OneOffChore } from '../chores/oneOffApi';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -13,47 +14,41 @@ import {
     type Routine,
 } from './petsApi';
 
-export function usePets(householdId: string) {
-    const [pets, setPets] = useState<Pet[]>([]);
-    const [routines, setRoutines] = useState<Routine[]>([]);
-    const [logs, setLogs] = useState<PetLog[]>([]);
-    const [members, setMembers] = useState<HouseholdMember[]>([]);
-    /** Chores pushed for today, so the board can show which pet tasks were already handed off. */
-    const [pushedToday, setPushedToday] = useState<OneOffChore[]>([]);
-    const [myPersonId, setMyPersonId] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+const NO_PETS: Pet[] = [];
+const NO_ROUTINES: Routine[] = [];
+const NO_LOGS: PetLog[] = [];
+const NO_MEMBERS: HouseholdMember[] = [];
+const NO_ONE_OFFS: OneOffChore[] = [];
 
-    const refresh = useCallback(async () => {
-        try {
-            const day = todayIso();
-            const [petList, routineList, logList, roster, me, oneOffs] = await Promise.all([
-                fetchPets(householdId),
-                fetchRoutines(householdId),
-                fetchLogsOn(householdId, day),
-                listHouseholdMembers(householdId),
-                fetchMyPersonId(),
-                fetchOneOffs(householdId),
-            ]);
-            setPets(petList);
-            setRoutines(routineList);
-            setLogs(logList);
-            setMembers(roster);
-            setPushedToday(oneOffs.filter((o) => o.due_on === day));
-            setMyPersonId(me);
-            setError(null);
-        } catch (err) {
-            setError(messageOf(err));
-        } finally {
-            setLoading(false);
-        }
+export function usePets(householdId: string) {
+    const load = useCallback(async () => {
+        const day = todayIso();
+        const [pets, routines, logs, members, myPersonId, oneOffs] = await Promise.all([
+            fetchPets(householdId),
+            fetchRoutines(householdId),
+            fetchLogsOn(householdId, day),
+            listHouseholdMembers(householdId),
+            fetchMyPersonId(),
+            fetchOneOffs(householdId),
+        ]);
+        // Chores pushed for today, so the board can show which pet tasks were already handed off
+        const pushedToday = oneOffs.filter((o) => o.due_on === day);
+        return { pets, routines, logs, members, pushedToday, myPersonId };
     }, [householdId]);
 
-    useEffect(() => {
-        void refresh();
-    }, [refresh]);
+    const { data, loading, error, refresh } = useAsyncData(load, messageOf);
 
-    return { pets, routines, logs, members, pushedToday, myPersonId, loading, error, refresh };
+    return {
+        pets: data?.pets ?? NO_PETS,
+        routines: data?.routines ?? NO_ROUTINES,
+        logs: data?.logs ?? NO_LOGS,
+        members: data?.members ?? NO_MEMBERS,
+        pushedToday: data?.pushedToday ?? NO_ONE_OFFS,
+        myPersonId: data?.myPersonId ?? null,
+        loading,
+        error,
+        refresh,
+    };
 }
 
 export type PetsData = ReturnType<typeof usePets>;

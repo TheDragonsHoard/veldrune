@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { useAsyncData } from '../../lib/useAsyncData';
 import {
     inviteMember,
     listHouseholdMembers,
@@ -22,6 +23,9 @@ interface Notice {
     text: string;
 }
 
+const NO_MEMBERS: HouseholdMember[] = [];
+const NO_INVITES: PendingInvite[] = [];
+
 function formatExpiry(iso: string): string {
     return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
@@ -29,10 +33,9 @@ function formatExpiry(iso: string): string {
 export function MembersPanel({ householdId, access }: MembersPanelProps) {
     const canInvite = access.can('manage_members');
 
-    const [members, setMembers] = useState<HouseholdMember[]>([]);
-    const [pending, setPending] = useState<PendingInvite[]>([]);
     const [email, setEmail] = useState('');
-    const [roleId, setRoleId] = useState('');
+    /** The role picked in the invite form. Empty means the default below. */
+    const [pickedRoleId, setRoleId] = useState('');
     const [inviting, setInviting] = useState(false);
     const [rowBusy, setRowBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -45,30 +48,21 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
 
     const roleName = (id: string) => access.roles.find((r) => r.id === id)?.name ?? 'Unknown role';
 
-    const load = useCallback(async () => {
-        try {
-            const [roster, invites] = await Promise.all([
-                listHouseholdMembers(householdId),
-                canInvite ? listPendingInvites(householdId) : Promise.resolve([] as PendingInvite[]),
-            ]);
-            setMembers(roster);
-            setPending(invites);
-        } catch (err) {
-            setNotice({ tone: 'error', text: getErrorMessage(err) });
-        }
+    // Member is preselected; any role you can give is the fallback
+    const defaultRoleId = (assignable.find((r) => r.system_key === 'member') ?? assignable[0])?.id ?? '';
+    const roleId = pickedRoleId || defaultRoleId;
+
+    const loadMembers = useCallback(async () => {
+        const [roster, invites] = await Promise.all([
+            listHouseholdMembers(householdId),
+            canInvite ? listPendingInvites(householdId) : Promise.resolve(NO_INVITES),
+        ]);
+        return { members: roster, pending: invites };
     }, [householdId, canInvite]);
 
-    useEffect(() => {
-        void load();
-    }, [load]);
-
-    // Preselect Member when the form opens
-    useEffect(() => {
-        if (!roleId && assignable.length > 0) {
-            const member = assignable.find((r) => r.system_key === 'member');
-            setRoleId((member ?? assignable[0]).id);
-        }
-    }, [assignable, roleId]);
+    const { data, error: loadError, refresh: load } = useAsyncData(loadMembers);
+    const members = data?.members ?? NO_MEMBERS;
+    const pending = data?.pending ?? NO_INVITES;
 
     async function handleInvite(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -125,6 +119,7 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
                     <h3>People</h3>
                 </header>
 
+                {loadError && <Alert tone="error">{loadError}</Alert>}
                 {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
                 {canInvite && (

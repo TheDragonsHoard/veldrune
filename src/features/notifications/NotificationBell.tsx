@@ -1,29 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '../../lib/cn';
+import { useAsyncData } from '../../lib/useAsyncData';
 import {
     fetchNotifications,
     markNotificationsRead,
     type AppNotification,
 } from './notificationsApi';
 
+const NO_ITEMS: AppNotification[] = [];
+
 export function NotificationBell() {
     const [open, setOpen] = useState(false);
-    const [items, setItems] = useState<AppNotification[]>([]);
     const ref = useRef<HTMLDivElement>(null);
 
+    // The header stays quiet if notifications can't load, so the error isn't shown
+    const { data, setData } = useAsyncData(fetchNotifications);
+    const items = data ?? NO_ITEMS;
+
     const unread = items.filter((i) => !i.read_at).length;
-
-    const load = useCallback(async () => {
-        try {
-            setItems(await fetchNotifications());
-        } catch {
-            // The header stays quiet if notifications can't load
-        }
-    }, []);
-
-    useEffect(() => {
-        void load();
-    }, [load]);
 
     // Close the panel when clicking anywhere else
     useEffect(() => {
@@ -47,7 +41,7 @@ export function NotificationBell() {
             try {
                 await markNotificationsRead();
                 const now = new Date().toISOString();
-                setItems((prev) => prev.map((i) => ({ ...i, read_at: i.read_at ?? now })));
+                setData((prev) => prev && prev.map((i) => ({ ...i, read_at: i.read_at ?? now })));
             } catch {
                 // Leave them unread if the update fails
             }

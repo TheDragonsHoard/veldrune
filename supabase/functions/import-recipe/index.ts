@@ -232,7 +232,7 @@ function flattenInstructions(value: unknown): string[] {
  * becomes quantity "2 cups" and name "flour". Lines without an amount stay whole.
  */
 const LEADING_AMOUNT =
-    /^((?:\d+\s+)?\d+(?:[\/.]\d+)?|[¼½¾⅓⅔⅛])(\s*(?:-|–|to)\s*\d+(?:[\/.]\d+)?)?\s*(?:cups?|tbsps?|tablespoons?|tsps?|teaspoons?|lbs?|pounds?|oz|ounces?|g|grams?|kg|ml|l|liters?|cans?|cloves?|pieces?|slices?|sticks?|packages?|pkgs?|bunches?)?\s+(.+)$/i;
+    /^((?:\d+\s+)?\d+(?:[/.]\d+)?|[¼½¾⅓⅔⅛])(\s*(?:-|–|to)\s*\d+(?:[/.]\d+)?)?\s*(?:cups?|tbsps?|tablespoons?|tsps?|teaspoons?|lbs?|pounds?|oz|ounces?|g|grams?|kg|ml|l|liters?|cans?|cloves?|pieces?|slices?|sticks?|packages?|pkgs?|bunches?)?\s+(.+)$/i;
 
 function parseIngredient(raw: string): { name: string; quantity: string } {
     const text = cleanText(raw);

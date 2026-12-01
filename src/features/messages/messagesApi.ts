@@ -22,6 +22,8 @@ export interface Message {
     sender_id: string;
     body: string;
     created_at: string;
+    /** Set when the sender has changed the text. */
+    edited_at: string | null;
 }
 
 export interface ConnectionRow {
@@ -53,7 +55,7 @@ export const UNREAD_CHANGED_EVENT = 'veldrune:unread-changed';
 /** Messages per page when a thread opens, and per "load earlier" press. */
 export const PAGE_SIZE = 50;
 
-const MESSAGE_COLUMNS = 'id, conversation_id, sender_id, body, created_at';
+const MESSAGE_COLUMNS = 'id, conversation_id, sender_id, body, created_at, edited_at';
 
 // ---------- Conversations ----------
 
@@ -221,28 +223,54 @@ export async function sendMessage(conversationId: string, body: string): Promise
     return data as Message;
 }
 
+/** Replaces the text of one of your own messages. The database checks it's yours. */
+export async function editMessage(messageId: string, body: string): Promise<Message> {
+    const { data, error } = await supabase.rpc('edit_message', {
+        message_id_input: messageId,
+        body_input: body,
+    });
+    if (error) throw error;
+    return data as Message;
+}
+
 /** You can delete only your own messages. The database enforces this. */
 export async function deleteMessage(messageId: string): Promise<void> {
     const { error } = await supabase.from('messages').delete().eq('id', messageId);
     if (error) throw error;
 }
 
-/** Calls onInsert for each new message in the conversation. Returns a cleanup function. */
+export interface ThreadListeners {
+    onInsert: (message: Message) => void;
+    onUpdate: (message: Message) => void;
+    /** Receives only the id. Realtime can't filter deletes by conversation, so ignore unknown ids. */
+    onDelete: (messageId: string) => void;
+}
+
+/** Live changes to one conversation's messages. Returns a cleanup function. */
 export function subscribeToMessages(
     conversationId: string,
-    onInsert: (message: Message) => void,
+    listeners: ThreadListeners,
 ): () => void {
+    const filter = `conversation_id=eq.${conversationId}`;
     const channel = supabase
         .channel(`messages:${conversationId}`)
         .on(
             'postgres_changes',
-            {
-                event: 'INSERT',
-                schema: 'public',
-                table: 'messages',
-                filter: `conversation_id=eq.${conversationId}`,
+            { event: 'INSERT', schema: 'public', table: 'messages', filter },
+            (payload) => listeners.onInsert(payload.new as Message),
+        )
+        .on(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'messages', filter },
+            (payload) => listeners.onUpdate(payload.new as Message),
+        )
+        .on(
+            'postgres_changes',
+            { event: 'DELETE', schema: 'public', table: 'messages' },
+            (payload) => {
+                const id = (payload.old as { id?: string }).id;
+                if (id) listeners.onDelete(id);
             },
-            (payload) => onInsert(payload.new as Message),
         )
         .subscribe();
 

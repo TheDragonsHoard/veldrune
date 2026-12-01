@@ -80,6 +80,27 @@
     overflow-wrap: anywhere;
 }
 
+/* ---------- Editing a message ---------- */
+
+.bubble--editing {
+    width: min(100%, 32rem);
+    max-width: 100%;
+}
+
+.bubble__edit {
+    width: 100%;
+    resize: vertical;
+    min-height: 4rem;
+    font-family: var(--font-body);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+}
+
+.bubble__delete:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
 /* ---------- Unread ---------- */
 
 .inbox-item__top {

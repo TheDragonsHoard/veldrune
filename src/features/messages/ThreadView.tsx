@@ -5,6 +5,7 @@ import { getErrorMessage } from '../../lib/auth';
 import {
     PAGE_SIZE,
     deleteMessage,
+    editMessage,
     fetchEarlierMessages,
     fetchLatestMessages,
     fetchParticipants,
@@ -40,6 +41,11 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
     const [error, setError] = useState<string | null>(null);
     const endRef = useRef<HTMLDivElement>(null);
 
+    // The message being edited, and its draft text
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editDraft, setEditDraft] = useState('');
+    const [savingEdit, setSavingEdit] = useState(false);
+
     // The latest onActivity, read inside the load effect without reloading when it changes
     const onActivityRef = useRef(onActivity);
     useEffect(() => {
@@ -71,14 +77,23 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                 if (active) setLoading(false);
             });
 
-        const unsubscribe = subscribeToMessages(conversationId, (incoming) => {
-            setMessages((prev) =>
-                prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
-            );
-            // Anything that arrives while the conversation is open counts as read
-            if (incoming.sender_id !== myPersonId) {
-                void markConversationRead(conversationId).catch(() => undefined);
-            }
+        const unsubscribe = subscribeToMessages(conversationId, {
+            onInsert: (incoming) => {
+                setMessages((prev) =>
+                    prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
+                );
+                // Anything that arrives while the conversation is open counts as read
+                if (incoming.sender_id !== myPersonId) {
+                    void markConversationRead(conversationId).catch(() => undefined);
+                }
+            },
+            // Someone edited a message: show the new text in place
+            onUpdate: (changed) => {
+                setMessages((prev) => prev.map((m) => (m.id === changed.id ? { ...m, ...changed } : m)));
+            },
+            onDelete: (messageId) => {
+                setMessages((prev) => prev.filter((m) => m.id !== messageId));
+            },
         });
 
         return () => {
@@ -140,6 +155,51 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
         }
     }
 
+    function startEdit(message: Message) {
+        setError(null);
+        setEditingId(message.id);
+        setEditDraft(message.body);
+    }
+
+    function cancelEdit() {
+        setEditingId(null);
+        setEditDraft('');
+    }
+
+    async function saveEdit(message: Message) {
+        const body = editDraft.trim();
+        if (!body || savingEdit) return;
+        if (body === message.body) {
+            cancelEdit();
+            return;
+        }
+
+        setSavingEdit(true);
+        setError(null);
+        try {
+            const saved = await editMessage(message.id, body);
+            setMessages((prev) => prev.map((m) => (m.id === saved.id ? { ...m, ...saved } : m)));
+            cancelEdit();
+            // The inbox preview may show this message
+            await onActivity();
+        } catch (err) {
+            setError(getErrorMessage(err));
+        } finally {
+            setSavingEdit(false);
+        }
+    }
+
+    // Enter saves, Shift+Enter adds a line, Escape cancels
+    function handleEditKeyDown(e: KeyboardEvent<HTMLTextAreaElement>, message: Message) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            void saveEdit(message);
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelEdit();
+        }
+    }
+
     async function handleDelete(message: Message) {
         if (!window.confirm('Delete this message for everyone?')) return;
         setError(null);
@@ -183,25 +243,77 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                 ) : (
                     messages.map((message) => {
                         const mine = message.sender_id === myPersonId;
+                        const editing = mine && editingId === message.id;
 
                         return (
-                            <div key={message.id} className={cn('bubble', mine && 'bubble--mine')}>
+                            <div
+                                key={message.id}
+                                className={cn('bubble', mine && 'bubble--mine', editing && 'bubble--editing')}
+                            >
                                 {!mine && (
                                     <span className="bubble__name">
                     {names.get(message.sender_id) ?? 'Someone'}
                   </span>
                                 )}
-                                <p className="bubble__text">{message.body}</p>
+
+                                {editing ? (
+                                    <textarea
+                                        className="input bubble__edit"
+                                        rows={3}
+                                        maxLength={4000}
+                                        aria-label="Edit message. Enter saves, Escape cancels."
+                                        autoFocus
+                                        value={editDraft}
+                                        onChange={(e) => setEditDraft(e.target.value)}
+                                        onKeyDown={(e) => handleEditKeyDown(e, message)}
+                                    />
+                                ) : (
+                                    <p className="bubble__text">{message.body}</p>
+                                )}
+
                                 <span className="bubble__meta">
                   {formatWhen(message.created_at)}
-                                    {mine && (
-                                        <button
-                                            type="button"
-                                            className="bubble__delete"
-                                            onClick={() => void handleDelete(message)}
-                                        >
-                                            Delete
-                                        </button>
+                                    {message.edited_at && (
+                                        <span title={`Edited ${formatWhen(message.edited_at)}`}>(edited)</span>
+                                    )}
+                                    {editing ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                className="bubble__delete"
+                                                disabled={savingEdit || !editDraft.trim()}
+                                                onClick={() => void saveEdit(message)}
+                                            >
+                                                {savingEdit ? 'Saving…' : 'Save'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="bubble__delete"
+                                                disabled={savingEdit}
+                                                onClick={cancelEdit}
+                                            >
+                                                Cancel
+                                            </button>
+                                        </>
+                                    ) : (
+                                        mine && (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    className="bubble__delete"
+                                                    onClick={() => startEdit(message)}
+                                                >
+                                                    Edit
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="bubble__delete"
+                                                    onClick={() => void handleDelete(message)}
+                                                >
+                                                    Delete
+                                                </button>
+                                            </>
+                                        )
                                     )}
                 </span>
                             </div>

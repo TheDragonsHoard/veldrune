@@ -95,6 +95,7 @@ All 22 migrations were confirmed applied to the hosted project on Dec 1, 2026 (e
 24. calendar\_auto\_push\_phase10 (drops event\_shares and household\_members\_calendar\_status; applied Dec 1, 2026)
 25. lists\_phase11 (adds clear\_checked\_list\_items; lists and list\_items themselves are from phase 1)
 26. messaging\_unread\_phase12 (conversation\_reads table, my\_unread\_counts(), mark\_conversation\_read() now covers household channels)
+27. messaging\_edit\_phase13 (messages.edited\_at and edit\_message(); must run before the app that selects edited\_at is deployed)
 
 Core tables from household\_phase1: households, people, units, memberships, events, lists, list\_items, chores. Core helpers, all security definer: current\_person\_id(), is\_active\_member(), is\_active\_admin(), is\_in\_unit(), can\_see\_scoped(), shares\_household\_with(), and the create\_household(household\_name) RPC.
 
@@ -105,7 +106,7 @@ Core tables from household\_phase1: households, people, units, memberships, even
 - [x] Fix all-day Google events landing on the previous day (Central time). Fixed Dec 1, 2026: events.all\_day flag (calendar\_all\_day\_phase9), pull v5 sets it, the app reads all-day events by date and spreads multi-day ones across each day. google-calendar-push was also restored (the repo copy was missing its first 173 lines) and deployed as v2 with permission-based checks.
 - [x] Build the Lists card on the overview. Built Dec 1, 2026: Lists tab and page, plus a tile in the overview's second row. Household-wide lists only; private (person-scoped) lists are supported by the schema but have no UI yet.
 - [x] Confirm or build the pet "push as chore" one-tap action. It did not exist; built Dec 1, 2026. On the Pets Today board, people with Everyone's items get "Push as chore" on any task not yet done; it uses push\_one\_off\_chore (no new migration), titles the chore "Pet: Task", carries the task detail as notes, and shows "Pushed to X" so it isn't pushed twice. Finishing the chore does not log the pet task, and vice versa.
-- [ ] Messaging gaps: per-message notifications (owner to decide), editing, attachments. Unread counts done Dec 1, 2026: badge on the header Messages link (live via Realtime) and per conversation in the inbox; opening a conversation marks it read.
+- [ ] Messaging gaps: per-message notifications (owner to decide), attachments. Editing done Dec 1, 2026: senders edit their own messages through edit\_message() (no update policy on messages), "(edited)" shows on the bubble, and open threads pick up edits and deletions live. Unread counts done Dec 1, 2026: badge on the header Messages link (live via Realtime) and per conversation in the inbox; opening a conversation marks it read.
 - [ ] Google app verification would end the weekly reconnect. Not started.
 - [ ] Coupons and price estimates: columns are reserved, no logic yet.
 - [ ] Unit-aware pantry matching is not built.

@@ -1,6 +1,6 @@
 /*
   SHARE
-  Event actions and the Google share picker.
+  Event actions, and the checkbox option row used by forms across the app.
 */
 
 .event-item__actions {
@@ -8,31 +8,6 @@
     align-items: flex-start;
     gap: var(--space-2);
     flex-shrink: 0;
-}
-
-.share-menu {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: var(--space-2);
-}
-
-.share-menu__panel {
-    width: min(100vw - 3rem, 20rem);
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-md);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.share-menu__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
 }
 
 .share-option {
@@ -52,16 +27,4 @@
 .share-option--disabled {
     cursor: not-allowed;
     opacity: 0.6;
-}
-
-.share-option__hint {
-    margin-left: auto;
-    font-style: italic;
-    color: var(--color-text-muted);
-}
-
-.share-menu__notes {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
 }

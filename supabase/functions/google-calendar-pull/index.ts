@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { getAccessToken } from '../_shared/google.ts';
 import { listGoogleEvents, type GoogleEvent } from '../_shared/googlePull.ts';
+import { pushEventToCalendar } from '../_shared/householdPush.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const WINDOW_BACK_DAYS = 30;
@@ -19,19 +20,29 @@ function json(body: unknown, status = 200): Response {
     });
 }
 
+interface EventRange {
+    starts_at: string;
+    ends_at: string | null;
+    all_day: boolean;
+}
+
 /** Converts a Google event's start and end into Veldrune timestamps. */
-function toRange(ge: GoogleEvent): { starts_at: string; ends_at: string | null } | null {
+function toRange(ge: GoogleEvent): EventRange | null {
     if (ge.start?.dateTime) {
         return {
             starts_at: new Date(ge.start.dateTime).toISOString(),
             ends_at: ge.end?.dateTime ? new Date(ge.end.dateTime).toISOString() : null,
+            all_day: false,
         };
     }
     if (ge.start?.date) {
-        // All-day events: Google's end date is exclusive
+        // All-day events are stored on their dates at midnight UTC and flagged,
+        // so the app reads the date rather than converting to local time.
+        // Google's end date is exclusive.
         return {
             starts_at: `${ge.start.date}T00:00:00Z`,
             ends_at: ge.end?.date ? `${ge.end.date}T00:00:00Z` : null,
+            all_day: true,
         };
     }
     return null;
@@ -71,7 +82,7 @@ Deno.serve(async (req) => {
 
         // Not connected: nothing to sync
         if (!conn || !conn.household_id) {
-            return json({ created: 0, updated: 0, removed: 0 });
+            return json({ created: 0, updated: 0, removed: 0, pushed: 0 });
         }
 
         // Only someone who still holds the Calendar permission can sync
@@ -93,11 +104,13 @@ Deno.serve(async (req) => {
         }
 
         const now = Date.now();
+        const windowStart = new Date(now - WINDOW_BACK_DAYS * DAY).toISOString();
+        const windowEnd = new Date(now + WINDOW_AHEAD_DAYS * DAY).toISOString();
         const googleEvents = await listGoogleEvents(
             accessToken,
             conn.google_calendar_id,
-            new Date(now - WINDOW_BACK_DAYS * DAY).toISOString(),
-            new Date(now + WINDOW_AHEAD_DAYS * DAY).toISOString(),
+            windowStart,
+            windowEnd,
         );
 
         const { data: links, error: linksError } = await admin
@@ -110,7 +123,7 @@ Deno.serve(async (req) => {
             (links ?? []).map((l) => [l.google_event_id as string, l.event_id as string]),
         );
 
-        const result = { created: 0, updated: 0, removed: 0 };
+        const result = { created: 0, updated: 0, removed: 0, pushed: 0 };
 
         for (const ge of googleEvents) {
             // Events Veldrune pushed to this calendar already exist here
@@ -140,7 +153,12 @@ Deno.serve(async (req) => {
             if (existingId) {
                 const { error } = await admin
                     .from('events')
-                    .update({ title, starts_at: range.starts_at, ends_at: range.ends_at })
+                    .update({
+                        title,
+                        starts_at: range.starts_at,
+                        ends_at: range.ends_at,
+                        all_day: range.all_day,
+                    })
                     .eq('id', existingId)
                     .eq('source', 'google');
                 if (error) throw error;
@@ -159,6 +177,7 @@ Deno.serve(async (req) => {
                     title,
                     starts_at: range.starts_at,
                     ends_at: range.ends_at,
+                    all_day: range.all_day,
                     created_by: person.id,
                 })
                 .select('id')
@@ -174,6 +193,35 @@ Deno.serve(async (req) => {
             if (linkError) throw linkError;
 
             result.created++;
+        }
+
+        // Catch up: household events made in Veldrune that haven't reached Google yet,
+        // such as ones added before the calendar was connected or whose push failed.
+        // A failure here is logged and retried on the next sync rather than failing the pull.
+        const linkedEventIds = new Set((links ?? []).map((l) => l.event_id as string));
+        const { data: localEvents, error: localError } = await admin
+            .from('events')
+            .select('id, title, starts_at, ends_at')
+            .eq('household_id', conn.household_id)
+            .eq('source', 'veldrune')
+            .eq('scope', 'household')
+            .gte('starts_at', windowStart)
+            .lte('starts_at', windowEnd);
+        if (localError) throw localError;
+
+        const hostConn = {
+            person_id: person.id as string,
+            refresh_token: conn.refresh_token as string,
+            google_calendar_id: conn.google_calendar_id as string,
+        };
+        for (const event of localEvents ?? []) {
+            if (linkedEventIds.has(event.id)) continue;
+            try {
+                await pushEventToCalendar(admin, hostConn, accessToken, event, null);
+                result.pushed++;
+            } catch (err) {
+                console.error(`Could not send event ${event.id} to Google:`, err);
+            }
         }
 
         await admin

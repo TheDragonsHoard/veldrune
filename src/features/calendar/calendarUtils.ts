@@ -39,21 +39,52 @@ export function getMonthCells(month: Date): MonthCell[] {
     return cells;
 }
 
-/** Events keyed by local day, each day's events in time order. */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Longest all-day span spread across the grid, as a guard against bad data. */
+const MAX_ALL_DAY_SPAN = 366;
+
+/** Day key of a UTC-midnight time, read as a calendar date with no time zone shift. */
+function utcDayKey(ms: number): string {
+    return new Date(ms).toISOString().slice(0, 10);
+}
+
+/**
+ * The day keys an event appears on.
+ * Timed events appear on their local start day.
+ * All-day events appear on every date they cover (Google's end date is exclusive).
+ */
+function eventDayKeys(event: CalendarEvent): string[] {
+    if (!event.all_day) return [dayKey(new Date(event.starts_at))];
+
+    const start = new Date(event.starts_at).getTime();
+    const end = event.ends_at ? new Date(event.ends_at).getTime() : start + DAY_MS;
+    const days = Math.min(Math.max(1, Math.round((end - start) / DAY_MS)), MAX_ALL_DAY_SPAN);
+
+    const keys: string[] = [];
+    for (let i = 0; i < days; i++) {
+        keys.push(utcDayKey(start + i * DAY_MS));
+    }
+    return keys;
+}
+
+/** Events keyed by local day. All-day events come first, then the rest in time order. */
 export function groupEventsByDay(events: CalendarEvent[]): Map<string, CalendarEvent[]> {
     const map = new Map<string, CalendarEvent[]>();
 
     for (const event of events) {
-        const key = dayKey(new Date(event.starts_at));
-        const list = map.get(key) ?? [];
-        list.push(event);
-        map.set(key, list);
+        for (const key of eventDayKeys(event)) {
+            const list = map.get(key) ?? [];
+            list.push(event);
+            map.set(key, list);
+        }
     }
 
     for (const list of map.values()) {
-        list.sort(
-            (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
-        );
+        list.sort((a, b) => {
+            if (a.all_day !== b.all_day) return a.all_day ? -1 : 1;
+            return new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime();
+        });
     }
     return map;
 }
@@ -68,6 +99,23 @@ export function formatDayLabel(date: Date): string {
         month: 'long',
         day: 'numeric',
     });
+}
+
+/** "All day", "All day, through Dec 7", or a time range for timed events. */
+export function formatEventTime(event: CalendarEvent): string {
+    if (!event.all_day) return formatTimeRange(event.starts_at, event.ends_at);
+
+    const start = new Date(event.starts_at).getTime();
+    const end = event.ends_at ? new Date(event.ends_at).getTime() : start + DAY_MS;
+    if (end - start <= DAY_MS) return 'All day';
+
+    // The stored end is exclusive, so the last day is one day earlier
+    const lastDay = new Date(end - DAY_MS).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC',
+    });
+    return `All day, through ${lastDay}`;
 }
 
 export function formatTimeRange(startIso: string, endIso: string | null): string {

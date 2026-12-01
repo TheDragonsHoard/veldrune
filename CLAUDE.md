@@ -1,0 +1,133 @@
+# Veldrune: Project Handoff
+
+Dec 1, 2026 | @Philip R. McDavid-Hodder
+
+## Overview
+
+Veldrune is a responsive household command center for families, roommates, and multigenerational homes. Each person can have a login or be managed without one. Households set roles and permissions, and the app covers calendar, shopping, kitchen, pantry, chores, pets, and messaging.
+
+## Stack and tools
+
+- Frontend: Vite, React 19, TypeScript, React Router, motion (animation), plain CSS driven by design tokens. No Tailwind.
+- Backend: Supabase (hosted Postgres, Auth with Google, Realtime, Edge Functions on Deno).
+- Google Calendar API with OAuth 2.0. Refresh tokens are stored server-side only.
+- Editor: WebStorm. Supabase CLI for functions and secrets.
+
+## Project structure
+
+| Folder | Contents |
+| --- | --- |
+| src/components/ui/ | Shared components: Button, IconButton, Input, FormField, Card, Alert, NoticeBar, Spinner, Stack |
+| src/styles/ | tokens.css (all design variables); index.css imports every stylesheet, ending with messages.css |
+| src/lib/ | auth.ts (getErrorMessage), motion.ts (page and stagger variants) |
+| src/features/households/ | HouseholdShell (header and nav), HouseholdPage (overview tiles) |
+| src/features/calendar/ | Calendar panel, month grid, Google sync APIs |
+| src/features/members/ | Members, roles, role editor, invitations, permissions |
+| src/features/shopping/ | Shopping page, tile, API and hook |
+| src/features/kitchen/ | Recipe book, recipe form and reader, pantry, course and pantry rules |
+| src/features/chores/ | Chores page with This Week, Schedule and Chore List tabs |
+| src/features/pets/ | Pets board, routines, tile, API and hook |
+| src/features/messages/ | Messages page, thread view, connections |
+| src/features/notifications/ | Notification bell and API |
+| src/components/layout/ | AppShell (header, switcher, messages link, bell, sign out) |
+| src/App.tsx | All routes |
+| supabase/functions/ | google-calendar-connect, -callback (no JWT), -pull, -push, import-recipe, \_shared/ (householdPush.ts is used only by -pull and -push) |
+| supabase/\*.sql | Migrations, in the order listed below |
+
+## Conventions
+
+- Style everything through tokens in tokens.css. Do not hardcode values.
+- Use the shared UI components rather than raw elements.
+- Feature folders hold the page, components, API module, and hooks for that feature.
+- Row-level security is the real permission check. The UI only hides or shows controls.
+- Permission keys: manage\_household, manage\_members, manage\_roles, manage\_calendar, manage\_content.
+- Built-in roles: Host, Manager, Member. Households can also create custom roles, which affect only that household.
+- Tab and filter state lives in URL query params (for example ?tab=), so refresh keeps the user on the same view.
+- Errors go through getErrorMessage so Supabase messages show in the UI.
+- SQL is saved to supabase/ and run from the file, followed by check queries.
+
+## Features built and confirmed working
+
+- Google Calendar sync: connect, pull, push, and a Host Reconnect button.
+- Households: create, switch, roles and permissions, email invitations with a role, member removal.
+- Shopping: items are added by ingredient. An item goes on the list only when it is out of stock.
+- Pantry: a separate tab from the recipe book, with stock checks against the shopping rules.
+- Recipe book: organized by course (Main Course, Bread, Dessert, Side Dish, and so on). Recipes can be edited. Import reads schema.org Recipe markup. Sites that block server requests show a clear message and offer manual entry with a Source link. Veldrune does not bypass site blocks.
+- Chores: This Week, Schedule, and Chore List tabs. Chores can be pulled from an API and edited. The schedule builder creates a weekly plan; a manager approves it and members get a notification. Urgent chores can be pushed as one-off chores.
+- Pets: a daily board for dog pads and dog food, cat canned food and pill schedule, configurable routines, and extra feedings at a chosen time.
+- Messaging code is delivered (see open items for confirmation).
+- Notifications bell.
+
+## Edge functions, deployment and secrets
+
+- Functions: google-calendar-connect, google-calendar-callback (deployed with --no-verify-jwt), google-calendar-pull, google-calendar-push, import-recipe.
+- Deploy with npx supabase functions deploy \<name>. Redeploy all Google functions after any change to shared code.
+- Secrets, set with npx supabase secrets set: GOOGLE\_CLIENT\_ID, GOOGLE\_CLIENT\_SECRET, STATE\_SECRET, APP\_URL. Never paste their values into chat or into files in the repo.
+
+## Database migration order and core schema
+
+All 22 migrations were confirmed applied to the hosted project on Dec 1, 2026 (every table, column, index, policy, RLS flag and function body matched the latest file; seeded and backfilled data checked). All files live in supabase/.
+
+1. household\_phase1
+2. calendar\_sync\_phase2
+3. calendar\_push\_phase2b
+4. calendar\_pull\_phase2c (superseded)
+5. calendar\_host\_phase2d
+6. messaging\_phase3 (applied, confirmed Dec 1, 2026)
+7. invites\_phase4 (superseded)
+8. roles\_members\_phase4b
+9. remove\_member\_phase4c
+10. host\_remove\_phase4d
+11. shopping\_kitchen\_phase5
+12. shopping\_pantry\_check\_phase5c
+13. recipe\_import\_phase5b
+14. recipe\_course\_phase5d
+15. recipe\_course\_list\_phase5e
+16. update\_recipe\_phase5f
+17. chores\_phase6
+18. schedule\_builder\_fix\_phase6b
+19. pets\_phase7
+20. cat\_medication\_phase7b
+21. extra\_feeding\_time\_phase7c
+22. push\_chores\_phase8
+23. calendar\_all\_day\_phase9 (adds events.all\_day; redeploy google-calendar-pull after)
+24. calendar\_auto\_push\_phase10 (drops event\_shares and household\_members\_calendar\_status; run only after the app without the share menu is live)
+
+Core tables from household\_phase1: households, people, units, memberships, events, lists, list\_items, chores. Core helpers, all security definer: current\_person\_id(), is\_active\_member(), is\_active\_admin(), is\_in\_unit(), can\_see\_scoped(), shares\_household\_with(), and the create\_household(household\_name) RPC.
+
+## Known issues and open items
+
+- [x] Confirm messaging\_phase3.sql was applied and that the Realtime publication includes the messages table. (Confirmed Dec 1, 2026 against the hosted project.)
+- [x] Decide whether to keep the per-event "Share to Google" menu. Decided Dec 1, 2026: replaced with automatic push. Household-scope Veldrune events go to the household's Google calendar when created (google-calendar-push 'sync'), deletions follow ('remove'), and google-calendar-pull sends any household event in its window that has no sync link yet. Unit and person events are never pushed. Known gap: deleting a pushed event in Google does not delete it in Veldrune.
+- [x] Fix all-day Google events landing on the previous day (Central time). Fixed Dec 1, 2026: events.all\_day flag (calendar\_all\_day\_phase9), pull v5 sets it, the app reads all-day events by date and spreads multi-day ones across each day. google-calendar-push was also restored (the repo copy was missing its first 173 lines) and deployed as v2 with permission-based checks.
+- [ ] Build the Lists card on the overview, which is still a placeholder for general shared lists.
+- [ ] Confirm or build the pet "push as chore" one-tap action.
+- [ ] Messaging gaps: unread counts, per-message notifications (owner to decide), editing, attachments.
+- [ ] Google app verification would end the weekly reconnect. Not started.
+- [ ] Coupons and price estimates: columns are reserved, no logic yet.
+- [ ] Unit-aware pantry matching is not built.
+- [ ] The chores\_update policy lets any member edit any field. Tighten it later, for example with a trigger that blocks non-admin changes to assigned\_to.
+
+## Working agreements
+
+- Changes come as full files or full pages, so they can be replaced cleanly in WebStorm.
+- SQL goes in supabase/ and is run from the file. Run the check queries after each migration.
+- Superseded files are marked, and any function that must be redeployed is called out.
+- The confirmed Chores and Pets layouts stay unless the user asks for a change.
+
+## Next steps
+
+1. ~~Confirm messaging\_phase3 and the Realtime publication.~~ Done.
+2. ~~Fix the all-day event timezone issue.~~ Done.
+3. ~~Decide on the Share to Google menu.~~ Done: automatic push.
+4. Build the Lists card.
+5. Add the pet "push as chore" action.
+6. Messaging improvements.
+7. Start Google app verification.
+
+## Starting the new session
+
+- Share the repository or the files that changed.
+- Say what was in progress and which migrations were applied.
+- Run the check queries before building on the database.
+- Do not paste secrets or .env.local into the chat.

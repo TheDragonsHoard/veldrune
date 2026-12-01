@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { createEvent } from './calendarApi';
+import { createEvent, type PushResult } from './calendarApi';
 import { localInputToIso } from './calendarUtils';
 
 interface AddEventFormProps {
     householdId: string;
-    onCreated: () => void;
+    /** Called once the event is saved, with the result of sending it to Google. */
+    onCreated: (push: PushResult) => void;
 }
 
 export function AddEventForm({ householdId, onCreated }: AddEventFormProps) {
@@ -27,7 +28,7 @@ export function AddEventForm({ householdId, onCreated }: AddEventFormProps) {
 
         setBusy(true);
         try {
-            await createEvent({
+            const push = await createEvent({
                 householdId,
                 title: title.trim(),
                 startsAt: localInputToIso(startsAt),
@@ -36,7 +37,7 @@ export function AddEventForm({ householdId, onCreated }: AddEventFormProps) {
             setTitle('');
             setStartsAt('');
             setEndsAt('');
-            onCreated();
+            onCreated(push);
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {

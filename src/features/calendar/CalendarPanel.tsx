@@ -7,22 +7,24 @@ import { getErrorMessage } from '../../lib/auth';
 import { pageVariants, staggerContainer, staggerItem } from '../../lib/motion';
 import { useTimedNotice, type Notice } from '../../lib/useTimedNotice';
 import { AddEventForm } from './AddEventForm';
-import { deleteEvent, syncMyGoogleCalendar, type PullResult } from './calendarApi';
+import {
+    deleteEvent,
+    syncMyGoogleCalendar,
+    type PullResult,
+    type PushResult,
+} from './calendarApi';
 import { fetchCalendarStatus, type CalendarStatus } from './calendarSyncApi';
 import {
     dayKey,
     formatDayLabel,
-    formatTimeRange,
+    formatEventTime,
     groupEventsByDay,
     startOfMonth,
 } from './calendarUtils';
 import { DisconnectCalendarButton } from './DisconnectCalendarButton';
-import { EventShareMenu } from './EventShareMenu';
 import { HostCalendarBar } from './HostCalendarBar';
 import { MonthGrid } from './MonthGrid';
 import { useEvents } from './useEvents';
-
-const NO_SHARES = new Set<string>();
 
 interface CalendarPanelProps {
     householdId: string;
@@ -39,14 +41,13 @@ function summarizePull(result: PullResult): string {
     if (result.created) parts.push(`${result.created} new`);
     if (result.updated) parts.push(`${result.updated} updated`);
     if (result.removed) parts.push(`${result.removed} removed`);
+    if (result.pushed) parts.push(`${result.pushed} sent to Google`);
     return parts.length ? `Calendar updated: ${parts.join(', ')}.` : 'Calendar is up to date.';
 }
 
 export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const {
         events,
-        shares,
-        members,
         myPersonId,
         isAdmin,
         canManageContent,
@@ -75,17 +76,6 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const eventsByDay = useMemo(() => groupEventsByDay(events), [events]);
     const selectedEvents = eventsByDay.get(selectedKey) ?? [];
     const connected = status !== null;
-
-    // Map each event id to the set of person ids it's shared with
-    const sharedByEvent = useMemo(() => {
-        const map = new Map<string, Set<string>>();
-        for (const share of shares) {
-            const set = map.get(share.event_id) ?? new Set<string>();
-            set.add(share.person_id);
-            map.set(share.event_id, set);
-        }
-        return map;
-    }, [shares]);
 
     const loadStatus = useCallback(async () => {
         try {
@@ -167,8 +157,16 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
         }
     }
 
-    async function handleCreated() {
+    async function handleCreated(push: PushResult) {
         setShowForm(false);
+        if (push.status === 'synced') {
+            syncMessage.show({ tone: 'success', text: 'Event saved and added to Google Calendar.' });
+        } else if (push.status === 'error') {
+            syncMessage.show({
+                tone: 'info',
+                text: "Event saved. It couldn't reach Google Calendar yet and will be sent on the next sync.",
+            });
+        }
         await refresh();
     }
 
@@ -251,28 +249,16 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                             animate="animate"
                         >
                             {selectedEvents.map((event) => {
-                                const fromGoogle = event.source === 'google';
-
                                 return (
                                     <motion.li key={event.id} className="event-item" variants={staggerItem}>
                                         <div className="event-item__body">
                                             <span className="event-item__title">{event.title}</span>
                                             <span className="event-item__time">
-                        {formatTimeRange(event.starts_at, event.ends_at)}
+                        {formatEventTime(event)}
                       </span>
                                         </div>
 
                                         <div className="event-item__actions">
-                                            {isAdmin && !fromGoogle && (
-                                                <EventShareMenu
-                                                    event={event}
-                                                    members={members}
-                                                    sharedPersonIds={sharedByEvent.get(event.id) ?? NO_SHARES}
-                                                    myPersonId={myPersonId}
-                                                    onChanged={refresh}
-                                                />
-                                            )}
-
                                             {(event.created_by === myPersonId || canManageContent) && (
                                                 <Button
                                                     variant="ghost"

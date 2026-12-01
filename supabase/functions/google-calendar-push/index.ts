@@ -1,3 +1,142 @@
+/*
+  Keeps the household's Google calendar in line with Veldrune events.
+    action 'sync':   sends one household event to the household calendar
+    action 'remove': deletes the event from every Google calendar it reached
+  The app calls 'sync' after creating an event and 'remove' before deleting one.
+*/
+
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { deleteGoogleEvent, getAccessToken } from '../_shared/google.ts';
+import { loadHouseholdConnection, pushEventToCalendar } from '../_shared/householdPush.ts';
+
+const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function json(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+}
+
+interface EventRow {
+    id: string;
+    household_id: string;
+    title: string;
+    starts_at: string;
+    ends_at: string | null;
+    created_by: string;
+    scope: 'household' | 'unit' | 'person';
+    source: 'veldrune' | 'google';
+}
+
+interface ConnectionRow {
+    person_id: string;
+    refresh_token: string;
+    google_calendar_id: string;
+}
+
+/** Outcome of removing an event from one person's Google calendar. */
+interface RemoveResult {
+    personId: string;
+    status: 'removed' | 'error';
+    message?: string;
+}
+
+/** Outcome of sending an event to the household calendar. */
+interface PushResult {
+    status: 'synced' | 'skipped' | 'not_connected' | 'error';
+    message?: string;
+}
+
+type AdminClient = SupabaseClient;
+
+function messageOf(err: unknown): string {
+    return err instanceof Error ? err.message : 'Unknown error.';
+}
+
+async function loadConnections(
+    admin: AdminClient,
+    personIds: string[],
+): Promise<Map<string, ConnectionRow>> {
+    if (personIds.length === 0) return new Map();
+
+    const { data, error } = await admin
+        .from('calendar_connections')
+        .select('person_id, refresh_token, google_calendar_id')
+        .in('person_id', personIds);
+    if (error) throw error;
+
+    return new Map((data ?? []).map((row) => [row.person_id, row as ConnectionRow]));
+}
+
+/** Removes the event from every Google calendar it reached, for every person. */
+async function removeEverywhere(admin: AdminClient, eventId: string): Promise<RemoveResult[]> {
+    const { data: links, error } = await admin
+        .from('sync_links')
+        .select('person_id, google_event_id')
+        .eq('event_id', eventId);
+    if (error) throw error;
+
+    const linkRows = links ?? [];
+    if (linkRows.length === 0) return [];
+
+    const connections = await loadConnections(admin, linkRows.map((l) => l.person_id));
+    const results: RemoveResult[] = [];
+
+    for (const link of linkRows) {
+        const personId = link.person_id as string;
+        try {
+            const conn = connections.get(personId);
+            if (conn) {
+                const token = await getAccessToken(conn.refresh_token);
+                await deleteGoogleEvent(token, conn.google_calendar_id, link.google_event_id as string);
+            }
+            await admin
+                .from('sync_links')
+                .delete()
+                .eq('event_id', eventId)
+                .eq('person_id', personId);
+            results.push({ personId, status: 'removed' });
+        } catch (err) {
+            results.push({ personId, status: 'error', message: messageOf(err) });
+        }
+    }
+
+    return results;
+}
+
+/** Sends a household event to the household's Google calendar, creating or updating it. */
+async function pushToHousehold(admin: AdminClient, event: EventRow): Promise<PushResult> {
+    // Only household-wide events made in Veldrune go to the shared calendar.
+    // Private and unit events stay off it, and Google events are already there.
+    if (event.source !== 'veldrune' || event.scope !== 'household') {
+        return { status: 'skipped' };
+    }
+
+    const conn = await loadHouseholdConnection(admin, event.household_id);
+    if (!conn) return { status: 'not_connected' };
+
+    try {
+        const { data: link, error } = await admin
+            .from('sync_links')
+            .select('google_event_id')
+            .eq('event_id', event.id)
+            .eq('person_id', conn.person_id)
+            .maybeSingle();
+        if (error) throw error;
+
+        const token = await getAccessToken(conn.refresh_token);
+        await pushEventToCalendar(admin, conn, token, event, link?.google_event_id ?? null);
+        return { status: 'synced' };
+    } catch (err) {
+        return { status: 'error', message: messageOf(err) };
+    }
+}
+
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders });
@@ -49,24 +188,19 @@ Deno.serve(async (req) => {
 
         const { data: event } = await asUser
             .from('events')
-            .select('id, household_id, title, starts_at, ends_at, created_by')
+            .select('id, household_id, title, starts_at, ends_at, created_by, scope, source')
             .eq('id', eventId)
             .maybeSingle();
         if (!event) return json({ error: 'Event not found, or you do not have access to it.' }, 404);
 
-        const { data: canCalendarData } = await asUser.rpc('has_permission', {
-            hid: event.household_id,
-            perm: 'manage_calendar',
-        });
-        const { data: canContentData } = await asUser.rpc('has_permission', {
-            hid: event.household_id,
-            perm: 'manage_content',
-        });
-        const canCalendar = Boolean(canCalendarData);
-        const canContent = Boolean(canContentData);
+        const isCreator = event.created_by === me.id;
 
         if (action === 'remove') {
-            if (event.created_by !== me.id && !canContent) {
+            const { data: canContent } = await asUser.rpc('has_permission', {
+                hid: event.household_id,
+                perm: 'manage_content',
+            });
+            if (!isCreator && !canContent) {
                 return json(
                     { error: 'Only the creator or someone with the Everyone\'s items permission can remove this event.' },
                     403,
@@ -76,12 +210,19 @@ Deno.serve(async (req) => {
             return json({ results });
         }
 
-        if (!canCalendar) {
-            return json({ error: 'You need the Calendar permission to share events.' }, 403);
+        const { data: canCalendar } = await asUser.rpc('has_permission', {
+            hid: event.household_id,
+            perm: 'manage_calendar',
+        });
+        if (!isCreator && !canCalendar) {
+            return json(
+                { error: 'Only the creator or someone with the Calendar permission can send this event to Google.' },
+                403,
+            );
         }
 
-        const results = await syncEvent(admin, event as EventRow);
-        return json({ results });
+        const result = await pushToHousehold(admin, event as EventRow);
+        return json({ result });
     } catch (err) {
         console.error(err);
         return json({ error: 'Something went wrong syncing this event.' }, 500);

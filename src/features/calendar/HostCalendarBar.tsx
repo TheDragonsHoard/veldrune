@@ -12,9 +12,6 @@ export function HostCalendarBar({ status }: HostCalendarBarProps) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Once connected, the calendar's actions appear in the action row instead
-    if (status) return null;
-
     async function handleConnect() {
         setBusy(true);
         setError(null);
@@ -26,12 +23,27 @@ export function HostCalendarBar({ status }: HostCalendarBarProps) {
         }
     }
 
+    if (status) {
+        return (
+            <div className="host-bar host-bar--connected">
+                <p className="host-bar__text muted">
+                    Connected as {status.google_email}. Google sign-ins in testing expire about every
+                    seven days. If syncing stops, use Reconnect.
+                </p>
+                <Button variant="secondary" size="sm" loading={busy} onClick={handleConnect}>
+                    Reconnect
+                </Button>
+                {error && <Alert tone="error">{error}</Alert>}
+            </div>
+        );
+    }
+
     return (
         <div className="host-bar host-bar--notice">
             <p className="host-bar__text">
                 As the household host, you can connect a Google calendar. <strong>Every event on that
                 calendar will be visible to everyone in this household.</strong> Use one you don't mind
-                sharing.
+                sharing. Events the household adds in Veldrune will be added to it too.
             </p>
 
             <label className="share-option">

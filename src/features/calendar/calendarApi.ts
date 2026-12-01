@@ -7,6 +7,8 @@ export interface CalendarEvent {
     title: string;
     starts_at: string;
     ends_at: string | null;
+    /** All-day events are stored at midnight UTC on their dates; read the date, not local time. */
+    all_day: boolean;
     created_by: string;
     source: 'veldrune' | 'google';
 }
@@ -18,20 +20,16 @@ export interface NewEvent {
     endsAt: string | null;
 }
 
-export interface HouseholdMember {
-    person_id: string;
-    display_name: string;
-    has_calendar: boolean;
-}
-
-export interface EventShare {
-    event_id: string;
-    person_id: string;
-}
-
-export interface SyncResult {
+/** Outcome of removing an event from one person's Google calendar. */
+export interface RemoveResult {
     personId: string;
-    status: 'synced' | 'removed' | 'not_connected' | 'error';
+    status: 'removed' | 'error';
+    message?: string;
+}
+
+/** Outcome of sending a new event to the household's Google calendar. */
+export interface PushResult {
+    status: 'synced' | 'skipped' | 'not_connected' | 'error';
     message?: string;
 }
 
@@ -39,13 +37,15 @@ export interface PullResult {
     created: number;
     updated: number;
     removed: number;
+    /** Household events sent to Google during the sync because they hadn't reached it yet. */
+    pushed: number;
 }
 
 /** Events for one household, earliest first. RLS limits what comes back. */
 export async function fetchEvents(householdId: string): Promise<CalendarEvent[]> {
     const { data, error } = await supabase
         .from('events')
-        .select('id, household_id, title, starts_at, ends_at, created_by, source')
+        .select('id, household_id, title, starts_at, ends_at, all_day, created_by, source')
         .eq('household_id', householdId)
         .order('starts_at');
     if (error) throw error;
@@ -73,35 +73,31 @@ export async function fetchIsAdmin(householdId: string): Promise<boolean> {
     return Boolean(data);
 }
 
-export async function fetchHouseholdMembers(householdId: string): Promise<HouseholdMember[]> {
-    const { data, error } = await supabase.rpc('household_members_calendar_status', {
-        hid: householdId,
-    });
-    if (error) throw error;
-    return (data ?? []) as HouseholdMember[];
-}
-
-export async function fetchEventShares(eventIds: string[]): Promise<EventShare[]> {
-    if (eventIds.length === 0) return [];
-    const { data, error } = await supabase
-        .from('event_shares')
-        .select('event_id, person_id')
-        .in('event_id', eventIds);
-    if (error) throw error;
-    return data ?? [];
-}
-
-export async function createEvent(input: NewEvent): Promise<void> {
+/**
+ * Saves the event, then sends it to the household's Google calendar.
+ * The event is kept even if Google can't be reached; the next calendar sync retries it.
+ */
+export async function createEvent(input: NewEvent): Promise<PushResult> {
     const personId = await fetchMyPersonId();
-    const { error } = await supabase.from('events').insert({
-        household_id: input.householdId,
-        scope: 'household',
-        title: input.title,
-        starts_at: input.startsAt,
-        ends_at: input.endsAt,
-        created_by: personId,
-    });
+    const { data, error } = await supabase
+        .from('events')
+        .insert({
+            household_id: input.householdId,
+            scope: 'household',
+            title: input.title,
+            starts_at: input.startsAt,
+            ends_at: input.endsAt,
+            created_by: personId,
+        })
+        .select('id')
+        .single();
     if (error) throw error;
+
+    try {
+        return await sendEventToGoogle(data.id);
+    } catch (err) {
+        return { status: 'error', message: err instanceof Error ? err.message : undefined };
+    }
 }
 
 async function readFunctionError(error: unknown): Promise<string> {
@@ -112,13 +108,21 @@ async function readFunctionError(error: unknown): Promise<string> {
     return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
-async function invokeCalendarPush(
-    eventId: string,
-    action: 'sync' | 'remove',
-): Promise<SyncResult[]> {
-    const { data, error } = await supabase.functions.invoke<{ results?: SyncResult[] }>(
+/** Sends one household event to the household's Google calendar. */
+async function sendEventToGoogle(eventId: string): Promise<PushResult> {
+    const { data, error } = await supabase.functions.invoke<{ result?: PushResult }>(
         'google-calendar-push',
-        { body: { eventId, action } },
+        { body: { eventId, action: 'sync' } },
+    );
+    if (error) throw new Error(await readFunctionError(error));
+    return data?.result ?? { status: 'skipped' };
+}
+
+/** Removes one event from every Google calendar it reached. */
+async function removeEventFromGoogle(eventId: string): Promise<RemoveResult[]> {
+    const { data, error } = await supabase.functions.invoke<{ results?: RemoveResult[] }>(
+        'google-calendar-push',
+        { body: { eventId, action: 'remove' } },
     );
     if (error) throw new Error(await readFunctionError(error));
     return data?.results ?? [];
@@ -131,35 +135,12 @@ export async function syncMyGoogleCalendar(): Promise<PullResult> {
         { body: {} },
     );
     if (error) throw new Error(await readFunctionError(error));
-    return data ?? { created: 0, updated: 0, removed: 0 };
-}
-
-/** Adds or removes one person's share, then pushes the change to Google. */
-export async function setEventShare(
-    eventId: string,
-    personId: string,
-    shared: boolean,
-): Promise<SyncResult[]> {
-    if (shared) {
-        const { error } = await supabase
-            .from('event_shares')
-            .insert({ event_id: eventId, person_id: personId });
-        if (error) throw error;
-    } else {
-        const { error } = await supabase
-            .from('event_shares')
-            .delete()
-            .eq('event_id', eventId)
-            .eq('person_id', personId);
-        if (error) throw error;
-    }
-
-    return invokeCalendarPush(eventId, 'sync');
+    return { created: 0, updated: 0, removed: 0, pushed: 0, ...data };
 }
 
 /** Removes the event from every Google calendar it reached, then deletes it in Veldrune. */
 export async function deleteEvent(id: string): Promise<void> {
-    const results = await invokeCalendarPush(id, 'remove');
+    const results = await removeEventFromGoogle(id);
 
     // If any Google removal failed, keep the event so nothing is left orphaned
     const failed = results.find((r) => r.status === 'error');

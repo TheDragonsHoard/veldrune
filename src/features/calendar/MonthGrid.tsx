@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { easeOut } from '../../lib/motion';
@@ -49,7 +50,7 @@ export function MonthGrid({
                         aria-label="Previous month"
                         onClick={() => onMonthChange(addMonths(month, -1))}
                     >
-                        ‹
+                        <ChevronLeftIcon />
                     </Button>
                     <Button
                         variant="secondary"
@@ -57,7 +58,7 @@ export function MonthGrid({
                         aria-label="Next month"
                         onClick={() => onMonthChange(addMonths(month, 1))}
                     >
-                        ›
+                        <ChevronRightIcon />
                     </Button>
                 </div>
             </div>

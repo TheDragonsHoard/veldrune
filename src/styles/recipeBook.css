@@ -1134,9 +1134,6 @@
     cursor: grab;
 }
 
-.bookmarklet::before {
-    content: '⇱';
-}
 
 .bookmarklet:active {
     cursor: grabbing;
@@ -1266,19 +1263,25 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    display: grid;
-    place-items: center;
-    padding: var(--space-4);
     background: var(--color-scrim);
+    animation: overlay-in var(--duration-base) var(--ease-out);
 }
 
 .lightbox__figure {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 51;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    max-width: min(100%, 60rem);
-    max-height: 100%;
+    width: max-content;
+    max-width: min(calc(100vw - 2 * var(--space-4)), 60rem);
+    max-height: calc(100dvh - 2 * var(--space-4));
+    overflow: auto;
     margin: 0;
+    transform: translate(-50%, -50%);
+    animation: dialog-in var(--duration-base) var(--ease-out);
     padding: var(--space-3);
     background: var(--color-surface);
     border-radius: var(--radius-md);

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '../../components/ui';
+import { Button, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { disconnectCalendar } from './calendarSyncApi';
 
@@ -12,10 +12,11 @@ export function DisconnectCalendarButton({
                                              onDisconnected,
                                              onError,
                                          }: DisconnectCalendarButtonProps) {
+    const confirm = useConfirm();
     const [busy, setBusy] = useState(false);
 
     async function handleClick() {
-        const confirmed = window.confirm(
+        const confirmed = await confirm(
             'Disconnect this calendar? Its events will be removed from the household calendar.',
         );
         if (!confirmed) return;

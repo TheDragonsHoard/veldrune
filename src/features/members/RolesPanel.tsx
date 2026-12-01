@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Stack } from '../../components/ui';
+import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { RoleEditor } from './RoleEditor';
 import { deleteRole, type Role } from './roleApi';
@@ -17,12 +17,13 @@ interface Notice {
 }
 
 export function RolesPanel({ householdId, access }: RolesPanelProps) {
+    const confirm = useConfirm();
     const [editing, setEditing] = useState<Role | 'new' | null>(null);
     const [busyId, setBusyId] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
 
     async function handleDelete(role: Role) {
-        const confirmed = window.confirm(
+        const confirmed = await confirm(
             `Delete the "${role.name}" role? Anyone who has it will move to Member.`,
         );
         if (!confirmed) return;

@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { CloseIcon } from '../icons';
 import type { Notice } from '../../lib/useTimedNotice';
 import { Alert } from './Alert';
 
@@ -28,7 +29,7 @@ export function NoticeBar({ notice, onDismiss }: NoticeBarProps) {
                   aria-label="Dismiss message"
                   onClick={onDismiss}
               >
-                ×
+                <CloseIcon />
               </button>
             </span>
                     </Alert>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { ExternalLinkIcon } from '../../components/icons';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Alert, Button, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -56,6 +57,7 @@ function photoErrorText(err: unknown): string {
 }
 
 function Reader({ householdId, recipeId }: { householdId: string; recipeId: string }) {
+    const confirm = useConfirm();
     const navigate = useNavigate();
     const access = useAccess(householdId);
     const data = useRecipes(householdId);
@@ -173,7 +175,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
         const extra = variations.length
             ? ` Its ${variations.length} variation${variations.length === 1 ? '' : 's'} will stay in the book.`
             : '';
-        if (!window.confirm(`Delete ${recipe!.title} from the book? Its discussion will be deleted too.${extra}`)) return;
+        if (!await confirm(`Delete ${recipe!.title} from the book? Its discussion will be deleted too.${extra}`)) return;
         setBusy('delete');
         try {
             await deleteRecipe(recipe!);
@@ -248,7 +250,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                             )}
                             {recipe.source_url && (
                                 <a className="link" href={recipe.source_url} target="_blank" rel="noopener noreferrer">
-                                    Original source ↗
+                                    Original source <ExternalLinkIcon />
                                 </a>
                             )}
                         </p>

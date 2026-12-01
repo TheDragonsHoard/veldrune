@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     fetchMyHandle,
@@ -20,6 +20,7 @@ interface Notice {
 }
 
 export function ConnectionsPanel({ connections, onChanged }: ConnectionsPanelProps) {
+    const confirm = useConfirm();
     const [handle, setHandle] = useState<string | null>(null);
     const [code, setCode] = useState('');
     const [copied, setCopied] = useState(false);
@@ -87,7 +88,7 @@ export function ConnectionsPanel({ connections, onChanged }: ConnectionsPanelPro
             row.status === 'accepted'
                 ? `Remove ${row.display_name}? You won't be able to message each other unless you share a household.`
                 : 'Cancel this request?';
-        if (!window.confirm(message)) return;
+        if (!await confirm(message)) return;
 
         setBusy(row.connection_id);
         setNotice(null);

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import * as Popover from '@radix-ui/react-popover';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BellIcon } from '../../components/icons';
 import { cn } from '../../lib/cn';
@@ -27,7 +28,6 @@ function formatWhen(iso: string): string {
 
 export function NotificationBell() {
     const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
 
     // The header stays quiet if notifications can't load, so the error isn't shown
     const { data, setData, refresh } = useAsyncData(fetchNotifications);
@@ -48,22 +48,8 @@ export function NotificationBell() {
         };
     }, [refresh]);
 
-    // Close the panel when clicking anywhere else
-    useEffect(() => {
-        if (!open) return;
-
-        function handlePointer(event: MouseEvent) {
-            if (ref.current && !ref.current.contains(event.target as Node)) {
-                setOpen(false);
-            }
-        }
-
-        document.addEventListener('mousedown', handlePointer);
-        return () => document.removeEventListener('mousedown', handlePointer);
-    }, [open]);
-
-    async function toggle() {
-        const next = !open;
+    // Opening the panel marks everything read
+    async function handleOpenChange(next: boolean) {
         setOpen(next);
 
         if (next && unread > 0) {
@@ -77,21 +63,27 @@ export function NotificationBell() {
         }
     }
 
+    // Radix Popover handles focus, Escape, tapping outside, and announcing the panel
     return (
-        <div className="bell" ref={ref}>
-            <button
-                type="button"
-                className="bell__button"
-                aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
-                aria-expanded={open}
-                onClick={toggle}
-            >
-                <BellIcon />
-                {unread > 0 && <span className="bell__badge">{unread}</span>}
-            </button>
+        <Popover.Root open={open} onOpenChange={(next) => void handleOpenChange(next)}>
+            <div className="bell">
+                <Popover.Trigger
+                    className="bell__button"
+                    aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+                >
+                    <BellIcon />
+                    {unread > 0 && <span className="bell__badge">{unread}</span>}
+                </Popover.Trigger>
+            </div>
 
-            {open && (
-                <div className="bell__panel" role="dialog" aria-label="Notifications">
+            <Popover.Portal>
+                <Popover.Content
+                    className="bell__panel popover"
+                    aria-label="Notifications"
+                    align="end"
+                    sideOffset={8}
+                    collisionPadding={12}
+                >
                     {items.length === 0 ? (
                         <p className="muted">No notifications yet.</p>
                     ) : (
@@ -127,8 +119,8 @@ export function NotificationBell() {
                             );
                         })
                     )}
-                </div>
-            )}
-        </div>
+                </Popover.Content>
+            </Popover.Portal>
+        </Popover.Root>
     );
 }

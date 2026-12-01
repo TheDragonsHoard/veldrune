@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import {
     KIND_LABELS,
@@ -43,6 +43,7 @@ function scheduleText(r: Routine): string {
 }
 
 export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
+    const confirm = useConfirm();
     const [editingPet, setEditingPet] = useState<Pet | 'new' | null>(null);
     const [editingRoutine, setEditingRoutine] = useState<Routine | 'new' | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
@@ -62,8 +63,8 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
         }
     }
 
-    function removeRoutine(routine: Routine) {
-        if (!window.confirm(`Delete "${routine.title}"? Past entries stay in the history.`)) return;
+    async function removeRoutine(routine: Routine) {
+        if (!await confirm(`Delete "${routine.title}"? Past entries stay in the history.`)) return;
         void run(`del-${routine.id}`, () => deleteRoutine(routine.id), `${routine.title} deleted.`);
     }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Alert, Button } from '../../components/ui';
+import { Alert, Button, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import {
@@ -33,6 +33,7 @@ function formatWhen(iso: string): string {
 }
 
 export function RecipeDiscussion({ recipeId, recipeTitle, names, myPersonId, canModerate }: RecipeDiscussionProps) {
+    const confirm = useConfirm();
     const load = useCallback(() => fetchComments(recipeId), [recipeId]);
     const { data, error: loadError, refresh } = useAsyncData(load);
     const comments = data ?? NO_COMMENTS;
@@ -96,7 +97,7 @@ export function RecipeDiscussion({ recipeId, recipeTitle, names, myPersonId, can
     }
 
     async function remove(comment: RecipeComment) {
-        if (!window.confirm('Delete this comment?')) return;
+        if (!await confirm('Delete this comment?')) return;
         setError(null);
         try {
             await deleteComment(comment.id);

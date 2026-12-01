@@ -23,5 +23,6 @@
 @import './recipeBook.css';
 @import './lists.css';
 @import './messages.css';
+@import './dialogs.css';
 /* Loaded last: phone, tablet and touch adjustments for every page */
 @import './responsive.css';

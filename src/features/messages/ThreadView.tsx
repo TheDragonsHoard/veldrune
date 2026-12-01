@@ -6,7 +6,8 @@ import {
     type FormEvent,
     type KeyboardEvent,
 } from 'react';
-import { Alert, Button, Card, Spinner } from '../../components/ui';
+import { CloseIcon } from '../../components/icons';
+import { Alert, Button, Card, Spinner, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import { AttachmentList } from './AttachmentList';
@@ -49,6 +50,7 @@ function upsertMessage(list: Message[], message: Message): Message[] {
 }
 
 export function ThreadView({ conversationId, label, myPersonId, onActivity }: ThreadViewProps) {
+    const confirm = useConfirm();
     const [messages, setMessages] = useState<Message[]>([]);
     const [names, setNames] = useState<Map<string, string>>(new Map());
     const [hasEarlier, setHasEarlier] = useState(false);
@@ -264,7 +266,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
     async function handleDelete(message: Message) {
         const fileCount = message.attachments?.length ?? 0;
         const detail = fileCount === 0 ? '' : ` Its ${fileCount === 1 ? 'file' : `${fileCount} files`} will be deleted too.`;
-        if (!window.confirm(`Delete this message for everyone?${detail}`)) return;
+        if (!await confirm(`Delete this message for everyone?${detail}`)) return;
         setError(null);
         try {
             await deleteMessage(message);
@@ -406,7 +408,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                                     disabled={busy === 'send'}
                                     onClick={() => removePicked(index)}
                                 >
-                                    ×
+                                    <CloseIcon />
                                 </button>
                             </li>
                         ))}

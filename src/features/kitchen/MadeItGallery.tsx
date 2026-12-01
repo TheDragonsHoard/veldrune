@@ -1,5 +1,6 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Alert, Button, Input } from '../../components/ui';
+import { Alert, Button, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import {
@@ -44,6 +45,7 @@ export function MadeItGallery({
     canModerate,
     onCoverChanged,
 }: MadeItGalleryProps) {
+    const confirm = useConfirm();
     const load = useCallback(async () => {
         const photos = await fetchMadePhotos(recipeId);
         const links = await fetchPhotoLinks(photos.map((p) => p.storage_path));
@@ -62,6 +64,8 @@ export function MadeItGallery({
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [viewing, setViewing] = useState<MadePhoto | null>(null);
+    // The thumbnail that opened the viewer, so focus goes back to it on close
+    const openedFrom = useRef<HTMLElement | null>(null);
 
     useEffect(() => {
         return () => {
@@ -69,15 +73,6 @@ export function MadeItGallery({
         };
     }, [pickedUrl]);
 
-    // Escape closes the full-size view
-    useEffect(() => {
-        if (!viewing) return;
-        function onKey(e: KeyboardEvent) {
-            if (e.key === 'Escape') setViewing(null);
-        }
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [viewing]);
 
     function handlePick(e: ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
@@ -116,7 +111,7 @@ export function MadeItGallery({
     }
 
     async function remove(photo: MadePhoto) {
-        if (!window.confirm('Remove this photo?')) return;
+        if (!await confirm('Remove this photo?')) return;
         setBusy(photo.id);
         setError(null);
         try {
@@ -202,7 +197,10 @@ export function MadeItGallery({
                                     type="button"
                                     className="made-it__thumb"
                                     aria-label={`View ${who}'s photo${photo.caption ? `: ${photo.caption}` : ''}`}
-                                    onClick={() => setViewing(photo)}
+                                    onClick={(e) => {
+                                        openedFrom.current = e.currentTarget;
+                                        setViewing(photo);
+                                    }}
                                 >
                                     {url ? <img src={url} alt="" loading="lazy" /> : <span className="muted">Loading…</span>}
                                     {photo.storage_path === coverPath && <span className="plate__seal">Cover</span>}
@@ -217,40 +215,46 @@ export function MadeItGallery({
                 </ul>
             )}
 
-            {viewing && (
-                <div
-                    className="lightbox"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={`${names.get(viewing.person_id) ?? 'Someone'}'s photo of ${recipeTitle}`}
-                    onClick={() => setViewing(null)}
-                >
-                    <figure className="lightbox__figure" onClick={(e) => e.stopPropagation()}>
-                        {viewingUrl && <img src={viewingUrl} alt={viewing.caption ?? `${recipeTitle}, as made by the household`} />}
-                        <figcaption className="lightbox__caption">
-                            <span>
-                                <strong>{names.get(viewing.person_id) ?? 'Someone'}</strong> · {formatDay(viewing.created_at)}
-                                {viewing.caption && <> · {viewing.caption}</>}
-                            </span>
-                            <span className="lightbox__actions">
-                                {canEditRecipe && viewing.storage_path !== coverPath && (
-                                    <Button size="sm" variant="secondary" loading={busy === `cover-${viewing.id}`} onClick={() => void makeCover(viewing)}>
-                                        Use as cover
-                                    </Button>
-                                )}
-                                {(viewing.person_id === myPersonId || canModerate) && (
-                                    <Button size="sm" variant="ghost" loading={busy === viewing.id} onClick={() => void remove(viewing)}>
-                                        Remove
-                                    </Button>
-                                )}
-                                <Button size="sm" variant="ghost" onClick={() => setViewing(null)}>
-                                    Close
-                                </Button>
-                            </span>
-                        </figcaption>
-                    </figure>
-                </div>
-            )}
+            {/* Radix Dialog: focus stays inside, Escape or a tap outside closes, and focus returns to the photo */}
+            <Dialog.Root open={viewing !== null} onOpenChange={(open) => !open && setViewing(null)}>
+                <Dialog.Portal>
+                    <Dialog.Overlay className="lightbox" />
+                    {viewing && (
+                        <Dialog.Content
+                            className="lightbox__figure"
+                            aria-describedby={undefined}
+                            onCloseAutoFocus={(event) => {
+                                event.preventDefault();
+                                if (openedFrom.current?.isConnected) openedFrom.current.focus();
+                            }}
+                        >
+                            <Dialog.Title className="sr-only">
+                                {`${names.get(viewing.person_id) ?? 'Someone'}'s photo of ${recipeTitle}`}
+                            </Dialog.Title>
+                            {viewingUrl && <img src={viewingUrl} alt={viewing.caption ?? `${recipeTitle}, as made by the household`} />}
+                            <div className="lightbox__caption">
+                                <span>
+                                    <strong>{names.get(viewing.person_id) ?? 'Someone'}</strong> · {formatDay(viewing.created_at)}
+                                    {viewing.caption && <> · {viewing.caption}</>}
+                                </span>
+                                <span className="lightbox__actions">
+                                    {canEditRecipe && viewing.storage_path !== coverPath && (
+                                        <Button size="sm" variant="secondary" loading={busy === `cover-${viewing.id}`} onClick={() => void makeCover(viewing)}>
+                                            Use as cover
+                                        </Button>
+                                    )}
+                                    {(viewing.person_id === myPersonId || canModerate) && (
+                                        <Button size="sm" variant="ghost" loading={busy === viewing.id} onClick={() => void remove(viewing)}>
+                                            Remove
+                                        </Button>
+                                    )}
+                                    <Dialog.Close className="btn btn--ghost btn--sm">Close</Dialog.Close>
+                                </span>
+                            </div>
+                        </Dialog.Content>
+                    )}
+                </Dialog.Portal>
+            </Dialog.Root>
         </section>
     );
 }

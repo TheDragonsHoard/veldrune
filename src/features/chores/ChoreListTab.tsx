@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Stack } from '../../components/ui';
+import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import {
@@ -27,6 +27,7 @@ interface Notice {
 }
 
 export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProps) {
+    const confirm = useConfirm();
     const [library, setLibrary] = useState<LibraryChore[]>([]);
     const [editing, setEditing] = useState<ChoreDefinition | 'new' | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
@@ -73,8 +74,8 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
         await board.refresh();
     }
 
-    function handleDelete(def: ChoreDefinition) {
-        if (!window.confirm(`Delete ${def.title} from the list?`)) return;
+    async function handleDelete(def: ChoreDefinition) {
+        if (!await confirm(`Delete ${def.title} from the list?`)) return;
         void run(`delete-${def.id}`, () => deleteChore(def.id), `${def.title} deleted.`);
     }
 

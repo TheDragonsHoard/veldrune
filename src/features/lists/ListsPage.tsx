@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -190,16 +190,17 @@ interface ListCardProps {
 }
 
 function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCardProps) {
+    const confirm = useConfirm();
     const isCreator = list.created_by === myPersonId;
     const ownsList = isCreator || canManage;
     const priv = isPrivate(list);
     const [renaming, setRenaming] = useState(false);
 
-    function handlePrivacy() {
+    async function handlePrivacy() {
         const message = priv
             ? `Share "${list.name}" with the household? Everyone will be able to see and add to it.`
             : `Make "${list.name}" private? Only you will be able to see it.`;
-        if (!window.confirm(message)) return;
+        if (!await confirm(message)) return;
         void run(() => setListPrivate(list, !priv));
     }
 
@@ -211,12 +212,12 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
     async function handleDelete() {
         const count = items.length;
         const detail = count === 0 ? '' : ` Its ${count} item${count === 1 ? '' : 's'} will be removed too.`;
-        if (!window.confirm(`Delete "${list.name}"?${detail}`)) return;
+        if (!await confirm(`Delete "${list.name}"?${detail}`)) return;
         if (await run(() => deleteList(list.id))) onDeleted();
     }
 
-    function handleClear() {
-        if (!window.confirm(`Remove every checked item from "${list.name}"?`)) return;
+    async function handleClear() {
+        if (!await confirm(`Remove every checked item from "${list.name}"?`)) return;
         void run(() => clearCheckedListItems(list.id));
     }
 

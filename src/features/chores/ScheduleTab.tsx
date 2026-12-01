@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Card, Stack } from '../../components/ui';
+import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     approveProposal,
@@ -21,6 +21,7 @@ interface Notice {
 }
 
 export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
+    const confirm = useConfirm();
     const [days, setDays] = useState(14);
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -58,8 +59,8 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
         }
     }
 
-    function handleGenerate() {
-        if (proposalId && !window.confirm('Replace the schedule that is waiting for approval?')) {
+    async function handleGenerate() {
+        if (proposalId && !await confirm('Replace the schedule that is waiting for approval?')) {
             return;
         }
         void run(
@@ -74,7 +75,7 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
         const message = `Approve this schedule? ${peopleCount} ${
             peopleCount === 1 ? 'person' : 'people'
         } will be notified of their chores.`;
-        if (!window.confirm(message)) return;
+        if (!await confirm(message)) return;
 
         setBusy('approve');
         setNotice(null);
@@ -92,9 +93,9 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
         }
     }
 
-    function handleDiscard() {
+    async function handleDiscard() {
         if (!proposalId) return;
-        if (!window.confirm('Discard this schedule? Nothing will be sent.')) return;
+        if (!await confirm('Discard this schedule? Nothing will be sent.')) return;
         void run('discard', () => discardProposal(proposalId), 'Schedule discarded.');
     }
 

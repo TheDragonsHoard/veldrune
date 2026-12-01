@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Card, Stack } from '../../components/ui';
+import { CloseIcon } from '../../components/icons';
+import { Alert, Card, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import { setChoreDone, type ChoreAssignment } from './choreApi';
@@ -33,6 +34,7 @@ function byDueThenTitle(a: Row, b: Row): number {
 }
 
 export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps) {
+    const confirm = useConfirm();
     const [busyKey, setBusyKey] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
@@ -113,8 +115,8 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
         );
     }
 
-    function remove(row: Row) {
-        if (!window.confirm(`Remove "${row.title}"?`)) return;
+    async function remove(row: Row) {
+        if (!await confirm(`Remove "${row.title}"?`)) return;
         void run(row.key, () => deleteOneOff(row.id));
     }
 
@@ -155,7 +157,7 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                             aria-label={`Remove ${row.title}`}
                             onClick={() => remove(row)}
                         >
-                            ×
+                            <CloseIcon />
                         </button>
                     )}
         </span>

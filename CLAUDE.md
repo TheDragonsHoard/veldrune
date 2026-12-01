@@ -40,6 +40,10 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Style everything through tokens in tokens.css. Do not hardcode values.
 - Responsive: only two screen widths, phone @media (max-width: 600px) and tablet @media (max-width: 960px). Touch sizing uses @media (pointer: coarse) with --tap-min (44px). Text is at least --text-xs (13px); --text-badge (11px) is for count badges and tiny pills only. Fields use 16px text on touchscreens so iPhones don't zoom.
 - Use the shared UI components rather than raw elements.
+- Confirmations: `const confirm = useConfirm()` from components/ui, then `if (!(await confirm('Delete this photo?'))) return;`. Never window.confirm. The first question becomes the title, the rest the description; the button takes the question's first word (Delete, Remove, ...) and destructive words get the danger style.
+- Overlays use Radix primitives (@radix-ui/react-popover, -dialog, -alert-dialog), styled in dialogs.css. When one opens from code rather than a Radix Trigger, return focus by hand in onCloseAutoFocus (see ConfirmProvider and MadeItGallery).
+- Icons come from components/icons, which re-exports Lucide (lucide-react) under app names (BellIcon, CloseIcon, ...). Icons size to the text via .lucide in components.css and are hidden from screen readers, so label the button around them. Don't use text symbols (×, ‹, ›, ↗) as icons.
+- Dependencies are pinned to exact versions at least two weeks old (npm install --save-exact).
 - Feature folders hold the page, components, API module, and hooks for that feature.
 - Row-level security is the real permission check. The UI only hides or shows controls.
 - Permission keys: manage\_household, manage\_members, manage\_roles, manage\_calendar, manage\_content.

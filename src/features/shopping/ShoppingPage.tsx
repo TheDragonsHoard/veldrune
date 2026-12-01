@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { CloseIcon } from '../../components/icons';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -25,6 +26,7 @@ export function ShoppingPage() {
 }
 
 function ShoppingBoard({ householdId }: { householdId: string }) {
+    const confirm = useConfirm();
     const { items, stores, myPersonId, loading, error, refresh } = useShopping(householdId);
     const access = useAccess(householdId);
     const canManage = access.can('manage_content');
@@ -61,8 +63,8 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
         },
     ].filter((group) => group.items.length > 0);
 
-    function handleClear() {
-        if (!window.confirm('Remove every checked item from the list?')) return;
+    async function handleClear() {
+        if (!await confirm('Remove every checked item from the list?')) return;
         void run(() => clearCheckedItems(householdId));
     }
 
@@ -260,6 +262,7 @@ function StoreManager({
                           onChange,
                           onError,
                       }: StoreManagerProps) {
+    const confirm = useConfirm();
     const [name, setName] = useState('');
     const [busy, setBusy] = useState(false);
 
@@ -281,7 +284,7 @@ function StoreManager({
     }
 
     async function handleRemove(store: Store) {
-        if (!window.confirm(`Remove ${store.name}? Items from this store stay on the list.`)) return;
+        if (!await confirm(`Remove ${store.name}? Items from this store stay on the list.`)) return;
         onError(null);
         try {
             await deleteStore(store.id);
@@ -315,7 +318,7 @@ function StoreManager({
                                             aria-label={`Remove ${store.name}`}
                                             onClick={() => handleRemove(store)}
                                         >
-                                            ×
+                                            <CloseIcon />
                                         </button>
                                     )}
                                 </li>

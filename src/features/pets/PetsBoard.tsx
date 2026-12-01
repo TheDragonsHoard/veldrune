@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { todayIso } from '../chores/choreUtils';
 import { pushOneOff } from '../chores/oneOffApi';
@@ -75,6 +75,7 @@ function isDueToday(routine: Routine, weekday: number): boolean {
 }
 
 export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
+    const confirm = useConfirm();
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
     const [drafts, setDrafts] = useState<Record<string, ExtraDraft>>({});
@@ -180,7 +181,7 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
             const prior = latestFor(routine.id);
             const who = nameOf(prior?.done_by ?? null);
             const when = prior ? ` at ${formatTime(prior.done_at)}` : '';
-            const again = window.confirm(
+            const again = await confirm(
                 `${routine.title} was already logged today by ${who}${when}. Log it again anyway?`,
             );
             if (again) {

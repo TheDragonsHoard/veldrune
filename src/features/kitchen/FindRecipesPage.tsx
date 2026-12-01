@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { BookmarkIcon, ExternalLinkIcon } from '../../components/icons';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
@@ -399,7 +400,7 @@ function WebTab({ importUrl, onImport, onReview }: WebTabProps) {
                                 onChange={(e) => setSearchText(e.target.value)}
                             />
                             <Button type="submit" variant="secondary" disabled={!searchText.trim()}>
-                                Search ↗
+                                Search <ExternalLinkIcon />
                             </Button>
                         </form>
                     </div>
@@ -419,7 +420,7 @@ function WebTab({ importUrl, onImport, onReview }: WebTabProps) {
                             onClick={(e) => e.preventDefault()}
                             title="Drag me to your bookmarks bar"
                         >
-                            Save to Veldrune
+                            <BookmarkIcon /> Save to Veldrune
                         </a>
                         <p className="muted find-tip">{tip}</p>
                     </div>

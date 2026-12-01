@@ -1,5 +1,5 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -32,6 +32,7 @@ interface Notice {
 }
 
 export function PantryTab({ householdId }: { householdId: string }) {
+    const confirm = useConfirm();
     const access = useAccess(householdId);
     const canManage = access.can('manage_content');
 
@@ -58,8 +59,8 @@ export function PantryTab({ householdId }: { householdId: string }) {
         }
     }
 
-    function handleDelete(item: PantryItem) {
-        if (!window.confirm(`Remove ${item.name} from the pantry?`)) return;
+    async function handleDelete(item: PantryItem) {
+        if (!await confirm(`Remove ${item.name} from the pantry?`)) return;
         void attempt(() => deletePantryItem(item.id), `${item.name} removed.`);
     }
 

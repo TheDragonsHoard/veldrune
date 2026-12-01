@@ -3,6 +3,7 @@ import { Stack } from '../../components/ui';
 import { CalendarPanel } from '../calendar';
 import { ChoresTile } from '../chores';
 import { KitchenTile } from '../kitchen';
+import { ListsTile } from '../lists';
 import { MembersPanel, RolesPanel, useAccess } from '../members';
 import { PetsTile } from '../pets';
 import { ShoppingTile } from '../shopping';
@@ -42,7 +43,7 @@ function Overview({ householdId }: { householdId: string }) {
 
             <motion.section
                 className="household-row household-row--people"
-                aria-label="Members, roles, kitchen, and pets"
+                aria-label="Members, roles, lists, kitchen, and pets"
                 variants={staggerContainer}
                 initial="initial"
                 animate="animate"
@@ -56,6 +57,10 @@ function Overview({ householdId }: { householdId: string }) {
                         <RolesPanel householdId={householdId} access={access} />
                     </motion.div>
                 )}
+
+                <motion.div className="household-tile" variants={staggerItem}>
+                    <ListsTile householdId={householdId} />
+                </motion.div>
 
                 <motion.div className="household-tile" variants={staggerItem}>
                     <KitchenTile householdId={householdId} />

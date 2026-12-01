@@ -24,6 +24,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 | src/features/calendar/ | Calendar panel, month grid, Google sync APIs |
 | src/features/members/ | Members, roles, role editor, invitations, permissions |
 | src/features/shopping/ | Shopping page, tile, API and hook |
+| src/features/lists/ | Shared lists page (?list= selects the open list), overview tile, API and hook |
 | src/features/kitchen/ | Recipe book, recipe form and reader, pantry, course and pantry rules |
 | src/features/chores/ | Chores page with This Week, Schedule and Chore List tabs |
 | src/features/pets/ | Pets board, routines, tile, API and hook |
@@ -91,7 +92,8 @@ All 22 migrations were confirmed applied to the hosted project on Dec 1, 2026 (e
 21. extra\_feeding\_time\_phase7c
 22. push\_chores\_phase8
 23. calendar\_all\_day\_phase9 (adds events.all\_day; redeploy google-calendar-pull after)
-24. calendar\_auto\_push\_phase10 (drops event\_shares and household\_members\_calendar\_status; run only after the app without the share menu is live)
+24. calendar\_auto\_push\_phase10 (drops event\_shares and household\_members\_calendar\_status; applied Dec 1, 2026)
+25. lists\_phase11 (adds clear\_checked\_list\_items; lists and list\_items themselves are from phase 1)
 
 Core tables from household\_phase1: households, people, units, memberships, events, lists, list\_items, chores. Core helpers, all security definer: current\_person\_id(), is\_active\_member(), is\_active\_admin(), is\_in\_unit(), can\_see\_scoped(), shares\_household\_with(), and the create\_household(household\_name) RPC.
 
@@ -100,12 +102,13 @@ Core tables from household\_phase1: households, people, units, memberships, even
 - [x] Confirm messaging\_phase3.sql was applied and that the Realtime publication includes the messages table. (Confirmed Dec 1, 2026 against the hosted project.)
 - [x] Decide whether to keep the per-event "Share to Google" menu. Decided Dec 1, 2026: replaced with automatic push. Household-scope Veldrune events go to the household's Google calendar when created (google-calendar-push 'sync'), deletions follow ('remove'), and google-calendar-pull sends any household event in its window that has no sync link yet. Unit and person events are never pushed. Known gap: deleting a pushed event in Google does not delete it in Veldrune.
 - [x] Fix all-day Google events landing on the previous day (Central time). Fixed Dec 1, 2026: events.all\_day flag (calendar\_all\_day\_phase9), pull v5 sets it, the app reads all-day events by date and spreads multi-day ones across each day. google-calendar-push was also restored (the repo copy was missing its first 173 lines) and deployed as v2 with permission-based checks.
-- [ ] Build the Lists card on the overview, which is still a placeholder for general shared lists.
+- [x] Build the Lists card on the overview. Built Dec 1, 2026: Lists tab and page, plus a tile in the overview's second row. Household-wide lists only; private (person-scoped) lists are supported by the schema but have no UI yet.
 - [ ] Confirm or build the pet "push as chore" one-tap action.
 - [ ] Messaging gaps: unread counts, per-message notifications (owner to decide), editing, attachments.
 - [ ] Google app verification would end the weekly reconnect. Not started.
 - [ ] Coupons and price estimates: columns are reserved, no logic yet.
 - [ ] Unit-aware pantry matching is not built.
+- [ ] npm run lint reports 22 older problems, mostly react-hooks/set-state-in-effect in load-on-mount hooks. Vercel does not lint, so deploys are unaffected. Keep TypeScript on 6.0 until typescript-eslint supports 7 (the 7.0 bump broke the Vercel install).
 - [ ] The chores\_update policy lets any member edit any field. Tighten it later, for example with a trigger that blocks non-admin changes to assigned\_to.
 
 ## Working agreements
@@ -120,7 +123,7 @@ Core tables from household\_phase1: households, people, units, memberships, even
 1. ~~Confirm messaging\_phase3 and the Realtime publication.~~ Done.
 2. ~~Fix the all-day event timezone issue.~~ Done.
 3. ~~Decide on the Share to Google menu.~~ Done: automatic push.
-4. Build the Lists card.
+4. ~~Build the Lists card.~~ Done.
 5. Add the pet "push as chore" action.
 6. Messaging improvements.
 7. Start Google app verification.

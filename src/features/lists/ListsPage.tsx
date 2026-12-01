@@ -1,0 +1,349 @@
+import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
+import { cn } from '../../lib/cn';
+import { HouseholdShell } from '../households/HouseholdShell';
+import { useAccess } from '../members';
+import {
+    addListItem,
+    clearCheckedListItems,
+    createList,
+    deleteList,
+    deleteListItem,
+    renameList,
+    setListItemChecked,
+    type ListItem,
+    type SharedList,
+} from './listsApi';
+import { useLists } from './useLists';
+
+export function ListsPage() {
+    return (
+        <HouseholdShell>
+            {(household) => <ListsBoard householdId={household.id} />}
+        </HouseholdShell>
+    );
+}
+
+function ListsBoard({ householdId }: { householdId: string }) {
+    const { lists, items, myPersonId, loading, error, refresh } = useLists(householdId);
+    const access = useAccess(householdId);
+    const canManage = access.can('manage_content');
+
+    const [params, setParams] = useSearchParams();
+    const [actionError, setActionError] = useState<string | null>(null);
+
+    // The open list lives in ?list= so a refresh keeps it; default to the first list
+    const requested = params.get('list');
+    const selected = lists.find((l) => l.id === requested) ?? lists[0] ?? null;
+
+    function selectList(listId: string | null) {
+        const next = new URLSearchParams(params);
+        if (listId) next.set('list', listId);
+        else next.delete('list');
+        setParams(next, { replace: true });
+    }
+
+    /** Runs a change, shows any error, and refreshes. Returns true on success. */
+    async function run(action: () => Promise<unknown>): Promise<boolean> {
+        setActionError(null);
+        try {
+            await action();
+            await refresh();
+            return true;
+        } catch (err) {
+            setActionError(getErrorMessage(err));
+            return false;
+        }
+    }
+
+    async function handleCreate(name: string): Promise<boolean> {
+        setActionError(null);
+        try {
+            const id = await createList(householdId, name);
+            await refresh();
+            selectList(id);
+            return true;
+        } catch (err) {
+            setActionError(getErrorMessage(err));
+            return false;
+        }
+    }
+
+    const openCount = (listId: string) =>
+        items.filter((i) => i.list_id === listId && !i.checked_at).length;
+
+    return (
+        <Stack gap="lg">
+            <Card elevated>
+                <Stack gap="md">
+                    <header className="page-heading">
+                        <p className="eyebrow">Shared</p>
+                        <h2>Lists</h2>
+                    </header>
+
+                    {error && <Alert tone="error">{error}</Alert>}
+                    {actionError && <Alert tone="error">{actionError}</Alert>}
+
+                    <NewListForm onCreate={handleCreate} />
+
+                    {lists.length > 0 && (
+                        <nav className="list-picker" aria-label="Your lists">
+                            {lists.map((list) => (
+                                <button
+                                    key={list.id}
+                                    type="button"
+                                    className={cn('list-tab', list.id === selected?.id && 'list-tab--active')}
+                                    aria-pressed={list.id === selected?.id}
+                                    onClick={() => selectList(list.id)}
+                                >
+                                    <span>{list.name}</span>
+                                    <span className="list-tab__count">{openCount(list.id)}</span>
+                                </button>
+                            ))}
+                        </nav>
+                    )}
+                </Stack>
+            </Card>
+
+            {loading ? (
+                <div className="center">
+                    <Spinner size="lg" />
+                </div>
+            ) : !selected ? (
+                <p className="muted">No lists yet. Name one above to get started.</p>
+            ) : (
+                <ListCard
+                    key={selected.id}
+                    list={selected}
+                    items={items.filter((i) => i.list_id === selected.id)}
+                    myPersonId={myPersonId}
+                    canManage={canManage}
+                    run={run}
+                    onDeleted={() => selectList(null)}
+                />
+            )}
+        </Stack>
+    );
+}
+
+function NewListForm({ onCreate }: { onCreate: (name: string) => Promise<boolean> }) {
+    const [name, setName] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        if (!name.trim()) return;
+        setBusy(true);
+        const ok = await onCreate(name);
+        setBusy(false);
+        if (ok) setName('');
+    }
+
+    return (
+        <form className="store-add" onSubmit={handleSubmit}>
+            <FormField label="New list" htmlFor="newListName">
+                <Input
+                    id="newListName"
+                    maxLength={60}
+                    placeholder="Packing for the lake, gift ideas, errands"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                />
+            </FormField>
+            <Button type="submit" variant="secondary" loading={busy}>
+                Create list
+            </Button>
+        </form>
+    );
+}
+
+interface ListCardProps {
+    list: SharedList;
+    items: ListItem[];
+    myPersonId: string | null;
+    canManage: boolean;
+    run: (action: () => Promise<unknown>) => Promise<boolean>;
+    onDeleted: () => void;
+}
+
+function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCardProps) {
+    const ownsList = list.created_by === myPersonId || canManage;
+    const [renaming, setRenaming] = useState(false);
+
+    const open = items.filter((i) => !i.checked_at);
+    const checked = items
+        .filter((i) => i.checked_at)
+        .sort((a, b) => (a.checked_at ?? '').localeCompare(b.checked_at ?? ''));
+
+    async function handleDelete() {
+        const count = items.length;
+        const detail = count === 0 ? '' : ` Its ${count} item${count === 1 ? '' : 's'} will be removed too.`;
+        if (!window.confirm(`Delete "${list.name}"?${detail}`)) return;
+        if (await run(() => deleteList(list.id))) onDeleted();
+    }
+
+    function handleClear() {
+        if (!window.confirm(`Remove every checked item from "${list.name}"?`)) return;
+        void run(() => clearCheckedListItems(list.id));
+    }
+
+    return (
+        <Card>
+            <Stack gap="md">
+                {renaming ? (
+                    <RenameForm
+                        initial={list.name}
+                        onCancel={() => setRenaming(false)}
+                        onSave={async (name) => {
+                            const ok = await run(() => renameList(list.id, name));
+                            if (ok) setRenaming(false);
+                            return ok;
+                        }}
+                    />
+                ) : (
+                    <div className="list-card__header">
+                        <h3>{list.name}</h3>
+                        {ownsList && (
+                            <div className="list-card__actions">
+                                <Button variant="ghost" size="sm" onClick={() => setRenaming(true)}>
+                                    Rename
+                                </Button>
+                                <Button variant="ghost" size="sm" onClick={() => void handleDelete()}>
+                                    Delete list
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                <AddItemForm onAdd={(text) => run(() => addListItem(list.id, text))} />
+
+                {items.length === 0 ? (
+                    <p className="muted">Nothing on this list yet.</p>
+                ) : (
+                    <ul className="list-reset shop-list">
+                        {[...open, ...checked].map((item) => (
+                            <ListRow
+                                key={item.id}
+                                item={item}
+                                canDelete={item.created_by === myPersonId || canManage}
+                                onToggle={(value) => run(() => setListItemChecked(item.id, value))}
+                                onDelete={() => run(() => deleteListItem(item.id))}
+                            />
+                        ))}
+                    </ul>
+                )}
+
+                {ownsList && checked.length > 0 && (
+                    <div className="shopping-toolbar">
+                        <Button variant="ghost" size="sm" onClick={handleClear}>
+                            Clear checked ({checked.length})
+                        </Button>
+                    </div>
+                )}
+            </Stack>
+        </Card>
+    );
+}
+
+interface RenameFormProps {
+    initial: string;
+    onSave: (name: string) => Promise<boolean>;
+    onCancel: () => void;
+}
+
+function RenameForm({ initial, onSave, onCancel }: RenameFormProps) {
+    const [name, setName] = useState(initial);
+    const [busy, setBusy] = useState(false);
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        if (!name.trim()) return;
+        setBusy(true);
+        await onSave(name);
+        setBusy(false);
+    }
+
+    return (
+        <form className="store-add" onSubmit={handleSubmit}>
+            <FormField label="List name" htmlFor="renameList">
+                <Input
+                    id="renameList"
+                    required
+                    maxLength={60}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                />
+            </FormField>
+            <Button type="submit" loading={busy}>
+                Save
+            </Button>
+            <Button type="button" variant="ghost" onClick={onCancel}>
+                Cancel
+            </Button>
+        </form>
+    );
+}
+
+function AddItemForm({ onAdd }: { onAdd: (text: string) => Promise<boolean> }) {
+    const [text, setText] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        if (!text.trim()) return;
+        setBusy(true);
+        const ok = await onAdd(text);
+        setBusy(false);
+        if (ok) setText('');
+    }
+
+    return (
+        <form className="store-add" onSubmit={handleSubmit}>
+            <FormField label="Add an item" htmlFor="listItemText">
+                <Input
+                    id="listItemText"
+                    maxLength={200}
+                    placeholder="Sunscreen"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                />
+            </FormField>
+            <Button type="submit" loading={busy}>
+                Add
+            </Button>
+        </form>
+    );
+}
+
+interface ListRowProps {
+    item: ListItem;
+    canDelete: boolean;
+    onToggle: (checked: boolean) => Promise<boolean>;
+    onDelete: () => Promise<boolean>;
+}
+
+function ListRow({ item, canDelete, onToggle, onDelete }: ListRowProps) {
+    const done = Boolean(item.checked_at);
+
+    return (
+        <li className={cn('shop-item', done && 'shop-item--done')}>
+            <label className="shop-item__check">
+                <input
+                    type="checkbox"
+                    checked={done}
+                    onChange={(e) => void onToggle(e.target.checked)}
+                />
+                <span className="shop-item__name">{item.text}</span>
+            </label>
+
+            {canDelete && (
+                <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
+                    Remove
+                </Button>
+            )}
+        </li>
+    );
+}

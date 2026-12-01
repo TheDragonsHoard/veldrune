@@ -43,6 +43,7 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
     const links = [
         { to: `/h/${householdId}`, label: 'Overview', end: true },
         { to: `/h/${householdId}/shopping`, label: 'Shopping', end: false },
+        { to: `/h/${householdId}/lists`, label: 'Lists', end: false },
         { to: `/h/${householdId}/kitchen`, label: 'Kitchen', end: false },
         { to: `/h/${householdId}/pantry`, label: 'Pantry', end: false },
         { to: `/h/${householdId}/chores`, label: 'Chores', end: false },

@@ -8,6 +8,7 @@ import {
     fetchEarlierMessages,
     fetchLatestMessages,
     fetchParticipants,
+    markConversationRead,
     sendMessage,
     subscribeToMessages,
     type Message,
@@ -39,6 +40,12 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
     const [error, setError] = useState<string | null>(null);
     const endRef = useRef<HTMLDivElement>(null);
 
+    // The latest onActivity, read inside the load effect without reloading when it changes
+    const onActivityRef = useRef(onActivity);
+    useEffect(() => {
+        onActivityRef.current = onActivity;
+    }, [onActivity]);
+
     // Load the latest messages and listen for new ones
     useEffect(() => {
         let active = true;
@@ -51,6 +58,11 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                 setMessages(list);
                 setHasEarlier(list.length === PAGE_SIZE);
                 setNames(new Map(people.map((p) => [p.person_id, p.display_name])));
+                // Opening the conversation reads it; refresh the inbox so its badge clears
+                // A failure here only leaves the badge in place, so it isn't shown as an error
+                return markConversationRead(conversationId)
+                    .then(() => onActivityRef.current())
+                    .catch(() => undefined);
             })
             .catch((err) => {
                 if (active) setError(getErrorMessage(err));
@@ -63,13 +75,17 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
             setMessages((prev) =>
                 prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
             );
+            // Anything that arrives while the conversation is open counts as read
+            if (incoming.sender_id !== myPersonId) {
+                void markConversationRead(conversationId).catch(() => undefined);
+            }
         });
 
         return () => {
             active = false;
             unsubscribe();
         };
-    }, [conversationId]);
+    }, [conversationId, myPersonId]);
 
     // Keep the newest message in view
     useEffect(() => {

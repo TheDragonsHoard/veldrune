@@ -80,6 +80,42 @@
     overflow-wrap: anywhere;
 }
 
+/* ---------- Unread ---------- */
+
+.inbox-item__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.inbox-item--unread .inbox-item__label {
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.inbox-item--unread .inbox-item__preview {
+    color: var(--color-text);
+}
+
+/* Same look as the notification bell's badge, sized to sit inline */
+.unread-badge {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    margin-left: var(--space-1);
+    padding: 0 0.3rem;
+    background: var(--color-gold);
+    color: var(--color-forest-ink);
+    border-radius: var(--radius-pill);
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+}
+
 .inbox-item__preview {
     font-size: var(--text-sm);
     overflow: hidden;

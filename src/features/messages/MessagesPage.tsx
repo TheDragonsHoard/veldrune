@@ -11,6 +11,7 @@ import { NewConversationForm } from './NewConversationForm';
 import {
     fetchConnections,
     loadInbox,
+    subscribeToAllMessages,
     type Candidate,
     type ConnectionRow,
     type InboxItem,
@@ -74,6 +75,12 @@ export function MessagesPage() {
 
     useEffect(() => {
         if (!householdsLoading) void refresh();
+    }, [refresh, householdsLoading]);
+
+    // Keep previews and unread counts current as messages arrive in any conversation
+    useEffect(() => {
+        if (householdsLoading) return;
+        return subscribeToAllMessages(() => void refresh());
     }, [refresh, householdsLoading]);
 
     if (loading || householdsLoading) {
@@ -147,19 +154,36 @@ export function MessagesPage() {
                             </p>
                         ) : (
                             <ul className="list-reset inbox-list">
-                                {inbox.map((item) => (
+                                {inbox.map((item) => {
+                                    // The open conversation is being read, so it never shows a count
+                                    const unread = item.id === conversationId ? 0 : item.unread;
+
+                                    return (
                                     <li key={item.id}>
                                         <Link
                                             to={`/messages/${item.id}`}
-                                            className={cn('inbox-item', item.id === conversationId && 'inbox-item--active')}
+                                            className={cn(
+                                                'inbox-item',
+                                                item.id === conversationId && 'inbox-item--active',
+                                                unread > 0 && 'inbox-item--unread',
+                                            )}
+                                            aria-label={unread > 0 ? `${item.label}, ${unread} unread` : undefined}
                                         >
-                                            <span className="inbox-item__label">{item.label}</span>
+                                            <span className="inbox-item__top">
+                                                <span className="inbox-item__label">{item.label}</span>
+                                                {unread > 0 && (
+                                                    <span className="unread-badge" aria-hidden="true">
+                                                        {unread > 99 ? '99+' : unread}
+                                                    </span>
+                                                )}
+                                            </span>
                                             <span className="inbox-item__preview muted">
                         {item.lastBody ?? 'No messages yet'}
                       </span>
                                         </Link>
                                     </li>
-                                ))}
+                                    );
+                                })}
                             </ul>
                         )}
                     </aside>

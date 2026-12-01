@@ -43,7 +43,12 @@ export interface InboxItem {
     label: string;
     lastBody: string | null;
     lastAt: string;
+    /** Messages from other people since you last opened this conversation. */
+    unread: number;
 }
+
+/** Fired on window whenever the signed-in user's unread counts may have changed. */
+export const UNREAD_CHANGED_EVENT = 'veldrune:unread-changed';
 
 /** Messages per page when a thread opens, and per "load earlier" press. */
 export const PAGE_SIZE = 50;
@@ -73,7 +78,10 @@ export async function loadInbox(householdNames: Map<string, string>): Promise<In
     if (conversations.length === 0) return [];
 
     const ids = conversations.map((c) => c.id);
-    const participantLists = await Promise.all(conversations.map((c) => fetchParticipants(c.id)));
+    const [participantLists, unreadCounts] = await Promise.all([
+        Promise.all(conversations.map((c) => fetchParticipants(c.id))),
+        fetchUnreadCounts(),
+    ]);
 
     const { data: latest, error: latestError } = await supabase
         .from('messages')
@@ -112,6 +120,7 @@ export async function loadInbox(householdNames: Map<string, string>): Promise<In
             label,
             lastBody: last?.body ?? null,
             lastAt: last?.created_at ?? c.created_at,
+            unread: unreadCounts.get(c.id) ?? 0,
         };
     });
 
@@ -132,6 +141,43 @@ export async function createConversation(input: {
     });
     if (error) throw error;
     return data as string;
+}
+
+// ---------- Unread ----------
+
+/** Unread messages per conversation. Conversations with none are left out. */
+export async function fetchUnreadCounts(): Promise<Map<string, number>> {
+    const { data, error } = await supabase.rpc('my_unread_counts');
+    if (error) throw error;
+    const rows = (data ?? []) as { conversation_id: string; unread: number }[];
+    return new Map(rows.map((r) => [r.conversation_id, r.unread]));
+}
+
+/** Records that the signed-in user has read everything in the conversation up to now. */
+export async function markConversationRead(conversationId: string): Promise<void> {
+    const { error } = await supabase.rpc('mark_conversation_read', { cid: conversationId });
+    if (error) throw error;
+    window.dispatchEvent(new Event(UNREAD_CHANGED_EVENT));
+}
+
+/**
+ * Calls onInsert for every new message the signed-in user can read, in any conversation.
+ * Row-level security limits which messages arrive. Returns a cleanup function.
+ */
+export function subscribeToAllMessages(onInsert: (message: Message) => void): () => void {
+    // A unique name per subscription, so the header and the inbox can each listen
+    const channel = supabase
+        .channel(`messages:all:${crypto.randomUUID()}`)
+        .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'messages' },
+            (payload) => onInsert(payload.new as Message),
+        )
+        .subscribe();
+
+    return () => {
+        void supabase.removeChannel(channel);
+    };
 }
 
 // ---------- Messages ----------

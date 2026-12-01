@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
+import { fetchAttachments, removeFiles, uploadFiles, type Attachment } from './attachmentsApi';
 
 export type ConversationKind = 'direct' | 'group' | 'household';
 
@@ -24,6 +25,8 @@ export interface Message {
     created_at: string;
     /** Set when the sender has changed the text. */
     edited_at: string | null;
+    /** Files sent with the message. Missing until loaded for messages that arrive live. */
+    attachments?: Attachment[];
 }
 
 export interface ConnectionRow {
@@ -56,6 +59,17 @@ export const UNREAD_CHANGED_EVENT = 'veldrune:unread-changed';
 export const PAGE_SIZE = 50;
 
 const MESSAGE_COLUMNS = 'id, conversation_id, sender_id, body, created_at, edited_at';
+
+/** Messages with their attachments, for loading a thread. */
+const MESSAGE_WITH_FILES =
+    `${MESSAGE_COLUMNS}, message_attachments(id, storage_path, file_name, mime_type, size_bytes)`;
+
+type MessageRow = Omit<Message, 'attachments'> & { message_attachments?: Attachment[] };
+
+function toMessage(row: MessageRow): Message {
+    const { message_attachments, ...rest } = row;
+    return { ...rest, attachments: message_attachments ?? [] };
+}
 
 // ---------- Conversations ----------
 
@@ -120,7 +134,8 @@ export async function loadInbox(householdNames: Map<string, string>): Promise<In
             id: c.id,
             kind: c.kind,
             label,
-            lastBody: last?.body ?? null,
+            // A message can be just files, so an empty body still counts as a message
+            lastBody: last ? last.body || 'Sent an attachment' : null,
             lastAt: last?.created_at ?? c.created_at,
             unread: unreadCounts.get(c.id) ?? 0,
         };
@@ -188,12 +203,12 @@ export function subscribeToAllMessages(onInsert: (message: Message) => void): ()
 export async function fetchLatestMessages(conversationId: string): Promise<Message[]> {
     const { data, error } = await supabase
         .from('messages')
-        .select(MESSAGE_COLUMNS)
+        .select(MESSAGE_WITH_FILES)
         .eq('conversation_id', conversationId)
         .order('created_at', { ascending: false })
         .limit(PAGE_SIZE);
     if (error) throw error;
-    return ((data ?? []) as Message[]).reverse();
+    return ((data ?? []) as MessageRow[]).map(toMessage).reverse();
 }
 
 /** The next page of older messages, returned oldest first. */
@@ -203,24 +218,44 @@ export async function fetchEarlierMessages(
 ): Promise<Message[]> {
     const { data, error } = await supabase
         .from('messages')
-        .select(MESSAGE_COLUMNS)
+        .select(MESSAGE_WITH_FILES)
         .eq('conversation_id', conversationId)
         .lt('created_at', before)
         .order('created_at', { ascending: false })
         .limit(PAGE_SIZE);
     if (error) throw error;
-    return ((data ?? []) as Message[]).reverse();
+    return ((data ?? []) as MessageRow[]).map(toMessage).reverse();
 }
 
-export async function sendMessage(conversationId: string, body: string): Promise<Message> {
-    const senderId = await fetchMyPersonId();
-    const { data, error } = await supabase
-        .from('messages')
-        .insert({ conversation_id: conversationId, sender_id: senderId, body: body.trim() })
-        .select(MESSAGE_COLUMNS)
-        .single();
-    if (error) throw error;
-    return data as Message;
+/**
+ * Uploads any files, then saves the message and its files together.
+ * If saving fails, the uploaded files are removed.
+ */
+export async function sendMessage(
+    conversationId: string,
+    body: string,
+    files: File[] = [],
+): Promise<Message> {
+    const uploaded = await uploadFiles(conversationId, files);
+
+    const { data, error } = await supabase.rpc('send_message', {
+        conversation_input: conversationId,
+        body_input: body,
+        files_input: uploaded,
+    });
+    if (error) {
+        await removeFiles(uploaded.map((u) => u.path));
+        throw error;
+    }
+
+    const saved = data as Message;
+    const attachments = uploaded.length > 0 ? await fetchAttachments(saved.id) : [];
+    return { ...saved, attachments };
+}
+
+/** Loads the files for a message that arrived live. */
+export async function withAttachments(message: Message): Promise<Message> {
+    return { ...message, attachments: await fetchAttachments(message.id) };
 }
 
 /** Replaces the text of one of your own messages. The database checks it's yours. */
@@ -233,9 +268,15 @@ export async function editMessage(messageId: string, body: string): Promise<Mess
     return data as Message;
 }
 
-/** You can delete only your own messages. The database enforces this. */
-export async function deleteMessage(messageId: string): Promise<void> {
-    const { error } = await supabase.from('messages').delete().eq('id', messageId);
+/**
+ * You can delete only your own messages. The database enforces this.
+ * The message's files are removed from storage first, so none are left behind.
+ */
+export async function deleteMessage(message: Message): Promise<void> {
+    const attachments = message.attachments ?? (await fetchAttachments(message.id));
+    await removeFiles(attachments.map((a) => a.storage_path));
+
+    const { error } = await supabase.from('messages').delete().eq('id', message.id);
     if (error) throw error;
 }
 

@@ -1,7 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import {
+    useEffect,
+    useRef,
+    useState,
+    type ChangeEvent,
+    type FormEvent,
+    type KeyboardEvent,
+} from 'react';
 import { Alert, Button, Card, Spinner } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
+import { AttachmentList } from './AttachmentList';
+import { ACCEPT, MAX_FILES, checkFiles, formatSize } from './attachmentsApi';
 import {
     PAGE_SIZE,
     deleteMessage,
@@ -12,6 +21,7 @@ import {
     markConversationRead,
     sendMessage,
     subscribeToMessages,
+    withAttachments,
     type Message,
 } from './messagesApi';
 
@@ -31,15 +41,24 @@ function formatWhen(iso: string): string {
     });
 }
 
+/** Adds a message, or replaces it if it's already there (it may have arrived live first). */
+function upsertMessage(list: Message[], message: Message): Message[] {
+    return list.some((m) => m.id === message.id)
+        ? list.map((m) => (m.id === message.id ? { ...m, ...message } : m))
+        : [...list, message];
+}
+
 export function ThreadView({ conversationId, label, myPersonId, onActivity }: ThreadViewProps) {
     const [messages, setMessages] = useState<Message[]>([]);
     const [names, setNames] = useState<Map<string, string>>(new Map());
     const [hasEarlier, setHasEarlier] = useState(false);
     const [draft, setDraft] = useState('');
+    const [files, setFiles] = useState<File[]>([]);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<'send' | 'earlier' | null>(null);
     const [error, setError] = useState<string | null>(null);
     const endRef = useRef<HTMLDivElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // The message being edited, and its draft text
     const [editingId, setEditingId] = useState<string | null>(null);
@@ -82,12 +101,18 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                 setMessages((prev) =>
                     prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming],
                 );
+                // Live inserts carry no files; the message and its files were saved together, so load them now
+                void withAttachments(incoming)
+                    .then((full) => {
+                        if (active) setMessages((prev) => upsertMessage(prev, full));
+                    })
+                    .catch(() => undefined);
                 // Anything that arrives while the conversation is open counts as read
                 if (incoming.sender_id !== myPersonId) {
                     void markConversationRead(conversationId).catch(() => undefined);
                 }
             },
-            // Someone edited a message: show the new text in place
+            // Someone edited a message: show the new text in place, keeping its files
             onUpdate: (changed) => {
                 setMessages((prev) => prev.map((m) => (m.id === changed.id ? { ...m, ...changed } : m)));
             },
@@ -107,16 +132,25 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
         endRef.current?.scrollIntoView({ block: 'end' });
     }, [messages.length]);
 
+    // ---------- Sending ----------
+
     async function send() {
         const body = draft.trim();
-        if (!body || busy) return;
+        if ((!body && files.length === 0) || busy) return;
+
+        const problem = checkFiles(files);
+        if (problem) {
+            setError(problem);
+            return;
+        }
 
         setBusy('send');
         setError(null);
         try {
-            const saved = await sendMessage(conversationId, body);
-            setMessages((prev) => (prev.some((m) => m.id === saved.id) ? prev : [...prev, saved]));
+            const saved = await sendMessage(conversationId, body, files);
+            setMessages((prev) => upsertMessage(prev, saved));
             setDraft('');
+            setFiles([]);
             await onActivity();
         } catch (err) {
             setError(getErrorMessage(err));
@@ -138,6 +172,27 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
         }
     }
 
+    function handlePick(e: ChangeEvent<HTMLInputElement>) {
+        const picked = Array.from(e.target.files ?? []);
+        e.target.value = ''; // so picking the same file again still fires
+        if (picked.length === 0) return;
+
+        const next = [...files, ...picked];
+        const problem = checkFiles(next);
+        if (problem) {
+            setError(problem);
+            return;
+        }
+        setError(null);
+        setFiles(next);
+    }
+
+    function removePicked(index: number) {
+        setFiles((prev) => prev.filter((_, i) => i !== index));
+    }
+
+    // ---------- Earlier messages ----------
+
     async function loadEarlier() {
         const oldest = messages[0]?.created_at;
         if (!oldest) return;
@@ -155,6 +210,8 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
         }
     }
 
+    // ---------- Editing and deleting ----------
+
     function startEdit(message: Message) {
         setError(null);
         setEditingId(message.id);
@@ -166,9 +223,14 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
         setEditDraft('');
     }
 
+    /** A message with files can have its text cleared. One without must keep some text. */
+    function canSaveEdit(message: Message): boolean {
+        return Boolean(editDraft.trim()) || (message.attachments?.length ?? 0) > 0;
+    }
+
     async function saveEdit(message: Message) {
         const body = editDraft.trim();
-        if (!body || savingEdit) return;
+        if (!canSaveEdit(message) || savingEdit) return;
         if (body === message.body) {
             cancelEdit();
             return;
@@ -201,16 +263,20 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
     }
 
     async function handleDelete(message: Message) {
-        if (!window.confirm('Delete this message for everyone?')) return;
+        const fileCount = message.attachments?.length ?? 0;
+        const detail = fileCount === 0 ? '' : ` Its ${fileCount === 1 ? 'file' : `${fileCount} files`} will be deleted too.`;
+        if (!window.confirm(`Delete this message for everyone?${detail}`)) return;
         setError(null);
         try {
-            await deleteMessage(message.id);
+            await deleteMessage(message);
             setMessages((prev) => prev.filter((m) => m.id !== message.id));
             await onActivity();
         } catch (err) {
             setError(getErrorMessage(err));
         }
     }
+
+    const canSend = Boolean(draft.trim()) || files.length > 0;
 
     return (
         <Card elevated className="thread">
@@ -244,6 +310,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                     messages.map((message) => {
                         const mine = message.sender_id === myPersonId;
                         const editing = mine && editingId === message.id;
+                        const attachments = message.attachments ?? [];
 
                         return (
                             <div
@@ -255,6 +322,8 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                     {names.get(message.sender_id) ?? 'Someone'}
                   </span>
                                 )}
+
+                                {attachments.length > 0 && <AttachmentList attachments={attachments} />}
 
                                 {editing ? (
                                     <textarea
@@ -268,7 +337,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                                         onKeyDown={(e) => handleEditKeyDown(e, message)}
                                     />
                                 ) : (
-                                    <p className="bubble__text">{message.body}</p>
+                                    message.body && <p className="bubble__text">{message.body}</p>
                                 )}
 
                                 <span className="bubble__meta">
@@ -281,7 +350,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                                             <button
                                                 type="button"
                                                 className="bubble__delete"
-                                                disabled={savingEdit || !editDraft.trim()}
+                                                disabled={savingEdit || !canSaveEdit(message)}
                                                 onClick={() => void saveEdit(message)}
                                             >
                                                 {savingEdit ? 'Saving…' : 'Save'}
@@ -324,20 +393,60 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity }: Th
                 <div ref={endRef} />
             </div>
 
-            <form className="thread__compose" onSubmit={handleSubmit}>
-        <textarea
-            className="input thread__input"
-            rows={2}
-            maxLength={4000}
-            placeholder="Write a message. Enter sends, Shift+Enter adds a line."
-            aria-label="Message"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={handleKeyDown}
-        />
-                <Button type="submit" loading={busy === 'send'} disabled={!draft.trim()}>
-                    Send
-                </Button>
+            <form className="thread__compose-wrap" onSubmit={handleSubmit}>
+                {files.length > 0 && (
+                    <ul className="list-reset picked-files" aria-label="Files to send">
+                        {files.map((file, index) => (
+                            <li key={`${file.name}-${index}`} className="picked-file">
+                                <span className="picked-file__name">{file.name}</span>
+                                <span className="muted">{formatSize(file.size)}</span>
+                                <button
+                                    type="button"
+                                    className="store-chip__remove"
+                                    aria-label={`Remove ${file.name}`}
+                                    disabled={busy === 'send'}
+                                    onClick={() => removePicked(index)}
+                                >
+                                    ×
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                <div className="thread__compose">
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept={ACCEPT}
+                        hidden
+                        onChange={handlePick}
+                    />
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy === 'send' || files.length >= MAX_FILES}
+                        aria-label={`Attach files, up to ${MAX_FILES}`}
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        Attach
+                    </Button>
+                    <textarea
+                        className="input thread__input"
+                        rows={2}
+                        maxLength={4000}
+                        placeholder="Write a message. Enter sends, Shift+Enter adds a line."
+                        aria-label="Message"
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                    />
+                    <Button type="submit" loading={busy === 'send'} disabled={!canSend}>
+                        Send
+                    </Button>
+                </div>
             </form>
         </Card>
     );

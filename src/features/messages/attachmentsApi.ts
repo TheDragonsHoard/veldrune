@@ -1,3 +1,4 @@
+import { shrinkImage } from '../../lib/shrinkImage';
 import { supabase } from '../../lib/supabase';
 
 /** Must match the bucket and limits in messaging_attachments_phase16.sql. */
@@ -72,28 +73,8 @@ function shrinkable(file: File): boolean {
 
 /** Scales a large JPEG or WebP photo down to at most 2048px, saved as JPEG. Other files pass through. */
 async function prepareFile(file: File): Promise<File> {
-    if (!shrinkable(file) || file.size <= SHRINK_OVER_BYTES) return file;
-
-    try {
-        const bitmap = await createImageBitmap(file);
-        const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(bitmap.width * scale);
-        canvas.height = Math.round(bitmap.height * scale);
-        canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        bitmap.close();
-
-        const blob = await new Promise<Blob | null>((resolve) =>
-            canvas.toBlob(resolve, 'image/jpeg', 0.85),
-        );
-        if (!blob || blob.size >= file.size) return file;
-
-        const name = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-        return new File([blob], name, { type: 'image/jpeg' });
-    } catch {
-        // If the browser can't decode it, send the original
-        return file;
-    }
+    if (!shrinkable(file)) return file;
+    return shrinkImage(file, { maxDimension: MAX_DIMENSION, overBytes: SHRINK_OVER_BYTES });
 }
 
 /** A storage-safe version of a file name. The original name is kept for display. */

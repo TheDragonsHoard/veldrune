@@ -25,7 +25,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 | src/features/members/ | Members, roles, role editor, invitations, permissions |
 | src/features/shopping/ | Shopping page, tile, API and hook |
 | src/features/lists/ | Shared lists page (?list= selects the open list), overview tile, API and hook |
-| src/features/kitchen/ | Recipe book, recipe form and reader, pantry, course and pantry rules |
+| src/features/kitchen/ | Recipe book (KitchenPage), recipe page (RecipeReaderPage) with discussion and variations, recipe form, pantry. courses.ts and categories.ts hold the course, cuisine and diet lists, which must match the database checks |
 | src/features/chores/ | Chores page with This Week, Schedule and Chore List tabs |
 | src/features/pets/ | Pets board, routines, tile, API and hook |
 | src/features/messages/ | Messages page, thread view, connections |
@@ -54,7 +54,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Households: create, switch, roles and permissions, email invitations with a role, member removal.
 - Shopping: items are added by ingredient. An item goes on the list only when it is out of stock.
 - Pantry: a separate tab from the recipe book, with stock checks against the shopping rules.
-- Recipe book: organized by course (Main Course, Bread, Dessert, Side Dish, and so on). Recipes can be edited. Import reads schema.org Recipe markup. Sites that block server requests show a clear message and offer manual entry with a Source link. Veldrune does not bypass site blocks.
+- Recipe book: redesigned Dec 1, 2026 as an upscale bound-book layout (title page, contents by course as chapters, photo cards, folio recipe page). Categories: course (chapters), cuisine, dietary tags, prep and cook time. Filters (search, cuisine, diet, time, status) and sort live in URL params. Optional photo per recipe (private recipe-photos bucket). "Make a variation" saves an edited copy as a new recipe linked by based\_on\_id. Each recipe has a live discussion; its author and past commenters are notified, one notification per recipe. Recipes can be edited. Import reads schema.org Recipe markup. Sites that block server requests show a clear message and offer manual entry with a Source link. Veldrune does not bypass site blocks.
 - Chores: This Week, Schedule, and Chore List tabs. Chores can be pulled from an API and edited. The schedule builder creates a weekly plan; a manager approves it and members get a notification. Urgent chores can be pushed as one-off chores.
 - Pets: a daily board for dog pads and dog food, cat canned food and pill schedule, configurable routines, and extra feedings at a chosen time.
 - Messaging code is delivered (see open items for confirmation).
@@ -102,6 +102,7 @@ All 22 migrations were confirmed applied to the hosted project on Dec 1, 2026 (e
 30. messaging\_attachments\_phase16 (private message-attachments bucket with limits, storage policies, message\_attachments table, send\_message(), messages.body may be empty, edit\_message() allows clearing text when files exist; must run before the app that reads message\_attachments)
 31. realtime\_pets\_phase17 (adds pet\_logs, one\_off\_chores, pet\_routines and pets to the supabase\_realtime publication)
 32. messaging\_notify\_phase18 (notifications.conversation\_id and message\_count, messages\_notify trigger, mark\_conversation\_read clears the notification, notifications published to Realtime; must run before the app that selects conversation\_id)
+33. recipes\_book\_phase19 (recipe description, cuisine, diets, prep/cook minutes, photo\_path, based\_on\_id; can\_edit\_recipe(); save\_recipe and update\_recipe gain the details; private recipe-photos bucket and set\_recipe\_photo(); recipe\_comments with add/edit/delete functions, notify trigger, mark\_recipe\_read(), Realtime; must run before the app that reads the new columns)
 
 Core tables from household\_phase1: households, people, units, memberships, events, lists, list\_items, chores. Core helpers, all security definer: current\_person\_id(), is\_active\_member(), is\_active\_admin(), is\_in\_unit(), can\_see\_scoped(), shares\_household\_with(), and the create\_household(household\_name) RPC.
 

@@ -1,38 +1,64 @@
 import { Link } from 'react-router-dom';
-import { cn } from '../../lib/cn';
-import type { Recipe, RecipeIngredient } from './kitchenApi';
-import { courseLabelOf } from './recipeUtils';
+import { DIET_LABELS, formatMinutes } from './categories';
+import { totalMinutes, type Recipe } from './kitchenApi';
+import { courseLabelOf, cuisineLabelOf, monogramOf } from './recipeUtils';
 
 interface RecipeCardProps {
     householdId: string;
     recipe: Recipe;
-    ingredients: RecipeIngredient[];
+    photoUrl: string | null;
+    commentCount: number;
 }
 
-export function RecipeCard({ householdId, recipe, ingredients }: RecipeCardProps) {
-    const preview = ingredients.slice(0, 3).map((i) => i.name);
-    const more = ingredients.length - preview.length;
+export function RecipeCard({ householdId, recipe, photoUrl, commentCount }: RecipeCardProps) {
+    const time = formatMinutes(totalMinutes(recipe));
+    const cuisine = cuisineLabelOf(recipe);
+    const facts = [time, recipe.servings ? `Serves ${recipe.servings}` : null].filter(Boolean);
 
     return (
-        <Link to={`/h/${householdId}/kitchen/${recipe.id}`} className="book-card">
-            <span className="book-card__course">{courseLabelOf(recipe)}</span>
-            <span className="book-card__title">{recipe.title}</span>
+        <Link to={`/h/${householdId}/kitchen/${recipe.id}`} className="plate">
+            <div className="plate__image">
+                {photoUrl ? (
+                    <img src={photoUrl} alt="" loading="lazy" />
+                ) : (
+                    <span className="plate__monogram" aria-hidden="true">
+                        {monogramOf(recipe.title)}
+                    </span>
+                )}
+                {recipe.status === 'house' && <span className="plate__seal">House recipe</span>}
+            </div>
 
-            <span className="book-card__meta muted">
-        {recipe.servings ? `Serves ${recipe.servings} · ` : ''}
-                {ingredients.length} ingredient{ingredients.length === 1 ? '' : 's'}
-      </span>
+            <div className="plate__body">
+                <span className="plate__kicker">
+                    {courseLabelOf(recipe)}
+                    {cuisine && <> · {cuisine}</>}
+                </span>
+                <span className="plate__title">{recipe.title}</span>
+                {recipe.description && <span className="plate__description">{recipe.description}</span>}
 
-            {preview.length > 0 && (
-                <span className="book-card__preview muted">
-          {preview.join(', ')}
-                    {more > 0 ? ` and ${more} more` : ''}
-        </span>
-            )}
-
-            <span className={cn('book-card__status', recipe.status === 'house' && 'pill pill--warn')}>
-        {recipe.status === 'house' ? 'House' : 'To try'}
-      </span>
+                <span className="plate__footer">
+                    {facts.length > 0 && <span className="plate__facts">{facts.join(' · ')}</span>}
+                    {recipe.diets.length > 0 && (
+                        <span className="plate__diets">
+                            {recipe.diets.map((d) => (
+                                <span key={d} className="diet-mark">
+                                    {DIET_LABELS[d]}
+                                </span>
+                            ))}
+                        </span>
+                    )}
+                    {(recipe.based_on_id || commentCount > 0) && (
+                        <span className="plate__notes">
+                            {recipe.based_on_id && <span>Variation</span>}
+                            {commentCount > 0 && (
+                                <span>
+                                    {commentCount} comment{commentCount === 1 ? '' : 's'}
+                                </span>
+                            )}
+                        </span>
+                    )}
+                </span>
+            </div>
         </Link>
     );
 }

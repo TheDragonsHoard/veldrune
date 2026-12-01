@@ -1,25 +1,44 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Card, Input, Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households';
 import { useAccess } from '../members';
+import {
+    CUISINES,
+    CUISINE_LABELS,
+    DIETS,
+    DIET_LABELS,
+    TIME_FILTERS,
+    isCuisine,
+    isDiet,
+    type Diet,
+} from './categories';
 import { GROUP_ORDER, groupLabel } from './courses';
+import { saveRecipe, totalMinutes, type Recipe } from './kitchenApi';
 import { RecipeCard } from './RecipeCard';
 import { RecipeForm } from './RecipeForm';
-import { saveRecipe } from './kitchenApi';
+import { applyPhotoChange } from './recipePhotosApi';
 import { courseKey, matchesQuery } from './recipeUtils';
 import { useRecipes } from './useRecipes';
 
 type StatusFilter = 'all' | 'to_try' | 'house';
+type SortKey = 'az' | 'newest' | 'quickest';
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
-    { key: 'all', label: 'All' },
-    { key: 'to_try', label: 'To try' },
+    { key: 'all', label: 'Everything' },
     { key: 'house', label: 'House recipes' },
+    { key: 'to_try', label: 'To try' },
+];
+
+const SORTS: { key: SortKey; label: string }[] = [
+    { key: 'az', label: 'A to Z' },
+    { key: 'newest', label: 'Newest first' },
+    { key: 'quickest', label: 'Quickest first' },
 ];
 
 const COURSE_KEYS: string[] = [...GROUP_ORDER];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
 interface Notice {
     tone: 'success' | 'error';
@@ -29,71 +48,109 @@ interface Notice {
 export function KitchenPage() {
     return (
         <HouseholdShell>
-            {(household) => <RecipeBook householdId={household.id} />}
+            {(household) => <RecipeBook householdId={household.id} householdName={household.name} />}
         </HouseholdShell>
     );
 }
 
-function RecipeBook({ householdId }: { householdId: string }) {
+function sortRecipes(list: Recipe[], sort: SortKey): Recipe[] {
+    const sorted = [...list];
+    if (sort === 'newest') {
+        sorted.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    } else if (sort === 'quickest') {
+        // Recipes without a time go last
+        sorted.sort((a, b) => (totalMinutes(a) ?? Infinity) - (totalMinutes(b) ?? Infinity));
+    } else {
+        sorted.sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return sorted;
+}
+
+function RecipeBook({ householdId, householdName }: { householdId: string; householdName: string }) {
     const access = useAccess(householdId);
     const data = useRecipes(householdId);
     const canManage = access.can('manage_content');
 
-    // Search and filters live in the address, so refreshing keeps the same view
+    // Search, filters and sort live in the address, so refreshing keeps the same view
     const [params, setParams] = useSearchParams();
     const [creating, setCreating] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
 
     const query = params.get('q') ?? '';
     const rawStatus = params.get('status');
-    const status: StatusFilter =
-        rawStatus === 'to_try' || rawStatus === 'house' ? rawStatus : 'all';
+    const status: StatusFilter = rawStatus === 'to_try' || rawStatus === 'house' ? rawStatus : 'all';
     const rawCourse = params.get('course');
     const course = rawCourse && COURSE_KEYS.includes(rawCourse) ? rawCourse : 'all';
+    const rawCuisine = params.get('cuisine');
+    const cuisine = isCuisine(rawCuisine) ? rawCuisine : '';
+    const diets = useMemo(
+        () => (params.get('diet') ?? '').split(',').filter(isDiet),
+        [params],
+    );
+    const timeFilter = TIME_FILTERS.find((t) => t.key === params.get('time')) ?? null;
+    const rawSort = params.get('sort');
+    const sort: SortKey = rawSort === 'newest' || rawSort === 'quickest' ? rawSort : 'az';
 
     function update(patch: Record<string, string>) {
         const next = new URLSearchParams(params);
         for (const [key, value] of Object.entries(patch)) {
-            if (!value || value === 'all') next.delete(key);
+            if (!value || value === 'all' || (key === 'sort' && value === 'az')) next.delete(key);
             else next.set(key, value);
         }
         setParams(next, { replace: true });
     }
 
-    const byStatus = useMemo(
-        () => data.recipes.filter((r) => status === 'all' || r.status === status),
-        [data.recipes, status],
-    );
+    function toggleDiet(diet: Diet) {
+        const next = diets.includes(diet) ? diets.filter((d) => d !== diet) : [...diets, diet];
+        update({ diet: next.join(',') });
+    }
 
-    const searched = useMemo(
+    function clearFilters() {
+        update({ q: '', status: '', cuisine: '', diet: '', time: '', course: '' });
+    }
+
+    const filtersOn = Boolean(query || status !== 'all' || cuisine || diets.length || timeFilter || course !== 'all');
+
+    // Everything except the chapter, so the contents can show counts per chapter
+    const filtered = useMemo(
         () =>
-            byStatus.filter((r) =>
-                matchesQuery(r, data.ingredientsByRecipe.get(r.id) ?? [], query),
-            ),
-        [byStatus, data.ingredientsByRecipe, query],
+            data.recipes.filter((r) => {
+                if (status !== 'all' && r.status !== status) return false;
+                if (cuisine && r.cuisine !== cuisine) return false;
+                if (diets.some((d) => !r.diets.includes(d))) return false;
+                if (timeFilter) {
+                    const total = totalMinutes(r);
+                    if (total === null || total > timeFilter.max) return false;
+                }
+                return matchesQuery(r, data.ingredientsByRecipe.get(r.id) ?? [], query);
+            }),
+        [data.recipes, data.ingredientsByRecipe, status, cuisine, diets, timeFilter, query],
     );
 
-    // Counts for the course index, based on what the search and status allow
     const countsByCourse = useMemo(() => {
         const map = new Map<string, number>();
-        for (const r of searched) {
+        for (const r of filtered) {
             const key = courseKey(r);
             map.set(key, (map.get(key) ?? 0) + 1);
         }
         return map;
-    }, [searched]);
+    }, [filtered]);
 
-    const visible = course === 'all' ? searched : searched.filter((r) => courseKey(r) === course);
-
-    const sections = useMemo(
-        () =>
-            GROUP_ORDER.map((key) => ({
-                key,
-                label: groupLabel(key),
-                items: visible.filter((r) => courseKey(r) === key),
-            })).filter((section) => section.items.length > 0),
-        [visible],
+    const visible = useMemo(
+        () => sortRecipes(course === 'all' ? filtered : filtered.filter((r) => courseKey(r) === course), sort),
+        [filtered, course, sort],
     );
+
+    // Chapters keep the book's course order; numerals follow the full book, so they don't shift as you filter
+    const chapters = useMemo(() => {
+        const present = GROUP_ORDER.filter((key) => data.recipes.some((r) => courseKey(r) === key));
+        return present.map((key, index) => ({
+            key,
+            numeral: ROMAN[index] ?? String(index + 1),
+            label: groupLabel(key),
+            items: visible.filter((r) => courseKey(r) === key),
+        }));
+    }, [data.recipes, visible]);
 
     if (data.loading) {
         return (
@@ -108,37 +165,43 @@ function RecipeBook({ householdId }: { householdId: string }) {
     }
 
     const houseCount = data.recipes.filter((r) => r.status === 'house').length;
-    const toTryCount = data.recipes.length - houseCount;
     const defaultNewStatus = status === 'house' && canManage ? 'house' : 'to_try';
 
     return (
         <Stack gap="lg">
-            <header className="book-head">
-                <div className="page-heading">
-                    <p className="eyebrow">Kitchen</p>
-                    <h2>Recipe book</h2>
-                    <p className="muted">
-                        {data.recipes.length} recipe{data.recipes.length === 1 ? '' : 's'} · {houseCount} house ·{' '}
-                        {toTryCount} to try
-                    </p>
-                </div>
-                <Button variant="secondary" size="sm" onClick={() => setCreating((open) => !open)}>
-                    {creating ? 'Close' : 'New recipe'}
+            <header className="book-title">
+                <p className="book-title__owner">The {householdName}</p>
+                <h2 className="book-title__name">Recipe Book</h2>
+                <span className="book-title__rule" aria-hidden="true" />
+                <p className="book-title__count">
+                    {data.recipes.length} recipe{data.recipes.length === 1 ? '' : 's'} · {houseCount} house ·{' '}
+                    {data.recipes.length - houseCount} to try
+                </p>
+                <Button variant={creating ? 'ghost' : 'primary'} size="sm" onClick={() => setCreating((open) => !open)}>
+                    {creating ? 'Close' : 'Add a recipe'}
                 </Button>
             </header>
 
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             {creating && (
-                <Card elevated>
+                <Card elevated className="book-sheet">
                     <RecipeForm
                         householdId={householdId}
                         defaultStatus={defaultNewStatus}
                         canHouse={canManage}
-                        onSave={async (input) => {
-                            await saveRecipe(input);
+                        onSave={async (input, photo) => {
+                            const id = await saveRecipe(input);
                             setCreating(false);
-                            setNotice({ tone: 'success', text: `Added ${input.title} to the book.` });
+                            try {
+                                await applyPhotoChange(householdId, id, photo);
+                                setNotice({ tone: 'success', text: `Added ${input.title} to the book.` });
+                            } catch (err) {
+                                setNotice({
+                                    tone: 'error',
+                                    text: `Added ${input.title}, but the photo didn't save: ${err instanceof Error ? err.message : 'try again from the recipe.'}`,
+                                });
+                            }
                             await data.refresh();
                         }}
                         onCancel={() => setCreating(false)}
@@ -146,94 +209,187 @@ function RecipeBook({ householdId }: { householdId: string }) {
                 </Card>
             )}
 
-            <div className="book-toolbar">
-                <div className="book-search">
-                    <FormField label="Search the book" htmlFor="bookSearch">
-                        <Input
-                            id="bookSearch"
-                            type="search"
-                            placeholder="Title, ingredient, or course"
-                            value={query}
-                            onChange={(e) => update({ q: e.target.value })}
-                        />
-                    </FormField>
-                </div>
-
-                <div className="tabs" role="tablist" aria-label="Recipe status">
-                    {STATUS_TABS.map((tab) => (
-                        <button
-                            key={tab.key}
-                            type="button"
-                            role="tab"
-                            aria-selected={status === tab.key}
-                            className={cn('tabs__tab', status === tab.key && 'tabs__tab--active')}
-                            onClick={() => update({ status: tab.key })}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
             {data.recipes.length === 0 ? (
-                <Card>
-                    <p className="muted">
-                        The book is empty. Add your first recipe, or import one from a link.
-                    </p>
+                <Card className="book-sheet book-empty">
+                    <p className="book-empty__line">The pages are blank.</p>
+                    <p className="muted">Add your first recipe, or import one from a link.</p>
                 </Card>
             ) : (
-                <div className="book-layout">
-                    <nav className="book-index" aria-label="Courses">
-                        <button
-                            type="button"
-                            className={cn('book-index__item', course === 'all' && 'book-index__item--active')}
-                            onClick={() => update({ course: 'all' })}
-                        >
-                            <span>All courses</span>
-                            <span className="muted">{searched.length}</span>
-                        </button>
+                <>
+                    <section className="book-filters" aria-label="Find a recipe">
+                        <div className="book-filters__search">
+                            <label className="sr-only" htmlFor="bookSearch">
+                                Search the book
+                            </label>
+                            <Input
+                                id="bookSearch"
+                                type="search"
+                                placeholder="Search by dish, ingredient, cuisine…"
+                                value={query}
+                                onChange={(e) => update({ q: e.target.value })}
+                            />
+                        </div>
 
-                        {GROUP_ORDER.filter((key) => (countsByCourse.get(key) ?? 0) > 0).map((key) => (
+                        <div className="book-filters__row">
+                            <label className="book-filters__select">
+                                <span>Cuisine</span>
+                                <select
+                                    className="input input--compact"
+                                    value={cuisine}
+                                    onChange={(e) => update({ cuisine: e.target.value })}
+                                >
+                                    <option value="">Any cuisine</option>
+                                    {CUISINES.map((c) => (
+                                        <option key={c} value={c}>
+                                            {CUISINE_LABELS[c]}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="book-filters__select">
+                                <span>Time</span>
+                                <select
+                                    className="input input--compact"
+                                    value={timeFilter?.key ?? ''}
+                                    onChange={(e) => update({ time: e.target.value })}
+                                >
+                                    <option value="">Any time</option>
+                                    {TIME_FILTERS.map((t) => (
+                                        <option key={t.key} value={t.key}>
+                                            {t.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="book-filters__select">
+                                <span>Order</span>
+                                <select
+                                    className="input input--compact"
+                                    value={sort}
+                                    onChange={(e) => update({ sort: e.target.value })}
+                                >
+                                    {SORTS.map((s) => (
+                                        <option key={s.key} value={s.key}>
+                                            {s.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <div className="book-filters__status" role="group" aria-label="Recipe type">
+                                {STATUS_TABS.map((tab) => (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        aria-pressed={status === tab.key}
+                                        className={cn('book-toggle', status === tab.key && 'book-toggle--on')}
+                                        onClick={() => update({ status: tab.key })}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="book-filters__diets" role="group" aria-label="Dietary">
+                            {DIETS.map((diet) => {
+                                const on = diets.includes(diet);
+                                return (
+                                    <button
+                                        key={diet}
+                                        type="button"
+                                        aria-pressed={on}
+                                        className={cn('diet-chip', on && 'diet-chip--on')}
+                                        onClick={() => toggleDiet(diet)}
+                                    >
+                                        {DIET_LABELS[diet]}
+                                    </button>
+                                );
+                            })}
+
+                            <span className="book-filters__result" aria-live="polite">
+                                {visible.length} of {data.recipes.length}
+                                {filtersOn && (
+                                    <button type="button" className="book-filters__clear" onClick={clearFilters}>
+                                        Clear all
+                                    </button>
+                                )}
+                            </span>
+                        </div>
+                    </section>
+
+                    <div className="book-layout">
+                        <nav className="book-contents" aria-label="Chapters">
+                            <p className="book-contents__title">Contents</p>
                             <button
-                                key={key}
                                 type="button"
-                                className={cn('book-index__item', course === key && 'book-index__item--active')}
-                                onClick={() => update({ course: key })}
+                                className={cn('book-contents__item', course === 'all' && 'book-contents__item--active')}
+                                aria-pressed={course === 'all'}
+                                onClick={() => update({ course: 'all' })}
                             >
-                                <span>{groupLabel(key)}</span>
-                                <span className="muted">{countsByCourse.get(key)}</span>
+                                <span className="book-contents__label">The whole book</span>
+                                <span className="book-contents__leader" aria-hidden="true" />
+                                <span className="book-contents__count">{filtered.length}</span>
                             </button>
-                        ))}
-                    </nav>
+                            {chapters.map((chapter) => (
+                                <button
+                                    key={chapter.key}
+                                    type="button"
+                                    className={cn(
+                                        'book-contents__item',
+                                        course === chapter.key && 'book-contents__item--active',
+                                    )}
+                                    aria-pressed={course === chapter.key}
+                                    disabled={(countsByCourse.get(chapter.key) ?? 0) === 0 && course !== chapter.key}
+                                    onClick={() => update({ course: chapter.key })}
+                                >
+                                    <span className="book-contents__numeral">{chapter.numeral}</span>
+                                    <span className="book-contents__label">{chapter.label}</span>
+                                    <span className="book-contents__leader" aria-hidden="true" />
+                                    <span className="book-contents__count">{countsByCourse.get(chapter.key) ?? 0}</span>
+                                </button>
+                            ))}
+                        </nav>
 
-                    <div className="book-main">
-                        {visible.length === 0 ? (
-                            <p className="muted">No recipes match. Clear the search or the filters.</p>
-                        ) : (
-                            sections.map((section) => (
-                                <section key={section.key} className="book-section" aria-label={section.label}>
-                                    <header className="course-group__header">
-                                        <h3 className="course-group__label">{section.label}</h3>
-                                        <span className="muted course-group__count">
-                      {section.items.length} recipe{section.items.length === 1 ? '' : 's'}
-                    </span>
-                                    </header>
-
-                                    <div className="book-grid">
-                                        {section.items.map((recipe) => (
-                                            <RecipeCard
-                                                key={recipe.id}
-                                                householdId={householdId}
-                                                recipe={recipe}
-                                                ingredients={data.ingredientsByRecipe.get(recipe.id) ?? []}
-                                            />
-                                        ))}
-                                    </div>
-                                </section>
-                            ))
-                        )}
+                        <div className="book-pages">
+                            {visible.length === 0 ? (
+                                <div className="book-empty">
+                                    <p className="book-empty__line">Nothing on these pages.</p>
+                                    <p className="muted">
+                                        No recipes match.{' '}
+                                        <button type="button" className="book-filters__clear" onClick={clearFilters}>
+                                            Clear the filters
+                                        </button>
+                                    </p>
+                                </div>
+                            ) : (
+                                chapters
+                                    .filter((chapter) => chapter.items.length > 0)
+                                    .map((chapter) => (
+                                        <section key={chapter.key} className="chapter" aria-label={chapter.label}>
+                                            <header className="chapter__head">
+                                                <span className="chapter__numeral">Chapter {chapter.numeral}</span>
+                                                <h3 className="chapter__title">{chapter.label}</h3>
+                                            </header>
+                                            <div className="plate-grid">
+                                                {chapter.items.map((recipe) => (
+                                                    <RecipeCard
+                                                        key={recipe.id}
+                                                        householdId={householdId}
+                                                        recipe={recipe}
+                                                        photoUrl={data.photoOf(recipe)}
+                                                        commentCount={data.commentCounts.get(recipe.id) ?? 0}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </section>
+                                    ))
+                            )}
+                        </div>
                     </div>
-                </div>
+                </>
             )}
         </Stack>
     );

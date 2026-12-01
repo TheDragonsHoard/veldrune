@@ -5,6 +5,7 @@ import { useAsyncData } from '../../lib/useAsyncData';
 import {
     fetchNotifications,
     markNotificationsRead,
+    notificationLink,
     subscribeToNotifications,
     type AppNotification,
 } from './notificationsApi';
@@ -94,10 +95,11 @@ export function NotificationBell() {
                         <p className="muted">No notifications yet.</p>
                     ) : (
                         items.map((item) => {
+                            const link = notificationLink(item);
                             const className = cn(
                                 'bell__item',
                                 !item.read_at && 'bell__item--unread',
-                                item.conversation_id && 'bell__item--link',
+                                link && 'bell__item--link',
                             );
                             const content = (
                                 <>
@@ -107,11 +109,11 @@ export function NotificationBell() {
                                 </>
                             );
 
-                            // Message notifications open their conversation
-                            return item.conversation_id ? (
+                            // Message and recipe comment notifications open what they're about
+                            return link ? (
                                 <Link
                                     key={item.id}
-                                    to={`/messages/${item.conversation_id}`}
+                                    to={link}
                                     className={className}
                                     onClick={() => setOpen(false)}
                                 >

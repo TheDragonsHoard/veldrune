@@ -8,12 +8,22 @@ export interface AppNotification {
     read_at: string | null;
     /** Set on message notifications, so clicking one opens the conversation. */
     conversation_id: string | null;
+    /** Set on recipe comment notifications, so clicking one opens the recipe. */
+    recipe_id: string | null;
+    household_id: string | null;
+}
+
+/** Where clicking a notification goes, or null if it isn't a link. */
+export function notificationLink(item: AppNotification): string | null {
+    if (item.conversation_id) return `/messages/${item.conversation_id}`;
+    if (item.recipe_id && item.household_id) return `/h/${item.household_id}/kitchen/${item.recipe_id}`;
+    return null;
 }
 
 export async function fetchNotifications(): Promise<AppNotification[]> {
     const { data, error } = await supabase
         .from('notifications')
-        .select('id, title, body, created_at, read_at, conversation_id')
+        .select('id, title, body, created_at, read_at, conversation_id, recipe_id, household_id')
         .order('created_at', { ascending: false })
         .limit(20);
     if (error) throw error;

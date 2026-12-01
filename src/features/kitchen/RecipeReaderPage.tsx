@@ -1,20 +1,25 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Alert, Button, FormField, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
-import { RecipeForm } from './RecipeForm';
+import { DIET_LABELS, formatMinutes } from './categories';
 import {
     addRecipeToShopping,
     deleteRecipe,
+    saveRecipe,
     setRecipeStatus,
+    totalMinutes,
     updateRecipe,
     type NewRecipe,
     type ShoppingAddResult,
 } from './kitchenApi';
-import { courseLabelOf, stepsOf } from './recipeUtils';
+import { RecipeDiscussion } from './RecipeDiscussion';
+import { RecipeForm } from './RecipeForm';
+import { applyPhotoChange, type PhotoChange } from './recipePhotosApi';
+import { courseLabelOf, cuisineLabelOf, monogramOf, stepsOf } from './recipeUtils';
 import { useRecipes } from './useRecipes';
 
 interface Notice {
@@ -22,10 +27,14 @@ interface Notice {
     text: string;
 }
 
+type Mode = 'read' | 'edit' | 'variation';
+
 export function RecipeReaderPage() {
+    const { recipeId = '' } = useParams<{ recipeId: string }>();
     return (
         <HouseholdShell>
-            {(household) => <Reader householdId={household.id} />}
+            {/* Keyed by recipe, so ticks and edit mode start fresh on each recipe */}
+            {(household) => <Reader key={recipeId} householdId={household.id} recipeId={recipeId} />}
         </HouseholdShell>
     );
 }
@@ -41,14 +50,17 @@ function summarizeShopping(title: string, result: ShoppingAddResult): string {
     return `${title}: ${parts.join(', ')}.`;
 }
 
-function Reader({ householdId }: { householdId: string }) {
-    const { recipeId = '' } = useParams<{ recipeId: string }>();
+function photoErrorText(err: unknown): string {
+    return `The recipe saved, but the photo didn't: ${getErrorMessage(err)}`;
+}
+
+function Reader({ householdId, recipeId }: { householdId: string; recipeId: string }) {
     const navigate = useNavigate();
     const access = useAccess(householdId);
     const data = useRecipes(householdId);
     const canManage = access.can('manage_content');
 
-    const [editing, setEditing] = useState(false);
+    const [mode, setMode] = useState<Mode>('read');
     const [ticked, setTicked] = useState<number[]>([]);
     const [storeId, setStoreId] = useState('');
     const [busy, setBusy] = useState<string | null>(null);
@@ -67,12 +79,13 @@ function Reader({ householdId }: { householdId: string }) {
     }
 
     const recipe = data.recipes.find((r) => r.id === recipeId);
+    const bookLink = `/h/${householdId}/kitchen`;
 
     if (!recipe) {
         return (
             <Stack gap="md">
                 <Alert tone="error">That recipe isn't in this household's book.</Alert>
-                <Link to={`/h/${householdId}/kitchen`} className="link">
+                <Link to={bookLink} className="link">
                     ← Back to the recipe book
                 </Link>
             </Stack>
@@ -81,13 +94,23 @@ function Reader({ householdId }: { householdId: string }) {
 
     const ingredients = data.ingredientsByRecipe.get(recipe.id) ?? [];
     const steps = stepsOf(recipe.instructions);
+    const photoUrl = data.photoOf(recipe);
     const canEdit = canManage || (recipe.created_by === data.myPersonId && recipe.status === 'to_try');
     const canDelete = recipe.created_by === data.myPersonId || canManage;
+    const original = recipe.based_on_id ? data.recipes.find((r) => r.id === recipe.based_on_id) : undefined;
+    const variations = data.recipes.filter((r) => r.based_on_id === recipe.id);
+    const cuisine = cuisineLabelOf(recipe);
+    const addedBy = recipe.created_by ? data.names.get(recipe.created_by) : undefined;
+
+    const times = [
+        { label: 'Prep', value: formatMinutes(recipe.prep_minutes) },
+        { label: 'Cook', value: formatMinutes(recipe.cook_minutes) },
+        { label: 'Total', value: formatMinutes(totalMinutes(recipe)) },
+        { label: 'Serves', value: recipe.servings ? String(recipe.servings) : null },
+    ].filter((t) => t.value);
 
     function toggleTick(index: number) {
-        setTicked((prev) =>
-            prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
-        );
+        setTicked((prev) => (prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]));
     }
 
     async function handleAddMissing() {
@@ -120,19 +143,40 @@ function Reader({ householdId }: { householdId: string }) {
         }
     }
 
-    async function handleUpdate(input: NewRecipe) {
+    async function handleUpdate(input: NewRecipe, photo: PhotoChange) {
         await updateRecipe(recipe!.id, input);
-        setEditing(false);
-        setNotice({ tone: 'success', text: `Saved changes to ${input.title}.` });
+        setMode('read');
+        try {
+            await applyPhotoChange(householdId, recipe!.id, photo);
+            setNotice({ tone: 'success', text: `Saved changes to ${input.title}.` });
+        } catch (err) {
+            setNotice({ tone: 'error', text: photoErrorText(err) });
+        }
         await data.refresh();
     }
 
+    /** Saves the edited copy as a new recipe linked to this one, then opens it. */
+    async function handleVariation(input: NewRecipe, photo: PhotoChange) {
+        const newId = await saveRecipe({ ...input, basedOnId: recipe!.id });
+        try {
+            await applyPhotoChange(householdId, newId, photo);
+        } catch (err) {
+            setNotice({ tone: 'error', text: photoErrorText(err) });
+        }
+        await data.refresh();
+        setMode('read');
+        navigate(`${bookLink}/${newId}`);
+    }
+
     async function handleDelete() {
-        if (!window.confirm(`Delete ${recipe!.title} from the book?`)) return;
+        const extra = variations.length
+            ? ` Its ${variations.length} variation${variations.length === 1 ? '' : 's'} will stay in the book.`
+            : '';
+        if (!window.confirm(`Delete ${recipe!.title} from the book? Its discussion will be deleted too.${extra}`)) return;
         setBusy('delete');
         try {
-            await deleteRecipe(recipe!.id);
-            navigate(`/h/${householdId}/kitchen`, { replace: true });
+            await deleteRecipe(recipe!);
+            navigate(bookLink, { replace: true });
         } catch (err) {
             setNotice({ tone: 'error', text: getErrorMessage(err) });
             setBusy(null);
@@ -141,138 +185,221 @@ function Reader({ householdId }: { householdId: string }) {
 
     return (
         <Stack gap="lg">
-            <Link to={`/h/${householdId}/kitchen`} className="link">
+            <Link to={bookLink} className="link">
                 ← Back to the recipe book
             </Link>
 
-            <header className="reader-head">
-                <p className="eyebrow">{courseLabelOf(recipe)}</p>
-                <h2 className="reader-head__title">{recipe.title}</h2>
+            <article className="folio">
+                <header className="folio__hero">
+                    <div className="folio__image">
+                        {photoUrl ? (
+                            <img src={photoUrl} alt={recipe.title} />
+                        ) : (
+                            <span className="folio__monogram" aria-hidden="true">
+                                {monogramOf(recipe.title)}
+                            </span>
+                        )}
+                    </div>
 
-                <p className="muted reader-head__meta">
-                    {recipe.servings ? `Serves ${recipe.servings} · ` : ''}
-                    {ingredients.length} ingredient{ingredients.length === 1 ? '' : 's'} ·{' '}
-                    <span className={cn(recipe.status === 'house' && 'pill pill--warn')}>
-            {recipe.status === 'house' ? 'House recipe' : 'To try'}
-          </span>
-                </p>
+                    <div className="folio__titling">
+                        <p className="folio__kicker">
+                            {courseLabelOf(recipe)}
+                            {cuisine && <> · {cuisine}</>}
+                            {recipe.status === 'house' && <span className="folio__seal">House recipe</span>}
+                        </p>
+                        <h2 className="folio__title">{recipe.title}</h2>
+                        {recipe.description && <p className="folio__description">{recipe.description}</p>}
 
-                {recipe.source_url && (
-                    <a className="link" href={recipe.source_url} target="_blank" rel="noopener noreferrer">
-                        View original recipe ↗
-                    </a>
-                )}
-            </header>
-
-            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-
-            {editing ? (
-                <div className="reader-panel">
-                    <RecipeForm
-                        householdId={householdId}
-                        defaultStatus={recipe.status}
-                        canHouse={canManage}
-                        initial={{ recipe, ingredients }}
-                        onSave={handleUpdate}
-                        onCancel={() => setEditing(false)}
-                    />
-                </div>
-            ) : (
-                <>
-                    <div className="reader-actions">
-                        <FormField label="Shop at" htmlFor="readerStore">
-                            <select
-                                id="readerStore"
-                                className="input input--compact"
-                                value={storeId}
-                                onChange={(e) => setStoreId(e.target.value)}
-                            >
-                                <option value="">No store</option>
-                                {data.stores.map((store) => (
-                                    <option key={store.id} value={store.id}>
-                                        {store.name}
-                                    </option>
+                        {times.length > 0 && (
+                            <dl className="folio__times">
+                                {times.map((t) => (
+                                    <div key={t.label}>
+                                        <dt>{t.label}</dt>
+                                        <dd>{t.value}</dd>
+                                    </div>
                                 ))}
-                            </select>
-                        </FormField>
-
-                        <Button variant="secondary" size="sm" loading={busy === 'list'} onClick={handleAddMissing}>
-                            Add missing items to list
-                        </Button>
-
-                        {canEdit && (
-                            <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
-                                Edit recipe
-                            </Button>
+                            </dl>
                         )}
 
-                        {canManage && recipe.status === 'to_try' && (
-                            <Button variant="ghost" size="sm" loading={busy === 'status'} onClick={() => handleStatus('house')}>
-                                Make house recipe
-                            </Button>
+                        {recipe.diets.length > 0 && (
+                            <p className="folio__diets">
+                                {recipe.diets.map((d) => (
+                                    <span key={d} className="diet-mark">
+                                        {DIET_LABELS[d]}
+                                    </span>
+                                ))}
+                            </p>
                         )}
 
-                        {canManage && recipe.status === 'house' && (
-                            <Button variant="ghost" size="sm" loading={busy === 'status'} onClick={() => handleStatus('to_try')}>
-                                Move to try list
-                            </Button>
-                        )}
-
-                        {canDelete && (
-                            <Button variant="ghost" size="sm" loading={busy === 'delete'} onClick={handleDelete}>
-                                Delete
-                            </Button>
-                        )}
+                        <p className="folio__provenance">
+                            {addedBy && <span>Added by {addedBy}</span>}
+                            {recipe.based_on_id && (
+                                <span>
+                                    Adapted from{' '}
+                                    {original ? (
+                                        <Link to={`${bookLink}/${original.id}`} className="link">
+                                            {original.title}
+                                        </Link>
+                                    ) : (
+                                        'a recipe no longer in the book'
+                                    )}
+                                </span>
+                            )}
+                            {recipe.source_url && (
+                                <a className="link" href={recipe.source_url} target="_blank" rel="noopener noreferrer">
+                                    Original source ↗
+                                </a>
+                            )}
+                        </p>
                     </div>
+                </header>
 
-                    <div className="reader-layout">
-                        <section className="reader-panel" aria-label="Ingredients">
-                            <div className="reader-panel__head">
-                                <h3 className="course-group__label">Ingredients</h3>
-                                {ticked.length > 0 && (
-                                    <Button variant="ghost" size="sm" onClick={() => setTicked([])}>
-                                        Clear ticks
-                                    </Button>
+                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+                {mode !== 'read' ? (
+                    <div className="folio__sheet">
+                        <h3 className="section-title">
+                            {mode === 'edit' ? 'Edit this recipe' : 'Make your own version'}
+                        </h3>
+                        <RecipeForm
+                            householdId={householdId}
+                            defaultStatus="to_try"
+                            canHouse={canManage}
+                            mode={mode}
+                            initial={{ recipe, ingredients, photoUrl }}
+                            onSave={mode === 'edit' ? handleUpdate : handleVariation}
+                            onCancel={() => setMode('read')}
+                        />
+                    </div>
+                ) : (
+                    <>
+                        <div className="folio__actions">
+                            <Button size="sm" onClick={() => setMode('variation')}>
+                                Make a variation
+                            </Button>
+                            {canEdit && (
+                                <Button variant="secondary" size="sm" onClick={() => setMode('edit')}>
+                                    Edit recipe
+                                </Button>
+                            )}
+                            {canManage && recipe.status === 'to_try' && (
+                                <Button variant="ghost" size="sm" loading={busy === 'status'} onClick={() => handleStatus('house')}>
+                                    Make house recipe
+                                </Button>
+                            )}
+                            {canManage && recipe.status === 'house' && (
+                                <Button variant="ghost" size="sm" loading={busy === 'status'} onClick={() => handleStatus('to_try')}>
+                                    Move to try list
+                                </Button>
+                            )}
+                            {canDelete && (
+                                <Button variant="ghost" size="sm" loading={busy === 'delete'} onClick={handleDelete}>
+                                    Delete
+                                </Button>
+                            )}
+                        </div>
+
+                        <div className="folio__body">
+                            <section className="folio__ingredients" aria-label="Ingredients">
+                                <div className="folio__section-head">
+                                    <h3 className="section-title">Ingredients</h3>
+                                    {ticked.length > 0 && (
+                                        <button type="button" className="text-button" onClick={() => setTicked([])}>
+                                            Clear ticks
+                                        </button>
+                                    )}
+                                </div>
+
+                                {ingredients.length === 0 ? (
+                                    <p className="muted">No ingredients listed.</p>
+                                ) : (
+                                    <ul className="list-reset folio__ingredient-list">
+                                        {ingredients.map((ing, index) => {
+                                            const done = ticked.includes(index);
+                                            return (
+                                                <li key={`${ing.name}-${index}`} className={cn(done && 'is-ticked')}>
+                                                    <label>
+                                                        <input type="checkbox" checked={done} onChange={() => toggleTick(index)} />
+                                                        <span className="folio__ingredient-name">{ing.name}</span>
+                                                        {ing.quantity && <span className="folio__ingredient-qty">{ing.quantity}</span>}
+                                                    </label>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
                                 )}
-                            </div>
 
-                            {ingredients.length === 0 ? (
-                                <p className="muted">No ingredients listed.</p>
-                            ) : (
-                                <ul className="list-reset reader-ingredients">
-                                    {ingredients.map((ing, index) => {
-                                        const done = ticked.includes(index);
-                                        return (
-                                            <li key={`${ing.name}-${index}`} className={cn(done && 'reader-ingredients__done')}>
-                                                <label>
-                                                    <input type="checkbox" checked={done} onChange={() => toggleTick(index)} />
-                                                    <span>
-                            {ing.quantity && <span className="muted">{ing.quantity} </span>}
-                                                        {ing.name}
-                          </span>
-                                                </label>
+                                <div className="folio__shop">
+                                    <label className="book-filters__select">
+                                        <span>Shop at</span>
+                                        <select
+                                            className="input input--compact"
+                                            value={storeId}
+                                            onChange={(e) => setStoreId(e.target.value)}
+                                        >
+                                            <option value="">No store</option>
+                                            {data.stores.map((store) => (
+                                                <option key={store.id} value={store.id}>
+                                                    {store.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                    <Button variant="secondary" size="sm" loading={busy === 'list'} onClick={handleAddMissing}>
+                                        Add missing items to list
+                                    </Button>
+                                </div>
+                            </section>
+
+                            <section className="folio__method" aria-label="Method">
+                                <h3 className="section-title">Method</h3>
+                                {steps.length === 0 ? (
+                                    <p className="muted">No steps written yet.</p>
+                                ) : (
+                                    <ol className="list-reset folio__steps">
+                                        {steps.map((step, index) => (
+                                            <li key={index}>
+                                                <span className="folio__step-number" aria-hidden="true">
+                                                    {index + 1}
+                                                </span>
+                                                <p>{step}</p>
                                             </li>
-                                        );
-                                    })}
-                                </ul>
-                            )}
-                        </section>
+                                        ))}
+                                    </ol>
+                                )}
+                            </section>
+                        </div>
 
-                        <section className="reader-panel" aria-label="Method">
-                            <h3 className="course-group__label">Method</h3>
-                            {steps.length === 0 ? (
-                                <p className="muted">No steps written yet.</p>
-                            ) : (
-                                <ol className="reader-steps">
-                                    {steps.map((step, index) => (
-                                        <li key={index}>{step}</li>
+                        {variations.length > 0 && (
+                            <section className="folio__variations" aria-label="Variations">
+                                <h3 className="section-title">Variations</h3>
+                                <ul className="list-reset folio__variation-list">
+                                    {variations.map((v) => (
+                                        <li key={v.id}>
+                                            <Link to={`${bookLink}/${v.id}`} className="folio__variation">
+                                                <span className="folio__variation-title">{v.title}</span>
+                                                <span className="muted">
+                                                    {v.created_by && data.names.get(v.created_by)
+                                                        ? `by ${data.names.get(v.created_by)}`
+                                                        : ''}
+                                                </span>
+                                            </Link>
+                                        </li>
                                     ))}
-                                </ol>
-                            )}
-                        </section>
-                    </div>
-                </>
-            )}
+                                </ul>
+                            </section>
+                        )}
+                    </>
+                )}
+
+                <RecipeDiscussion
+                    recipeId={recipe.id}
+                    recipeTitle={recipe.title}
+                    names={data.names}
+                    myPersonId={data.myPersonId}
+                    canModerate={canManage}
+                />
+            </article>
         </Stack>
     );
 }

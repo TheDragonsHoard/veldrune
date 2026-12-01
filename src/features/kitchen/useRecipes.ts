@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
+import { listHouseholdMembers } from '../members/memberApi';
 import { fetchStores, type Store } from '../shopping/shoppingApi';
 import {
     fetchRecipeIngredients,
@@ -8,20 +9,31 @@ import {
     type Recipe,
     type RecipeIngredient,
 } from './kitchenApi';
+import { fetchCommentCounts } from './recipeCommentsApi';
+import { fetchPhotoLinks } from './recipePhotosApi';
 
 const NO_RECIPES: Recipe[] = [];
 const NO_INGREDIENTS: RecipeIngredient[] = [];
 const NO_STORES: Store[] = [];
+const NO_MAP = new Map<string, never>();
 
 export function useRecipes(householdId: string) {
     const load = useCallback(async () => {
-        const [recipes, stores, myPersonId] = await Promise.all([
+        const [recipes, stores, myPersonId, members, commentCounts] = await Promise.all([
             fetchRecipes(householdId),
             fetchStores(householdId),
             fetchMyPersonId(),
+            listHouseholdMembers(householdId),
+            fetchCommentCounts(householdId),
         ]);
-        const ingredients = await fetchRecipeIngredients(recipes.map((r) => r.id));
-        return { recipes, ingredients, stores, myPersonId };
+        const photoPaths = recipes.map((r) => r.photo_path).filter((p): p is string => Boolean(p));
+        const [ingredients, photoUrls] = await Promise.all([
+            fetchRecipeIngredients(recipes.map((r) => r.id)),
+            // A photo that can't be linked just shows the placeholder
+            fetchPhotoLinks(photoPaths).catch(() => new Map<string, string>()),
+        ]);
+        const names = new Map(members.map((m) => [m.person_id, m.display_name]));
+        return { recipes, ingredients, stores, myPersonId, names, commentCounts, photoUrls };
     }, [householdId]);
 
     const { data, loading, error, refresh } = useAsyncData(load);
@@ -38,13 +50,27 @@ export function useRecipes(householdId: string) {
         return map;
     }, [ingredients]);
 
+    const photoUrls: Map<string, string> = data?.photoUrls ?? NO_MAP;
+
+    /** The photo link for a recipe, if it has one. */
+    const photoOf = useCallback(
+        (recipe: Recipe) => (recipe.photo_path ? photoUrls.get(recipe.photo_path) ?? null : null),
+        [photoUrls],
+    );
+
     return {
         recipes: data?.recipes ?? NO_RECIPES,
         stores: data?.stores ?? NO_STORES,
         myPersonId: data?.myPersonId ?? null,
+        /** Display names by person id, for "added by" and the discussion. */
+        names: (data?.names ?? NO_MAP) as Map<string, string>,
+        commentCounts: (data?.commentCounts ?? NO_MAP) as Map<string, number>,
+        photoOf,
         loading,
         error,
         refresh,
         ingredientsByRecipe,
     };
 }
+
+export type RecipesData = ReturnType<typeof useRecipes>;

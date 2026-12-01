@@ -1,3 +1,4 @@
+import { CUISINE_LABELS, DIET_LABELS } from './categories';
 import { COURSE_LABELS, type Course } from './courses';
 import type { Recipe, RecipeIngredient } from './kitchenApi';
 
@@ -11,7 +12,14 @@ export function courseLabelOf(recipe: Recipe): string {
     return recipe.course ? COURSE_LABELS[recipe.course] : 'Not sorted';
 }
 
-/** Every word in the query must appear in the title, course, or an ingredient. */
+export function cuisineLabelOf(recipe: Recipe): string | null {
+    return recipe.cuisine ? CUISINE_LABELS[recipe.cuisine] : null;
+}
+
+/**
+ * Every word in the query must appear somewhere in the recipe: its title,
+ * description, course, cuisine, dietary tags, or ingredients.
+ */
 export function matchesQuery(
     recipe: Recipe,
     ingredients: RecipeIngredient[],
@@ -20,7 +28,14 @@ export function matchesQuery(
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length === 0) return true;
 
-    const haystack = [recipe.title, courseLabelOf(recipe), ...ingredients.map((i) => i.name)]
+    const haystack = [
+        recipe.title,
+        recipe.description ?? '',
+        courseLabelOf(recipe),
+        cuisineLabelOf(recipe) ?? '',
+        ...recipe.diets.map((d) => DIET_LABELS[d]),
+        ...ingredients.map((i) => i.name),
+    ]
         .join(' ')
         .toLowerCase();
 
@@ -53,4 +68,9 @@ export function formatIngredientLines(ingredients: RecipeIngredient[]): string {
     return ingredients
         .map((ing) => (ing.quantity ? `${ing.name} | ${ing.quantity}` : ing.name))
         .join('\n');
+}
+
+/** The first letter of a title, for the monogram shown when a recipe has no photo. */
+export function monogramOf(title: string): string {
+    return title.trim().charAt(0).toUpperCase() || '·';
 }

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { todayIso } from '../chores/choreUtils';
 import { fetchOneOffs, type OneOffChore } from '../chores/oneOffApi';
@@ -9,6 +9,7 @@ import {
     fetchPets,
     fetchRoutines,
     messageOf,
+    subscribeToPetChanges,
     type Pet,
     type PetLog,
     type Routine,
@@ -19,6 +20,12 @@ const NO_ROUTINES: Routine[] = [];
 const NO_LOGS: PetLog[] = [];
 const NO_MEMBERS: HouseholdMember[] = [];
 const NO_ONE_OFFS: OneOffChore[] = [];
+
+/**
+ * One action can change several rows at once (finishing a pushed chore updates the
+ * chore and adds a pet log), so changes arriving within this window reload once.
+ */
+const LIVE_RELOAD_DELAY_MS = 300;
 
 export function usePets(householdId: string) {
     const load = useCallback(async () => {
@@ -37,6 +44,20 @@ export function usePets(householdId: string) {
     }, [householdId]);
 
     const { data, loading, error, refresh } = useAsyncData(load, messageOf);
+
+    // Reload when anyone changes the board: a task logged here or elsewhere, a pushed
+    // chore finished on the Chores page, or a routine edited by a manager
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const unsubscribe = subscribeToPetChanges(householdId, () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => void refresh(), LIVE_RELOAD_DELAY_MS);
+        });
+        return () => {
+            clearTimeout(timer);
+            unsubscribe();
+        };
+    }, [householdId, refresh]);
 
     return {
         pets: data?.pets ?? NO_PETS,

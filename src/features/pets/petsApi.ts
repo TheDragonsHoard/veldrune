@@ -211,4 +211,37 @@ export async function undoLog(logId: string): Promise<void> {
     if (error) throw error;
 }
 
+/** Tables whose changes affect the Pets board. Published by realtime_pets_phase17.sql. */
+const LIVE_TABLES = ['pet_logs', 'one_off_chores', 'pet_routines', 'pets'] as const;
+
+/**
+ * Calls onChange whenever something on the household's Pets board may have changed:
+ * a task logged or undone, a pushed chore finished on the Chores page, or a routine edited.
+ * Inserts and updates are filtered to the household. Deletes can't be filtered by
+ * Realtime, so any delete triggers onChange; a reload is cheap. Returns a cleanup function.
+ */
+export function subscribeToPetChanges(householdId: string, onChange: () => void): () => void {
+    let channel = supabase.channel(`pets:${householdId}:${crypto.randomUUID()}`);
+
+    for (const table of LIVE_TABLES) {
+        channel = channel
+            .on(
+                'postgres_changes',
+                { event: 'INSERT', schema: 'public', table, filter: `household_id=eq.${householdId}` },
+                onChange,
+            )
+            .on(
+                'postgres_changes',
+                { event: 'UPDATE', schema: 'public', table, filter: `household_id=eq.${householdId}` },
+                onChange,
+            )
+            .on('postgres_changes', { event: 'DELETE', schema: 'public', table }, onChange);
+    }
+
+    channel.subscribe();
+    return () => {
+        void supabase.removeChannel(channel);
+    };
+}
+
 export { fetchMyPersonId };

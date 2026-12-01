@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, Stack } from '../../components/ui';
-import { fetchListItems, fetchLists } from './listsApi';
+import { fetchListItems, fetchLists, isPrivate } from './listsApi';
 
 /** How many lists the tile names before summarizing the rest. */
 const TILE_LIMIT = 4;
@@ -10,6 +10,7 @@ interface ListSummary {
     id: string;
     name: string;
     open: number;
+    private: boolean;
 }
 
 export function ListsTile({ householdId }: { householdId: string }) {
@@ -25,6 +26,7 @@ export function ListsTile({ householdId }: { householdId: string }) {
                 id: list.id,
                 name: list.name,
                 open: items.filter((i) => i.list_id === list.id && !i.checked_at).length,
+                private: isPrivate(list),
             }));
         })()
             .then((rows) => {
@@ -60,6 +62,7 @@ export function ListsTile({ householdId }: { householdId: string }) {
                                 <Link to={`/h/${householdId}/lists?list=${list.id}`} className="link">
                                     {list.name}
                                 </Link>
+                                {list.private && <span className="list-tab__private">private</span>}
                                 <span className="muted">
                                     {list.open === 0 ? 'all done' : `${list.open} open`}
                                 </span>

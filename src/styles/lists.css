@@ -53,7 +53,33 @@
     color: var(--color-text-muted);
 }
 
+.list-tab__private {
+    font-size: var(--text-sm);
+    font-style: italic;
+    opacity: 0.8;
+}
+
+/* ---------- New list form ---------- */
+
+.list-new {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
 /* ---------- Open list ---------- */
+
+.list-card__title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.list-card__scope {
+    margin: 0;
+    font-size: var(--text-sm);
+}
 
 .list-card__header {
     display: flex;

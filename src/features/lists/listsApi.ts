@@ -4,8 +4,14 @@ import { fetchMyPersonId } from '../calendar/calendarApi';
 export interface SharedList {
     id: string;
     name: string;
+    /** 'household' lists are shared; 'person' lists are private to their creator. */
+    scope: 'household' | 'person';
     created_by: string;
     created_at: string;
+}
+
+export function isPrivate(list: SharedList): boolean {
+    return list.scope === 'person';
 }
 
 export interface ListItem {
@@ -17,13 +23,16 @@ export interface ListItem {
     created_at: string;
 }
 
-/** The household's shared lists, oldest first. */
+/**
+ * The household's shared lists plus your own private ones, oldest first.
+ * Row-level security hides everyone else's private lists.
+ */
 export async function fetchLists(householdId: string): Promise<SharedList[]> {
     const { data, error } = await supabase
         .from('lists')
-        .select('id, name, created_by, created_at')
+        .select('id, name, scope, created_by, created_at')
         .eq('household_id', householdId)
-        .eq('scope', 'household')
+        .in('scope', ['household', 'person'])
         .order('created_at');
     if (error) throw error;
     return (data ?? []) as SharedList[];
@@ -41,14 +50,19 @@ export async function fetchListItems(listIds: string[]): Promise<ListItem[]> {
     return (data ?? []) as ListItem[];
 }
 
-/** Creates a household list and returns its id. */
-export async function createList(householdId: string, name: string): Promise<string> {
+/** Creates a list and returns its id. A private list is visible only to you. */
+export async function createList(
+    householdId: string,
+    name: string,
+    makePrivate = false,
+): Promise<string> {
     const personId = await fetchMyPersonId();
     const { data, error } = await supabase
         .from('lists')
         .insert({
             household_id: householdId,
-            scope: 'household',
+            scope: makePrivate ? 'person' : 'household',
+            scope_ref: makePrivate ? personId : null,
             name: name.trim(),
             created_by: personId,
         })
@@ -60,6 +74,18 @@ export async function createList(householdId: string, name: string): Promise<str
 
 export async function renameList(listId: string, name: string): Promise<void> {
     const { error } = await supabase.from('lists').update({ name: name.trim() }).eq('id', listId);
+    if (error) throw error;
+}
+
+/** Makes your list private to you, or shares it with the household. Only the creator may do this. */
+export async function setListPrivate(list: SharedList, makePrivate: boolean): Promise<void> {
+    const { error } = await supabase
+        .from('lists')
+        .update({
+            scope: makePrivate ? 'person' : 'household',
+            scope_ref: makePrivate ? list.created_by : null,
+        })
+        .eq('id', list.id);
     if (error) throw error;
 }
 

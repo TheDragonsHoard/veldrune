@@ -11,8 +11,10 @@ import {
     createList,
     deleteList,
     deleteListItem,
+    isPrivate,
     renameList,
     setListItemChecked,
+    setListPrivate,
     type ListItem,
     type SharedList,
 } from './listsApi';
@@ -58,10 +60,10 @@ function ListsBoard({ householdId }: { householdId: string }) {
         }
     }
 
-    async function handleCreate(name: string): Promise<boolean> {
+    async function handleCreate(name: string, makePrivate: boolean): Promise<boolean> {
         setActionError(null);
         try {
-            const id = await createList(householdId, name);
+            const id = await createList(householdId, name, makePrivate);
             await refresh();
             selectList(id);
             return true;
@@ -99,6 +101,7 @@ function ListsBoard({ householdId }: { householdId: string }) {
                                     onClick={() => selectList(list.id)}
                                 >
                                     <span>{list.name}</span>
+                                    {isPrivate(list) && <span className="list-tab__private">Private</span>}
                                     <span className="list-tab__count">{openCount(list.id)}</span>
                                 </button>
                             ))}
@@ -128,33 +131,51 @@ function ListsBoard({ householdId }: { householdId: string }) {
     );
 }
 
-function NewListForm({ onCreate }: { onCreate: (name: string) => Promise<boolean> }) {
+interface NewListFormProps {
+    onCreate: (name: string, makePrivate: boolean) => Promise<boolean>;
+}
+
+function NewListForm({ onCreate }: NewListFormProps) {
     const [name, setName] = useState('');
+    const [makePrivate, setMakePrivate] = useState(false);
     const [busy, setBusy] = useState(false);
 
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!name.trim()) return;
         setBusy(true);
-        const ok = await onCreate(name);
+        const ok = await onCreate(name, makePrivate);
         setBusy(false);
-        if (ok) setName('');
+        if (ok) {
+            setName('');
+            setMakePrivate(false);
+        }
     }
 
     return (
-        <form className="store-add" onSubmit={handleSubmit}>
-            <FormField label="New list" htmlFor="newListName">
-                <Input
-                    id="newListName"
-                    maxLength={60}
-                    placeholder="Packing for the lake, gift ideas, errands"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+        <form className="list-new" onSubmit={handleSubmit}>
+            <div className="store-add">
+                <FormField label="New list" htmlFor="newListName">
+                    <Input
+                        id="newListName"
+                        maxLength={60}
+                        placeholder="Packing for the lake, gift ideas, errands"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                    />
+                </FormField>
+                <Button type="submit" variant="secondary" loading={busy}>
+                    Create list
+                </Button>
+            </div>
+            <label className="share-option">
+                <input
+                    type="checkbox"
+                    checked={makePrivate}
+                    onChange={(e) => setMakePrivate(e.target.checked)}
                 />
-            </FormField>
-            <Button type="submit" variant="secondary" loading={busy}>
-                Create list
-            </Button>
+                <span>Just me. Nobody else in the household can see a private list.</span>
+            </label>
         </form>
     );
 }
@@ -169,8 +190,18 @@ interface ListCardProps {
 }
 
 function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCardProps) {
-    const ownsList = list.created_by === myPersonId || canManage;
+    const isCreator = list.created_by === myPersonId;
+    const ownsList = isCreator || canManage;
+    const priv = isPrivate(list);
     const [renaming, setRenaming] = useState(false);
+
+    function handlePrivacy() {
+        const message = priv
+            ? `Share "${list.name}" with the household? Everyone will be able to see and add to it.`
+            : `Make "${list.name}" private? Only you will be able to see it.`;
+        if (!window.confirm(message)) return;
+        void run(() => setListPrivate(list, !priv));
+    }
 
     const open = items.filter((i) => !i.checked_at);
     const checked = items
@@ -204,12 +235,22 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                     />
                 ) : (
                     <div className="list-card__header">
-                        <h3>{list.name}</h3>
+                        <div className="list-card__title">
+                            <h3>{list.name}</h3>
+                            <p className="muted list-card__scope">
+                                {priv ? 'Private. Only you can see this list.' : 'Shared with the household.'}
+                            </p>
+                        </div>
                         {ownsList && (
                             <div className="list-card__actions">
                                 <Button variant="ghost" size="sm" onClick={() => setRenaming(true)}>
                                     Rename
                                 </Button>
+                                {isCreator && (
+                                    <Button variant="ghost" size="sm" onClick={handlePrivacy}>
+                                        {priv ? 'Share with household' : 'Make private'}
+                                    </Button>
+                                )}
                                 <Button variant="ghost" size="sm" onClick={() => void handleDelete()}>
                                     Delete list
                                 </Button>

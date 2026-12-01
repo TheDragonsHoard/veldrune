@@ -1,23 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
 import {
     fetchNotifications,
     markNotificationsRead,
+    subscribeToNotifications,
     type AppNotification,
 } from './notificationsApi';
 
 const NO_ITEMS: AppNotification[] = [];
+
+/** A burst of changes (several people read or write at once) reloads once. */
+const LIVE_RELOAD_DELAY_MS = 300;
+
+function formatWhen(iso: string): string {
+    return new Date(iso).toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
 
 export function NotificationBell() {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
     // The header stays quiet if notifications can't load, so the error isn't shown
-    const { data, setData } = useAsyncData(fetchNotifications);
+    const { data, setData, refresh } = useAsyncData(fetchNotifications);
     const items = data ?? NO_ITEMS;
 
     const unread = items.filter((i) => !i.read_at).length;
+
+    // Reload when a notification arrives or changes, such as a new message or a conversation being read
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const unsubscribe = subscribeToNotifications(() => {
+            clearTimeout(timer);
+            timer = setTimeout(() => void refresh(), LIVE_RELOAD_DELAY_MS);
+        });
+        return () => {
+            clearTimeout(timer);
+            unsubscribe();
+        };
+    }, [refresh]);
 
     // Close the panel when clicking anywhere else
     useEffect(() => {
@@ -66,23 +93,36 @@ export function NotificationBell() {
                     {items.length === 0 ? (
                         <p className="muted">No notifications yet.</p>
                     ) : (
-                        items.map((item) => (
-                            <div
-                                key={item.id}
-                                className={cn('bell__item', !item.read_at && 'bell__item--unread')}
-                            >
-                                <strong>{item.title}</strong>
-                                {item.body && <div className="bell__body">{item.body}</div>}
-                                <div className="muted">
-                                    {new Date(item.created_at).toLocaleString(undefined, {
-                                        month: 'short',
-                                        day: 'numeric',
-                                        hour: 'numeric',
-                                        minute: '2-digit',
-                                    })}
+                        items.map((item) => {
+                            const className = cn(
+                                'bell__item',
+                                !item.read_at && 'bell__item--unread',
+                                item.conversation_id && 'bell__item--link',
+                            );
+                            const content = (
+                                <>
+                                    <strong>{item.title}</strong>
+                                    {item.body && <div className="bell__body">{item.body}</div>}
+                                    <div className="muted">{formatWhen(item.created_at)}</div>
+                                </>
+                            );
+
+                            // Message notifications open their conversation
+                            return item.conversation_id ? (
+                                <Link
+                                    key={item.id}
+                                    to={`/messages/${item.conversation_id}`}
+                                    className={className}
+                                    onClick={() => setOpen(false)}
+                                >
+                                    {content}
+                                </Link>
+                            ) : (
+                                <div key={item.id} className={className}>
+                                    {content}
                                 </div>
-                            </div>
-                        ))
+                            );
+                        })
                     )}
                 </div>
             )}

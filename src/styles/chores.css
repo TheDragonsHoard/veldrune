@@ -280,6 +280,22 @@
     border-left-color: var(--color-primary);
 }
 
+/* Message notifications are links that open the conversation */
+.bell__item--link {
+    display: block;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.bell__item--link:hover {
+    background: var(--color-surface);
+}
+
+.bell__item--link:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
 .bell__body {
     margin-top: var(--space-1);
     white-space: pre-line;

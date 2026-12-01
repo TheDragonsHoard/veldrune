@@ -61,7 +61,7 @@ function PetsView({ householdId }: { householdId: string }) {
             )}
 
             {activeTab === 'today' ? (
-                <PetsBoard data={data} canManage={canManage} />
+                <PetsBoard householdId={householdId} data={data} canManage={canManage} />
             ) : (
                 <RoutinesManager householdId={householdId} data={data} />
             )}

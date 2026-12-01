@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { todayIso } from '../chores/choreUtils';
+import { pushOneOff } from '../chores/oneOffApi';
 import {
     EXTRA_FEED_LABELS,
     KIND_LABELS,
@@ -20,6 +21,7 @@ import {
 import type { PetsData } from './usePets';
 
 interface PetsBoardProps {
+    householdId: string;
     data: PetsData;
     canManage: boolean;
 }
@@ -55,16 +57,25 @@ function formatTime(iso: string): string {
     return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
+/** The chore name used when a pet task is pushed, like "Luna: Morning pill". */
+function choreTitleFor(pet: Pet | undefined, routine: Routine): string {
+    const title = pet ? `${pet.name}: ${routine.title}` : routine.title;
+    return title.slice(0, 120);
+}
+
 function isDueToday(routine: Routine, weekday: number): boolean {
     if (!routine.active) return false;
     if (routine.frequency === 'daily') return true;
     return (routine.weekdays ?? []).includes(weekday);
 }
 
-export function PetsBoard({ data, canManage }: PetsBoardProps) {
+export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
     const [drafts, setDrafts] = useState<Record<string, ExtraDraft>>({});
+    /** The task whose "push as chore" picker is open. */
+    const [pushingId, setPushingId] = useState<string | null>(null);
+    const [pushPerson, setPushPerson] = useState('');
 
     const day = todayIso();
     const weekday = new Date().getDay();
@@ -78,6 +89,46 @@ export function PetsBoard({ data, canManage }: PetsBoardProps) {
         data.logs
             .filter((l) => l.routine_id === routineId)
             .sort((a, b) => b.done_at.localeCompare(a.done_at))[0];
+
+    const petOf = (routine: Routine) => data.pets.find((p) => p.id === routine.pet_id);
+
+    /** An open chore already pushed today for this task, if any. */
+    const pushedFor = (routine: Routine) => {
+        const title = choreTitleFor(petOf(routine), routine);
+        return data.pushedToday.find((o) => o.title === title && o.status === 'open');
+    };
+
+    function openPush(routine: Routine) {
+        setNotice(null);
+        setPushPerson('');
+        setPushingId(routine.id);
+    }
+
+    async function submitPush(routine: Routine) {
+        if (!pushPerson) {
+            setNotice({ tone: 'error', text: "Choose who it's for." });
+            return;
+        }
+        const title = choreTitleFor(petOf(routine), routine);
+        const who =
+            pushPerson === data.myPersonId
+                ? 'Added to your chores.'
+                : `Sent to ${nameOf(pushPerson)}, who has been notified.`;
+
+        const ok = await finish(
+            `push-${routine.id}`,
+            () =>
+                pushOneOff({
+                    householdId,
+                    personId: pushPerson,
+                    title,
+                    notes: routine.detail ?? '',
+                    dueOn: day,
+                }),
+            `${title} is a chore for today. ${who}`,
+        );
+        if (ok) setPushingId(null);
+    }
 
     function draftFor(petId: string): ExtraDraft {
         return drafts[petId] ?? blankDraft();
@@ -174,43 +225,93 @@ export function PetsBoard({ data, canManage }: PetsBoardProps) {
     function renderRoutine(routine: Routine) {
         const latest = latestFor(routine.id);
         const canUndo = latest && (latest.done_by === data.myPersonId || canManage);
+        const pushed = latest ? undefined : pushedFor(routine);
+        const canPush = canManage && !latest && !pushed;
+        const pushOpen = pushingId === routine.id && canPush;
 
         return (
-            <li key={routine.id} className={cn('routine-row', latest && 'routine-row--done')}>
-                <div className="routine-row__body">
+            <Fragment key={routine.id}>
+                <li className={cn('routine-row', latest && 'routine-row--done')}>
+                    <div className="routine-row__body">
           <span className="routine-row__title">
             {routine.title}
               <span className="pill pill--kind">{KIND_LABELS[routine.kind]}</span>
           </span>
-                    {routine.detail && <span className="muted routine-row__detail">{routine.detail}</span>}
-                    {latest && (
-                        <span className="muted routine-row__status">
+                        {routine.detail && <span className="muted routine-row__detail">{routine.detail}</span>}
+                        {latest && (
+                            <span className="muted routine-row__status">
               Done by {nameOf(latest.done_by)} at {formatTime(latest.done_at)}
             </span>
-                    )}
-                </div>
+                        )}
+                        {pushed && (
+                            <span className="muted routine-row__status">
+                                Pushed to {nameOf(pushed.assigned_to)} as a chore
+                            </span>
+                        )}
+                    </div>
 
-                <div className="routine-row__actions">
-                    {latest ? (
-                        canUndo && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                loading={busy === `undo-${latest.id}`}
-                                onClick={() =>
-                                    finish(`undo-${latest.id}`, () => undoLog(latest.id), 'Entry removed.')
-                                }
+                    <div className="routine-row__actions">
+                        {latest ? (
+                            canUndo && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    loading={busy === `undo-${latest.id}`}
+                                    onClick={() =>
+                                        finish(`undo-${latest.id}`, () => undoLog(latest.id), 'Entry removed.')
+                                    }
+                                >
+                                    Undo
+                                </Button>
+                            )
+                        ) : (
+                            <>
+                                {canPush && (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-expanded={pushOpen}
+                                        onClick={() => (pushOpen ? setPushingId(null) : openPush(routine))}
+                                    >
+                                        {pushOpen ? 'Cancel' : 'Push as chore'}
+                                    </Button>
+                                )}
+                                <Button size="sm" loading={busy === routine.id} onClick={() => markDone(routine)}>
+                                    Mark done
+                                </Button>
+                            </>
+                        )}
+                    </div>
+                </li>
+
+                {pushOpen && (
+                    <li className="routine-push">
+                        <FormField label={`Who should do "${routine.title}" today?`} htmlFor={`push-${routine.id}`}>
+                            <select
+                                id={`push-${routine.id}`}
+                                className="input"
+                                value={pushPerson}
+                                onChange={(e) => setPushPerson(e.target.value)}
                             >
-                                Undo
-                            </Button>
-                        )
-                    ) : (
-                        <Button size="sm" loading={busy === routine.id} onClick={() => markDone(routine)}>
-                            Mark done
+                                <option value="">Choose someone</option>
+                                {data.members.map((m) => (
+                                    <option key={m.person_id} value={m.person_id}>
+                                        {m.display_name}
+                                        {m.person_id === data.myPersonId ? ' (you)' : ''}
+                                    </option>
+                                ))}
+                            </select>
+                        </FormField>
+                        <Button
+                            size="sm"
+                            loading={busy === `push-${routine.id}`}
+                            onClick={() => submitPush(routine)}
+                        >
+                            Push chore
                         </Button>
-                    )}
-                </div>
-            </li>
+                    </li>
+                )}
+            </Fragment>
         );
     }
 

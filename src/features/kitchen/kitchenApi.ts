@@ -1,4 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
+import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import type { Cuisine, Diet } from './categories';
@@ -212,17 +213,17 @@ export async function saveRecipe(input: NewRecipe): Promise<string> {
         hid: input.householdId,
         title_input: input.title,
         status_input: input.status,
-        servings_input: input.servings,
+        servings_input: sqlNull(input.servings),
         instructions_input: input.instructions,
         ingredients_input: input.ingredients,
-        source_url_input: input.sourceUrl,
-        course_input: input.course,
-        description_input: input.description,
-        cuisine_input: input.cuisine,
+        source_url_input: sqlNull(input.sourceUrl),
+        course_input: sqlNull(input.course),
+        description_input: sqlNull(input.description),
+        cuisine_input: sqlNull(input.cuisine),
         diets_input: input.diets,
-        prep_minutes_input: input.prepMinutes,
-        cook_minutes_input: input.cookMinutes,
-        based_on_input: input.basedOnId ?? null,
+        prep_minutes_input: sqlNull(input.prepMinutes),
+        cook_minutes_input: sqlNull(input.cookMinutes),
+        based_on_input: sqlNull(input.basedOnId ?? null),
     });
     if (error) throw error;
     return data as string;
@@ -234,16 +235,16 @@ export async function updateRecipe(recipeId: string, input: NewRecipe): Promise<
         recipe_id_input: recipeId,
         title_input: input.title,
         status_input: input.status,
-        servings_input: input.servings,
+        servings_input: sqlNull(input.servings),
         instructions_input: input.instructions,
         ingredients_input: input.ingredients,
-        source_url_input: input.sourceUrl,
-        course_input: input.course,
-        description_input: input.description,
-        cuisine_input: input.cuisine,
+        source_url_input: sqlNull(input.sourceUrl),
+        course_input: sqlNull(input.course),
+        description_input: sqlNull(input.description),
+        cuisine_input: sqlNull(input.cuisine),
         diets_input: input.diets,
-        prep_minutes_input: input.prepMinutes,
-        cook_minutes_input: input.cookMinutes,
+        prep_minutes_input: sqlNull(input.prepMinutes),
+        cook_minutes_input: sqlNull(input.cookMinutes),
         details_provided_input: true,
     });
     if (error) throw error;
@@ -276,7 +277,7 @@ export async function addRecipeToShopping(
 ): Promise<ShoppingAddResult> {
     const { data, error } = await supabase.rpc('add_recipe_to_shopping', {
         recipe_id_input: recipeId,
-        store_id_input: storeId,
+        store_id_input: sqlNull(storeId),
     });
     if (error) throw error;
 

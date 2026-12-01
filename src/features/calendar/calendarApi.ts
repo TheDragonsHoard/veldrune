@@ -50,7 +50,8 @@ export async function fetchEvents(householdId: string): Promise<CalendarEvent[]>
         .eq('household_id', householdId)
         .order('starts_at');
     if (error) throw error;
-    return data ?? [];
+    // source is plain text in the generated types; the table's check limits it to these two
+    return (data ?? []) as CalendarEvent[];
 }
 
 /**

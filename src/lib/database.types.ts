@@ -1,0 +1,2290 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      calendar_connections: {
+        Row: {
+          connected_at: string
+          google_calendar_id: string
+          google_email: string
+          household_id: string | null
+          id: string
+          last_synced_at: string | null
+          person_id: string
+          refresh_token: string
+          sync_token: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          connected_at?: string
+          google_calendar_id?: string
+          google_email: string
+          household_id?: string | null
+          id?: string
+          last_synced_at?: string | null
+          person_id: string
+          refresh_token: string
+          sync_token?: string | null
+        }
+        Update: {
+          connected_at?: string
+          google_calendar_id?: string
+          google_email?: string
+          household_id?: string | null
+          id?: string
+          last_synced_at?: string | null
+          person_id?: string
+          refresh_token?: string
+          sync_token?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_connections_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_connections_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chore_assignments: {
+        Row: {
+          created_at: string
+          definition_id: string
+          done_at: string | null
+          done_by: string | null
+          due_on: string | null
+          household_id: string
+          id: string
+          person_id: string
+          schedule_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          definition_id: string
+          done_at?: string | null
+          done_by?: string | null
+          due_on?: string | null
+          household_id: string
+          id?: string
+          person_id: string
+          schedule_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          definition_id?: string
+          done_at?: string | null
+          done_by?: string | null
+          due_on?: string | null
+          household_id?: string
+          id?: string
+          person_id?: string
+          schedule_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_assignments_definition_id_fkey"
+            columns: ["definition_id"]
+            isOneToOne: false
+            referencedRelation: "chore_definitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_assignments_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_assignments_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_assignments_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_assignments_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "chore_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chore_definitions: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          description: string | null
+          frequency: string
+          household_id: string
+          id: string
+          minutes: number | null
+          month_day: number | null
+          source_library_id: string | null
+          title: string
+          weekdays: number[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          frequency: string
+          household_id: string
+          id?: string
+          minutes?: number | null
+          month_day?: number | null
+          source_library_id?: string | null
+          title: string
+          weekdays?: number[] | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          frequency?: string
+          household_id?: string
+          id?: string
+          minutes?: number | null
+          month_day?: number | null
+          source_library_id?: string | null
+          title?: string
+          weekdays?: number[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_definitions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_definitions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_definitions_source_library_id_fkey"
+            columns: ["source_library_id"]
+            isOneToOne: false
+            referencedRelation: "chore_library"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chore_library: {
+        Row: {
+          category: string
+          frequency: string
+          id: string
+          minutes: number | null
+          month_day: number | null
+          name: string
+          weekdays: number[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          frequency: string
+          id?: string
+          minutes?: number | null
+          month_day?: number | null
+          name: string
+          weekdays?: number[] | null
+        }
+        Update: {
+          category?: string
+          frequency?: string
+          id?: string
+          minutes?: number | null
+          month_day?: number | null
+          name?: string
+          weekdays?: number[] | null
+        }
+        Relationships: []
+      }
+      chore_schedules: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          period_end: string
+          period_start: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          period_end: string
+          period_start: string
+          status?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_schedules_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_schedules_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_schedules_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connections: {
+        Row: {
+          addressee_id: string
+          created_at: string
+          id: string
+          requester_id: string
+          responded_at: string | null
+          status: Database["public"]["Enums"]["connection_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          addressee_id: string
+          created_at?: string
+          id?: string
+          requester_id: string
+          responded_at?: string | null
+          status?: Database["public"]["Enums"]["connection_status"]
+        }
+        Update: {
+          addressee_id?: string
+          created_at?: string
+          id?: string
+          requester_id?: string
+          responded_at?: string | null
+          status?: Database["public"]["Enums"]["connection_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connections_addressee_id_fkey"
+            columns: ["addressee_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connections_requester_id_fkey"
+            columns: ["requester_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          last_read_at: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string
+          person_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_members_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversation_reads: {
+        Row: {
+          conversation_id: string
+          last_read_at: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          last_read_at?: string
+          person_id: string
+        }
+        Update: {
+          conversation_id?: string
+          last_read_at?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversation_reads_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversation_reads_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      conversations: {
+        Row: {
+          created_at: string
+          created_by: string
+          household_id: string | null
+          id: string
+          kind: Database["public"]["Enums"]["conversation_kind"]
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          household_id?: string | null
+          id?: string
+          kind: Database["public"]["Enums"]["conversation_kind"]
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          household_id?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["conversation_kind"]
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "conversations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          all_day: boolean
+          created_at: string
+          created_by: string
+          ends_at: string | null
+          household_id: string
+          id: string
+          scope: Database["public"]["Enums"]["scope_type"]
+          scope_ref: string | null
+          source: string
+          starts_at: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          all_day?: boolean
+          created_at?: string
+          created_by: string
+          ends_at?: string | null
+          household_id: string
+          id?: string
+          scope?: Database["public"]["Enums"]["scope_type"]
+          scope_ref?: string | null
+          source?: string
+          starts_at: string
+          title: string
+        }
+        Update: {
+          all_day?: boolean
+          created_at?: string
+          created_by?: string
+          ends_at?: string | null
+          household_id?: string
+          id?: string
+          scope?: Database["public"]["Enums"]["scope_type"]
+          scope_ref?: string | null
+          source?: string
+          starts_at?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_invitations: {
+        Row: {
+          created_at: string
+          email: string
+          expires_at: string
+          household_id: string
+          id: string
+          invited_by: string | null
+          responded_at: string | null
+          role_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          expires_at: string
+          household_id: string
+          id?: string
+          invited_by?: string | null
+          responded_at?: string | null
+          role_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          expires_at?: string
+          household_id?: string
+          id?: string
+          invited_by?: string | null
+          responded_at?: string | null
+          role_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_invitations_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "household_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "household_invitations_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "household_roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      household_roles: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          is_system: boolean
+          name: string
+          permissions: string[]
+          system_key: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          is_system?: boolean
+          name: string
+          permissions?: string[]
+          system_key?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          is_system?: boolean
+          name?: string
+          permissions?: string[]
+          system_key?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_roles_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "household_roles_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      households: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      list_items: {
+        Row: {
+          checked_at: string | null
+          checked_by: string | null
+          created_at: string
+          created_by: string
+          id: string
+          list_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string | null
+          checked_by?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          list_id: string
+          text: string
+        }
+        Update: {
+          checked_at?: string | null
+          checked_by?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          list_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "list_items_checked_by_fkey"
+            columns: ["checked_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "list_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "list_items_list_id_fkey"
+            columns: ["list_id"]
+            isOneToOne: false
+            referencedRelation: "lists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lists: {
+        Row: {
+          created_at: string
+          created_by: string
+          household_id: string
+          id: string
+          name: string
+          scope: Database["public"]["Enums"]["scope_type"]
+          scope_ref: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          household_id: string
+          id?: string
+          name: string
+          scope?: Database["public"]["Enums"]["scope_type"]
+          scope_ref?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          household_id?: string
+          id?: string
+          name?: string
+          scope?: Database["public"]["Enums"]["scope_type"]
+          scope_ref?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lists_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lists_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      memberships: {
+        Row: {
+          ends_on: string | null
+          household_id: string
+          id: string
+          person_id: string
+          role_id: string
+          starts_on: string
+          unit_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          ends_on?: string | null
+          household_id: string
+          id?: string
+          person_id: string
+          role_id: string
+          starts_on?: string
+          unit_id?: string | null
+        }
+        Update: {
+          ends_on?: string | null
+          household_id?: string
+          id?: string
+          person_id?: string
+          role_id?: string
+          starts_on?: string
+          unit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "memberships_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memberships_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memberships_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "household_roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "memberships_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_attachments: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          created_by: string
+          file_name: string
+          id: string
+          message_id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          created_by: string
+          file_name: string
+          id?: string
+          message_id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          created_by?: string
+          file_name?: string
+          id?: string
+          message_id?: string
+          mime_type?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_attachments_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_attachments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          conversation_id: string | null
+          created_at: string
+          household_id: string | null
+          id: string
+          kind: string
+          message_count: number
+          person_id: string
+          read_at: string | null
+          recipe_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          household_id?: string | null
+          id?: string
+          kind: string
+          message_count?: number
+          person_id: string
+          read_at?: string | null
+          recipe_id?: string | null
+          title: string
+        }
+        Update: {
+          body?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          household_id?: string | null
+          id?: string
+          kind?: string
+          message_count?: number
+          person_id?: string
+          read_at?: string | null
+          recipe_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      one_off_chores: {
+        Row: {
+          assigned_to: string
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          done_by: string | null
+          due_on: string
+          household_id: string
+          id: string
+          notes: string | null
+          pet_routine_id: string | null
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_to: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_on: string
+          household_id: string
+          id?: string
+          notes?: string | null
+          pet_routine_id?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          assigned_to?: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          due_on?: string
+          household_id?: string
+          id?: string
+          notes?: string | null
+          pet_routine_id?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "one_off_chores_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "one_off_chores_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "one_off_chores_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "one_off_chores_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "one_off_chores_pet_routine_id_fkey"
+            columns: ["pet_routine_id"]
+            isOneToOne: false
+            referencedRelation: "pet_routines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pantry_items: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          expires_on: string | null
+          household_id: string
+          id: string
+          location: string
+          low_at: number | null
+          name: string
+          quantity: number
+          unit: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          expires_on?: string | null
+          household_id: string
+          id?: string
+          location?: string
+          low_at?: number | null
+          name: string
+          quantity?: number
+          unit?: string
+          updated_at?: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          expires_on?: string | null
+          household_id?: string
+          id?: string
+          location?: string
+          low_at?: number | null
+          name?: string
+          quantity?: number
+          unit?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pantry_items_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pantry_items_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      people: {
+        Row: {
+          created_at: string
+          display_name: string
+          handle: string | null
+          id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name: string
+          handle?: string | null
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          handle?: string | null
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      pet_logs: {
+        Row: {
+          done_at: string
+          done_by: string | null
+          household_id: string
+          id: string
+          kind: string
+          logged_on: string
+          note: string | null
+          one_off_chore_id: string | null
+          pet_id: string
+          routine_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          done_at?: string
+          done_by?: string | null
+          household_id: string
+          id?: string
+          kind: string
+          logged_on?: string
+          note?: string | null
+          one_off_chore_id?: string | null
+          pet_id: string
+          routine_id?: string | null
+          title: string
+        }
+        Update: {
+          done_at?: string
+          done_by?: string | null
+          household_id?: string
+          id?: string
+          kind?: string
+          logged_on?: string
+          note?: string | null
+          one_off_chore_id?: string | null
+          pet_id?: string
+          routine_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_logs_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_logs_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_logs_one_off_chore_id_fkey"
+            columns: ["one_off_chore_id"]
+            isOneToOne: false
+            referencedRelation: "one_off_chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_logs_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_logs_routine_id_fkey"
+            columns: ["routine_id"]
+            isOneToOne: false
+            referencedRelation: "pet_routines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_routines: {
+        Row: {
+          active: boolean
+          created_at: string
+          detail: string | null
+          frequency: string
+          household_id: string
+          id: string
+          kind: string
+          pet_id: string
+          sort_order: number
+          time_of_day: string
+          title: string
+          weekdays: number[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          detail?: string | null
+          frequency?: string
+          household_id: string
+          id?: string
+          kind: string
+          pet_id: string
+          sort_order?: number
+          time_of_day?: string
+          title: string
+          weekdays?: number[] | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          detail?: string | null
+          frequency?: string
+          household_id?: string
+          id?: string
+          kind?: string
+          pet_id?: string
+          sort_order?: number
+          time_of_day?: string
+          title?: string
+          weekdays?: number[] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_routines_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_routines_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pets: {
+        Row: {
+          created_at: string
+          household_id: string
+          id: string
+          name: string
+          notes: string | null
+          species: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          household_id: string
+          id?: string
+          name: string
+          notes?: string | null
+          species: string
+        }
+        Update: {
+          created_at?: string
+          household_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          species?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pets_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_comments: {
+        Row: {
+          body: string
+          created_at: string
+          edited_at: string | null
+          household_id: string
+          id: string
+          person_id: string
+          recipe_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          edited_at?: string | null
+          household_id: string
+          id?: string
+          person_id: string
+          recipe_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          household_id?: string
+          id?: string
+          person_id?: string
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_comments_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_comments_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_comments_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_ingredients: {
+        Row: {
+          id: string
+          name: string
+          position: number
+          quantity: string | null
+          recipe_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+          position?: number
+          quantity?: string | null
+          recipe_id: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          position?: number
+          quantity?: string | null
+          recipe_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_ingredients_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipe_made_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          household_id: string
+          id: string
+          person_id: string
+          recipe_id: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          household_id: string
+          id?: string
+          person_id: string
+          recipe_id: string
+          storage_path: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          household_id?: string
+          id?: string
+          person_id?: string
+          recipe_id?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_made_photos_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_made_photos_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_made_photos_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          based_on_id: string | null
+          cook_minutes: number | null
+          course: string | null
+          created_at: string
+          created_by: string | null
+          cuisine: string | null
+          description: string | null
+          diets: string[]
+          household_id: string
+          id: string
+          instructions: string | null
+          photo_path: string | null
+          prep_minutes: number | null
+          servings: number | null
+          source_url: string | null
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          based_on_id?: string | null
+          cook_minutes?: number | null
+          course?: string | null
+          created_at?: string
+          created_by?: string | null
+          cuisine?: string | null
+          description?: string | null
+          diets?: string[]
+          household_id: string
+          id?: string
+          instructions?: string | null
+          photo_path?: string | null
+          prep_minutes?: number | null
+          servings?: number | null
+          source_url?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          based_on_id?: string | null
+          cook_minutes?: number | null
+          course?: string | null
+          created_at?: string
+          created_by?: string | null
+          cuisine?: string | null
+          description?: string | null
+          diets?: string[]
+          household_id?: string
+          id?: string
+          instructions?: string | null
+          photo_path?: string | null
+          prep_minutes?: number | null
+          servings?: number | null
+          source_url?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipes_based_on_id_fkey"
+            columns: ["based_on_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipes_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipes_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopping_items: {
+        Row: {
+          added_by: string | null
+          checked_at: string | null
+          checked_by: string | null
+          coupon_note: string | null
+          created_at: string
+          household_id: string
+          id: string
+          name: string
+          notes: string | null
+          price_cents: number | null
+          quantity: string | null
+          store_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          checked_at?: string | null
+          checked_by?: string | null
+          coupon_note?: string | null
+          created_at?: string
+          household_id: string
+          id?: string
+          name: string
+          notes?: string | null
+          price_cents?: number | null
+          quantity?: string | null
+          store_id?: string | null
+        }
+        Update: {
+          added_by?: string | null
+          checked_at?: string | null
+          checked_by?: string | null
+          coupon_note?: string | null
+          created_at?: string
+          household_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          price_cents?: number | null
+          quantity?: string | null
+          store_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_items_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_items_checked_by_fkey"
+            columns: ["checked_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_items_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_items_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stores: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stores_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stores_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_links: {
+        Row: {
+          event_id: string
+          google_event_id: string
+          person_id: string
+          remote_updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          google_event_id: string
+          person_id: string
+          remote_updated_at?: string | null
+        }
+        Update: {
+          event_id?: string
+          google_event_id?: string
+          person_id?: string
+          remote_updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_links_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_links_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      units: {
+        Row: {
+          household_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          household_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "units_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      add_chore_from_library: {
+        Args: { hid: string; library_id: string }
+        Returns: string
+      }
+      add_default_pets: { Args: { hid: string }; Returns: undefined }
+      add_made_photo: {
+        Args: {
+          caption_input: string
+          path_input: string
+          recipe_id_input: string
+        }
+        Returns: {
+          caption: string | null
+          created_at: string
+          household_id: string
+          id: string
+          person_id: string
+          recipe_id: string
+          storage_path: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "recipe_made_photos"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      add_recipe_comment: {
+        Args: { body_input: string; recipe_id_input: string }
+        Returns: {
+          body: string
+          created_at: string
+          edited_at: string | null
+          household_id: string
+          id: string
+          person_id: string
+          recipe_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "recipe_comments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      add_recipe_to_shopping: {
+        Args: { recipe_id_input: string; store_id_input: string }
+        Returns: {
+          added: number
+          already_listed: number
+          in_pantry: number
+        }[]
+      }
+      approve_schedule: { Args: { sched_id: string }; Returns: number }
+      are_connected: { Args: { a: string; b: string }; Returns: boolean }
+      attachment_conversation_id: {
+        Args: { object_name: string }
+        Returns: string
+      }
+      can_edit_recipe: { Args: { rid: string }; Returns: boolean }
+      can_read_conversation: { Args: { cid: string }; Returns: boolean }
+      can_see_list: {
+        Args: {
+          hid: string
+          ref: string
+          s: Database["public"]["Enums"]["scope_type"]
+        }
+        Returns: boolean
+      }
+      can_see_scoped: {
+        Args: {
+          hid: string
+          ref: string
+          s: Database["public"]["Enums"]["scope_type"]
+        }
+        Returns: boolean
+      }
+      check_recipe_details: {
+        Args: {
+          cook_value: number
+          cuisine_value: string
+          description_value: string
+          diets_value: string[]
+          prep_value: number
+        }
+        Returns: undefined
+      }
+      clear_checked_items: { Args: { hid: string }; Returns: number }
+      clear_checked_list_items: {
+        Args: { list_id_input: string }
+        Returns: number
+      }
+      conversation_people: {
+        Args: { cid: string }
+        Returns: {
+          display_name: string
+          person_id: string
+        }[]
+      }
+      create_conversation: {
+        Args: {
+          household_input: string
+          kind_input: string
+          member_ids: string[]
+          title_input: string
+        }
+        Returns: string
+      }
+      create_household: { Args: { household_name: string }; Returns: string }
+      create_role: {
+        Args: { hid: string; perms: string[]; role_name: string }
+        Returns: string
+      }
+      current_person_id: { Args: Record<PropertyKey, never>; Returns: string }
+      delete_chore_definition: { Args: { def_id: string }; Returns: undefined }
+      delete_made_photo: { Args: { photo_id_input: string }; Returns: string }
+      delete_one_off_chore: { Args: { chore_id: string }; Returns: undefined }
+      delete_pet_routine: {
+        Args: { routine_id_input: string }
+        Returns: undefined
+      }
+      delete_recipe_comment: {
+        Args: { comment_id_input: string }
+        Returns: undefined
+      }
+      delete_role: { Args: { role_id_input: string }; Returns: undefined }
+      discard_proposal: { Args: { sched_id: string }; Returns: undefined }
+      disconnect_calendar: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      edit_message: {
+        Args: { body_input: string; message_id_input: string }
+        Returns: {
+          body: string
+          conversation_id: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      edit_recipe_comment: {
+        Args: { body_input: string; comment_id_input: string }
+        Returns: {
+          body: string
+          created_at: string
+          edited_at: string | null
+          household_id: string
+          id: string
+          person_id: string
+          recipe_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "recipe_comments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      find_person_by_handle: {
+        Args: { code: string }
+        Returns: {
+          display_name: string
+          person_id: string
+        }[]
+      }
+      generate_schedule_proposal: {
+        Args: { days_ahead?: number; hid: string }
+        Returns: string
+      }
+      has_permission: { Args: { hid: string; perm: string }; Returns: boolean }
+      invite_member: {
+        Args: { hid: string; invitee_email: string; role_id_input: string }
+        Returns: string
+      }
+      is_active_admin: { Args: { hid: string }; Returns: boolean }
+      is_active_member: { Args: { hid: string }; Returns: boolean }
+      is_host: { Args: { hid: string }; Returns: boolean }
+      is_in_unit: { Args: { uid: string }; Returns: boolean }
+      list_household_members: {
+        Args: { hid: string }
+        Returns: {
+          display_name: string
+          is_self: boolean
+          membership_id: string
+          person_id: string
+          role_id: string
+          role_name: string
+        }[]
+      }
+      list_my_connections: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          connection_id: string
+          display_name: string
+          incoming: boolean
+          person_id: string
+          status: Database["public"]["Enums"]["connection_status"]
+        }[]
+      }
+      log_extra_pet_feeding: {
+        Args: {
+          day_input: string
+          done_at_input?: string
+          label_input?: string
+          note_input: string
+          pet_id_input: string
+        }
+        Returns: string
+      }
+      log_pet_care: {
+        Args: {
+          day_input: string
+          force_input: boolean
+          note_input: string
+          routine_id_input: string
+        }
+        Returns: string
+      }
+      mark_conversation_read: { Args: { cid: string }; Returns: undefined }
+      mark_notifications_read: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      mark_recipe_read: {
+        Args: { recipe_id_input: string }
+        Returns: undefined
+      }
+      may_message: { Args: { a: string; b: string }; Returns: boolean }
+      my_calendar_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          google_email: string
+          last_synced_at: string
+        }[]
+      }
+      my_pending_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          expires_at: string
+          household_id: string
+          household_name: string
+          invitation_id: string
+          invited_by_name: string
+          role_name: string
+        }[]
+      }
+      my_permissions: { Args: { hid: string }; Returns: string[] }
+      my_unread_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          conversation_id: string
+          unread: number
+        }[]
+      }
+      person_calendar_household: { Args: { pid: string }; Returns: string }
+      person_has_permission: {
+        Args: { hid: string; perm: string; pid: string }
+        Returns: boolean
+      }
+      person_permissions: {
+        Args: { hid: string; pid: string }
+        Returns: string[]
+      }
+      push_one_off_chore: {
+        Args: {
+          due_input: string
+          hid: string
+          notes_input: string
+          person_input: string
+          routine_input?: string
+          title_input: string
+        }
+        Returns: string
+      }
+      recipe_photo_folder: {
+        Args: { object_name: string; part: number }
+        Returns: string
+      }
+      remove_connection: { Args: { connection_id: string }; Returns: undefined }
+      remove_member: {
+        Args: { membership_id_input: string }
+        Returns: undefined
+      }
+      request_connection: { Args: { target_handle: string }; Returns: string }
+      respond_connection: {
+        Args: { accept: boolean; connection_id: string }
+        Returns: undefined
+      }
+      respond_invitation: {
+        Args: { inv_id: string; should_accept: boolean }
+        Returns: string
+      }
+      revoke_invitation: { Args: { inv_id: string }; Returns: undefined }
+      save_chore_definition: {
+        Args: {
+          active_input?: boolean
+          def_id: string
+          description_input: string
+          frequency_input: string
+          hid: string
+          minutes_input: number
+          month_day_input: number
+          title_input: string
+          weekdays_input: number[]
+        }
+        Returns: string
+      }
+      save_pet: {
+        Args: {
+          hid: string
+          name_input: string
+          notes_input: string
+          pet_id_input: string
+          species_input: string
+        }
+        Returns: string
+      }
+      save_pet_routine: {
+        Args: {
+          active_input: boolean
+          detail_input: string
+          frequency_input: string
+          hid: string
+          kind_input: string
+          pet_id_input: string
+          routine_id_input: string
+          sort_input: number
+          time_input: string
+          title_input: string
+          weekdays_input: number[]
+        }
+        Returns: string
+      }
+      save_recipe: {
+        Args: {
+          based_on_input?: string
+          cook_minutes_input?: number
+          course_input?: string
+          cuisine_input?: string
+          description_input?: string
+          diets_input?: string[]
+          hid: string
+          ingredients_input: Json
+          instructions_input: string
+          prep_minutes_input?: number
+          servings_input: number
+          source_url_input?: string
+          status_input: string
+          title_input: string
+        }
+        Returns: string
+      }
+      seed_default_roles: { Args: { hid: string }; Returns: string }
+      send_message: {
+        Args: {
+          body_input: string
+          conversation_input: string
+          files_input?: Json
+        }
+        Returns: {
+          body: string
+          conversation_id: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_chore_done: {
+        Args: { assign_id: string; done_input: boolean }
+        Returns: undefined
+      }
+      set_member_role: {
+        Args: { membership_id_input: string; new_role_id: string }
+        Returns: undefined
+      }
+      set_one_off_done: {
+        Args: { assign_id: string; done_input: boolean }
+        Returns: undefined
+      }
+      set_recipe_photo: {
+        Args: { photo_path_input: string; recipe_id_input: string }
+        Returns: string
+      }
+      share_household: { Args: { a: string; b: string }; Returns: boolean }
+      shares_household_with: { Args: { pid: string }; Returns: boolean }
+      undo_pet_log: { Args: { log_id_input: string }; Returns: undefined }
+      update_proposed_assignment: {
+        Args: { assign_id: string; due_input: string; person_input: string }
+        Returns: undefined
+      }
+      update_recipe: {
+        Args: {
+          cook_minutes_input?: number
+          course_input?: string
+          cuisine_input?: string
+          description_input?: string
+          details_provided_input?: boolean
+          diets_input?: string[]
+          ingredients_input: Json
+          instructions_input: string
+          prep_minutes_input?: number
+          recipe_id_input: string
+          servings_input: number
+          source_url_input?: string
+          status_input: string
+          title_input: string
+        }
+        Returns: undefined
+      }
+      update_role: {
+        Args: { perms: string[]; role_id_input: string; role_name: string }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      connection_status: "pending" | "accepted"
+      conversation_kind: "direct" | "group" | "household"
+      scope_type: "household" | "unit" | "person"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      connection_status: ["pending", "accepted"],
+      conversation_kind: ["direct", "group", "household"],
+      scope_type: ["household", "unit", "person"],
+    },
+  },
+} as const

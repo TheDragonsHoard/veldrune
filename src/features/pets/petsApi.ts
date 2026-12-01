@@ -1,3 +1,4 @@
+import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { getErrorMessage } from '../../lib/auth';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -148,7 +149,7 @@ export async function setupDefaultPets(householdId: string): Promise<void> {
 export async function savePet(householdId: string, input: PetInput): Promise<void> {
     const { error } = await supabase.rpc('save_pet', {
         hid: householdId,
-        pet_id_input: input.id,
+        pet_id_input: sqlNull(input.id),
         name_input: input.name,
         species_input: input.species,
         notes_input: input.notes,
@@ -159,14 +160,14 @@ export async function savePet(householdId: string, input: PetInput): Promise<voi
 export async function saveRoutine(householdId: string, input: RoutineInput): Promise<void> {
     const { error } = await supabase.rpc('save_pet_routine', {
         hid: householdId,
-        routine_id_input: input.id,
+        routine_id_input: sqlNull(input.id),
         pet_id_input: input.petId,
         kind_input: input.kind,
         title_input: input.title,
         detail_input: input.detail,
         time_input: input.timeOfDay,
         frequency_input: input.frequency,
-        weekdays_input: input.frequency === 'weekly' ? input.weekdays : null,
+        weekdays_input: sqlNull(input.frequency === 'weekly' ? input.weekdays : null),
         sort_input: input.sortOrder,
         active_input: input.active,
     });
@@ -188,7 +189,7 @@ export async function logRoutine(
     const { error } = await supabase.rpc('log_pet_care', {
         routine_id_input: routineId,
         day_input: day,
-        note_input: note,
+        note_input: sqlNull(note),
         force_input: force,
     });
     if (error) throw error;
@@ -199,7 +200,7 @@ export async function logExtraFeeding(input: ExtraFeedingInput): Promise<void> {
     const { error } = await supabase.rpc('log_extra_pet_feeding', {
         pet_id_input: input.petId,
         day_input: input.day,
-        note_input: input.note,
+        note_input: sqlNull(input.note),
         done_at_input: input.doneAt,
         label_input: input.label,
     });

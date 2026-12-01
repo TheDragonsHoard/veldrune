@@ -1,3 +1,4 @@
+import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 
@@ -114,13 +115,13 @@ export async function fetchLatestProposal(householdId: string): Promise<ChoreSch
 export async function saveChore(householdId: string, input: ChoreInput): Promise<void> {
     const { error } = await supabase.rpc('save_chore_definition', {
         hid: householdId,
-        def_id: input.id,
+        def_id: sqlNull(input.id),
         title_input: input.title,
         description_input: input.description,
         frequency_input: input.frequency,
-        weekdays_input: input.frequency === 'weekly' ? input.weekdays : null,
-        month_day_input: input.frequency === 'monthly' ? input.monthDay : null,
-        minutes_input: input.minutes,
+        weekdays_input: sqlNull(input.frequency === 'weekly' ? input.weekdays : null),
+        month_day_input: sqlNull(input.frequency === 'monthly' ? input.monthDay : null),
+        minutes_input: sqlNull(input.minutes),
         active_input: input.active,
     });
     if (error) throw error;
@@ -155,7 +156,7 @@ export async function updateProposedAssignment(
     const { error } = await supabase.rpc('update_proposed_assignment', {
         assign_id: assignmentId,
         person_input: personId,
-        due_input: dueOn,
+        due_input: sqlNull(dueOn),
     });
     if (error) throw error;
 }

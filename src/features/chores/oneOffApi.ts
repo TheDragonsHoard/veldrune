@@ -1,3 +1,4 @@
+import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { shiftDays, todayIso } from './choreUtils';
 
@@ -42,9 +43,9 @@ export async function pushOneOff(input: PushChoreInput): Promise<void> {
         hid: input.householdId,
         person_input: input.personId,
         title_input: input.title,
-        notes_input: input.notes || null,
+        notes_input: sqlNull(input.notes || null),
         due_input: input.dueOn,
-        routine_input: input.petRoutineId ?? null,
+        routine_input: sqlNull(input.petRoutineId ?? null),
     });
     if (error) throw error;
 }

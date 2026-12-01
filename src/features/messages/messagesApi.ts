@@ -1,3 +1,5 @@
+import type { Json } from '../../lib/database.types';
+import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { fetchAttachments, removeFiles, uploadFiles, type Attachment } from './attachmentsApi';
@@ -153,7 +155,7 @@ export async function createConversation(input: {
     const { data, error } = await supabase.rpc('create_conversation', {
         kind_input: input.kind,
         title_input: input.title,
-        household_input: input.householdId,
+        household_input: sqlNull(input.householdId),
         member_ids: input.memberIds,
     });
     if (error) throw error;
@@ -241,7 +243,8 @@ export async function sendMessage(
     const { data, error } = await supabase.rpc('send_message', {
         conversation_input: conversationId,
         body_input: body,
-        files_input: uploaded,
+        // Sent as jsonb; send_message reads path, name, type and size from each item
+        files_input: uploaded as unknown as Json,
     });
     if (error) {
         await removeFiles(uploaded.map((u) => u.path));

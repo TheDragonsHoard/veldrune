@@ -19,7 +19,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 | --- | --- |
 | src/components/ui/ | Shared components: Button, IconButton, Input, FormField, Card, Alert, NoticeBar, Spinner, Stack |
 | src/styles/ | tokens.css (all design variables); index.css imports every stylesheet, ending with responsive.css (phone header and menu, swipeable sections, single-pane messages, touch sizing) |
-| src/lib/ | auth.ts (getErrorMessage), motion.ts (page and stagger variants), useAsyncData.ts (load-on-mount data hook) |
+| src/lib/ | auth.ts (getErrorMessage), motion.ts (page and stagger variants), useAsyncData.ts (load-on-mount data hook), database.types.ts (generated Supabase types), sql.ts (sqlNull) |
 | src/features/households/ | HouseholdShell (header and nav), HouseholdPage (overview tiles) |
 | src/features/calendar/ | Calendar panel, month grid, Google sync APIs |
 | src/features/members/ | Members, roles, role editor, invitations, permissions |
@@ -54,6 +54,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - After creating something on one page and opening it on another, refresh or drop the shared key first (see createHousehold, respondToInvitation, and FindRecipesPage's save), or the next page may show the old copy.
 - Don't write useEffect(() => { refresh() }), which fails react-hooks/set-state-in-effect. Keep npm run lint at zero problems.
 - SQL is saved to supabase/ and run from the file, followed by check queries.
+- The Supabase client is typed from src/lib/database.types.ts (generated, never hand-edited). After every migration, regenerate it with `npx supabase gen types typescript --remote --schema public > src/lib/database.types.ts`, then run `npx tsc -b`. The generated function arguments are all non-null, but our SQL functions take NULL on purpose (no id when creating, no photo, no store): wrap those arguments in sqlNull() from src/lib/sql.ts rather than casting the whole call.
 
 ## Features built and confirmed working
 

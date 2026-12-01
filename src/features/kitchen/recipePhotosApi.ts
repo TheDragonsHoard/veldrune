@@ -1,4 +1,5 @@
 import { shrinkImage } from '../../lib/shrinkImage';
+import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 
 /** Must match the bucket in recipes_book_phase19.sql. */
@@ -87,7 +88,7 @@ export async function setRecipePhoto(householdId: string, recipeId: string, orig
 export async function clearRecipePhoto(recipeId: string): Promise<void> {
     const { data: previous, error } = await supabase.rpc('set_recipe_photo', {
         recipe_id_input: recipeId,
-        photo_path_input: null,
+        photo_path_input: sqlNull<string>(null),
     });
     if (error) throw error;
     if (previous) await removePhotoFile(previous as string);

@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
+import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { HouseholdShell } from '../households';
 import { useAccess } from '../members';
@@ -60,7 +61,7 @@ function Finder({ householdId }: { householdId: string }) {
         const recipes = await fetchRecipes(householdId);
         return new Set(recipes.map((r) => r.title.trim().toLowerCase()));
     }, [householdId]);
-    const { data: bookTitles } = useAsyncData(loadTitles);
+    const { data: bookTitles } = useAsyncData(['recipe-titles', householdId], loadTitles);
 
     function update(patch: Record<string, string>) {
         const next = new URLSearchParams(params);
@@ -88,6 +89,9 @@ function Finder({ householdId }: { householdId: string }) {
         } catch {
             // The recipe is saved; the photo can be added from the recipe page
         }
+        // Drop the cached book so the recipe page loads it fresh, with the new recipe
+        queryClient.removeQueries({ queryKey: ['recipes', householdId] });
+        queryClient.removeQueries({ queryKey: ['recipe-titles', householdId] });
         navigate(`/h/${householdId}/kitchen/${id}`);
     }
 
@@ -187,7 +191,7 @@ function LibraryTab({ query, by, bookTitles, onSearch, onReview }: LibraryTabPro
         if (!query.trim()) return { key: '', meals: [] as LibraryMeal[] };
         return { key: `${by}:${query}`, meals: await searchLibrary(query, by) };
     }, [query, by]);
-    const { data, error } = useAsyncData(load);
+    const { data, error } = useAsyncData(['recipe-library', by, query], load, undefined, { staleTime: Infinity, refetchOnWindowFocus: false });
     const searching = Boolean(query.trim()) && data?.key !== `${by}:${query}` && !error;
 
     function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -344,7 +348,7 @@ function WebTab({ importUrl, onImport, onReview }: WebTabProps) {
             return { url: importUrl, draft: null, error: getErrorMessage(err) };
         }
     }, [importUrl]);
-    const { data: imported } = useAsyncData(load);
+    const { data: imported } = useAsyncData(['recipe-import', importUrl], load, undefined, { staleTime: Infinity, refetchOnWindowFocus: false });
     const importing = Boolean(importUrl) && imported?.url !== importUrl;
 
     // Open the review once an import finishes

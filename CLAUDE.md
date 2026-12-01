@@ -50,7 +50,9 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Built-in roles: Host, Manager, Member. Households can also create custom roles, which affect only that household.
 - Tab and filter state lives in URL query params (for example ?tab=), so refresh keeps the user on the same view.
 - Errors go through getErrorMessage so Supabase messages show in the UI.
-- Load data with useAsyncData(load), where load is a useCallback over its inputs (such as householdId). It keeps only the newest result and never sets state synchronously in an effect. Don't write useEffect(() => { refresh() }), which fails react-hooks/set-state-in-effect. Keep npm run lint at zero problems.
+- Load data with useAsyncData(queryKey, load), which runs on TanStack Query (src/lib/queryClient.ts). The key names the data and must include every input load uses, e.g. ['recipes', householdId]; components using the same key share one cached copy, and refresh() from any of them updates all. Pages show cached data instantly and refresh it in the background (staleTime 0); households and permissions use a 5-minute window. fetchMyPersonId() is cached for the whole sign-in. The cache is cleared when the signed-in person changes (AuthProvider).
+- After creating something on one page and opening it on another, refresh or drop the shared key first (see createHousehold, respondToInvitation, and FindRecipesPage's save), or the next page may show the old copy.
+- Don't write useEffect(() => { refresh() }), which fails react-hooks/set-state-in-effect. Keep npm run lint at zero problems.
 - SQL is saved to supabase/ and run from the file, followed by check queries.
 
 ## Features built and confirmed working

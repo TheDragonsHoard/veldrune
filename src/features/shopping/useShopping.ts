@@ -16,7 +16,7 @@ export function useShopping(householdId: string) {
         return { items, stores, myPersonId };
     }, [householdId]);
 
-    const { data, loading, error, refresh } = useAsyncData(load);
+    const { data, loading, error, refresh } = useAsyncData(['shopping', householdId], load);
 
     return {
         items: data?.items ?? NO_ITEMS,

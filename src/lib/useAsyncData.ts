@@ -1,67 +1,68 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { hashKey, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { getErrorMessage } from './auth';
 
 export interface AsyncData<T> {
-    /** The last loaded value, or null until the first load finishes. */
+    /** The loaded value, or null until the first load finishes. */
     data: T | null;
+    /** True until there's data (or an error) for this key. */
     loading: boolean;
     error: string | null;
-    /** Loads again. Resolves once the new data (or error) is in state. */
+    /** Loads again. Resolves once the new data (or error) is in place. */
     refresh: () => Promise<void>;
-    /** Changes the loaded data locally, for example after marking something read. */
+    /** Changes the cached data locally, for example after marking something read. */
     setData: (update: (prev: T | null) => T | null) => void;
 }
 
+export interface AsyncDataOptions {
+    /** How long data counts as fresh. Defaults to 0: refresh in the background on every use. */
+    staleTime?: number;
+    /** Refresh when the person comes back to the tab. Defaults to true. */
+    refetchOnWindowFocus?: boolean;
+}
+
 /**
- * Loads data when `load` changes, and again on refresh().
+ * Loads data through the shared cache (TanStack Query).
  *
- * - `load` must be memoized (useCallback) with the inputs it depends on, such as the
- *   household id. A new `load` means a new load.
- * - If loads overlap, only the newest result is kept, so a slow response for a
- *   household you've switched away from can't overwrite the current one.
- * - State is only set when a load settles, never synchronously inside the effect.
- * - `toMessage` turns an error into text; pass a module-level function so it's stable.
+ * - `queryKey` names the data and must include every input `load` uses, such as
+ *   ['recipes', householdId]. Every component using the same key shares one copy
+ *   and one request, and refresh() from any of them updates all of them.
+ * - `toMessage` turns an error into text; pass a module-level function.
  */
 export function useAsyncData<T>(
+    queryKey: QueryKey,
     load: () => Promise<T>,
     toMessage: (err: unknown) => string = getErrorMessage,
+    options: AsyncDataOptions = {},
 ): AsyncData<T> {
-    const [state, setState] = useState<{ data: T | null; loading: boolean; error: string | null }>({
-        data: null,
-        loading: true,
-        error: null,
+    const queryClient = useQueryClient();
+    const query = useQuery({
+        queryKey,
+        queryFn: load,
+        staleTime: options.staleTime,
+        refetchOnWindowFocus: options.refetchOnWindowFocus,
     });
-    const latest = useRef(0);
 
-    useEffect(() => {
-        const id = ++latest.current;
-        load().then(
-            (data) => {
-                if (id === latest.current) setState({ data, loading: false, error: null });
-            },
-            (err: unknown) => {
-                if (id === latest.current) {
-                    setState((prev) => ({ ...prev, loading: false, error: toMessage(err) }));
-                }
-            },
-        );
-    }, [load, toMessage]);
-
+    const { refetch } = query;
     const refresh = useCallback(async () => {
-        const id = ++latest.current;
-        try {
-            const data = await load();
-            if (id === latest.current) setState({ data, loading: false, error: null });
-        } catch (err) {
-            if (id === latest.current) {
-                setState((prev) => ({ ...prev, loading: false, error: toMessage(err) }));
-            }
-        }
-    }, [load, toMessage]);
+        await refetch();
+    }, [refetch]);
 
-    const setData = useCallback((update: (prev: T | null) => T | null) => {
-        setState((prev) => ({ ...prev, data: update(prev.data) }));
-    }, []);
+    // The key's hash is stable across renders, unlike the array itself
+    const keyHash = hashKey(queryKey);
+    const setData = useCallback(
+        (update: (prev: T | null) => T | null) => {
+            const key = JSON.parse(keyHash) as QueryKey;
+            queryClient.setQueryData<T>(key, (prev) => update(prev ?? null) ?? undefined);
+        },
+        [queryClient, keyHash],
+    );
 
-    return { ...state, refresh, setData };
+    return {
+        data: query.data ?? null,
+        loading: query.isPending,
+        error: query.error ? toMessage(query.error) : null,
+        refresh,
+        setData,
+    };
 }

@@ -35,7 +35,7 @@ function formatWhen(iso: string): string {
 export function RecipeDiscussion({ recipeId, recipeTitle, names, myPersonId, canModerate }: RecipeDiscussionProps) {
     const confirm = useConfirm();
     const load = useCallback(() => fetchComments(recipeId), [recipeId]);
-    const { data, error: loadError, refresh } = useAsyncData(load);
+    const { data, error: loadError, refresh } = useAsyncData(['recipe-comments', recipeId], load);
     const comments = data ?? NO_COMMENTS;
 
     const [draft, setDraft] = useState('');

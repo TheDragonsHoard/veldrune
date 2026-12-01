@@ -51,7 +51,7 @@ export function MadeItGallery({
         const links = await fetchPhotoLinks(photos.map((p) => p.storage_path));
         return { photos, links };
     }, [recipeId]);
-    const { data, error: loadError, refresh } = useAsyncData(load);
+    const { data, error: loadError, refresh } = useAsyncData(['made-photos', recipeId], load);
     const photos = data?.photos ?? [];
 
     // New photos from anyone in the household appear without a refresh

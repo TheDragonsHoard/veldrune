@@ -1,4 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
+import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 
 export interface CalendarEvent {
@@ -52,8 +53,19 @@ export async function fetchEvents(householdId: string): Promise<CalendarEvent[]>
     return data ?? [];
 }
 
-/** The signed-in user's row in people. */
-export async function fetchMyPersonId(): Promise<string> {
+/**
+ * The signed-in user's row in people. Cached for the whole sign-in, since it never
+ * changes while signed in; the cache is cleared when the person changes.
+ */
+export function fetchMyPersonId(): Promise<string> {
+    return queryClient.fetchQuery({
+        queryKey: ['me', 'person-id'],
+        queryFn: loadMyPersonId,
+        staleTime: Infinity,
+    });
+}
+
+async function loadMyPersonId(): Promise<string> {
     const { data: userData, error: userError } = await supabase.auth.getUser();
     if (userError) throw userError;
     if (!userData.user) throw new Error('You need to sign in again.');

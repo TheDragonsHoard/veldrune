@@ -17,7 +17,7 @@ export function useAccess(householdId: string) {
         return { permissions, roles };
     }, [householdId]);
 
-    const { data, loading, error, refresh } = useAsyncData(load);
+    const { data, loading, error, refresh } = useAsyncData(['access', householdId], load, undefined, { staleTime: 5 * 60_000 });
     const permissions = data?.permissions ?? NO_PERMISSIONS;
 
     const can = useCallback(

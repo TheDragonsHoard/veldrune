@@ -29,7 +29,7 @@ export function useChoreBoard(householdId: string) {
         return { definitions, assignments, oneOffs, proposal, members, myPersonId };
     }, [householdId]);
 
-    const { data, loading, error, refresh } = useAsyncData(load);
+    const { data, loading, error, refresh } = useAsyncData(['chores', householdId], load);
 
     return {
         definitions: data?.definitions ?? NO_DEFINITIONS,

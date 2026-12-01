@@ -43,7 +43,7 @@ export function usePets(householdId: string) {
         return { pets, routines, logs, members, pushedToday, myPersonId };
     }, [householdId]);
 
-    const { data, loading, error, refresh } = useAsyncData(load, messageOf);
+    const { data, loading, error, refresh } = useAsyncData(['pets', householdId], load, messageOf);
 
     // Reload when anyone changes the board: a task logged here or elsewhere, a pushed
     // chore finished on the Chores page, or a routine edited by a manager

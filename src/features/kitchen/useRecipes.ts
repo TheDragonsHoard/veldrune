@@ -37,7 +37,7 @@ export function useRecipes(householdId: string) {
         return { recipes, ingredients, stores, myPersonId, names, commentCounts, madeCounts, photoUrls };
     }, [householdId]);
 
-    const { data, loading, error, refresh } = useAsyncData(load);
+    const { data, loading, error, refresh } = useAsyncData(['recipes', householdId], load);
     const ingredients = data?.ingredients ?? NO_INGREDIENTS;
 
     /** Ingredients grouped by recipe, already in their recipe order. */

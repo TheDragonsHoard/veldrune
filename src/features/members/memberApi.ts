@@ -1,3 +1,4 @@
+import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import type { PermissionKey } from './permissions';
 
@@ -94,5 +95,7 @@ export async function respondToInvitation(
         should_accept: shouldAccept,
     });
     if (error) throw error;
+    // Accepting adds a household; it must be in the list before the app opens it
+    if (shouldAccept) await queryClient.invalidateQueries({ queryKey: ['households'] });
     return (data as string | null) ?? null;
 }

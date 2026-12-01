@@ -17,7 +17,7 @@ export function useEvents(householdId: string) {
         return { events, myPersonId, permissions };
     }, [householdId]);
 
-    const { data, loading, error, refresh } = useAsyncData(load);
+    const { data, loading, error, refresh } = useAsyncData(['events', householdId], load);
     const permissions = data?.permissions ?? NO_PERMISSIONS;
 
     return {

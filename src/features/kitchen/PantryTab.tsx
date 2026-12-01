@@ -43,7 +43,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
         return { items, myPersonId };
     }, [householdId]);
 
-    const { data, loading, error: loadError, refresh: load } = useAsyncData(loadPantry);
+    const { data, loading, error: loadError, refresh: load } = useAsyncData(['pantry', householdId], loadPantry);
     const items = data?.items ?? NO_ITEMS;
     const myPersonId = data?.myPersonId ?? null;
 

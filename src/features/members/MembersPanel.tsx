@@ -60,7 +60,7 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
         return { members: roster, pending: invites };
     }, [householdId, canInvite]);
 
-    const { data, error: loadError, refresh: load } = useAsyncData(loadMembers);
+    const { data, error: loadError, refresh: load } = useAsyncData(['members-panel', householdId, canInvite], loadMembers);
     const members = data?.members ?? NO_MEMBERS;
     const pending = data?.pending ?? NO_INVITES;
 

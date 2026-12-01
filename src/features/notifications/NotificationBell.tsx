@@ -30,7 +30,7 @@ export function NotificationBell() {
     const [open, setOpen] = useState(false);
 
     // The header stays quiet if notifications can't load, so the error isn't shown
-    const { data, setData, refresh } = useAsyncData(fetchNotifications);
+    const { data, setData, refresh } = useAsyncData(['notifications'], fetchNotifications);
     const items = data ?? NO_ITEMS;
 
     const unread = items.filter((i) => !i.read_at).length;

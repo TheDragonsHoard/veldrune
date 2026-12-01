@@ -63,7 +63,10 @@ export function MessagesPage() {
         return { inbox, connections, myPersonId, candidates };
     }, [households, householdsLoading]);
 
-    const { data, error, refresh } = useAsyncData(loadPage);
+    const { data, error, refresh } = useAsyncData(
+        ['messages-page', householdsLoading, households.map((h) => `${h.id}:${h.name}`).join('|')],
+        loadPage,
+    );
     const inbox = data?.inbox ?? NO_INBOX;
     const connections = data?.connections ?? NO_CONNECTIONS;
     const candidates = data?.candidates ?? NO_CANDIDATES;

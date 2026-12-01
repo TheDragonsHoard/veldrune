@@ -1,3 +1,4 @@
+import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 
 export interface Household {
@@ -21,5 +22,7 @@ export async function createHousehold(name: string): Promise<string> {
         household_name: name,
     });
     if (error) throw error;
+    // The new household must be in the list before the app opens it
+    await queryClient.invalidateQueries({ queryKey: ['households'] });
     return data as string;
 }

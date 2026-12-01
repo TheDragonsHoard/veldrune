@@ -14,7 +14,7 @@ export function useLists(householdId: string) {
         return { lists, items, myPersonId };
     }, [householdId]);
 
-    const { data, loading, error, refresh } = useAsyncData(load);
+    const { data, loading, error, refresh } = useAsyncData(['lists', householdId], load);
 
     return {
         lists: data?.lists ?? NO_LISTS,

@@ -62,7 +62,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const syncMessage = useTimedNotice(3000);
 
     // The signed-in user's Google connection, or null. A failed check counts as not connected.
-    const { data: status, refresh: loadStatus } = useAsyncData<CalendarStatus | null>(fetchCalendarStatus);
+    const { data: status, refresh: loadStatus } = useAsyncData<CalendarStatus | null>(['calendar-status'], fetchCalendarStatus);
     const [syncing, setSyncing] = useState(false);
     const showSyncMessage = syncMessage.show;
 

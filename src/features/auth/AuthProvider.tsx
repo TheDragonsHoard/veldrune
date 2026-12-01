@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import { AuthContext, type AuthState } from './authContext';
 
@@ -14,7 +15,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         // Fires on sign-in, sign-out, token refresh, and OAuth returns
+        let currentUserId: string | null | undefined;
         const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+            // A different person (or nobody) must never see the previous person's cached data
+            const nextUserId = nextSession?.user.id ?? null;
+            if (currentUserId !== undefined && nextUserId !== currentUserId) queryClient.clear();
+            currentUserId = nextUserId;
             setSession(nextSession);
         });
 

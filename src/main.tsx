@@ -11,6 +11,28 @@ import './styles/index.css';
 
 const loadMotionFeatures = () => import('./lib/motionFeatures').then((module) => module.default);
 
+// Lets the app open with no signal (public/sw.js). Production only, so development
+// always shows the latest code.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    // Files loaded before the worker was running aren't saved by it, so tell it which
+    // ones they were: once it's ready, and again after the other pages have downloaded.
+    const sendLoadedFiles = (worker: ServiceWorker | null) => {
+        // The worker only keeps this site's files and the Google Fonts; it ignores the rest
+        const urls = performance.getEntriesByType('resource').map((entry) => entry.name);
+        worker?.postMessage({ type: 'save-files', urls });
+    };
+    window.addEventListener('load', () => {
+        navigator.serviceWorker
+            .register('/sw.js')
+            .then(() => navigator.serviceWorker.ready)
+            .then((registration) => {
+                sendLoadedFiles(registration.active);
+                setTimeout(() => sendLoadedFiles(registration.active), 10_000);
+            })
+            .catch(() => undefined);
+    });
+}
+
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <MotionConfig reducedMotion="user">

@@ -8,6 +8,7 @@ import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { CouponLine, PriceButton } from './ItemPricing';
 import { totalsFor, totalsText } from './money';
+import { tickItem } from './offlineShopping';
 import { RestockDialog } from './RestockDialog';
 import { SpendingPanel } from './SpendingPanel';
 import {
@@ -16,7 +17,6 @@ import {
     clearCheckedItems,
     deleteShoppingItem,
     deleteStore,
-    setItemChecked,
     type ShoppingItem,
     type Store,
 } from './shoppingApi';
@@ -56,7 +56,8 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
         setActionError(null);
         try {
             await action();
-            await refresh();
+            // With no signal the reload would wait for the signal; the list already shows the change
+            if (navigator.onLine) await refresh();
             return true;
         } catch (err) {
             setActionError(getErrorMessage(err));
@@ -168,7 +169,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                                             key={item.id}
                                             item={item}
                                             canDelete={item.added_by === myPersonId || canManage}
-                                            onToggle={(checked) => run(() => setItemChecked(item.id, checked))}
+                                            onToggle={(checked) => run(() => tickItem(householdId, item.id, checked))}
                                             onDelete={() => run(() => deleteShoppingItem(item.id))}
                                             onPriced={refresh}
                                         />

@@ -12,6 +12,7 @@ import { useUnreadTotal } from '../../features/messages';
 import { NotificationBell } from '../../features/notifications';
 import { PendingInvitationsCard } from '../../features/members';
 import { HeaderMenu } from './HeaderMenu';
+import { OfflineBar } from './OfflineBar';
 
 export function AppShell() {
     const { user } = useAuth();
@@ -72,6 +73,7 @@ export function AppShell() {
                 </div>
             </header>
             <main className="container">
+                <OfflineBar />
                 <PendingInvitationsCard />
                 <AnimatedOutlet />
             </main>

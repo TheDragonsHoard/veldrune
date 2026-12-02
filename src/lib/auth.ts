@@ -1,3 +1,4 @@
+import { isNetworkError } from './online';
 import { supabase } from './supabase';
 
 const origin = () => window.location.origin;
@@ -7,6 +8,10 @@ const origin = () => window.location.origin;
  * objects, which aren't instances of Error, so their message is read directly.
  */
 export function getErrorMessage(err: unknown): string {
+    // No signal: say so, rather than the browser's "Failed to fetch"
+    if (isNetworkError(err)) {
+        return "You're offline. This needs a connection, so try again when you're back online.";
+    }
     if (err instanceof Error && err.message) return err.message;
 
     if (err && typeof err === 'object' && 'message' in err) {

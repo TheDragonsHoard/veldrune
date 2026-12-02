@@ -96,12 +96,13 @@ export async function addShoppingItem(input: NewShoppingItem): Promise<void> {
     if (error) throw error;
 }
 
-export async function setItemChecked(itemId: string, checked: boolean): Promise<void> {
+/** `at` is when it was ticked; a tick made offline is sent later with its own time. */
+export async function setItemChecked(itemId: string, checked: boolean, at = new Date().toISOString()): Promise<void> {
     const personId = checked ? await fetchMyPersonId() : null;
     const { error } = await supabase
         .from('shopping_items')
         .update({
-            checked_at: checked ? new Date().toISOString() : null,
+            checked_at: checked ? at : null,
             checked_by: personId,
         })
         .eq('id', itemId);

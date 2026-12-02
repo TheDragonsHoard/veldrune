@@ -5,6 +5,8 @@ import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
+import { CouponLine, PriceButton } from './ItemPricing';
+import { totalsFor, totalsText } from './money';
 import {
     addShoppingItem,
     addStore,
@@ -50,18 +52,23 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
     const checkedCount = items.filter((i) => i.checked_at).length;
     const visible = showChecked ? items : items.filter((i) => !i.checked_at);
 
+    const inNoStore = (i: ShoppingItem) => !i.store_id || !stores.some((s) => s.id === i.store_id);
     const groups = [
         ...stores.map((store) => ({
             key: store.id,
             label: store.name,
             items: visible.filter((i) => i.store_id === store.id),
+            // Totals count only what's still to buy, whether or not checked items are shown
+            totals: totalsText(totalsFor(items.filter((i) => i.store_id === store.id))),
         })),
         {
             key: 'none',
             label: 'No store',
-            items: visible.filter((i) => !i.store_id || !stores.some((s) => s.id === i.store_id)),
+            items: visible.filter(inNoStore),
+            totals: totalsText(totalsFor(items.filter(inNoStore))),
         },
     ].filter((group) => group.items.length > 0);
+    const listTotals = totalsText(totalsFor(items));
 
     async function handleClear() {
         if (!await confirm('Remove every checked item from the list?')) return;
@@ -97,6 +104,11 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             />
 
             <div className="shopping-toolbar">
+                {listTotals && (
+                    <p className="shopping-total">
+                        <span className="shopping-total__label">To buy</span> {listTotals}
+                    </p>
+                )}
                 <Button variant="secondary" size="sm" onClick={() => setShowChecked((v) => !v)}>
                     {showChecked ? 'Hide checked' : `Show checked (${checkedCount})`}
                 </Button>
@@ -116,7 +128,10 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             ) : (
                 groups.map((group) => (
                     <section key={group.key} className="shop-group" aria-label={group.label}>
-                        <h3 className="shop-group__label">{group.label}</h3>
+                        <div className="shop-group__head">
+                            <h3 className="shop-group__label">{group.label}</h3>
+                            {group.totals && <span className="shop-group__total">{group.totals}</span>}
+                        </div>
                         <ul className="list-reset shop-list">
                             {group.items.map((item) => (
                                 <ShoppingRow
@@ -125,6 +140,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                                     canDelete={item.added_by === myPersonId || canManage}
                                     onToggle={(checked) => run(() => setItemChecked(item.id, checked))}
                                     onDelete={() => run(() => deleteShoppingItem(item.id))}
+                                    onPriced={refresh}
                                 />
                             ))}
                         </ul>
@@ -219,28 +235,36 @@ interface ShoppingRowProps {
     canDelete: boolean;
     onToggle: (checked: boolean) => Promise<boolean>;
     onDelete: () => Promise<boolean>;
+    onPriced: () => Promise<void>;
 }
 
-function ShoppingRow({ item, canDelete, onToggle, onDelete }: ShoppingRowProps) {
+function ShoppingRow({ item, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
     const done = Boolean(item.checked_at);
 
     return (
         <li className={cn('shop-item', done && 'shop-item--done')}>
-            <label className="shop-item__check">
-                <input
-                    type="checkbox"
-                    checked={done}
-                    onChange={(e) => void onToggle(e.target.checked)}
-                />
-                <span className="shop-item__name">{item.name}</span>
-                {item.quantity && <span className="muted shop-item__qty">{item.quantity}</span>}
-            </label>
+            <div className="shop-item__main">
+                <label className="shop-item__check">
+                    <input
+                        type="checkbox"
+                        checked={done}
+                        onChange={(e) => void onToggle(e.target.checked)}
+                    />
+                    <span className="shop-item__name">{item.name}</span>
+                    {item.quantity && <span className="muted shop-item__qty">{item.quantity}</span>}
+                </label>
+                <CouponLine item={item} />
+            </div>
 
-            {canDelete && (
-                <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
-                    Remove
-                </Button>
-            )}
+            <div className="shop-item__actions">
+                {/* Still editable once checked off, to record what was actually paid */}
+                <PriceButton item={item} onSaved={onPriced} />
+                {canDelete && (
+                    <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
+                        Remove
+                    </Button>
+                )}
+            </div>
         </li>
     );
 }

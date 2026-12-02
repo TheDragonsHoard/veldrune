@@ -15,6 +15,22 @@ export interface ShoppingItem {
     notes: string | null;
     added_by: string | null;
     checked_at: string | null;
+    /** The line's price as listed, in cents. */
+    price_cents: number | null;
+    /** True when the app filled in the price from what the household paid before. */
+    price_is_estimate: boolean;
+    coupon_note: string | null;
+    /** What the coupon takes off, in cents. */
+    coupon_cents: number | null;
+    /** Last day the coupon is good, as YYYY-MM-DD. */
+    coupon_expires_on: string | null;
+}
+
+export interface ItemPricing {
+    priceCents: number | null;
+    couponCents: number | null;
+    couponNote: string | null;
+    couponExpiresOn: string | null;
 }
 
 export interface NewShoppingItem {
@@ -56,7 +72,9 @@ export async function deleteStore(storeId: string): Promise<void> {
 export async function fetchShoppingItems(householdId: string): Promise<ShoppingItem[]> {
     const { data, error } = await supabase
         .from('shopping_items')
-        .select('id, store_id, name, quantity, notes, added_by, checked_at')
+        .select(
+            'id, store_id, name, quantity, notes, added_by, checked_at, price_cents, price_is_estimate, coupon_note, coupon_cents, coupon_expires_on',
+        )
         .eq('household_id', householdId)
         .order('created_at');
     if (error) throw error;
@@ -83,6 +101,25 @@ export async function setItemChecked(itemId: string, checked: boolean): Promise<
         .update({
             checked_at: checked ? new Date().toISOString() : null,
             checked_by: personId,
+        })
+        .eq('id', itemId);
+    if (error) throw error;
+}
+
+/**
+ * Sets an item's price and coupon. A price saved here is one someone entered, so it
+ * stops being an estimate; once the item is checked off, the database remembers it
+ * for estimating next time (shopping_prices_phase22.sql).
+ */
+export async function setItemPricing(itemId: string, pricing: ItemPricing): Promise<void> {
+    const { error } = await supabase
+        .from('shopping_items')
+        .update({
+            price_cents: pricing.priceCents,
+            price_is_estimate: false,
+            coupon_cents: pricing.couponCents,
+            coupon_note: pricing.couponNote,
+            coupon_expires_on: pricing.couponExpiresOn,
         })
         .eq('id', itemId);
     if (error) throw error;

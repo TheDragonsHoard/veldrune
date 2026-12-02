@@ -67,11 +67,11 @@ const tables: Record<string, Row[]> = {
         { id: 's2', household_id: H, name: "Trader Joe's", created_by: 'p2' },
     ],
     shopping_items: [
-        { id: 'i1', household_id: H, store_id: 's1', name: 'Paper towels', quantity: '2 packs', notes: null, added_by: 'p1', checked_at: null, created_at: '1' },
-        { id: 'i2', household_id: H, store_id: 's1', name: 'Olive oil', quantity: '1 L', notes: null, added_by: 'p2', checked_at: null, created_at: '2' },
-        { id: 'i3', household_id: H, store_id: 's2', name: 'Everything bagel seasoning', quantity: null, notes: null, added_by: 'p2', checked_at: null, created_at: '3' },
-        { id: 'i4', household_id: H, store_id: null, name: 'Dog pads', quantity: '1 box', notes: null, added_by: 'p1', checked_at: null, created_at: '4' },
-        { id: 'i5', household_id: H, store_id: null, name: 'Milk', quantity: null, notes: null, added_by: 'p1', checked_at: iso(-1), created_at: '5' },
+        { id: 'i1', household_id: H, store_id: 's1', name: 'Paper towels', quantity: '2 packs', notes: null, added_by: 'p1', checked_at: null, created_at: '1', price_cents: 1899, price_is_estimate: false, coupon_cents: 300, coupon_note: 'Digital coupon', coupon_expires_on: day(3) },
+        { id: 'i2', household_id: H, store_id: 's1', name: 'Olive oil', quantity: '1 L', notes: null, added_by: 'p2', checked_at: null, created_at: '2', price_cents: 1249, price_is_estimate: true, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
+        { id: 'i3', household_id: H, store_id: 's2', name: 'Everything bagel seasoning', quantity: null, notes: null, added_by: 'p2', checked_at: null, created_at: '3', price_cents: null, price_is_estimate: false, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
+        { id: 'i4', household_id: H, store_id: null, name: 'Dog pads', quantity: '1 box', notes: null, added_by: 'p1', checked_at: null, created_at: '4', price_cents: 2499, price_is_estimate: false, coupon_cents: 500, coupon_note: 'Mailer, buy 2', coupon_expires_on: day(-2) },
+        { id: 'i5', household_id: H, store_id: null, name: 'Milk', quantity: null, notes: null, added_by: 'p1', checked_at: iso(-1), created_at: '5', price_cents: 389, price_is_estimate: false, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
     ],
     lists: [
         { id: 'l1', household_id: H, name: 'Packing for the lake', scope: 'household', scope_ref: null, created_by: 'p1', created_at: '1' },

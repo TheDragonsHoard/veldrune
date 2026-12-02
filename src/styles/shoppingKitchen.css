@@ -74,13 +74,43 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
+    flex-wrap: wrap;
     gap: var(--space-2);
+}
+
+/* The list's total sits at the start of the toolbar, buttons at the end */
+.shopping-total {
+    margin-right: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.shopping-total__label {
+    margin-right: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
 }
 
 .shop-group {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+}
+
+.shop-group__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+}
+
+.shop-group__total {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .shop-group__label {
@@ -137,6 +167,110 @@
 
 .shop-item--done {
     opacity: 0.7;
+}
+
+/* ---------- Prices and coupons (ItemPricing.tsx) ---------- */
+
+.shop-item__main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.shop-item__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-shrink: 0;
+}
+
+.price-button {
+    padding: var(--space-1) var(--space-3);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.price-button:hover {
+    border-color: var(--color-gold);
+}
+
+.price-button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.price-button--empty {
+    color: var(--color-text-muted);
+    border-style: dashed;
+}
+
+/* An estimate reads as softer than a price someone entered */
+.price-button--estimate {
+    color: var(--color-gold-muted);
+    font-style: italic;
+}
+
+.coupon-line {
+    font-size: var(--text-xs);
+    color: var(--color-success);
+    overflow-wrap: anywhere;
+}
+
+.coupon-line--expired {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+}
+
+.price-panel {
+    width: min(19rem, calc(100vw - 2 * var(--space-3)));
+    /* Never taller than the room beside the button; scrolls inside on short screens */
+    max-height: var(--radix-popover-content-available-height);
+    overflow-y: auto;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.price-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.price-editor__note {
+    font-size: var(--text-sm);
+}
+
+/* Saves and Good until side by side, the note across both */
+.price-editor__coupon {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border);
+}
+
+.price-editor__heading,
+.price-editor__wide {
+    grid-column: 1 / -1;
+}
+
+.price-editor__heading {
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
 }
 
 /* Stores */

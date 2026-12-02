@@ -1543,6 +1543,8 @@ export type Database = {
           added_by: string | null
           checked_at: string | null
           checked_by: string | null
+          coupon_cents: number | null
+          coupon_expires_on: string | null
           coupon_note: string | null
           created_at: string
           household_id: string
@@ -1550,6 +1552,7 @@ export type Database = {
           name: string
           notes: string | null
           price_cents: number | null
+          price_is_estimate: boolean
           quantity: string | null
           store_id: string | null
         }
@@ -1558,6 +1561,8 @@ export type Database = {
           added_by?: string | null
           checked_at?: string | null
           checked_by?: string | null
+          coupon_cents?: number | null
+          coupon_expires_on?: string | null
           coupon_note?: string | null
           created_at?: string
           household_id: string
@@ -1565,6 +1570,7 @@ export type Database = {
           name: string
           notes?: string | null
           price_cents?: number | null
+          price_is_estimate?: boolean
           quantity?: string | null
           store_id?: string | null
         }
@@ -1572,6 +1578,8 @@ export type Database = {
           added_by?: string | null
           checked_at?: string | null
           checked_by?: string | null
+          coupon_cents?: number | null
+          coupon_expires_on?: string | null
           coupon_note?: string | null
           created_at?: string
           household_id?: string
@@ -1579,6 +1587,7 @@ export type Database = {
           name?: string
           notes?: string | null
           price_cents?: number | null
+          price_is_estimate?: boolean
           quantity?: string | null
           store_id?: string | null
         }
@@ -1606,6 +1615,65 @@ export type Database = {
           },
           {
             foreignKeyName: "shopping_items_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopping_prices: {
+        Row: {
+          household_id: string
+          id: string
+          item_key: string
+          item_name: string
+          price_cents: number
+          quantity: string | null
+          recorded_at: string
+          recorded_by: string | null
+          store_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          id?: string
+          item_key: string
+          item_name: string
+          price_cents: number
+          quantity?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          store_id?: string | null
+        }
+        Update: {
+          household_id?: string
+          id?: string
+          item_key?: string
+          item_name?: string
+          price_cents?: number
+          quantity?: string | null
+          recorded_at?: string
+          recorded_by?: string | null
+          store_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_prices_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_prices_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_prices_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
@@ -1888,6 +1956,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      estimate_shopping_price: {
+        Args: {
+          hid: string
+          name_input: string
+          quantity_input: string
+          store_input: string
+        }
+        Returns: number
       }
       find_person_by_handle: {
         Args: { code: string }

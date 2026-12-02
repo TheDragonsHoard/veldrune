@@ -1897,6 +1897,48 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          device: string | null
+          endpoint: string
+          id: string
+          last_sent_at: string | null
+          p256dh: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          device?: string | null
+          endpoint: string
+          id?: string
+          last_sent_at?: string | null
+          p256dh: string
+          person_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          device?: string | null
+          endpoint?: string
+          id?: string
+          last_sent_at?: string | null
+          p256dh?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       receipt_items: {
         Row: {
           coupon_cents: number
@@ -2745,6 +2787,10 @@ export type Database = {
         Args: { routine_id_input: string }
         Returns: undefined
       }
+      delete_push_subscription: {
+        Args: { endpoint_input: string }
+        Returns: undefined
+      }
       delete_receipt: { Args: { receipt_id_input: string }; Returns: undefined }
       delete_recipe_comment: {
         Args: { comment_id_input: string }
@@ -3067,6 +3113,15 @@ export type Database = {
           weekdays_input: number[]
         }
         Returns: string
+      }
+      save_push_subscription: {
+        Args: {
+          auth_input: string
+          device_input: string
+          endpoint_input: string
+          p256dh_input: string
+        }
+        Returns: undefined
       }
       save_receipt: {
         Args: {

@@ -11,6 +11,7 @@ import {
     subscribeToNotifications,
     type AppNotification,
 } from './notificationsApi';
+import { PushSetting } from './PushSetting';
 
 const NO_ITEMS: AppNotification[] = [];
 
@@ -84,6 +85,7 @@ export function NotificationBell() {
                     sideOffset={8}
                     collisionPadding={12}
                 >
+                    <PushSetting />
                     {items.length === 0 ? (
                         <p className="muted">No notifications yet.</p>
                     ) : (

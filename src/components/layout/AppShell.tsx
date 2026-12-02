@@ -9,7 +9,7 @@ import { getErrorMessage, signOut } from '../../lib/auth';
 import { useAuth } from '../../features/auth';
 import { HouseholdSwitcher } from '../../features/households';
 import { useUnreadTotal } from '../../features/messages';
-import { NotificationBell } from '../../features/notifications';
+import { forgetPushOnSignOut, NotificationBell, useOpenPageFromNotifications } from '../../features/notifications';
 import { PendingInvitationsCard } from '../../features/members';
 import { HeaderMenu } from './HeaderMenu';
 import { OfflineBar } from './OfflineBar';
@@ -19,10 +19,13 @@ export function AppShell() {
     const navigate = useNavigate();
     const [signingOut, setSigningOut] = useState(false);
     const unreadMessages = useUnreadTotal();
+    useOpenPageFromNotifications();
 
     async function handleSignOut() {
         setSigningOut(true);
         try {
+            // This device stops getting the person's notifications
+            await forgetPushOnSignOut();
             await signOut();
             navigate('/sign-in', { replace: true });
         } catch (err) {

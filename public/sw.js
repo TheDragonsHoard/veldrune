@@ -12,6 +12,9 @@
   Database requests go to Supabase, another site, and are never touched here.
   The data itself is kept by lib/offlineCache.ts.
 
+  It also shows phone notifications (push_phase34.sql, send-push): each push
+  carries a title, text and the page to open, encrypted for this browser.
+
   Registered by main.tsx in production builds only. Bump VERSION to drop old caches.
 */
 
@@ -155,3 +158,52 @@ async function trim(cache, max) {
     const keys = await cache.keys();
     for (const key of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(key);
 }
+
+// ---------- Phone notifications ----------
+
+self.addEventListener('push', (event) => {
+    let data = {};
+    try {
+        data = event.data ? event.data.json() : {};
+    } catch {
+        // Unreadable: still show something, as browsers require for every push
+    }
+    const title = typeof data.title === 'string' && data.title ? data.title : 'Veldrune';
+    event.waitUntil(
+        self.registration.showNotification(title, {
+            body: typeof data.body === 'string' ? data.body : '',
+            icon: '/icons/icon-192.png',
+            badge: '/icons/icon-192.png',
+            // The same bell item (more messages in one conversation) replaces the last one
+            tag: typeof data.tag === 'string' ? data.tag : undefined,
+            renotify: typeof data.tag === 'string',
+            data: { url: typeof data.url === 'string' ? data.url : '/app' },
+        }),
+    );
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    // Only pages of this app, whatever the message says
+    let target;
+    try {
+        target = new URL(event.notification.data?.url ?? '/app', self.location.origin);
+    } catch {
+        target = new URL('/app', self.location.origin);
+    }
+    if (target.origin !== self.location.origin) target = new URL('/app', self.location.origin);
+
+    event.waitUntil(
+        (async () => {
+            const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+            const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+            if (open) {
+                // The open app moves to the page itself (main.tsx), without reloading
+                open.postMessage({ type: 'open-page', path: target.pathname + target.search });
+                await open.focus();
+                return;
+            }
+            await self.clients.openWindow(target.href);
+        })(),
+    );
+});

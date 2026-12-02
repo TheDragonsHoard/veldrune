@@ -1,47 +1,23 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, Stack } from '../../components/ui';
-import { fetchListItems, fetchLists, isPrivate } from './listsApi';
+import { isPrivate } from './listsApi';
+import { useLists } from './useLists';
 
 /** How many lists the tile names before summarizing the rest. */
 const TILE_LIMIT = 4;
 
-interface ListSummary {
-    id: string;
-    name: string;
-    open: number;
-    private: boolean;
-}
-
 export function ListsTile({ householdId }: { householdId: string }) {
-    const [summaries, setSummaries] = useState<ListSummary[] | null>(null);
-    const [failed, setFailed] = useState(false);
+    // Same cached data as the Lists page, so checking items off there updates this
+    const { lists, items, loading, error } = useLists(householdId);
 
-    useEffect(() => {
-        let active = true;
-        (async () => {
-            const lists = await fetchLists(householdId);
-            const items = await fetchListItems(lists.map((l) => l.id));
-            return lists.map((list) => ({
-                id: list.id,
-                name: list.name,
-                open: items.filter((i) => i.list_id === list.id && !i.checked_at).length,
-                private: isPrivate(list),
-            }));
-        })()
-            .then((rows) => {
-                if (active) setSummaries(rows);
-            })
-            .catch(() => {
-                if (active) setFailed(true);
-            });
-        return () => {
-            active = false;
-        };
-    }, [householdId]);
-
-    const shown = summaries?.slice(0, TILE_LIMIT) ?? [];
-    const more = summaries ? summaries.length - shown.length : 0;
+    const summaries = lists.map((list) => ({
+        id: list.id,
+        name: list.name,
+        open: items.filter((i) => i.list_id === list.id && !i.checked_at).length,
+        private: isPrivate(list),
+    }));
+    const shown = summaries.slice(0, TILE_LIMIT);
+    const more = summaries.length - shown.length;
 
     return (
         <Card elevated>
@@ -49,9 +25,9 @@ export function ListsTile({ householdId }: { householdId: string }) {
                 <p className="eyebrow">Shared</p>
                 <h3>Lists</h3>
 
-                {failed ? (
+                {error ? (
                     <p className="muted">Lists couldn't be loaded.</p>
-                ) : summaries === null ? (
+                ) : loading ? (
                     <p className="muted">Loading…</p>
                 ) : summaries.length === 0 ? (
                     <p className="muted">No lists yet. Make one for packing, errands, gift ideas, anything.</p>

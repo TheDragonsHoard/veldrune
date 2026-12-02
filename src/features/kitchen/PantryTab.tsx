@@ -1,21 +1,19 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
-import { useAsyncData } from '../../lib/useAsyncData';
-import { fetchMyPersonId } from '../calendar/calendarApi';
 import { useAccess } from '../members';
 import { addShoppingItem } from '../shopping/shoppingApi';
 import {
     addPantryItem,
     deletePantryItem,
-    fetchPantry,
     setPantryQuantity,
     type NewPantryItem,
     type PantryItem,
     type PantryLocation,
 } from './kitchenApi';
 import { expiryStatus, isLowStock } from './pantryRules';
+import { usePantry } from './usePantry';
 
 const LOCATIONS: PantryLocation[] = ['pantry', 'fridge', 'freezer'];
 const LOCATION_LABELS: Record<PantryLocation, string> = {
@@ -23,8 +21,6 @@ const LOCATION_LABELS: Record<PantryLocation, string> = {
     fridge: 'Fridge',
     freezer: 'Freezer',
 };
-
-const NO_ITEMS: PantryItem[] = [];
 
 interface Notice {
     tone: 'success' | 'error';
@@ -38,14 +34,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
 
     const [notice, setNotice] = useState<Notice | null>(null);
 
-    const loadPantry = useCallback(async () => {
-        const [items, myPersonId] = await Promise.all([fetchPantry(householdId), fetchMyPersonId()]);
-        return { items, myPersonId };
-    }, [householdId]);
-
-    const { data, loading, error: loadError, refresh: load } = useAsyncData(['pantry', householdId], loadPantry);
-    const items = data?.items ?? NO_ITEMS;
-    const myPersonId = data?.myPersonId ?? null;
+    const { items, myPersonId, loading, error: loadError, refresh: load } = usePantry(householdId);
 
     /** Runs a change, shows the result, and reloads the pantry. */
     async function attempt(action: () => Promise<unknown>, success?: string) {

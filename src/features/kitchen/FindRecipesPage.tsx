@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BookmarkIcon, ExternalLinkIcon } from '../../components/icons';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Input, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
@@ -9,7 +9,6 @@ import { HouseholdShell } from '../households';
 import { useAccess } from '../members';
 import {
     draftFromImport,
-    fetchRecipes,
     importRecipeFromUrl,
     saveRecipe,
     type NewRecipe,
@@ -24,6 +23,7 @@ import {
 } from './mealDbApi';
 import { RecipeForm } from './RecipeForm';
 import { applyPhotoChange, type PhotoChange } from './recipePhotosApi';
+import { useRecipeRows } from './useRecipeRows';
 
 type Tab = 'library' | 'web';
 
@@ -61,11 +61,11 @@ function Finder({ householdId }: { householdId: string }) {
     const reviewRef = useRef<HTMLDivElement>(null);
 
     // Titles already in the book, so library results can say so
-    const loadTitles = useCallback(async () => {
-        const recipes = await fetchRecipes(householdId);
-        return new Set(recipes.map((r) => r.title.trim().toLowerCase()));
-    }, [householdId]);
-    const { data: bookTitles } = useAsyncData(['recipe-titles', householdId], loadTitles);
+    const book = useRecipeRows(householdId);
+    const bookTitles = useMemo(
+        () => (book.loading ? null : new Set(book.recipes.map((r) => r.title.trim().toLowerCase()))),
+        [book.loading, book.recipes],
+    );
 
     function update(patch: Record<string, string>) {
         const next = new URLSearchParams(params);
@@ -95,7 +95,7 @@ function Finder({ householdId }: { householdId: string }) {
         }
         // Drop the cached book so the recipe page loads it fresh, with the new recipe
         queryClient.removeQueries({ queryKey: ['recipes', householdId] });
-        queryClient.removeQueries({ queryKey: ['recipe-titles', householdId] });
+        queryClient.removeQueries({ queryKey: ['recipe-rows', householdId] });
         navigate(`/h/${householdId}/kitchen/${id}`);
     }
 

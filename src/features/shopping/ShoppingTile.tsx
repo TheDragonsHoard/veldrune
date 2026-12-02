@@ -1,27 +1,15 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, Stack } from '../../components/ui';
-import { fetchShoppingItems } from './shoppingApi';
+import { useShopping } from './useShopping';
 
 export function ShoppingTile({ householdId }: { householdId: string }) {
-    const [open, setOpen] = useState<number | null>(null);
+    // Same cached data as the Shopping page, so ticking items off there updates this
+    const { items, loading, error } = useShopping(householdId);
+    const open = items.filter((i) => !i.checked_at).length;
 
-    useEffect(() => {
-        let active = true;
-        fetchShoppingItems(householdId)
-            .then((items) => {
-                if (active) setOpen(items.filter((i) => !i.checked_at).length);
-            })
-            .catch(() => {
-                if (active) setOpen(null);
-            });
-        return () => {
-            active = false;
-        };
-    }, [householdId]);
-
-    const summary =
-        open === null
+    const summary = error
+        ? "The shopping list couldn't be loaded."
+        : loading
             ? 'Loading…'
             : open === 0
                 ? 'Nothing to get right now.'

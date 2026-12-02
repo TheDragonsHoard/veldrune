@@ -1,42 +1,24 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card, Stack } from '../../components/ui';
-import { fetchPantry, fetchRecipes } from './kitchenApi';
 import { isLowStock } from './pantryRules';
-
-interface Summary {
-    low: number;
-    toTry: number;
-}
+import { usePantry } from './usePantry';
+import { useRecipeRows } from './useRecipeRows';
 
 export function KitchenTile({ householdId }: { householdId: string }) {
-    const [summary, setSummary] = useState<Summary | null>(null);
-
-    useEffect(() => {
-        let active = true;
-        Promise.all([fetchPantry(householdId), fetchRecipes(householdId)])
-            .then(([pantry, recipes]) => {
-                if (!active) return;
-                setSummary({
-                    low: pantry.filter(isLowStock).length,
-                    toTry: recipes.filter((r) => r.status === 'to_try').length,
-                });
-            })
-            .catch(() => {
-                if (active) setSummary(null);
-            });
-        return () => {
-            active = false;
-        };
-    }, [householdId]);
+    // The Pantry page and Find recipes use the same cached data
+    const pantry = usePantry(householdId);
+    const book = useRecipeRows(householdId);
 
     let line = 'Loading…';
-    if (summary) {
-        const parts = [
-            summary.low > 0 ? `${summary.low} low in the pantry` : 'Pantry is stocked',
-            `${summary.toTry} recipe${summary.toTry === 1 ? '' : 's'} to try`,
-        ];
-        line = parts.join(' · ');
+    if (pantry.error || book.error) {
+        line = "The kitchen couldn't be loaded.";
+    } else if (!pantry.loading && !book.loading) {
+        const low = pantry.items.filter(isLowStock).length;
+        const toTry = book.recipes.filter((r) => r.status === 'to_try').length;
+        line = [
+            low > 0 ? `${low} low in the pantry` : 'Pantry is stocked',
+            `${toTry} recipe${toTry === 1 ? '' : 's'} to try`,
+        ].join(' · ');
     }
 
     return (

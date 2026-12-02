@@ -34,7 +34,21 @@ export async function fetchMyPermissions(householdId: string): Promise<Permissio
     return (data ?? []) as PermissionKey[];
 }
 
-export async function listHouseholdMembers(householdId: string): Promise<HouseholdMember[]> {
+/**
+ * The household's members. Several pages and overview tiles load this at the same
+ * moment (Chores and Pets on the overview), so calls in flight together share one
+ * request. Nothing is kept between loads, so a changed role or removed member always
+ * shows on the next load.
+ */
+export function listHouseholdMembers(householdId: string): Promise<HouseholdMember[]> {
+    return queryClient.fetchQuery({
+        queryKey: ['members', householdId],
+        queryFn: () => loadHouseholdMembers(householdId),
+        staleTime: 0,
+    });
+}
+
+async function loadHouseholdMembers(householdId: string): Promise<HouseholdMember[]> {
     const { data, error } = await supabase.rpc('list_household_members', { hid: householdId });
     if (error) throw error;
     return (data ?? []) as HouseholdMember[];

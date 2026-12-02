@@ -56,6 +56,9 @@ export interface Routine {
     weekdays: number[] | null;
     sort_order: number;
     active: boolean;
+    /** The pantry item each time uses (pet_pantry_phase32.sql), and how much. */
+    pantry_item_id: string | null;
+    pantry_amount: number | null;
 }
 
 export interface PetLog {
@@ -88,6 +91,9 @@ export interface RoutineInput {
     weekdays: number[];
     sortOrder: number;
     active: boolean;
+    /** Take this much of this pantry item each time it's done; null for nothing. */
+    pantryItemId: string | null;
+    pantryAmount: number | null;
 }
 
 export interface ExtraFeedingInput {
@@ -122,7 +128,7 @@ export async function fetchPets(householdId: string): Promise<Pet[]> {
 export async function fetchRoutines(householdId: string): Promise<Routine[]> {
     const { data, error } = await supabase
         .from('pet_routines')
-        .select('id, pet_id, kind, title, detail, time_of_day, frequency, weekdays, sort_order, active')
+        .select('id, pet_id, kind, title, detail, time_of_day, frequency, weekdays, sort_order, active, pantry_item_id, pantry_amount')
         .eq('household_id', householdId)
         .order('sort_order')
         .order('title');
@@ -158,7 +164,7 @@ export async function savePet(householdId: string, input: PetInput): Promise<voi
 }
 
 export async function saveRoutine(householdId: string, input: RoutineInput): Promise<void> {
-    const { error } = await supabase.rpc('save_pet_routine', {
+    const { data: routineId, error } = await supabase.rpc('save_pet_routine', {
         hid: householdId,
         routine_id_input: sqlNull(input.id),
         pet_id_input: input.petId,
@@ -172,6 +178,14 @@ export async function saveRoutine(householdId: string, input: RoutineInput): Pro
         active_input: input.active,
     });
     if (error) throw error;
+
+    // What it uses from the pantry: each time the task is logged, that much comes out
+    const { error: pantryError } = await supabase.rpc('set_routine_pantry', {
+        routine_id_input: routineId as string,
+        pantry_item_input: sqlNull(input.pantryItemId),
+        amount_input: sqlNull(input.pantryItemId ? input.pantryAmount : null),
+    });
+    if (pantryError) throw pantryError;
 }
 
 export async function deleteRoutine(routineId: string): Promise<void> {

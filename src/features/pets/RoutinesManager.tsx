@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import type { PantryItem } from '../kitchen/kitchenApi';
 import {
     KIND_LABELS,
     SPECIES_LABELS,
@@ -155,6 +156,7 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
                         <RoutineForm
                             householdId={householdId}
                             pets={data.pets}
+                            pantry={data.pantry}
                             initial={editingRoutine === 'new' ? null : editingRoutine}
                             onSaved={async (message) => {
                                 setEditingRoutine(null);
@@ -310,12 +312,16 @@ function PetForm({ householdId, initial, onSaved, onCancel }: PetFormProps) {
 interface RoutineFormProps {
     householdId: string;
     pets: Pet[];
+    pantry: PantryItem[];
     initial: Routine | null;
     onSaved: (message: string) => Promise<void>;
     onCancel: () => void;
 }
 
-function RoutineForm({ householdId, pets, initial, onSaved, onCancel }: RoutineFormProps) {
+function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCancel }: RoutineFormProps) {
+    const [pantryItemId, setPantryItemId] = useState(initial?.pantry_item_id ?? '');
+    const [pantryAmount, setPantryAmount] = useState(String(initial?.pantry_amount ?? 1));
+    const pantryItem = pantry.find((p) => p.id === pantryItemId);
     const [petId, setPetId] = useState(initial?.pet_id ?? pets[0]?.id ?? '');
     const [kind, setKind] = useState<RoutineKind>(initial?.kind ?? 'feed');
     const [title, setTitle] = useState(initial?.title ?? '');
@@ -356,6 +362,8 @@ function RoutineForm({ householdId, pets, initial, onSaved, onCancel }: RoutineF
                 weekdays,
                 sortOrder: Number(sortOrder) || 100,
                 active,
+                pantryItemId: pantryItemId || null,
+                pantryAmount: pantryItemId ? Number(pantryAmount) || 1 : null,
             });
             await onSaved(initial ? `Saved ${title.trim()}.` : `Added ${title.trim()}.`);
         } catch (err) {
@@ -475,6 +483,40 @@ function RoutineForm({ householdId, pets, initial, onSaved, onCancel }: RoutineF
                         onChange={(e) => setDetail(e.target.value)}
                     />
                 </FormField>
+
+                <div className="chore-form__grid">
+                    <FormField
+                        label="Uses from the pantry"
+                        htmlFor="routinePantry"
+                        hint="Optional. Each time it's done, this comes out of the pantry; running low puts it on the shopping list."
+                    >
+                        <select
+                            id="routinePantry"
+                            className="input"
+                            value={pantryItemId}
+                            onChange={(e) => setPantryItemId(e.target.value)}
+                        >
+                            <option value="">Nothing</option>
+                            {pantry.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                    {p.name} ({Number(p.quantity)} {p.unit} now)
+                                </option>
+                            ))}
+                        </select>
+                    </FormField>
+                    {pantryItem && (
+                        <FormField label={`How much each time (${pantryItem.unit})`} htmlFor="routinePantryAmount">
+                            <Input
+                                id="routinePantryAmount"
+                                type="number"
+                                min={0}
+                                step="any"
+                                value={pantryAmount}
+                                onChange={(e) => setPantryAmount(e.target.value)}
+                            />
+                        </FormField>
+                    )}
+                </div>
 
                 {kind === 'medication' && (
                     <Alert tone="info">

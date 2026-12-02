@@ -227,6 +227,17 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
         if (ok) setDrafts((prev) => ({ ...prev, [pet.id]: blankDraft() }));
     }
 
+    /** "Uses 1 cup of Dog food · 2 cup left", for routines linked to the pantry. */
+    function usesLine(routine: Routine): string | null {
+        const item = routine.pantry_item_id ? data.pantry.find((p) => p.id === routine.pantry_item_id) : undefined;
+        if (!item || !routine.pantry_amount) return null;
+        const amount = Number(routine.pantry_amount);
+        const left = Number(item.quantity);
+        // Counted items read naturally: "Uses 2 Puppy pads · 14 left"
+        if (item.unit === 'each') return `Uses ${amount} ${item.name} · ${left} left`;
+        return `Uses ${amount} ${item.unit} of ${item.name} · ${left} ${item.unit} left`;
+    }
+
     function renderRoutine(routine: Routine) {
         const latest = latestFor(routine.id);
         const canUndo = latest && (latest.done_by === data.myPersonId || canManage);
@@ -243,6 +254,7 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
               <span className="pill pill--kind">{KIND_LABELS[routine.kind]}</span>
           </span>
                         {routine.detail && <span className="muted routine-row__detail">{routine.detail}</span>}
+                        {usesLine(routine) && <span className="muted routine-row__detail">{usesLine(routine)}</span>}
                         {latest && (
                             <span className="muted routine-row__status">
               Done by {nameOf(latest.done_by)} at {formatTime(latest.done_at)}

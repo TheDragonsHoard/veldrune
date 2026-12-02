@@ -1705,6 +1705,8 @@ export type Database = {
           logged_on: string
           note: string | null
           one_off_chore_id: string | null
+          pantry_item_id: string | null
+          pantry_used: number | null
           pet_id: string
           routine_id: string | null
           title: string
@@ -1719,6 +1721,8 @@ export type Database = {
           logged_on?: string
           note?: string | null
           one_off_chore_id?: string | null
+          pantry_item_id?: string | null
+          pantry_used?: number | null
           pet_id: string
           routine_id?: string | null
           title: string
@@ -1732,6 +1736,8 @@ export type Database = {
           logged_on?: string
           note?: string | null
           one_off_chore_id?: string | null
+          pantry_item_id?: string | null
+          pantry_used?: number | null
           pet_id?: string
           routine_id?: string | null
           title?: string
@@ -1759,6 +1765,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "pet_logs_pantry_item_id_fkey"
+            columns: ["pantry_item_id"]
+            isOneToOne: false
+            referencedRelation: "pantry_items"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "pet_logs_pet_id_fkey"
             columns: ["pet_id"]
             isOneToOne: false
@@ -1783,6 +1796,8 @@ export type Database = {
           household_id: string
           id: string
           kind: string
+          pantry_amount: number | null
+          pantry_item_id: string | null
           pet_id: string
           sort_order: number
           time_of_day: string
@@ -1798,6 +1813,8 @@ export type Database = {
           household_id: string
           id?: string
           kind: string
+          pantry_amount?: number | null
+          pantry_item_id?: string | null
           pet_id: string
           sort_order?: number
           time_of_day?: string
@@ -1812,6 +1829,8 @@ export type Database = {
           household_id?: string
           id?: string
           kind?: string
+          pantry_amount?: number | null
+          pantry_item_id?: string | null
           pet_id?: string
           sort_order?: number
           time_of_day?: string
@@ -1824,6 +1843,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_routines_pantry_item_id_fkey"
+            columns: ["pantry_item_id"]
+            isOneToOne: false
+            referencedRelation: "pantry_items"
             referencedColumns: ["id"]
           },
           {
@@ -3072,6 +3098,14 @@ export type Database = {
       set_recipe_photo: {
         Args: { photo_path_input: string; recipe_id_input: string }
         Returns: string
+      }
+      set_routine_pantry: {
+        Args: {
+          amount_input: number
+          pantry_item_input: string
+          routine_id_input: string
+        }
+        Returns: undefined
       }
       share_household: { Args: { a: string; b: string }; Returns: boolean }
       shares_household_with: { Args: { pid: string }; Returns: boolean }

@@ -112,6 +112,8 @@ const tables: Record<string, Row[]> = {
         { id: 'pa3', household_id: H, name: 'Frozen peas', quantity: 2, unit: 'bag', low_at: null, location: 'freezer', expires_on: null, added_by: 'p1' },
         { id: 'pa4', household_id: H, name: 'Milk', quantity: 0, unit: 'gallon', low_at: 1, location: 'fridge', expires_on: day(-1), added_by: 'p1' },
         { id: 'pa5', household_id: H, name: 'Arborio rice', quantity: 1.5, unit: 'lb', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p2' },
+        { id: 'pa7', household_id: H, name: 'Dog food', quantity: 6, unit: 'cup', low_at: 4, location: 'pantry', expires_on: null, added_by: 'p1' },
+        { id: 'pa8', household_id: H, name: 'Puppy pads', quantity: 14, unit: 'each', low_at: 6, location: 'pantry', expires_on: null, added_by: 'p1' },
         { id: 'pa6', household_id: H, name: 'Beef stock', quantity: 2, unit: 'quart', low_at: 2, location: 'pantry', expires_on: null, added_by: 'p1' },
     ],
     // Prices remembered when items were checked off, for the Spending tab
@@ -188,8 +190,8 @@ const tables: Record<string, Row[]> = {
     ],
     pet_routines: [
         { id: 'pr1', household_id: H, pet_id: 'pet1', kind: 'other', title: 'Morning walk', detail: '20 minutes around the block', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 1, active: true },
-        { id: 'pr2', household_id: H, pet_id: 'pet1', kind: 'feed', title: 'Breakfast', detail: '1 cup kibble', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 2, active: true },
-        { id: 'pr3', household_id: H, pet_id: 'pet1', kind: 'puppy_pads', title: 'Change the pads', detail: null, time_of_day: 'evening', frequency: 'daily', weekdays: null, sort_order: 3, active: true },
+        { id: 'pr2', household_id: H, pet_id: 'pet1', kind: 'feed', title: 'Breakfast', detail: '1 cup kibble', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 2, active: true, pantry_item_id: 'pa7', pantry_amount: 1 },
+        { id: 'pr3', household_id: H, pet_id: 'pet1', kind: 'puppy_pads', title: 'Change the pads', detail: null, time_of_day: 'evening', frequency: 'daily', weekdays: null, sort_order: 3, active: true, pantry_item_id: 'pa8', pantry_amount: 2 },
         { id: 'pr4', household_id: H, pet_id: 'pet2', kind: 'medication', title: 'Morning pill', detail: 'With the morning meal', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 1, active: true },
         { id: 'pr5', household_id: H, pet_id: 'pet2', kind: 'feed', title: 'Canned food', detail: 'Half a can', time_of_day: 'evening', frequency: 'daily', weekdays: null, sort_order: 2, active: true },
     ],
@@ -268,6 +270,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     stock_pantry_from_scan: () => [{ pantry_item_id: 'pa-new', added_to_existing: false }],
     save_receipt: () => 'rc-new',
     delete_receipt: () => null,
+    save_pet_routine: () => 'pr-new',
+    set_routine_pantry: () => null,
     cook_recipe: () => 'ck-new',
     undo_cooking: () => null,
     list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],

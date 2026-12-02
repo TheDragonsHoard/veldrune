@@ -126,24 +126,30 @@ Deno.serve(async (req) => {
         const result = { created: 0, updated: 0, removed: 0, pushed: 0 };
 
         for (const ge of googleEvents) {
-            // Events Veldrune pushed to this calendar already exist here
-            if (ge.extendedProperties?.private?.veldruneEventId) continue;
-
             const existingId = linkByGoogleId.get(ge.id);
 
-            // Deleted in Google: remove the imported copy
+            // Deleted in Google: remove the Veldrune copy. This covers events imported
+            // from Google and household events Veldrune pushed there. It's checked first
+            // because Google's deleted entries may carry only the id, not the
+            // veldruneEventId marker, so the sync link decides which event it was.
+            // Only household events are touched; unit and personal events are never pushed.
             if (ge.status === 'cancelled') {
                 if (existingId) {
-                    const { error } = await admin
+                    const { data: deleted, error } = await admin
                         .from('events')
                         .delete()
                         .eq('id', existingId)
-                        .eq('source', 'google');
+                        .eq('household_id', conn.household_id)
+                        .eq('scope', 'household')
+                        .select('id');
                     if (error) throw error;
-                    result.removed++;
+                    result.removed += deleted?.length ?? 0;
                 }
                 continue;
             }
+
+            // Events Veldrune pushed to this calendar already exist here
+            if (ge.extendedProperties?.private?.veldruneEventId) continue;
 
             const range = toRange(ge);
             if (!range) continue;

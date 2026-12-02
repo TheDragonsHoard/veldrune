@@ -2227,6 +2227,17 @@ export type Database = {
         }
         Returns: string
       }
+      recipe_pantry_stock: {
+        Args: { recipe_id_input: string }
+        Returns: {
+          have_amount: number
+          have_unit: string
+          ingredient_name: string
+          ingredient_position: number
+          item_name: string
+          status: string
+        }[]
+      }
       recipe_photo_folder: {
         Args: { object_name: string; part: number }
         Returns: string

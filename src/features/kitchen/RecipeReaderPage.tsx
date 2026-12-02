@@ -23,6 +23,8 @@ import { RecipeDiscussion } from './RecipeDiscussion';
 import { RecipeForm } from './RecipeForm';
 import { applyPhotoChange, type PhotoChange } from './recipePhotosApi';
 import { courseLabelOf, cuisineLabelOf, monogramOf, stepsOf } from './recipeUtils';
+import { formatAmount } from './cookingApi';
+import { usePantryStock, type IngredientStock } from './usePantryStock';
 import { useRecipes } from './useRecipes';
 
 interface Notice {
@@ -60,6 +62,37 @@ function summarizeShopping(title: string, result: ShoppingAddResult): string {
     return `${title}: ${parts.join(', ')}.`;
 }
 
+/** The tag beside an ingredient: what the pantry has of it. */
+function stockTag(stock: IngredientStock | undefined): { text: string; tone: string } | null {
+    if (!stock) return null;
+    switch (stock.status) {
+        case 'enough':
+        case 'have':
+            return { text: 'In the pantry', tone: 'ok' };
+        case 'short': {
+            const unit = stock.have_unit ? ` ${stock.have_unit}` : '';
+            return { text: `Only ${formatAmount(stock.have_amount ?? 0)}${unit} in the pantry`, tone: 'short' };
+        }
+        case 'out':
+            return { text: 'Out', tone: 'out' };
+        default:
+            return { text: 'Not in the pantry', tone: 'none' };
+    }
+}
+
+/** "5 of 8 in the pantry · 1 short · 2 to buy" */
+function stockSummary(stock: Map<number, IngredientStock>): string | null {
+    if (stock.size === 0) return null;
+    const all = [...stock.values()];
+    const onHand = all.filter((s) => s.status === 'enough' || s.status === 'have').length;
+    const short = all.filter((s) => s.status === 'short').length;
+    const toBuy = all.filter((s) => s.status === 'out' || s.status === 'missing').length;
+    const parts = [`${onHand} of ${all.length} in the pantry`];
+    if (short) parts.push(`${short} short`);
+    if (toBuy) parts.push(`${toBuy} to buy`);
+    return parts.join(' · ');
+}
+
 function photoErrorText(err: unknown): string {
     return `The recipe saved, but the photo didn't: ${getErrorMessage(err)}`;
 }
@@ -69,6 +102,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     const navigate = useNavigate();
     const access = useAccess(householdId);
     const data = useRecipes(householdId);
+    const pantry = usePantryStock(householdId, recipeId);
     const canManage = access.can('manage_content');
 
     const [mode, setMode] = useState<Mode>('read');
@@ -320,6 +354,9 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                             <section className="folio__ingredients" aria-label="Ingredients">
                                 <div className="folio__section-head">
                                     <h3 className="section-title">Ingredients</h3>
+                                    {stockSummary(pantry.stock) && (
+                                        <span className="folio__stock-summary">{stockSummary(pantry.stock)}</span>
+                                    )}
                                     {ticked.length > 0 && (
                                         <button type="button" className="text-button" onClick={() => setTicked([])}>
                                             Clear ticks
@@ -333,11 +370,19 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                                     <ul className="list-reset folio__ingredient-list">
                                         {ingredients.map((ing, index) => {
                                             const done = ticked.includes(index);
+                                            const tag = stockTag(pantry.stock.get(ing.position));
                                             return (
                                                 <li key={`${ing.name}-${index}`} className={cn(done && 'is-ticked')}>
                                                     <label>
                                                         <input type="checkbox" checked={done} onChange={() => toggleTick(index)} />
-                                                        <span className="folio__ingredient-name">{ing.name}</span>
+                                                        <span className="folio__ingredient-name">
+                                                            {ing.name}
+                                                            {tag && (
+                                                                <span className={cn('stock-tag', `stock-tag--${tag.tone}`)}>
+                                                                    {tag.text}
+                                                                </span>
+                                                            )}
+                                                        </span>
                                                         {ing.quantity && <span className="folio__ingredient-qty">{ing.quantity}</span>}
                                                     </label>
                                                 </li>

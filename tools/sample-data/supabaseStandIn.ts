@@ -209,6 +209,12 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             { ingredient_name: 'Beef stock', needed: '2 cups', pantry_item_id: 'pa6', item_name: 'Beef stock', unit: 'quart', use_amount: 0.5 * times, quantity_before: 2, quantity_after: 2 - 0.5 * times, status: 'use' },
         ];
     },
+    recipe_pantry_stock: () => [
+        { ingredient_position: 0, ingredient_name: 'Bone-in short ribs', status: 'missing', have_amount: null, have_unit: null, item_name: null },
+        { ingredient_position: 1, ingredient_name: 'Dry red wine', status: 'short', have_amount: 375, have_unit: 'ml', item_name: 'Red wine' },
+        { ingredient_position: 2, ingredient_name: 'Shallots', status: 'out', have_amount: null, have_unit: null, item_name: 'Shallots' },
+        { ingredient_position: 3, ingredient_name: 'Beef stock', status: 'enough', have_amount: null, have_unit: null, item_name: 'Beef stock' },
+    ],
     cook_recipe: () => 'ck-new',
     undo_cooking: () => null,
     list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],

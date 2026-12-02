@@ -1745,6 +1745,7 @@ export type Database = {
       }
       shopping_prices: {
         Row: {
+          coupon_cents: number | null
           household_id: string
           id: string
           item_key: string
@@ -1753,10 +1754,12 @@ export type Database = {
           quantity: string | null
           recorded_at: string
           recorded_by: string | null
+          shopping_item_id: string | null
           store_id: string | null
         }
         ComputedFields: never
         Insert: {
+          coupon_cents?: number | null
           household_id: string
           id?: string
           item_key: string
@@ -1765,9 +1768,11 @@ export type Database = {
           quantity?: string | null
           recorded_at?: string
           recorded_by?: string | null
+          shopping_item_id?: string | null
           store_id?: string | null
         }
         Update: {
+          coupon_cents?: number | null
           household_id?: string
           id?: string
           item_key?: string
@@ -1776,6 +1781,7 @@ export type Database = {
           quantity?: string | null
           recorded_at?: string
           recorded_by?: string | null
+          shopping_item_id?: string | null
           store_id?: string | null
         }
         Relationships: [

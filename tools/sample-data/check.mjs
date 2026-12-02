@@ -27,6 +27,7 @@ const PAGES = [
     ['Dashboard', '/app', '.app-header'],
     ['Overview', '/h/h1', '.calendar'],
     ['Shopping', '/h/h1/shopping', '.shop-item'],
+    ['Spending', '/h/h1/shopping?tab=spending', '.spend-hero'],
     ['Lists', '/h/h1/lists', '.list-tab'],
     ['Recipe book', '/h/h1/kitchen', '.plate'],
     ['Recipe', '/h/h1/kitchen/r1', '.folio__title'],

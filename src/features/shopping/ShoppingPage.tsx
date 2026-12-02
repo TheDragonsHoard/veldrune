@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CloseIcon } from '../../components/icons';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack, Tabs, useConfirm, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -8,6 +9,7 @@ import { useAccess } from '../members';
 import { CouponLine, PriceButton } from './ItemPricing';
 import { totalsFor, totalsText } from './money';
 import { RestockDialog } from './RestockDialog';
+import { SpendingPanel } from './SpendingPanel';
 import {
     addShoppingItem,
     addStore,
@@ -19,6 +21,13 @@ import {
     type Store,
 } from './shoppingApi';
 import { useShopping } from './useShopping';
+
+type Tab = 'list' | 'spending';
+
+const SHOPPING_TABS: TabItem<Tab>[] = [
+    { key: 'list', label: 'List' },
+    { key: 'spending', label: 'Spending' },
+];
 
 export function ShoppingPage() {
     return (
@@ -33,6 +42,10 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
     const { items, stores, myPersonId, loading, error, refresh } = useShopping(householdId);
     const access = useAccess(householdId);
     const canManage = access.can('manage_content');
+
+    // The tab lives in the address (?tab=spending), so refreshing keeps you on it
+    const [params, setParams] = useSearchParams();
+    const tab: Tab = params.get('tab') === 'spending' ? 'spending' : 'list';
 
     const [showChecked, setShowChecked] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
@@ -80,82 +93,93 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Stack gap="lg">
-            <Card elevated>
-                <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">Shared</p>
-                        <h2>Shopping list</h2>
-                    </header>
-
-                    {error && <Alert tone="error">{error}</Alert>}
-                    {actionError && <Alert tone="error">{actionError}</Alert>}
-                    {notice && <Alert tone="success">{notice}</Alert>}
-
-                    <AddItemForm
-                        stores={stores}
-                        onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
-                    />
-                </Stack>
-            </Card>
-
-            <StoreManager
-                householdId={householdId}
-                stores={stores}
-                myPersonId={myPersonId}
-                canManage={canManage}
-                onChange={refresh}
-                onError={setActionError}
-            />
-
-            <div className="shopping-toolbar">
-                {listTotals && (
-                    <p className="shopping-total">
-                        <span className="shopping-total__label">To buy</span> {listTotals}
-                    </p>
-                )}
-                {waitingCount > 0 && (
-                    <RestockDialog householdId={householdId} waiting={waitingCount} onDone={setNotice} />
-                )}
-                <Button variant="secondary" size="sm" onClick={() => setShowChecked((v) => !v)}>
-                    {showChecked ? 'Hide checked' : `Show checked (${checkedCount})`}
-                </Button>
-                {canManage && checkedCount > 0 && (
-                    <Button variant="ghost" size="sm" onClick={handleClear}>
-                        Clear checked
-                    </Button>
-                )}
-            </div>
-
-            {loading ? (
-                <div className="center">
-                    <Spinner size="lg" />
-                </div>
-            ) : groups.length === 0 ? (
-                <p className="muted">Nothing on the list yet.</p>
+        <Tabs
+            label="Shopping sections"
+            items={SHOPPING_TABS}
+            value={tab}
+            onChange={(key) => setParams(key === 'spending' ? { tab: key } : {}, { replace: true })}
+        >
+            {tab === 'spending' ? (
+                <SpendingPanel householdId={householdId} stores={stores} />
             ) : (
-                groups.map((group) => (
-                    <section key={group.key} className="shop-group" aria-label={group.label}>
-                        <div className="shop-group__head">
-                            <h3 className="shop-group__label">{group.label}</h3>
-                            {group.totals && <span className="shop-group__total">{group.totals}</span>}
+                <>
+                    <Card elevated>
+                        <Stack gap="md">
+                            <header className="page-heading">
+                                <p className="eyebrow">Shared</p>
+                                <h2>Shopping list</h2>
+                            </header>
+
+                            {error && <Alert tone="error">{error}</Alert>}
+                            {actionError && <Alert tone="error">{actionError}</Alert>}
+                            {notice && <Alert tone="success">{notice}</Alert>}
+
+                            <AddItemForm
+                                stores={stores}
+                                onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
+                            />
+                        </Stack>
+                    </Card>
+
+                    <StoreManager
+                        householdId={householdId}
+                        stores={stores}
+                        myPersonId={myPersonId}
+                        canManage={canManage}
+                        onChange={refresh}
+                        onError={setActionError}
+                    />
+
+                    <div className="shopping-toolbar">
+                        {listTotals && (
+                            <p className="shopping-total">
+                                <span className="shopping-total__label">To buy</span> {listTotals}
+                            </p>
+                        )}
+                        {waitingCount > 0 && (
+                            <RestockDialog householdId={householdId} waiting={waitingCount} onDone={setNotice} />
+                        )}
+                        <Button variant="secondary" size="sm" onClick={() => setShowChecked((v) => !v)}>
+                            {showChecked ? 'Hide checked' : `Show checked (${checkedCount})`}
+                        </Button>
+                        {canManage && checkedCount > 0 && (
+                            <Button variant="ghost" size="sm" onClick={handleClear}>
+                                Clear checked
+                            </Button>
+                        )}
+                    </div>
+
+                    {loading ? (
+                        <div className="center">
+                            <Spinner size="lg" />
                         </div>
-                        <ul className="list-reset shop-list">
-                            {group.items.map((item) => (
-                                <ShoppingRow
-                                    key={item.id}
-                                    item={item}
-                                    canDelete={item.added_by === myPersonId || canManage}
-                                    onToggle={(checked) => run(() => setItemChecked(item.id, checked))}
-                                    onDelete={() => run(() => deleteShoppingItem(item.id))}
-                                    onPriced={refresh}
-                                />
-                            ))}
-                        </ul>
-                    </section>
-                ))
+                    ) : groups.length === 0 ? (
+                        <p className="muted">Nothing on the list yet.</p>
+                    ) : (
+                        groups.map((group) => (
+                            <section key={group.key} className="shop-group" aria-label={group.label}>
+                                <div className="shop-group__head">
+                                    <h3 className="shop-group__label">{group.label}</h3>
+                                    {group.totals && <span className="shop-group__total">{group.totals}</span>}
+                                </div>
+                                <ul className="list-reset shop-list">
+                                    {group.items.map((item) => (
+                                        <ShoppingRow
+                                            key={item.id}
+                                            item={item}
+                                            canDelete={item.added_by === myPersonId || canManage}
+                                            onToggle={(checked) => run(() => setItemChecked(item.id, checked))}
+                                            onDelete={() => run(() => deleteShoppingItem(item.id))}
+                                            onPriced={refresh}
+                                        />
+                                    ))}
+                                </ul>
+                            </section>
+                        ))
+                    )}
+                </>
             )}
-        </Stack>
+        </Tabs>
     );
 }
 

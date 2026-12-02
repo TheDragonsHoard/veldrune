@@ -114,6 +114,19 @@ const tables: Record<string, Row[]> = {
         { id: 'pa5', household_id: H, name: 'Arborio rice', quantity: 1.5, unit: 'lb', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p2' },
         { id: 'pa6', household_id: H, name: 'Beef stock', quantity: 2, unit: 'quart', low_at: 2, location: 'pantry', expires_on: null, added_by: 'p1' },
     ],
+    // Prices remembered when items were checked off, for the Spending tab
+    shopping_prices: [
+        { id: 'sp1', household_id: H, shopping_item_id: 'i90', item_key: 'paper towels', item_name: 'Paper towels', quantity: '2 packs', store_id: 's1', price_cents: 1899, coupon_cents: 300, recorded_by: 'p1', recorded_at: iso(-1, 11) },
+        { id: 'sp2', household_id: H, shopping_item_id: 'i91', item_key: 'olive oil', item_name: 'Olive oil', quantity: '1 L', store_id: 's1', price_cents: 1249, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-1, 11) },
+        { id: 'sp3', household_id: H, shopping_item_id: 'i92', item_key: 'bananas', item_name: 'Bananas', quantity: '1 bunch', store_id: 's2', price_cents: 129, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-3, 11) },
+        { id: 'sp4', household_id: H, shopping_item_id: 'i93', item_key: 'coffee', item_name: 'Coffee', quantity: '1 bag', store_id: 's2', price_cents: 999, coupon_cents: 100, recorded_by: 'p1', recorded_at: iso(-3, 11) },
+        { id: 'sp5', household_id: H, shopping_item_id: 'i94', item_key: 'dog pads', item_name: 'Dog pads', quantity: '1 box', store_id: null, price_cents: 2499, coupon_cents: 500, recorded_by: 'p1', recorded_at: iso(-9, 11) },
+        { id: 'sp6', household_id: H, shopping_item_id: 'i95', item_key: 'chicken thighs', item_name: 'Chicken thighs', quantity: '3 lb', store_id: 's1', price_cents: 1047, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-35, 11) },
+        { id: 'sp7', household_id: H, shopping_item_id: 'i96', item_key: 'rice', item_name: 'Rice', quantity: '5 lb', store_id: 's1', price_cents: 899, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-35, 11) },
+        { id: 'sp8', household_id: H, shopping_item_id: 'i97', item_key: 'coffee', item_name: 'Coffee', quantity: '1 bag', store_id: 's2', price_cents: 1099, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-40, 11) },
+        { id: 'sp9', household_id: H, shopping_item_id: 'i98', item_key: 'paper towels', item_name: 'Paper towels', quantity: '2 packs', store_id: 's1', price_cents: 1899, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-70, 11) },
+        { id: 'sp10', household_id: H, shopping_item_id: 'i99', item_key: 'dog pads', item_name: 'Dog pads', quantity: '1 box', store_id: null, price_cents: 2499, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-100, 11) },
+    ],
     pantry_cooks: [
         { id: 'ck1', household_id: H, recipe_id: 'r2', recipe_title: 'Mushroom Risotto', multiplier: 1, cooked_by: 'p2', cooked_at: iso(-1, 18, 40), undone_at: null },
         { id: 'ck2', household_id: H, recipe_id: 'r1', recipe_title: 'Braised Short Ribs', multiplier: 2, cooked_by: 'p1', cooked_at: iso(-4, 17), undone_at: iso(-4, 17, 5) },

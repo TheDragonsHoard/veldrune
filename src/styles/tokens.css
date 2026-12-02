@@ -32,6 +32,14 @@
     /* Dims the page behind a full-size photo */
     --color-scrim: rgb(15 34 22 / 0.82);
 
+    /* Chart series (Trends). Checked with the dataviz validator against --color-surface:
+       lightness, chroma, colour-blind separation and contrast. Use them in this order.
+       Series 3 is under 3:1 on parchment, so its values are always written out too. */
+    --chart-1: #2e8a57;
+    --chart-2: #3f7fc4;
+    --chart-3: #d9822b;
+    --chart-grid: var(--color-border);
+
     /* Status */
     --color-danger: #9a3a2b;
     --color-danger-bg: #f6e3dc;
@@ -107,6 +115,10 @@
 /* Night mode: the crest on forest ground */
 @media (prefers-color-scheme: dark) {
     :root {
+        /* Chart series, re-checked against the dark surface */
+        --chart-1: #43a86d;
+        --chart-2: #5f97da;
+        --chart-3: #d4853a;
         --color-bg: var(--color-forest-ink);
         --color-surface: #163121;
         --color-surface-muted: #1d3d29;

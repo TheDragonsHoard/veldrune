@@ -1,0 +1,221 @@
+/*
+  TRENDS (features/trends)
+  Charts use the --chart-* tokens in order; marks are thin with rounded value
+  ends, gridlines recessive, values in tabular figures.
+*/
+
+.chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+}
+
+.chart__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+}
+
+.chart__title {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    color: var(--color-primary);
+}
+
+.chart__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--text-sm);
+}
+
+.chart__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.chart__swatch {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 2px;
+}
+
+.chart__readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    min-height: 1.6em;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.chart__readout > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* Room on the left for the gridline labels */
+.chart__plot {
+    position: relative;
+    height: 12rem;
+    margin-left: 2.75rem;
+    margin-bottom: var(--space-5);
+}
+
+.chart__grid > span {
+    position: absolute;
+    left: -2.75rem;
+    right: 0;
+    border-bottom: 1px solid var(--chart-grid);
+    font-size: var(--text-xs);
+    line-height: 0;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The value sits just above its line, not struck through by it */
+.chart__tick {
+    position: relative;
+    top: -0.7em;
+    padding-right: var(--space-1);
+    background: var(--color-surface);
+}
+
+.chart__columns {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: var(--space-1);
+}
+
+.chart__column {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    cursor: default;
+}
+
+.chart__column:hover,
+.chart__column--active {
+    background: color-mix(in srgb, var(--color-surface-muted) 70%, transparent);
+}
+
+.chart__column:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* Parts stack from the baseline, with a 2px surface gap between them */
+.chart__stack {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-start;
+    gap: 2px;
+    width: min(70%, 1.5rem);
+    height: 100%;
+}
+
+.chart__part {
+    display: block;
+    width: 100%;
+    min-height: 2px;
+}
+
+/* The value end of the top part is rounded */
+.chart__part:last-child {
+    border-radius: 4px 4px 0 0;
+}
+
+.chart__x {
+    position: absolute;
+    top: 100%;
+    margin-top: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+/* Ranked bars */
+.bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.bar-list__row {
+    display: grid;
+    grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+}
+
+.bar-list__label {
+    overflow-wrap: anywhere;
+}
+
+.bar-list__track {
+    display: block;
+}
+
+.bar-list__bar {
+    display: block;
+    height: 10px;
+    border-radius: 0 4px 4px 0;
+}
+
+.bar-list__value {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.trend-changes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.trend-changes li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    padding-bottom: var(--space-2);
+    font-size: var(--text-sm);
+    border-bottom: 1px dotted var(--color-border-strong);
+}
+
+/* Words carry the direction; colour only supports it */
+.trend-up {
+    color: var(--color-danger);
+}
+
+.trend-down {
+    color: var(--color-success);
+}
+
+@media (max-width: 600px) {
+    .bar-list__row {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .bar-list__track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .chart__x {
+        font-size: var(--text-badge);
+    }
+}

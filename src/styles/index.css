@@ -24,6 +24,7 @@
 @import './lists.css';
 @import './messages.css';
 @import './budget.css';
+@import './trends.css';
 @import './dialogs.css';
 /* Loaded last: phone, tablet and touch adjustments for every page */
 @import './responsive.css';

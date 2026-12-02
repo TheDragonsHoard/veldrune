@@ -6,6 +6,7 @@ import {
     monthKeyOf,
     monthLabel,
     monthSummary,
+    myBalances,
     percentEvenly,
     shiftMonth,
     splitEvenly,
@@ -149,5 +150,33 @@ describe('describeSchedule', () => {
         expect(describeSchedule({ frequency: 'monthly', due_day: 13, due_month: null, due_on: null })).toBe('Monthly, on the 13th');
         expect(describeSchedule({ frequency: 'yearly', due_day: 15, due_month: 3, due_on: null })).toBe('Every year, March 15');
         expect(describeSchedule({ frequency: 'once', due_day: null, due_month: null, due_on: '2026-12-20' })).toBe('One-off, Dec 20, 2026');
+    });
+});
+
+describe('myBalances', () => {
+    const owes = [
+        { from: 'b', to: 'a', amount: 33574 },
+        { from: 'c', to: 'a', amount: 1200 },
+        { from: 'c', to: 'b', amount: 500 },
+    ];
+
+    it('lists what others owe you, largest first', () => {
+        expect(myBalances(owes, 'a')).toEqual([
+            { direction: 'owed', other: 'b', amount: 33574 },
+            { direction: 'owed', other: 'c', amount: 1200 },
+        ]);
+    });
+
+    it('mixes what you owe and are owed', () => {
+        expect(myBalances(owes, 'b')).toEqual([
+            { direction: 'owe', other: 'a', amount: 33574 },
+            { direction: 'owed', other: 'c', amount: 500 },
+        ]);
+    });
+
+    it('is empty when you are even, or nobody is signed in', () => {
+        expect(myBalances(owes, 'd')).toEqual([]);
+        expect(myBalances(owes, null)).toEqual([]);
+        expect(myBalances([{ from: 'a', to: 'b', amount: 0 }], 'a')).toEqual([]);
     });
 });

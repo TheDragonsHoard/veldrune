@@ -187,3 +187,25 @@ export function describeSchedule(bill: {
     const [y, m, d] = bill.due_on.split('-').map(Number);
     return `One-off, ${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(y, m - 1, d))}`;
 }
+
+// ---------- Balances, as they involve one person ----------
+
+export interface MyBalance {
+    /** 'owe': this person owes `other`; 'owed': `other` owes this person. */
+    direction: 'owe' | 'owed';
+    other: string;
+    amount: number;
+}
+
+/** The settle-up payments that involve one person, largest first. */
+export function myBalances(owes: { from: string; to: string; amount: number }[], personId: string | null): MyBalance[] {
+    if (!personId) return [];
+    return owes
+        .filter((o) => o.amount > 0 && (o.from === personId || o.to === personId))
+        .map((o) =>
+            o.from === personId
+                ? { direction: 'owe' as const, other: o.to, amount: o.amount }
+                : { direction: 'owed' as const, other: o.from, amount: o.amount },
+        )
+        .sort((a, b) => b.amount - a.amount);
+}

@@ -1,5 +1,6 @@
 import { m } from 'motion/react';
 import { Stack } from '../../components/ui';
+import { BudgetTile } from '../budget/BudgetTile';
 import { CalendarPanel } from '../calendar';
 import { ChoresTile } from '../chores';
 import { KitchenTile } from '../kitchen';
@@ -43,7 +44,7 @@ function Overview({ householdId }: { householdId: string }) {
 
             <m.section
                 className="household-row household-row--people"
-                aria-label="Members, roles, lists, kitchen, and pets"
+                aria-label="Members, roles, lists, kitchen, pets, and budget"
                 variants={staggerContainer}
                 initial="initial"
                 animate="animate"
@@ -68,6 +69,10 @@ function Overview({ householdId }: { householdId: string }) {
 
                 <m.div className="household-tile" variants={staggerItem}>
                     <PetsTile householdId={householdId} />
+                </m.div>
+
+                <m.div className="household-tile" variants={staggerItem}>
+                    <BudgetTile householdId={householdId} />
                 </m.div>
             </m.section>
         </Stack>

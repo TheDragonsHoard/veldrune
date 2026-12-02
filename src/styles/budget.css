@@ -331,3 +331,16 @@
         padding-inline: var(--space-1);
     }
 }
+
+/* ---------- Overview tile (BudgetTile.tsx) ---------- */
+
+.budget-tile__owes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+}
+
+.budget-tile__even {
+    color: var(--color-success);
+}

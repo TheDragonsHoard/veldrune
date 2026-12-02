@@ -246,7 +246,7 @@
     }
 }
 
-/* ---------- Kitchen tabs ---------- */
+/* ---------- Tabs (components/ui/Tabs) ---------- */
 
 .tabs {
     display: flex;
@@ -276,9 +276,30 @@
     color: var(--color-text);
 }
 
-.tabs__tab--active {
+.tabs__tab[data-state="active"] {
     background: var(--color-primary);
     color: var(--color-on-primary);
+}
+
+.tabs__tab:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* A tab bar with something at its end, such as a button */
+.tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+/* Radix makes the panel focusable, so keyboard users can reach it from the tabs */
+.tabs-panel:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
 }
 
 /* ---------- Recipes ---------- */

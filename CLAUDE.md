@@ -17,7 +17,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 
 | Folder | Contents |
 | --- | --- |
-| src/components/ui/ | Shared components: Button, IconButton, Input, FormField, Card, Alert, NoticeBar, Spinner, Stack |
+| src/components/ui/ | Shared components: Button, IconButton, Input, FormField, Card, Alert, NoticeBar, Spinner, Stack, Tabs |
 | src/styles/ | tokens.css (all design variables); index.css imports every stylesheet, ending with responsive.css (phone header and menu, swipeable sections, single-pane messages, touch sizing) |
 | src/lib/ | auth.ts (getErrorMessage), motion.ts (page and stagger variants), useAsyncData.ts (load-on-mount data hook), database.types.ts (generated Supabase types), sql.ts (sqlNull) |
 | src/features/households/ | HouseholdShell (header and nav), HouseholdPage (overview tiles) |
@@ -41,7 +41,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Responsive: only two screen widths, phone @media (max-width: 600px) and tablet @media (max-width: 960px). Touch sizing uses @media (pointer: coarse) with --tap-min (44px). Text is at least --text-xs (13px); --text-badge (11px) is for count badges and tiny pills only. Fields use 16px text on touchscreens so iPhones don't zoom.
 - Use the shared UI components rather than raw elements.
 - Confirmations: `const confirm = useConfirm()` from components/ui, then `if (!(await confirm('Delete this photo?'))) return;`. Never window.confirm. The first question becomes the title, the rest the description; the button takes the question's first word (Delete, Remove, ...) and destructive words get the danger style.
-- Overlays use Radix primitives (@radix-ui/react-popover, -dialog, -alert-dialog), styled in dialogs.css. When one opens from code rather than a Radix Trigger, return focus by hand in onCloseAutoFocus (see ConfirmProvider and MadeItGallery).
+- Overlays use Radix primitives (@radix-ui/react-popover, -dialog, -alert-dialog; tab bars use -tabs), styled in dialogs.css. When one opens from code rather than a Radix Trigger, return focus by hand in onCloseAutoFocus (see ConfirmProvider and MadeItGallery).
 - Icons come from components/icons, which re-exports Lucide (lucide-react) under app names (BellIcon, CloseIcon, ...). Icons size to the text via .lucide in components.css and are hidden from screen readers, so label the button around them. Don't use text symbols (×, ‹, ›, ↗) as icons.
 - Dependencies are pinned to exact versions at least two weeks old (npm install --save-exact).
 - Feature folders hold the page, components, API module, and hooks for that feature.
@@ -49,6 +49,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Permission keys: manage\_household, manage\_members, manage\_roles, manage\_calendar, manage\_content.
 - Built-in roles: Host, Manager, Member. Households can also create custom roles, which affect only that household.
 - Tab and filter state lives in URL query params (for example ?tab=), so refresh keeps the user on the same view.
+- Tab bars use `<Tabs label items value onChange>` from components/ui (Radix Tabs: arrow keys, Home/End, the panel labelled by its tab). Its children are the open tab's panel; `variant="book"` gives the recipe book's outlined toggle and `actions` puts a button at the end of the bar. Filters and pickers that don't swap a panel (the recipe status filter, the Lists picker) stay as aria-pressed buttons.
 - Errors go through getErrorMessage so Supabase messages show in the UI.
 - Load data with useAsyncData(queryKey, load), which runs on TanStack Query (src/lib/queryClient.ts). The key names the data and must include every input load uses, e.g. ['recipes', householdId]; components using the same key share one cached copy, and refresh() from any of them updates all. Pages show cached data instantly and refresh it in the background (staleTime 0); households and permissions use a 5-minute window. fetchMyPersonId() is cached for the whole sign-in. The cache is cleared when the signed-in person changes (AuthProvider).
 - After creating something on one page and opening it on another, refresh or drop the shared key first (see createHousehold, respondToInvitation, and FindRecipesPage's save), or the next page may show the old copy.

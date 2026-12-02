@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Spinner, Stack } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { PetsBoard } from './PetsBoard';
@@ -16,6 +15,11 @@ export function PetsPage() {
 }
 
 type Tab = 'today' | 'routines';
+
+const PET_TABS: TabItem<Tab>[] = [
+    { key: 'today', label: 'Today' },
+    { key: 'routines', label: 'Routines' },
+];
 
 function PetsView({ householdId }: { householdId: string }) {
     const access = useAccess(householdId);
@@ -43,27 +47,17 @@ function PetsView({ householdId }: { householdId: string }) {
         <Stack gap="lg">
             {data.error && <p className="field__error">{data.error}</p>}
 
-            {canManage && (
-                <div className="tabs" role="tablist" aria-label="Pet sections">
-                    {(['today', 'routines'] as Tab[]).map((key) => (
-                        <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={activeTab === key}
-                            className={cn('tabs__tab', activeTab === key && 'tabs__tab--active')}
-                            onClick={() => selectTab(key)}
-                        >
-                            {key === 'today' ? 'Today' : 'Routines'}
-                        </button>
-                    ))}
-                </div>
-            )}
-
-            {activeTab === 'today' ? (
-                <PetsBoard householdId={householdId} data={data} canManage={canManage} />
+            {canManage ? (
+                <Tabs label="Pet sections" items={PET_TABS} value={activeTab} onChange={selectTab}>
+                    {activeTab === 'today' ? (
+                        <PetsBoard householdId={householdId} data={data} canManage={canManage} />
+                    ) : (
+                        <RoutinesManager householdId={householdId} data={data} />
+                    )}
+                </Tabs>
             ) : (
-                <RoutinesManager householdId={householdId} data={data} />
+                // Only managers have Routines, so everyone else sees the board without a tab bar
+                <PetsBoard householdId={householdId} data={data} canManage={canManage} />
             )}
         </Stack>
     );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Card, Spinner, Stack, Tabs } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -96,118 +96,109 @@ export function MessagesPage() {
                 <h1>Messages</h1>
             </header>
 
-            <div className="messages-toolbar">
-                <div className="tabs" role="tablist" aria-label="Message sections">
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === 'messages'}
-                        className={cn('tabs__tab', tab === 'messages' && 'tabs__tab--active')}
-                        onClick={() => setParams({}, { replace: true })}
-                    >
-                        Conversations
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === 'connections'}
-                        className={cn('tabs__tab', tab === 'connections' && 'tabs__tab--active')}
-                        onClick={() => setParams({ tab: 'connections' }, { replace: true })}
-                    >
-                        {incomingCount > 0 ? `Connections (${incomingCount})` : 'Connections'}
-                    </button>
-                </div>
+            <Tabs
+                label="Message sections"
+                items={[
+                    { key: 'messages', label: 'Conversations' },
+                    {
+                        key: 'connections',
+                        label: incomingCount > 0 ? `Connections (${incomingCount})` : 'Connections',
+                    },
+                ]}
+                value={tab}
+                onChange={(key) => setParams(key === 'connections' ? { tab: key } : {}, { replace: true })}
+                actions={
+                    tab === 'messages' && (
+                        <Button variant="secondary" size="sm" onClick={() => setComposing((open) => !open)}>
+                            {composing ? 'Close' : 'New conversation'}
+                        </Button>
+                    )
+                }
+            >
+                {error && <Alert tone="error">{error}</Alert>}
 
-                {tab === 'messages' && (
-                    <Button variant="secondary" size="sm" onClick={() => setComposing((open) => !open)}>
-                        {composing ? 'Close' : 'New conversation'}
-                    </Button>
-                )}
-            </div>
+                {tab === 'connections' ? (
+                    <ConnectionsPanel connections={connections} onChanged={refresh} />
+                ) : composing ? (
+                    <NewConversationForm
+                        households={households}
+                        candidates={candidates}
+                        onCancel={() => setComposing(false)}
+                        onCreated={async (id) => {
+                            setComposing(false);
+                            await refresh();
+                            navigate(`/messages/${id}`);
+                        }}
+                    />
+                ) : (
+                    // On phones only one pane shows: the list, or the open conversation
+                    <div className={cn('messages-layout', conversationId && 'messages-layout--thread-open')}>
+                        <aside className="inbox" aria-label="Conversations">
+                            {inbox.length === 0 ? (
+                                <p className="muted">
+                                    No conversations yet. Start one, or connect with someone first.
+                                </p>
+                            ) : (
+                                <ul className="list-reset inbox-list">
+                                    {inbox.map((item) => {
+                                        // The open conversation is being read, so it never shows a count
+                                        const unread = item.id === conversationId ? 0 : item.unread;
 
-            {error && <Alert tone="error">{error}</Alert>}
-
-            {tab === 'connections' ? (
-                <ConnectionsPanel connections={connections} onChanged={refresh} />
-            ) : composing ? (
-                <NewConversationForm
-                    households={households}
-                    candidates={candidates}
-                    onCancel={() => setComposing(false)}
-                    onCreated={async (id) => {
-                        setComposing(false);
-                        await refresh();
-                        navigate(`/messages/${id}`);
-                    }}
-                />
-            ) : (
-                // On phones only one pane shows: the list, or the open conversation
-                <div className={cn('messages-layout', conversationId && 'messages-layout--thread-open')}>
-                    <aside className="inbox" aria-label="Conversations">
-                        {inbox.length === 0 ? (
-                            <p className="muted">
-                                No conversations yet. Start one, or connect with someone first.
-                            </p>
-                        ) : (
-                            <ul className="list-reset inbox-list">
-                                {inbox.map((item) => {
-                                    // The open conversation is being read, so it never shows a count
-                                    const unread = item.id === conversationId ? 0 : item.unread;
-
-                                    return (
-                                    <li key={item.id}>
-                                        <Link
-                                            to={`/messages/${item.id}`}
-                                            className={cn(
-                                                'inbox-item',
-                                                item.id === conversationId && 'inbox-item--active',
-                                                unread > 0 && 'inbox-item--unread',
-                                            )}
-                                            aria-label={unread > 0 ? `${item.label}, ${unread} unread` : undefined}
-                                        >
-                                            <span className="inbox-item__top">
-                                                <span className="inbox-item__label">{item.label}</span>
-                                                {unread > 0 && (
-                                                    <span className="unread-badge" aria-hidden="true">
-                                                        {unread > 99 ? '99+' : unread}
-                                                    </span>
+                                        return (
+                                        <li key={item.id}>
+                                            <Link
+                                                to={`/messages/${item.id}`}
+                                                className={cn(
+                                                    'inbox-item',
+                                                    item.id === conversationId && 'inbox-item--active',
+                                                    unread > 0 && 'inbox-item--unread',
                                                 )}
-                                            </span>
-                                            <span className="inbox-item__preview muted">
-                        {item.lastBody ?? 'No messages yet'}
-                      </span>
-                                        </Link>
-                                    </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </aside>
+                                                aria-label={unread > 0 ? `${item.label}, ${unread} unread` : undefined}
+                                            >
+                                                <span className="inbox-item__top">
+                                                    <span className="inbox-item__label">{item.label}</span>
+                                                    {unread > 0 && (
+                                                        <span className="unread-badge" aria-hidden="true">
+                                                            {unread > 99 ? '99+' : unread}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <span className="inbox-item__preview muted">
+                            {item.lastBody ?? 'No messages yet'}
+                          </span>
+                                            </Link>
+                                        </li>
+                                        );
+                                    })}
+                                </ul>
+                            )}
+                        </aside>
 
-                    <section className="thread-pane">
-                        {conversationId && (
-                            <Link to="/messages" className="link messages-back">
-                                ← All conversations
-                            </Link>
-                        )}
-                        {!conversationId ? (
-                            <Card>
-                                <p className="muted">Pick a conversation to read it.</p>
-                            </Card>
-                        ) : !active || myPersonId === null ? (
-                            <Alert tone="error">That conversation isn't available to you.</Alert>
-                        ) : (
-                            <ThreadView
-                                key={conversationId}
-                                conversationId={conversationId}
-                                label={active.label}
-                                myPersonId={myPersonId}
-                                onActivity={refresh}
-                            />
-                        )}
-                    </section>
-                </div>
-            )}
+                        <section className="thread-pane">
+                            {conversationId && (
+                                <Link to="/messages" className="link messages-back">
+                                    ← All conversations
+                                </Link>
+                            )}
+                            {!conversationId ? (
+                                <Card>
+                                    <p className="muted">Pick a conversation to read it.</p>
+                                </Card>
+                            ) : !active || myPersonId === null ? (
+                                <Alert tone="error">That conversation isn't available to you.</Alert>
+                            ) : (
+                                <ThreadView
+                                    key={conversationId}
+                                    conversationId={conversationId}
+                                    label={active.label}
+                                    myPersonId={myPersonId}
+                                    onActivity={refresh}
+                                />
+                            )}
+                        </section>
+                    </div>
+                )}
+            </Tabs>
         </Stack>
     );
 }

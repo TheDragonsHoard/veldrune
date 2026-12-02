@@ -12,3 +12,5 @@ export { Input } from './Input';
 export { NoticeBar } from './NoticeBar';
 export { Spinner } from './Spinner';
 export { Stack } from './Stack';
+export { Tabs } from './Tabs';
+export type { TabItem } from './Tabs';

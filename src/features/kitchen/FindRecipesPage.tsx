@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { BookmarkIcon, ExternalLinkIcon } from '../../components/icons';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Card, Input, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { cn } from '../../lib/cn';
 import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { HouseholdShell } from '../households';
@@ -27,6 +26,11 @@ import { RecipeForm } from './RecipeForm';
 import { applyPhotoChange, type PhotoChange } from './recipePhotosApi';
 
 type Tab = 'library' | 'web';
+
+const FIND_TABS: TabItem<Tab>[] = [
+    { key: 'library', label: 'Recipe library' },
+    { key: 'web', label: 'From the web' },
+];
 
 export function FindRecipesPage() {
     return (
@@ -107,63 +111,56 @@ function Finder({ householdId }: { householdId: string }) {
                 <p className="book-title__count">Search the recipe library, or bring one in from the web.</p>
             </header>
 
-            <div className="find-tabs" role="tablist" aria-label="Where to look">
-                {(['library', 'web'] as Tab[]).map((key) => (
-                    <button
-                        key={key}
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === key}
-                        className={cn('book-toggle', tab === key && 'book-toggle--on')}
-                        onClick={() => update({ tab: key === 'library' ? '' : 'web' })}
-                    >
-                        {key === 'library' ? 'Recipe library' : 'From the web'}
-                    </button>
-                ))}
-            </div>
+            <Tabs
+                label="Where to look"
+                variant="book"
+                items={FIND_TABS}
+                value={tab}
+                onChange={(key) => update({ tab: key === 'library' ? '' : 'web' })}
+            >
+                {notice && <Alert tone="info">{notice}</Alert>}
 
-            {notice && <Alert tone="info">{notice}</Alert>}
+                {review && (
+                    <div ref={reviewRef}>
+                        <Card elevated className="book-sheet">
+                            <Stack gap="md">
+                                <header className="find-review__head">
+                                    <h3 className="section-title">Review and save</h3>
+                                    <p className="muted">
+                                        From {review.from}. Check the course, cuisine and details, then save it to the book.
+                                    </p>
+                                </header>
+                                <RecipeForm
+                                    key={review.key}
+                                    householdId={householdId}
+                                    defaultStatus="to_try"
+                                    canHouse={canManage}
+                                    prefill={review.draft}
+                                    hideImport
+                                    onSave={handleSave}
+                                    onCancel={() => setReview(null)}
+                                />
+                            </Stack>
+                        </Card>
+                    </div>
+                )}
 
-            {review && (
-                <div ref={reviewRef}>
-                    <Card elevated className="book-sheet">
-                        <Stack gap="md">
-                            <header className="find-review__head">
-                                <h3 className="section-title">Review and save</h3>
-                                <p className="muted">
-                                    From {review.from}. Check the course, cuisine and details, then save it to the book.
-                                </p>
-                            </header>
-                            <RecipeForm
-                                key={review.key}
-                                householdId={householdId}
-                                defaultStatus="to_try"
-                                canHouse={canManage}
-                                prefill={review.draft}
-                                hideImport
-                                onSave={handleSave}
-                                onCancel={() => setReview(null)}
-                            />
-                        </Stack>
-                    </Card>
-                </div>
-            )}
-
-            {tab === 'library' ? (
-                <LibraryTab
-                    query={params.get('q') ?? ''}
-                    by={params.get('by') === 'ingredient' ? 'ingredient' : 'name'}
-                    bookTitles={bookTitles}
-                    onSearch={(q, by) => update({ q, by: by === 'ingredient' ? 'ingredient' : '' })}
-                    onReview={startReview}
-                />
-            ) : (
-                <WebTab
-                    importUrl={params.get('import') ?? ''}
-                    onImport={(url) => update({ import: url })}
-                    onReview={startReview}
-                />
-            )}
+                {tab === 'library' ? (
+                    <LibraryTab
+                        query={params.get('q') ?? ''}
+                        by={params.get('by') === 'ingredient' ? 'ingredient' : 'name'}
+                        bookTitles={bookTitles}
+                        onSearch={(q, by) => update({ q, by: by === 'ingredient' ? 'ingredient' : '' })}
+                        onReview={startReview}
+                    />
+                ) : (
+                    <WebTab
+                        importUrl={params.get('import') ?? ''}
+                        onImport={(url) => update({ import: url })}
+                        onReview={startReview}
+                    />
+                )}
+            </Tabs>
         </Stack>
     );
 }

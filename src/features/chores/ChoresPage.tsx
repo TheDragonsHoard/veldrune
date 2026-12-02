@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Spinner, Stack } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Alert, Spinner, Stack, Tabs } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { ChoreListTab } from './ChoreListTab';
@@ -56,30 +55,17 @@ function ChoresBoard({ householdId }: { householdId: string }) {
         <Stack gap="lg">
             {board.error && <Alert tone="error">{board.error}</Alert>}
 
-            <div className="tabs" role="tablist" aria-label="Chore sections">
-                {tabs.map((item) => (
-                    <button
-                        key={item.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={activeTab === item.key}
-                        className={cn('tabs__tab', activeTab === item.key && 'tabs__tab--active')}
-                        onClick={() => selectTab(item.key)}
-                    >
-                        {item.label}
-                    </button>
-                ))}
-            </div>
-
-            {activeTab === 'week' && (
-                <ThisWeekTab householdId={householdId} board={board} canManage={canManage} />
-            )}
-            {activeTab === 'schedule' && canManage && (
-                <ScheduleTab householdId={householdId} board={board} />
-            )}
-            {activeTab === 'list' && (
-                <ChoreListTab householdId={householdId} board={board} canManage={canManage} />
-            )}
+            <Tabs label="Chore sections" items={tabs} value={activeTab} onChange={selectTab}>
+                {activeTab === 'week' && (
+                    <ThisWeekTab householdId={householdId} board={board} canManage={canManage} />
+                )}
+                {activeTab === 'schedule' && canManage && (
+                    <ScheduleTab householdId={householdId} board={board} />
+                )}
+                {activeTab === 'list' && (
+                    <ChoreListTab householdId={householdId} board={board} canManage={canManage} />
+                )}
+            </Tabs>
         </Stack>
     );
 }

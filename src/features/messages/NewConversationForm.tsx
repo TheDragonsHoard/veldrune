@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Alert, Button, Card, FormField, Input, Stack, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { createConversation, type Candidate, type ConversationKind } from './messagesApi';
 
@@ -89,82 +88,70 @@ export function NewConversationForm({
                         <h2>Start a conversation</h2>
                     </header>
 
-                    <div className="tabs" role="tablist" aria-label="Conversation type">
-                        {KINDS.map((item) => (
-                            <button
-                                key={item.key}
-                                type="button"
-                                role="tab"
-                                aria-selected={kind === item.key}
-                                className={cn('tabs__tab', kind === item.key && 'tabs__tab--active')}
-                                onClick={() => chooseKind(item.key)}
-                            >
-                                {item.label}
-                            </button>
-                        ))}
-                    </div>
-                    <p className="muted">{kindInfo?.blurb}</p>
+                    <Tabs label="Conversation type" items={KINDS} value={kind} onChange={chooseKind}>
+                        <p className="muted">{kindInfo?.blurb}</p>
 
-                    {error && <Alert tone="error">{error}</Alert>}
+                        {error && <Alert tone="error">{error}</Alert>}
 
-                    {kind === 'household' ? (
-                        households.length === 0 ? (
-                            <p className="muted">You aren't in a household yet.</p>
-                        ) : (
-                            <FormField label="Household" htmlFor="convoHousehold">
-                                <select
-                                    id="convoHousehold"
-                                    className="input"
-                                    value={householdId}
-                                    onChange={(e) => setHouseholdId(e.target.value)}
-                                >
-                                    {households.map((h) => (
-                                        <option key={h.id} value={h.id}>
-                                            {h.name}
-                                        </option>
-                                    ))}
-                                </select>
-                            </FormField>
-                        )
-                    ) : (
-                        <Stack gap="md">
-                            {kind === 'group' && (
-                                <FormField label="Name" htmlFor="convoTitle" hint="Optional">
-                                    <Input
-                                        id="convoTitle"
-                                        maxLength={60}
-                                        placeholder="Dinner plans"
-                                        value={title}
-                                        onChange={(e) => setTitle(e.target.value)}
-                                    />
-                                </FormField>
-                            )}
-
-                            {candidates.length === 0 ? (
-                                <p className="muted">
-                                    Nobody to message yet. Connect with someone on the Connections tab, or join a
-                                    household.
-                                </p>
+                        {kind === 'household' ? (
+                            households.length === 0 ? (
+                                <p className="muted">You aren't in a household yet.</p>
                             ) : (
-                                <fieldset className="convo-people">
-                                    <legend className="field__label">
-                                        {kind === 'direct' ? 'Who to message' : 'Who to include'}
-                                    </legend>
-                                    {candidates.map((person) => (
-                                        <label key={person.person_id} className="share-option">
-                                            <input
-                                                type={kind === 'direct' ? 'radio' : 'checkbox'}
-                                                name="recipients"
-                                                checked={selected.includes(person.person_id)}
-                                                onChange={(e) => togglePerson(person.person_id, e.target.checked)}
-                                            />
-                                            <span>{person.display_name}</span>
-                                        </label>
-                                    ))}
-                                </fieldset>
-                            )}
-                        </Stack>
-                    )}
+                                <FormField label="Household" htmlFor="convoHousehold">
+                                    <select
+                                        id="convoHousehold"
+                                        className="input"
+                                        value={householdId}
+                                        onChange={(e) => setHouseholdId(e.target.value)}
+                                    >
+                                        {households.map((h) => (
+                                            <option key={h.id} value={h.id}>
+                                                {h.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </FormField>
+                            )
+                        ) : (
+                            <Stack gap="md">
+                                {kind === 'group' && (
+                                    <FormField label="Name" htmlFor="convoTitle" hint="Optional">
+                                        <Input
+                                            id="convoTitle"
+                                            maxLength={60}
+                                            placeholder="Dinner plans"
+                                            value={title}
+                                            onChange={(e) => setTitle(e.target.value)}
+                                        />
+                                    </FormField>
+                                )}
+
+                                {candidates.length === 0 ? (
+                                    <p className="muted">
+                                        Nobody to message yet. Connect with someone on the Connections tab, or join a
+                                        household.
+                                    </p>
+                                ) : (
+                                    <fieldset className="convo-people">
+                                        <legend className="field__label">
+                                            {kind === 'direct' ? 'Who to message' : 'Who to include'}
+                                        </legend>
+                                        {candidates.map((person) => (
+                                            <label key={person.person_id} className="share-option">
+                                                <input
+                                                    type={kind === 'direct' ? 'radio' : 'checkbox'}
+                                                    name="recipients"
+                                                    checked={selected.includes(person.person_id)}
+                                                    onChange={(e) => togglePerson(person.person_id, e.target.checked)}
+                                                />
+                                                <span>{person.display_name}</span>
+                                            </label>
+                                        ))}
+                                    </fieldset>
+                                )}
+                            </Stack>
+                        )}
+                    </Tabs>
 
                     <div className="row">
                         <Button

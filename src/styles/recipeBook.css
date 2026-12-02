@@ -209,7 +209,8 @@
     border-left: 1px solid var(--color-border);
 }
 
-.book-toggle--on {
+.book-toggle--on,
+.book-toggle[data-state="active"] {
     color: var(--color-on-primary);
     background: var(--color-primary);
 }

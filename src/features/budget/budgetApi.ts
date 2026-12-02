@@ -16,6 +16,10 @@ export interface BudgetSettings {
     visibility: Visibility;
     /** YYYY-MM-DD; nothing before this counts. */
     started_on: string;
+    /** How many days before a bill is due people are reminded; 0 is off. */
+    reminder_days: number;
+    /** The household's time zone, from the Host's browser, for "due tomorrow". */
+    time_zone: string;
 }
 
 export interface BillShare {
@@ -105,7 +109,7 @@ export interface BudgetSetup {
 /** Settings, bills with their standing shares, and the groceries split. */
 export async function fetchSetup(householdId: string): Promise<BudgetSetup> {
     const [settings, bills, groceries] = await Promise.all([
-        supabase.from('budget_settings').select('visibility, started_on').eq('household_id', householdId).maybeSingle(),
+        supabase.from('budget_settings').select('visibility, started_on, reminder_days, time_zone').eq('household_id', householdId).maybeSingle(),
         supabase
             .from('budget_bills')
             .select('id, name, category, amount_cents, frequency, due_day, due_month, due_on, notes, active, budget_bill_shares(person_id, share_cents)')
@@ -125,6 +129,8 @@ export async function fetchSetup(householdId: string): Promise<BudgetSetup> {
         settings: (settings.data as BudgetSettings | null) ?? {
             visibility: 'shared',
             started_on: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`,
+            reminder_days: 3,
+            time_zone: timeZone(),
         },
         bills: ((bills.data ?? []) as unknown as BillRow[]).map(({ budget_bill_shares, ...rest }) => ({
             ...rest,
@@ -261,6 +267,9 @@ export async function saveSettings(householdId: string, settings: BudgetSettings
         hid: householdId,
         visibility_input: settings.visibility,
         started_on_input: settings.started_on,
+        reminder_days_input: settings.reminder_days,
+        // Saved with the Host's own time zone, so reminders follow their calendar
+        time_zone_input: timeZone(),
     });
     if (error) throw error;
     await refreshBudget(householdId);

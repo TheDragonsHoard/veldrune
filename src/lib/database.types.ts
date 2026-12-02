@@ -241,23 +241,63 @@ export type Database = {
           },
         ]
       }
+      budget_reminders: {
+        Row: {
+          charge_id: string
+          person_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          charge_id: string
+          person_id: string
+          sent_at?: string
+        }
+        Update: {
+          charge_id?: string
+          person_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_reminders_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "budget_charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_reminders_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_settings: {
         Row: {
           household_id: string
+          reminder_days: number
           started_on: string
+          time_zone: string
           updated_at: string
           visibility: string
         }
         ComputedFields: never
         Insert: {
           household_id: string
+          reminder_days?: number
           started_on?: string
+          time_zone?: string
           updated_at?: string
           visibility?: string
         }
         Update: {
           household_id?: string
+          reminder_days?: number
           started_on?: string
+          time_zone?: string
           updated_at?: string
           visibility?: string
         }
@@ -2319,6 +2359,7 @@ export type Database = {
         Returns: string
       }
       budget_is_member: { Args: { hid: string; pid: string }; Returns: boolean }
+      budget_money: { Args: { cents: number }; Returns: string }
       can_edit_recipe: { Args: { rid: string }; Returns: boolean }
       can_read_conversation: { Args: { cid: string }; Returns: boolean }
       can_see_list: {
@@ -2594,6 +2635,10 @@ export type Database = {
         Args: { hid: string; month_input: string; tz_input: string }
         Returns: undefined
       }
+      prepare_budget_month_internal: {
+        Args: { hid: string; month_input: string; tz_input: string }
+        Returns: undefined
+      }
       push_one_off_chore: {
         Args: {
           due_input: string
@@ -2731,6 +2776,10 @@ export type Database = {
         Returns: string
       }
       seed_default_roles: { Args: { hid: string }; Returns: string }
+      send_budget_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       send_message: {
         Args: {
           body_input: string
@@ -2763,7 +2812,9 @@ export type Database = {
       set_budget_settings: {
         Args: {
           hid: string
+          reminder_days_input?: number
           started_on_input: string
+          time_zone_input?: string
           visibility_input: string
         }
         Returns: undefined

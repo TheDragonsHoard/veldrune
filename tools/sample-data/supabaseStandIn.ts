@@ -127,7 +127,7 @@ const tables: Record<string, Row[]> = {
         { id: 'sp9', household_id: H, shopping_item_id: 'i98', item_key: 'paper towels', item_name: 'Paper towels', quantity: '2 packs', store_id: 's1', price_cents: 1899, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-70, 11) },
         { id: 'sp10', household_id: H, shopping_item_id: 'i99', item_key: 'dog pads', item_name: 'Dog pads', quantity: '1 box', store_id: null, price_cents: 2499, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-100, 11) },
     ],
-    budget_settings: [{ household_id: H, visibility: 'shared', started_on: `${day(0).slice(0, 7)}-01` }],
+    budget_settings: [{ household_id: H, visibility: 'shared', started_on: `${day(0).slice(0, 7)}-01`, reminder_days: 3, time_zone: 'America/Chicago' }],
     budget_bills: [
         { id: 'bb1', household_id: H, name: 'Rent', category: 'housing', amount_cents: 180000, frequency: 'monthly', due_day: 1, due_month: null, due_on: null, notes: 'Paid to Lakeview Property', active: true,
           budget_bill_shares: [{ person_id: 'p1', share_cents: 108000 }, { person_id: 'p2', share_cents: 72000 }] },
@@ -205,6 +205,7 @@ const tables: Record<string, Row[]> = {
     ],
     message_attachments: [],
     notifications: [
+        { id: 'n0', person_id: 'p1', household_id: H, kind: 'budget_due', title: 'Internet is due Friday', body: 'Your share is $37.50.', created_at: iso(0, 7), read_at: null, conversation_id: null, recipe_id: null },
         { id: 'n1', person_id: 'p1', household_id: H, title: '2 new messages in Household · McDavid-Hodder', body: 'Ana: Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), read_at: null, conversation_id: 'cv1', recipe_id: null },
         { id: 'n2', person_id: 'p1', household_id: H, title: 'Ana commented on Braised Short Ribs', body: 'Ana: Added a strip of orange peel…', created_at: iso(-2), read_at: null, conversation_id: null, recipe_id: 'r1' },
         { id: 'n3', person_id: 'p1', household_id: H, title: 'Your chore schedule was approved', body: 'Starts this week.', created_at: iso(-3), read_at: iso(-3), conversation_id: null, recipe_id: null },

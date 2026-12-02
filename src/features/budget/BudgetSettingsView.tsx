@@ -41,6 +41,11 @@ export function BudgetSettingsView({ householdId, me, isHost, members }: Setting
                             : 'Money is private: you see the bills, your own shares and payments, and only what you owe or are owed.'}
                     </p>
                     <p className="muted">
+                        {data.settings.reminder_days > 0
+                            ? `You'll get a reminder ${data.settings.reminder_days === 1 ? 'the day before' : `${data.settings.reminder_days} days before`} a bill is due if your share isn't paid.`
+                            : "Bill reminders are off."}
+                    </p>
+                    <p className="muted">
                         Groceries: {split ? `your share is ${split.percent}% of what's bought each month.` : data.groceryShares.length ? "you aren't part of the groceries split." : "they aren't split yet."}
                     </p>
                 </Stack>
@@ -50,7 +55,7 @@ export function BudgetSettingsView({ householdId, me, isHost, members }: Setting
 
     return (
         <Stack gap="lg">
-            <VisibilityForm key={`${data.settings.visibility}-${data.settings.started_on}`} householdId={householdId} setup={data} />
+            <VisibilityForm key={`${data.settings.visibility}-${data.settings.started_on}-${data.settings.reminder_days}`} householdId={householdId} setup={data} />
             <GroceriesForm key={data.groceryShares.map((g) => `${g.person_id}:${g.percent}`).join()} householdId={householdId} setup={data} members={members} me={me} />
         </Stack>
     );
@@ -59,6 +64,7 @@ export function BudgetSettingsView({ householdId, me, isHost, members }: Setting
 function VisibilityForm({ householdId, setup }: { householdId: string; setup: BudgetSetup }) {
     const [visibility, setVisibility] = useState<Visibility>(setup.settings.visibility);
     const [startedOn, setStartedOn] = useState(setup.settings.started_on);
+    const [reminderDays, setReminderDays] = useState(setup.settings.reminder_days);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
@@ -67,7 +73,12 @@ function VisibilityForm({ householdId, setup }: { householdId: string; setup: Bu
         setBusy(true);
         setMessage(null);
         try {
-            await saveSettings(householdId, { visibility, started_on: startedOn });
+            await saveSettings(householdId, {
+                visibility,
+                started_on: startedOn,
+                reminder_days: reminderDays,
+                time_zone: setup.settings.time_zone,
+            });
             setMessage({ tone: 'success', text: 'Saved.' });
         } catch (err) {
             setMessage({ tone: 'error', text: getErrorMessage(err) });
@@ -101,6 +112,29 @@ function VisibilityForm({ householdId, setup }: { householdId: string; setup: Bu
                             </span>
                         </label>
                     </fieldset>
+                    <FormField
+                        label="Reminders"
+                        htmlFor="budgetReminders"
+                        hint={
+                            reminderDays > 0
+                                ? `A notification goes to anyone whose share isn't paid yet, on the morning ${reminderDays === 1 ? 'the day before' : `${reminderDays} days before`} a bill is due (${setup.settings.time_zone.replace('_', ' ')} time).`
+                                : 'Nobody is reminded about bills.'
+                        }
+                    >
+                        <select
+                            id="budgetReminders"
+                            className="input"
+                            value={reminderDays}
+                            onChange={(e) => setReminderDays(Number(e.target.value))}
+                        >
+                            <option value={0}>Off</option>
+                            <option value={1}>1 day before</option>
+                            <option value={2}>2 days before</option>
+                            <option value={3}>3 days before</option>
+                            <option value={5}>5 days before</option>
+                            <option value={7}>A week before</option>
+                        </select>
+                    </FormField>
                     <FormField label="Budget starts" htmlFor="budgetStart" hint="Bills and groceries before this date don't count toward balances">
                         <Input id="budgetStart" type="date" value={startedOn} onChange={(e) => setStartedOn(e.target.value)} />
                     </FormField>

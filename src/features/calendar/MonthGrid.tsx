@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
@@ -70,7 +70,7 @@ export function MonthGrid({
             </div>
 
             <AnimatePresence mode="wait" initial={false}>
-                <motion.div
+                <m.div
                     key={monthId}
                     className="calendar__grid"
                     initial={{ opacity: 0, y: 6 }}
@@ -111,7 +111,7 @@ export function MonthGrid({
                             </button>
                         );
                     })}
-                </motion.div>
+                </m.div>
             </AnimatePresence>
         </div>
     );

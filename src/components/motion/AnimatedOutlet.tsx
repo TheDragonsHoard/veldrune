@@ -1,7 +1,9 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
+import { Suspense } from 'react';
 import { useLocation, useOutlet } from 'react-router-dom';
 import { cn } from '../../lib/cn';
 import { pageVariants } from '../../lib/motion';
+import { Spinner } from '../ui';
 
 export function AnimatedOutlet({ className }: { className?: string }) {
     const location = useLocation();
@@ -9,7 +11,7 @@ export function AnimatedOutlet({ className }: { className?: string }) {
 
     return (
         <AnimatePresence mode="wait" initial={false}>
-            <motion.div
+            <m.div
                 key={location.pathname}
                 className={cn(className)}
                 variants={pageVariants}
@@ -17,8 +19,17 @@ export function AnimatedOutlet({ className }: { className?: string }) {
                 animate="animate"
                 exit="exit"
             >
-                {outlet}
-            </motion.div>
+                {/* Pages download on first visit (see App.tsx); the header stays put meanwhile */}
+                <Suspense
+                    fallback={
+                        <div className="center page-loading">
+                            <Spinner size="lg" />
+                        </div>
+                    }
+                >
+                    {outlet}
+                </Suspense>
+            </m.div>
         </AnimatePresence>
     );
 }

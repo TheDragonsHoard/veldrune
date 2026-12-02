@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { Stack } from '../../components/ui';
 import { CalendarPanel } from '../calendar';
 import { ChoresTile } from '../chores';
@@ -23,7 +23,7 @@ function Overview({ householdId }: { householdId: string }) {
 
     return (
         <Stack gap="xl">
-            <motion.section
+            <m.section
                 className="household-row household-row--top"
                 aria-label="Calendar, shopping, and chores"
                 variants={staggerContainer}
@@ -32,44 +32,44 @@ function Overview({ householdId }: { householdId: string }) {
             >
                 <CalendarPanel householdId={householdId} />
 
-                <motion.div className="household-tile" variants={staggerItem}>
+                <m.div className="household-tile" variants={staggerItem}>
                     <ShoppingTile householdId={householdId} />
-                </motion.div>
+                </m.div>
 
-                <motion.div className="household-tile" variants={staggerItem}>
+                <m.div className="household-tile" variants={staggerItem}>
                     <ChoresTile householdId={householdId} />
-                </motion.div>
-            </motion.section>
+                </m.div>
+            </m.section>
 
-            <motion.section
+            <m.section
                 className="household-row household-row--people"
                 aria-label="Members, roles, lists, kitchen, and pets"
                 variants={staggerContainer}
                 initial="initial"
                 animate="animate"
             >
-                <motion.div className="household-tile" variants={staggerItem}>
+                <m.div className="household-tile" variants={staggerItem}>
                     <MembersPanel householdId={householdId} access={access} />
-                </motion.div>
+                </m.div>
 
                 {access.can('manage_roles') && (
-                    <motion.div className="household-tile" variants={staggerItem}>
+                    <m.div className="household-tile" variants={staggerItem}>
                         <RolesPanel householdId={householdId} access={access} />
-                    </motion.div>
+                    </m.div>
                 )}
 
-                <motion.div className="household-tile" variants={staggerItem}>
+                <m.div className="household-tile" variants={staggerItem}>
                     <ListsTile householdId={householdId} />
-                </motion.div>
+                </m.div>
 
-                <motion.div className="household-tile" variants={staggerItem}>
+                <m.div className="household-tile" variants={staggerItem}>
                     <KitchenTile householdId={householdId} />
-                </motion.div>
+                </m.div>
 
-                <motion.div className="household-tile" variants={staggerItem}>
+                <m.div className="household-tile" variants={staggerItem}>
                     <PetsTile householdId={householdId} />
-                </motion.div>
-            </motion.section>
+                </m.div>
+            </m.section>
         </Stack>
     );
 }

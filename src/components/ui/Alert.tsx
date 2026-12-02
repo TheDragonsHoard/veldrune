@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
@@ -9,7 +9,7 @@ interface AlertProps {
 
 export function Alert({ tone = 'info', children }: AlertProps) {
     return (
-        <motion.div
+        <m.div
             role={tone === 'error' ? 'alert' : 'status'}
             className={cn('alert', `alert--${tone}`)}
             initial={{ opacity: 0, y: -6 }}
@@ -17,6 +17,6 @@ export function Alert({ tone = 'info', children }: AlertProps) {
             transition={{ duration: 0.2 }}
         >
             {children}
-        </motion.div>
+        </m.div>
     );
 }

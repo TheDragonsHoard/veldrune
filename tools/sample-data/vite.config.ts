@@ -9,6 +9,7 @@ import react from '@vitejs/plugin-react';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
+import appConfig from '../../vite.config.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(here, '../..');
@@ -37,4 +38,7 @@ export default defineConfig({
     cacheDir: path.resolve(projectRoot, 'node_modules/.vite-sample'),
     plugins: [sampleDataPlugin(), react()],
     server: { port: SAMPLE_PORT, strictPort: true },
+    // check:pages --build: the same file splitting as the real build, served on the same port
+    build: appConfig.build,
+    preview: { port: SAMPLE_PORT, strictPort: true },
 });

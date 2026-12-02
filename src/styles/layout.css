@@ -140,3 +140,8 @@
         display: none;
     }
 }
+
+/* While a page is still downloading (AnimatedOutlet) */
+.page-loading {
+    min-height: 40vh;
+}

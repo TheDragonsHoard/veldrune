@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshIcon } from '../../components/icons';
@@ -197,7 +197,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
 
                 <AnimatePresence initial={false}>
                     {showForm && (
-                        <motion.div
+                        <m.div
                             key="event-form"
                             variants={pageVariants}
                             initial="initial"
@@ -205,7 +205,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                             exit="exit"
                         >
                             <AddEventForm householdId={householdId} onCreated={handleCreated} />
-                        </motion.div>
+                        </m.div>
                     )}
                 </AnimatePresence>
 
@@ -235,7 +235,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                     ) : selectedEvents.length === 0 ? (
                         <p className="muted">Nothing on this day.</p>
                     ) : (
-                        <motion.ul
+                        <m.ul
                             className="day-events list-reset"
                             variants={staggerContainer}
                             initial="initial"
@@ -243,7 +243,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                         >
                             {selectedEvents.map((event) => {
                                 return (
-                                    <motion.li key={event.id} className="event-item" variants={staggerItem}>
+                                    <m.li key={event.id} className="event-item" variants={staggerItem}>
                                         <div className="event-item__body">
                                             <span className="event-item__title">{event.title}</span>
                                             <span className="event-item__time">
@@ -263,10 +263,10 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                                                 </Button>
                                             )}
                                         </div>
-                                    </motion.li>
+                                    </m.li>
                                 );
                             })}
-                        </motion.ul>
+                        </m.ul>
                     )}
                 </section>
             </Stack>

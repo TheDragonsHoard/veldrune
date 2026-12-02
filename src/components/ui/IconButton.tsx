@@ -1,4 +1,4 @@
-import { motion, type HTMLMotionProps } from 'motion/react';
+import { m, type HTMLMotionProps } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
@@ -21,7 +21,7 @@ export function IconButton({
                                ...props
                            }: IconButtonProps) {
     return (
-        <motion.button
+        <m.button
             type={type}
             aria-label={label}
             title={label}
@@ -32,7 +32,7 @@ export function IconButton({
             transition={{ duration: 0.15 }}
             {...props}
         >
-            <motion.span
+            <m.span
                 className="icon-btn__glyph"
                 animate={spinning ? { rotate: 360 } : { rotate: 0 }}
                 transition={
@@ -42,7 +42,7 @@ export function IconButton({
                 }
             >
                 {icon}
-            </motion.span>
-        </motion.button>
+            </m.span>
+        </m.button>
     );
 }

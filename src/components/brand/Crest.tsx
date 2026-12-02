@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { easeOut } from '../../lib/motion';
 import { cn } from '../../lib/cn';
 
@@ -8,7 +8,7 @@ interface CrestProps {
 
 export function Crest({ className }: CrestProps) {
     return (
-        <motion.img
+        <m.img
             src="/veldrune-logo.png"
             alt="Veldrune: Intelligent Stewardship"
             className={cn('crest', className)}

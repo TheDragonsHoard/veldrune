@@ -1,28 +1,93 @@
+import { lazy, useEffect, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell, AuthLayout } from './components/layout';
-import {
-    ForgotPasswordPage,
-    RequireAuth,
-    ResetPasswordPage,
-    SignInPage,
-    SignUpPage,
-} from './features/auth';
-import { DashboardPage } from './features/dashboard/DashboardPage';
-import { ChoresPage } from './features/chores';
-import { HouseholdPage, NewHouseholdPage } from './features/households';
-import {
-    FindRecipesPage,
-    KitchenPage,
-    PantryPage,
-    RecipeReaderPage,
-    SaveRecipeRedirect,
-} from './features/kitchen';
-import { ListsPage } from './features/lists';
-import { MessagesPage } from './features/messages';
-import { PetsPage } from './features/pets';
-import { ShoppingPage } from './features/shopping';
+import { RequireAuth } from './features/auth/RequireAuth';
+
+/*
+  Each page is its own download, fetched the first time it's opened, so a phone
+  doesn't load the whole app before showing anything. Once the first page is up,
+  the rest download quietly in the background, so moving between sections stays
+  instant. AnimatedOutlet shows a spinner while a page is still arriving.
+*/
+
+type PageModule = Record<string, ComponentType>;
+
+const pageLoaders = {
+    SignInPage: () => import('./features/auth/SignInPage'),
+    SignUpPage: () => import('./features/auth/SignUpPage'),
+    ForgotPasswordPage: () => import('./features/auth/ForgotPasswordPage'),
+    ResetPasswordPage: () => import('./features/auth/ResetPasswordPage'),
+    DashboardPage: () => import('./features/dashboard/DashboardPage'),
+    HouseholdPage: () => import('./features/households/HouseholdPage'),
+    NewHouseholdPage: () => import('./features/households/NewHouseholdPage'),
+    ShoppingPage: () => import('./features/shopping/ShoppingPage'),
+    ListsPage: () => import('./features/lists/ListsPage'),
+    KitchenPage: () => import('./features/kitchen/KitchenPage'),
+    FindRecipesPage: () => import('./features/kitchen/FindRecipesPage'),
+    RecipeReaderPage: () => import('./features/kitchen/RecipeReaderPage'),
+    PantryPage: () => import('./features/kitchen/PantryPage'),
+    SaveRecipeRedirect: () => import('./features/kitchen/SaveRecipeRedirect'),
+    ChoresPage: () => import('./features/chores/ChoresPage'),
+    PetsPage: () => import('./features/pets/PetsPage'),
+    MessagesPage: () => import('./features/messages/MessagesPage'),
+} satisfies Record<string, () => Promise<unknown>>;
+
+type PageName = keyof typeof pageLoaders;
+
+/** A page that downloads the first time it's shown. Pages are named exports. */
+function page(name: PageName) {
+    return lazy(async () => {
+        const module = (await pageLoaders[name]()) as unknown as PageModule;
+        return { default: module[name] };
+    });
+}
+
+const SignInPage = page('SignInPage');
+const SignUpPage = page('SignUpPage');
+const ForgotPasswordPage = page('ForgotPasswordPage');
+const ResetPasswordPage = page('ResetPasswordPage');
+const DashboardPage = page('DashboardPage');
+const HouseholdPage = page('HouseholdPage');
+const NewHouseholdPage = page('NewHouseholdPage');
+const ShoppingPage = page('ShoppingPage');
+const ListsPage = page('ListsPage');
+const KitchenPage = page('KitchenPage');
+const FindRecipesPage = page('FindRecipesPage');
+const RecipeReaderPage = page('RecipeReaderPage');
+const PantryPage = page('PantryPage');
+const SaveRecipeRedirect = page('SaveRecipeRedirect');
+const ChoresPage = page('ChoresPage');
+const PetsPage = page('PetsPage');
+const MessagesPage = page('MessagesPage');
+
+/**
+ * After the first page is up, fetches the others in the background. It waits a few
+ * seconds first: while the first page waits on its data the browser looks idle, and
+ * starting then would compete with that page on a slow phone connection.
+ */
+const PRELOAD_AFTER_MS = 4000;
+
+function usePreloadPages() {
+    useEffect(() => {
+        const preload = () => {
+            for (const load of Object.values(pageLoaders)) void load().catch(() => undefined);
+        };
+        let idleId: number | undefined;
+        const timer = setTimeout(() => {
+            // Safari has no requestIdleCallback; there the delay alone does the job
+            if ('requestIdleCallback' in window) idleId = window.requestIdleCallback(preload, { timeout: 4000 });
+            else preload();
+        }, PRELOAD_AFTER_MS);
+        return () => {
+            clearTimeout(timer);
+            if (idleId !== undefined) window.cancelIdleCallback(idleId);
+        };
+    }, []);
+}
 
 export default function App() {
+    usePreloadPages();
+
     return (
         <Routes>
             {/* Public: sign-in, sign-up, and password recovery */}

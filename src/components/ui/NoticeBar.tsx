@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { CloseIcon } from '../icons';
 import type { Notice } from '../../lib/useTimedNotice';
 import { Alert } from './Alert';
@@ -12,7 +12,7 @@ export function NoticeBar({ notice, onDismiss }: NoticeBarProps) {
     return (
         <AnimatePresence initial={false}>
             {notice && (
-                <motion.div
+                <m.div
                     key={notice.text}
                     className="notice-bar"
                     initial={{ opacity: 0, y: -6 }}
@@ -33,7 +33,7 @@ export function NoticeBar({ notice, onDismiss }: NoticeBarProps) {
               </button>
             </span>
                     </Alert>
-                </motion.div>
+                </m.div>
             )}
         </AnimatePresence>
     );

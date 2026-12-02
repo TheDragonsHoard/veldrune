@@ -1,4 +1,4 @@
-import { motion, type HTMLMotionProps } from 'motion/react';
+import { m, type HTMLMotionProps } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Spinner } from './Spinner';
@@ -23,7 +23,7 @@ export function Button({
                            ...props
                        }: ButtonProps) {
     return (
-        <motion.button
+        <m.button
             type={type}
             disabled={disabled || loading}
             className={cn(
@@ -40,6 +40,6 @@ export function Button({
         >
             {loading && <Spinner size="sm" />}
             <span>{children}</span>
-        </motion.button>
+        </m.button>
     );
 }

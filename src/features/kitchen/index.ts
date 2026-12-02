@@ -1,6 +1,3 @@
-export { FindRecipesPage } from './FindRecipesPage';
-export { KitchenPage } from './KitchenPage';
-export { SaveRecipeRedirect } from './SaveRecipeRedirect';
+// Pages are not exported here: App.tsx loads each one on demand, and exporting
+// them would pull every page into the first download.
 export { KitchenTile } from './KitchenTile';
-export { PantryPage } from './PantryPage';
-export { RecipeReaderPage } from './RecipeReaderPage';

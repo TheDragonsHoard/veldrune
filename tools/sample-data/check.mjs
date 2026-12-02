@@ -4,6 +4,7 @@
     npm run check:pages               every check, prints a report
     npm run check:pages -- --shots    also saves a screenshot of every page at every width
     npm run check:pages -- --headed   shows the browser while it runs
+    npm run check:pages -- --build    checks a production build, split into files as deployed
 
   1. Pages: every page at phone, tablet and desktop width shows its main content,
      logs no errors, and doesn't scroll sideways.
@@ -16,7 +17,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { createServer } from 'vite';
+import { build, createServer, preview } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
@@ -120,15 +121,26 @@ async function countRequests(context, base) {
 async function main() {
     if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
-    const server = await createServer({ configFile: path.join(here, 'vite.config.ts'), logLevel: 'error' });
-    await server.listen();
+    const configFile = path.join(here, 'vite.config.ts');
+    let server;
+    if (args.has('--build')) {
+        // The production build, served as-is: pages arrive as separate files, as on Vercel
+        const outDir = path.resolve(here, '../../node_modules/.vite-sample/dist');
+        await build({ configFile, logLevel: 'error', build: { outDir, emptyOutDir: true } });
+        server = await preview({ configFile, logLevel: 'error', build: { outDir }, preview: { strictPort: true } });
+    } else {
+        server = await createServer({ configFile, logLevel: 'error' });
+        await server.listen();
+    }
+    // Both kinds of server close the same way
+    const stopServer = () => (server.close ? server.close() : new Promise((done) => server.httpServer.close(done)));
     const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 
     let browser;
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
     } catch (err) {
-        await server.close();
+        await stopServer();
         console.error('Could not start the browser. Install it once with: npx playwright install chromium');
         console.error(String(err).split('\n')[0]);
         process.exit(1);
@@ -159,7 +171,7 @@ async function main() {
         process.exitCode = failures.length ? 1 : 0;
     } finally {
         await browser.close();
-        await server.close();
+        await stopServer();
     }
 }
 

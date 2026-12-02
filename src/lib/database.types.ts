@@ -1420,6 +1420,61 @@ export type Database = {
           },
         ]
       }
+      pantry_barcodes: {
+        Row: {
+          barcode: string
+          brand: string | null
+          household_id: string
+          image_url: string | null
+          location: string | null
+          name: string
+          quantity: number | null
+          store_id: string | null
+          unit: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          barcode: string
+          brand?: string | null
+          household_id: string
+          image_url?: string | null
+          location?: string | null
+          name: string
+          quantity?: number | null
+          store_id?: string | null
+          unit?: string | null
+          updated_at?: string
+        }
+        Update: {
+          barcode?: string
+          brand?: string | null
+          household_id?: string
+          image_url?: string | null
+          location?: string | null
+          name?: string
+          quantity?: number | null
+          store_id?: string | null
+          unit?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pantry_barcodes_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pantry_barcodes_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pantry_cooks: {
         Row: {
           cooked_at: string
@@ -1479,41 +1534,53 @@ export type Database = {
       pantry_items: {
         Row: {
           added_by: string | null
+          barcode: string | null
+          brand: string | null
           created_at: string
           expires_on: string | null
           household_id: string
           id: string
+          image_url: string | null
           location: string
           low_at: number | null
           name: string
           quantity: number
+          store_id: string | null
           unit: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           added_by?: string | null
+          barcode?: string | null
+          brand?: string | null
           created_at?: string
           expires_on?: string | null
           household_id: string
           id?: string
+          image_url?: string | null
           location?: string
           low_at?: number | null
           name: string
           quantity?: number
+          store_id?: string | null
           unit?: string
           updated_at?: string
         }
         Update: {
           added_by?: string | null
+          barcode?: string | null
+          brand?: string | null
           created_at?: string
           expires_on?: string | null
           household_id?: string
           id?: string
+          image_url?: string | null
           location?: string
           low_at?: number | null
           name?: string
           quantity?: number
+          store_id?: string | null
           unit?: string
           updated_at?: string
         }
@@ -1530,6 +1597,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pantry_items_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -2850,6 +2924,25 @@ export type Database = {
       }
       share_household: { Args: { a: string; b: string }; Returns: boolean }
       shares_household_with: { Args: { pid: string }; Returns: boolean }
+      stock_pantry_from_scan: {
+        Args: {
+          amount_input: number
+          barcode_input: string
+          brand_input: string
+          expires_input: string
+          hid: string
+          image_input: string
+          location_input: string
+          name_input: string
+          pantry_item_input: string
+          store_input: string
+          unit_input: string
+        }
+        Returns: {
+          added_to_existing: boolean
+          pantry_item_id: string
+        }[]
+      }
       undo_cooking: { Args: { cook_id_input: string }; Returns: undefined }
       undo_pet_log: { Args: { log_id_input: string }; Returns: undefined }
       update_proposed_assignment: {

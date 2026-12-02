@@ -921,3 +921,112 @@
         width: 30%;
     }
 }
+
+/* ---------- Scan to add (kitchen/scan) ---------- */
+
+.scan-dialog {
+    width: min(calc(100vw - 2 * var(--space-4)), 32rem);
+}
+
+.scanner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.scanner__view {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background: var(--color-forest-ink);
+    border-radius: var(--radius-md);
+}
+
+.scanner__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Where to hold the barcode */
+.scanner__frame {
+    position: absolute;
+    inset: 30% 12%;
+    border: 2px solid var(--color-gold-bright);
+    border-radius: var(--radius-md);
+    /* The token's scrim, lightened, so the picture around the frame stays visible */
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--color-scrim) 35%, transparent);
+}
+
+.scanner__starting {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    color: var(--color-parchment);
+    font-size: var(--text-sm);
+}
+
+.scanner__hint {
+    min-height: 1.2em;
+    font-size: var(--text-sm);
+    text-align: center;
+}
+
+.scanner__typed {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.scan-looking {
+    gap: var(--space-2);
+    min-height: 8rem;
+}
+
+.scan-added {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-sm);
+    background: var(--color-success-bg);
+    border-radius: var(--radius-md);
+}
+
+.scan-added__title {
+    font-weight: 600;
+    color: var(--color-success);
+}
+
+.scan-review__head {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+}
+
+.scan-review__photo {
+    width: 4.5rem;
+    height: 4.5rem;
+    object-fit: contain;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.scan-review__source,
+.scan-review__code {
+    font-size: var(--text-sm);
+}
+
+.scan-review__code {
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+.scan-review__match {
+    font-weight: 600;
+    color: var(--color-primary);
+}

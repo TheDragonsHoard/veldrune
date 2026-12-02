@@ -108,7 +108,7 @@ const tables: Record<string, Row[]> = {
     ],
     pantry_items: [
         { id: 'pa1', household_id: H, name: 'Flour', quantity: 1, unit: 'bag', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p1' },
-        { id: 'pa2', household_id: H, name: 'Eggs', quantity: 6, unit: 'each', low_at: 4, location: 'fridge', expires_on: day(5), added_by: 'p2' },
+        { id: 'pa2', household_id: H, name: 'Eggs', quantity: 6, unit: 'each', low_at: 4, location: 'fridge', expires_on: day(5), added_by: 'p2', barcode: '041250000005', brand: 'Vital Farms', store_id: 's1', image_url: null },
         { id: 'pa3', household_id: H, name: 'Frozen peas', quantity: 2, unit: 'bag', low_at: null, location: 'freezer', expires_on: null, added_by: 'p1' },
         { id: 'pa4', household_id: H, name: 'Milk', quantity: 0, unit: 'gallon', low_at: 1, location: 'fridge', expires_on: day(-1), added_by: 'p1' },
         { id: 'pa5', household_id: H, name: 'Arborio rice', quantity: 1.5, unit: 'lb', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p2' },
@@ -261,6 +261,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { kind: 'net', person_a: 'p2', person_b: null, amount_cents: -33574 },
         { kind: 'owe', person_a: 'p2', person_b: 'p1', amount_cents: 33574 },
     ],
+    stock_pantry_from_scan: () => [{ pantry_item_id: 'pa-new', added_to_existing: false }],
     cook_recipe: () => 'ck-new',
     undo_cooking: () => null,
     list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],

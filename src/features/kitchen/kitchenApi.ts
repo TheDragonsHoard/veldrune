@@ -18,6 +18,12 @@ export interface PantryItem {
     location: PantryLocation;
     expires_on: string | null;
     added_by: string | null;
+    /** Set when stocked by scanning (pantry_barcodes_phase30.sql). */
+    barcode: string | null;
+    brand: string | null;
+    /** The store it came from. */
+    store_id: string | null;
+    image_url: string | null;
 }
 
 export interface NewPantryItem {
@@ -147,7 +153,7 @@ export interface ShoppingAddResult {
 export async function fetchPantry(householdId: string): Promise<PantryItem[]> {
     const { data, error } = await supabase
         .from('pantry_items')
-        .select('id, name, quantity, unit, low_at, location, expires_on, added_by')
+        .select('id, name, quantity, unit, low_at, location, expires_on, added_by, barcode, brand, store_id, image_url')
         .eq('household_id', householdId)
         .order('name');
     if (error) throw error;

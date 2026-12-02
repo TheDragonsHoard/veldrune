@@ -17,6 +17,7 @@ import { formatAmount } from './cookingApi';
 import { RecentlyMade } from './RecentlyMade';
 import { usePantry } from './usePantry';
 import { usePantryCooks } from './usePantryCooks';
+import { ScanToPantryDialog } from './scan/ScanToPantryDialog';
 
 const LOCATIONS: PantryLocation[] = ['pantry', 'fridge', 'freezer'];
 const LOCATION_LABELS: Record<PantryLocation, string> = {
@@ -43,7 +44,8 @@ export function PantryTab({ householdId }: { householdId: string }) {
 
     const [notice, setNotice] = useState<Notice | null>(null);
 
-    const { items, myPersonId, loading, error: loadError, refresh: load } = usePantry(householdId);
+    const { items, myPersonId, stores, loading, error: loadError, refresh: load } = usePantry(householdId);
+    const storeName = (id: string | null) => (id ? stores.find((s) => s.id === id)?.name : undefined);
     const cooking = usePantryCooks(householdId);
 
     // The latest recipe each item went into, for its "last used" line. Cooks come newest first.
@@ -93,6 +95,10 @@ export function PantryTab({ householdId }: { householdId: string }) {
                     {loadError && <Alert tone="error">{loadError}</Alert>}
                     {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
+                    <div className="row">
+                        <ScanToPantryDialog householdId={householdId} items={items} stores={stores} />
+                    </div>
+
                     <AddPantryForm
                         householdId={householdId}
                         onSave={(input) => attempt(() => addPantryItem(input), `Added ${input.name}.`)}
@@ -125,6 +131,8 @@ export function PantryTab({ householdId }: { householdId: string }) {
                         </span>
                                             <span className="muted pantry-item__meta">
                           {LOCATION_LABELS[item.location]}
+                                            {item.brand && ` · ${item.brand}`}
+                                            {storeName(item.store_id) && ` · from ${storeName(item.store_id)}`}
                                                 {item.expires_on &&
                                                     ` · expires ${new Date(`${item.expires_on}T00:00:00`).toLocaleDateString()}`}
                         </span>

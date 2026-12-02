@@ -23,7 +23,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 | src/features/households/ | HouseholdShell (header and nav), HouseholdPage (overview tiles) |
 | src/features/calendar/ | Calendar panel, month grid, Google sync APIs |
 | src/features/members/ | Members, roles, role editor, invitations, permissions |
-| src/features/shopping/ | Shopping page, tile, API and hook |
+| src/features/shopping/ | Shopping page, tile, API and hook; money.ts and spending.ts hold the maths, with tests beside them |
 | src/features/lists/ | Shared lists page (?list= selects the open list), overview tile, API and hook |
 | src/features/kitchen/ | Recipe book (KitchenPage), recipe page (RecipeReaderPage) with discussion and variations, recipe form, pantry. courses.ts and categories.ts hold the course, cuisine and diet lists, which must match the database checks |
 | src/features/chores/ | Chores page with This Week, Schedule and Chore List tabs |
@@ -61,6 +61,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Don't write useEffect(() => { refresh() }), which fails react-hooks/set-state-in-effect. Keep npm run lint at zero problems.
 - SQL is saved to supabase/ and run from the file, followed by check queries.
 - Sample data: `npm run dev:sample` runs the app at localhost:5199 with no sign-in or database (changes aren't kept). `npm run check:pages` checks all 15 pages at phone, tablet and desktop width (content shows, no errors, no sideways scroll) and counts the requests in a typical session (163 on Dec 1, 2026); add `-- --build` to check the production build as deployed (split into files), and `-- --shots` for screenshots in tools/sample-data/shots (ignored by git). Run it before committing UI or data-loading changes. New pages go in its PAGES list, and new columns the app reads go in the stand-in's sample rows. Needs `npx playwright install chromium` once.
+- Tests (Dec 2, 2026): `npm test` runs Vitest (5.1.1) on src/\*\*/\*.test.ts, `npm run test:watch` reruns on save. They run in America/Chicago (vitest.config.ts) so day and month grouping is the same on every computer. Covered: shopping money maths (money.test.ts: dollars in and out, coupons good until the end of their local day, list totals and their text) and spending (spending.test.ts: one price per item, months, trips, stores). Keep the maths in files with no database import (money.ts, spending.ts) so tests can load them; spendingApi.ts only fetches.
 - The Supabase client is typed from src/lib/database.types.ts (generated, never hand-edited). After every migration, regenerate it with `npx supabase gen types typescript --remote --schema public > src/lib/database.types.ts`, then run `npx tsc -b`. The generated function arguments are all non-null, but our SQL functions take NULL on purpose (no id when creating, no photo, no store): wrap those arguments in sqlNull() from src/lib/sql.ts rather than casting the whole call.
 
 ## Features built and confirmed working

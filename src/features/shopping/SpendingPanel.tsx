@@ -3,7 +3,8 @@ import { Alert, Card, Spinner, Stack } from '../../components/ui';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { formatCents } from './money';
 import type { Store } from './shoppingApi';
-import { fetchPurchases, monthKey, monthTotals, netOf, storeTotals, tripsOf } from './spendingApi';
+import { monthKey, monthTotals, netOf, storeTotals, tripsOf } from './spending';
+import { fetchPurchases } from './spendingApi';
 
 const monthLong = new Intl.DateTimeFormat('en-US', { month: 'long' });
 const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });

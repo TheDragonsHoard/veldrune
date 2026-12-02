@@ -34,6 +34,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 | src/App.tsx | All routes |
 | supabase/functions/ | google-calendar-connect, -callback (no JWT), -pull, -push, import-recipe, \_shared/ (householdPush.ts is used only by -pull and -push) |
 | supabase/\*.sql | Migrations, in the order listed below |
+| tools/make-icons.mjs | Development only: makes public/icons from the logo |
 | tools/sample-data/ | Development only: supabaseStandIn.ts (answers every query with sample data and counts requests), vite.config.ts (serves the app with it), check.mjs (browser checks). Never imported by the app |
 
 ## Conventions
@@ -75,6 +76,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Pets: a daily board for dog pads and dog food, cat canned food and pill schedule, configurable routines, and extra feedings at a chosen time.
 - Messaging code is delivered (see open items for confirmation).
 - Notifications bell.
+- Add to home screen (Dec 2, 2026): public/manifest.webmanifest (name Veldrune, opens /app full screen, parchment background, forest theme colour) and icons in public/icons cropped from the dragon in veldrune-logo.png, including a maskable icon for Android and apple-touch-icon for iPhone. index.html links them and sets the theme colour for light and dark mode. Chrome reports it installable with no errors. If the logo changes, run `node tools/make-icons.mjs`. There is no service worker, so it doesn't work offline.
 
 ## Edge functions, deployment and secrets
 

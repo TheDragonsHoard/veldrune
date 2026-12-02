@@ -3,8 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1f4a33" />
+  <!-- Browser bar colour: forest green, or the dark theme's ink when the phone is in dark mode -->
+  <meta name="theme-color" content="#1f4a33" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f2216" media="(prefers-color-scheme: dark)" />
   <link rel="icon" type="image/png" href="/favicon.ico" />
+
+  <!-- Add to home screen: name, icons and full-screen launch (manifest.webmanifest) -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Veldrune" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
   <title>Veldrune: Intelligent Stewardship</title>
 </head>
 <body>

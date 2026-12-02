@@ -64,7 +64,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 
 - Google Calendar sync: connect, pull, push, and a Host Reconnect button.
 - Households: create, switch, roles and permissions, email invitations with a role, member removal.
-- Shopping: items are added by ingredient. An item goes on the list only when it is out of stock.
+- Shopping: items are added by ingredient. An item goes on the list only when it is out of stock. The list is live (realtime\_shopping\_phase27, Dec 2, 2026): useShopping subscribes to shopping\_items and stores and reloads once per burst of changes, so everyone's open list, the overview tile and the Spending tab stay current.
 - Pantry: a separate tab from the recipe book, with stock checks against the shopping rules.
 - Recipe book: redesigned Dec 1, 2026 as an upscale bound-book layout (title page, contents by course as chapters, photo cards, folio recipe page). Categories: course (chapters), cuisine, dietary tags, prep and cook time. Filters (search, cuisine, diet, time, status) and sort live in URL params. Optional photo per recipe (private recipe-photos bucket). "Make a variation" saves an edited copy as a new recipe linked by based\_on\_id. Each recipe has a live discussion; its author and past commenters are notified, one notification per recipe. Recipes can be edited.
 - "From our kitchen": any household member can add their own photo of a recipe they made (recipe\_made\_photos, no notifications, by owner decision). Editors can make one the cover.
@@ -124,6 +124,7 @@ All 22 migrations were confirmed applied to the hosted project on Dec 1, 2026 (e
 38. pantry\_stock\_phase24 (recipe\_pantry\_stock(), read-only; applied Dec 2, 2026; must run before the app that calls it)
 39. pantry\_restock\_phase25 (shopping\_items.restocked\_at; plan\_restock() and restock\_from\_shopping(); applied Dec 2, 2026; must run before the app that reads restocked\_at)
 40. shopping\_spending\_phase26 (shopping\_prices.shopping\_item\_id and coupon\_cents; the remember-price trigger records them and deletes an item's prices when it is unchecked; applied Dec 2, 2026; must run before the app that reads the new columns)
+41. realtime\_shopping\_phase27 (adds shopping\_items and stores to the supabase\_realtime publication; applied Dec 2, 2026; works with the app before or after)
 
 Core tables from household\_phase1: households, people, units, memberships, events, lists, list\_items, chores. Core helpers, all security definer: current\_person\_id(), is\_active\_member(), is\_active\_admin(), is\_in\_unit(), can\_see\_scoped(), shares\_household\_with(), and the create\_household(household\_name) RPC.
 

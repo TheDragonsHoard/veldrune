@@ -132,6 +132,39 @@ export async function deleteShoppingItem(itemId: string): Promise<void> {
     if (error) throw error;
 }
 
+/** Tables whose changes affect the shopping list. Published by realtime_shopping_phase27.sql. */
+const LIVE_TABLES = ['shopping_items', 'stores'] as const;
+
+/**
+ * Calls onChange whenever the household's shopping list may have changed: an item
+ * added, checked off, priced, put away or removed, or a store added or removed.
+ * Inserts and updates are filtered to the household. Deletes can't be filtered by
+ * Realtime, so any delete triggers onChange; a reload is cheap. Returns a cleanup function.
+ */
+export function subscribeToShoppingChanges(householdId: string, onChange: () => void): () => void {
+    let channel = supabase.channel(`shopping:${householdId}:${crypto.randomUUID()}`);
+
+    for (const table of LIVE_TABLES) {
+        channel = channel
+            .on(
+                'postgres_changes',
+                { event: 'INSERT', schema: 'public', table, filter: `household_id=eq.${householdId}` },
+                onChange,
+            )
+            .on(
+                'postgres_changes',
+                { event: 'UPDATE', schema: 'public', table, filter: `household_id=eq.${householdId}` },
+                onChange,
+            )
+            .on('postgres_changes', { event: 'DELETE', schema: 'public', table }, onChange);
+    }
+
+    channel.subscribe();
+    return () => {
+        void supabase.removeChannel(channel);
+    };
+}
+
 export async function clearCheckedItems(householdId: string): Promise<number> {
     const { data, error } = await supabase.rpc('clear_checked_items', { hid: householdId });
     if (error) throw error;

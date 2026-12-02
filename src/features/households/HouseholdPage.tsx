@@ -5,9 +5,9 @@ import { CalendarPanel } from '../calendar';
 import { ChoresTile } from '../chores';
 import { KitchenTile } from '../kitchen';
 import { ListsTile } from '../lists';
-import { MembersPanel, RolesPanel, useAccess } from '../members';
 import { PetsTile } from '../pets';
 import { ShoppingTile } from '../shopping';
+import { ReceiptTile } from '../shopping/receipts/ReceiptTile';
 import { staggerContainer, staggerItem } from '../../lib/motion';
 import { HouseholdShell } from './HouseholdShell';
 
@@ -20,8 +20,6 @@ export function HouseholdPage() {
 }
 
 function Overview({ householdId }: { householdId: string }) {
-    const access = useAccess(householdId);
-
     return (
         <Stack gap="xl">
             <m.section
@@ -42,22 +40,17 @@ function Overview({ householdId }: { householdId: string }) {
                 </m.div>
             </m.section>
 
+            {/* People and roles live on the Manage page (ManagePage.tsx) */}
             <m.section
                 className="household-row household-row--people"
-                aria-label="Members, roles, lists, kitchen, pets, and budget"
+                aria-label="Receipts, lists, kitchen, pets, and budget"
                 variants={staggerContainer}
                 initial="initial"
                 animate="animate"
             >
                 <m.div className="household-tile" variants={staggerItem}>
-                    <MembersPanel householdId={householdId} access={access} />
+                    <ReceiptTile householdId={householdId} />
                 </m.div>
-
-                {access.can('manage_roles') && (
-                    <m.div className="household-tile" variants={staggerItem}>
-                        <RolesPanel householdId={householdId} access={access} />
-                    </m.div>
-                )}
 
                 <m.div className="household-tile" variants={staggerItem}>
                     <ListsTile householdId={householdId} />

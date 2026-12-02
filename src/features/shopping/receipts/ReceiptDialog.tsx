@@ -25,6 +25,10 @@ interface ReceiptDialogProps {
     me: string | null;
     pantry: PantryItem[];
     onSaved: (message: string) => void;
+    /** Tick every item for the pantry to start with (the overview's quick scan). */
+    stockPantryByDefault?: boolean;
+    /** The button's wording. */
+    buttonLabel?: string;
 }
 
 /**
@@ -36,7 +40,7 @@ export function ReceiptDialog(props: ReceiptDialogProps) {
     return (
         <Dialog.Root open={open} onOpenChange={setOpen}>
             <Dialog.Trigger asChild>
-                <Button>Add a receipt</Button>
+                <Button>{props.buttonLabel ?? 'Add a receipt'}</Button>
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
@@ -152,6 +156,7 @@ function ReviewReceipt({
     source,
     onCancel,
     onSaved,
+    stockPantryByDefault = false,
 }: ReceiptDialogProps & { parsed: ParsedReceipt; source: 'device' | 'ai' | 'manual'; onCancel: () => void }) {
     const matchedStore = stores.find((s) => s.name === parsed.storeName);
     const [storeId, setStoreId] = useState(matchedStore?.id ?? '');
@@ -166,7 +171,7 @@ function ReviewReceipt({
             quantity: i.quantity,
             price: i.priceCents ? centsToInput(i.priceCents) : '',
             coupon: i.couponCents ? centsToInput(i.couponCents) : '',
-            toPantry: false,
+            toPantry: stockPantryByDefault && parsed.items.length > 0,
         })),
     );
     const [busy, setBusy] = useState(false);

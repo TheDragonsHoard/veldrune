@@ -44,6 +44,7 @@ const PAGES = [
     ['Budget bills', '/h/h1/budget?tab=bills', '.budget-bill'],
     ['Trends', '/h/h1/trends', '.chart__columns'],
     ['Trends items', '/h/h1/trends?tab=items', '.bar-list'],
+    ['Manage', '/h/h1/manage', '.manage-grid'],
     ['Save recipe link', '/save-recipe?url=https%3A%2F%2Fexample.com', '.find-tabs'],
 ];
 

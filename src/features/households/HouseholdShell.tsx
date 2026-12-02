@@ -58,6 +58,7 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
         { to: `/h/${householdId}/pets`, label: 'Pets', end: false },
         { to: `/h/${householdId}/budget`, label: 'Budget', end: false },
         { to: `/h/${householdId}/trends`, label: 'Trends', end: false },
+        { to: `/h/${householdId}/manage`, label: 'Manage', end: false },
     ];
 
     return (

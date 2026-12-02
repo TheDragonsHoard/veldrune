@@ -61,3 +61,12 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ---------- Manage (ManagePage.tsx): people and roles side by side ---------- */
+
+.manage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-5);
+    align-items: start;
+}

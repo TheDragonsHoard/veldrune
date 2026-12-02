@@ -13,7 +13,10 @@ import {
     type PantryLocation,
 } from './kitchenApi';
 import { expiryStatus, isLowStock } from './pantryRules';
+import { formatAmount } from './cookingApi';
+import { RecentlyMade } from './RecentlyMade';
 import { usePantry } from './usePantry';
+import { usePantryCooks } from './usePantryCooks';
 
 const LOCATIONS: PantryLocation[] = ['pantry', 'fridge', 'freezer'];
 const LOCATION_LABELS: Record<PantryLocation, string> = {
@@ -41,6 +44,18 @@ export function PantryTab({ householdId }: { householdId: string }) {
     const [notice, setNotice] = useState<Notice | null>(null);
 
     const { items, myPersonId, loading, error: loadError, refresh: load } = usePantry(householdId);
+    const cooking = usePantryCooks(householdId);
+
+    // The latest recipe each item went into, for its "last used" line. Cooks come newest first.
+    const lastUse = new Map<string, { amount: number; unit: string; title: string }>();
+    for (const cook of cooking.cooks) {
+        if (cook.undone_at) continue;
+        for (const use of cook.pantry_usage) {
+            if (use.pantry_item_id && !lastUse.has(use.pantry_item_id)) {
+                lastUse.set(use.pantry_item_id, { amount: use.amount_used, unit: use.unit, title: cook.recipe_title });
+            }
+        }
+    }
 
     /** Runs a change, shows the result, and reloads the pantry. */
     async function attempt(action: () => Promise<unknown>, success?: string) {
@@ -60,120 +75,137 @@ export function PantryTab({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Card elevated>
-            <Stack gap="lg">
-                <header className="page-heading">
-                    <p className="eyebrow">Inventory</p>
-                    <h2>Pantry</h2>
-                    <p className="muted">
-                        Track what you have. Items marked Low can go straight onto the shopping list.
-                    </p>
-                    <p className="muted">
-                        Recipes check the pantry before adding to the list. Use units like cups, oz or lb and
-                        they're compared by amount, so only what you're short of gets added.
-                    </p>
-                </header>
+        <Stack gap="lg">
+            <Card elevated>
+                <Stack gap="lg">
+                    <header className="page-heading">
+                        <p className="eyebrow">Inventory</p>
+                        <h2>Pantry</h2>
+                        <p className="muted">
+                            Track what you have. Items marked Low can go straight onto the shopping list.
+                        </p>
+                        <p className="muted">
+                            Recipes check the pantry before adding to the list. Use units like cups, oz or lb and
+                            they're compared by amount, so only what you're short of gets added.
+                        </p>
+                    </header>
 
-                {loadError && <Alert tone="error">{loadError}</Alert>}
-                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+                    {loadError && <Alert tone="error">{loadError}</Alert>}
+                    {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-                <AddPantryForm
-                    householdId={householdId}
-                    onSave={(input) => attempt(() => addPantryItem(input), `Added ${input.name}.`)}
-                />
+                    <AddPantryForm
+                        householdId={householdId}
+                        onSave={(input) => attempt(() => addPantryItem(input), `Added ${input.name}.`)}
+                    />
 
-                {loading ? (
-                    <div className="center">
-                        <Spinner size="lg" />
-                    </div>
-                ) : items.length === 0 ? (
-                    <p className="muted">Nothing in the pantry yet.</p>
-                ) : (
-                    <ul className="list-reset pantry-list">
-                        {items.map((item) => {
-                            const low = isLowStock(item);
-                            const expiry = expiryStatus(item);
-                            const removable = item.added_by === myPersonId || canManage;
+                    {loading ? (
+                        <div className="center">
+                            <Spinner size="lg" />
+                        </div>
+                    ) : items.length === 0 ? (
+                        <p className="muted">Nothing in the pantry yet.</p>
+                    ) : (
+                        <ul className="list-reset pantry-list">
+                            {items.map((item) => {
+                                const low = isLowStock(item);
+                                const expiry = expiryStatus(item);
+                                const removable = item.added_by === myPersonId || canManage;
 
-                            return (
-                                <li key={item.id} className={cn('pantry-item', low && 'pantry-item--low')}>
-                                    <div className="pantry-item__body">
-                    <span className="pantry-item__name">
-                      {item.name}
-                        {low && <span className="pill pill--warn">Low</span>}
-                        {expiry && (
-                            <span className="pill pill--alert">
-                          {expiry === 'expired' ? 'Expired' : 'Expiring'}
+                                return (
+                                    <li key={item.id} className={cn('pantry-item', low && 'pantry-item--low')}>
+                                        <div className="pantry-item__body">
+                        <span className="pantry-item__name">
+                          {item.name}
+                            {low && <span className="pill pill--warn">Low</span>}
+                            {expiry && (
+                                <span className="pill pill--alert">
+                              {expiry === 'expired' ? 'Expired' : 'Expiring'}
+                            </span>
+                            )}
                         </span>
-                        )}
-                    </span>
-                                        <span className="muted pantry-item__meta">
-                      {LOCATION_LABELS[item.location]}
-                                            {item.expires_on &&
-                                                ` · expires ${new Date(`${item.expires_on}T00:00:00`).toLocaleDateString()}`}
-                    </span>
-                                    </div>
+                                            <span className="muted pantry-item__meta">
+                          {LOCATION_LABELS[item.location]}
+                                                {item.expires_on &&
+                                                    ` · expires ${new Date(`${item.expires_on}T00:00:00`).toLocaleDateString()}`}
+                        </span>
+                                            {lastUse.has(item.id) && (
+                                                <span className="pantry-item__used">
+                                                    Used {formatAmount(lastUse.get(item.id)!.amount)} {lastUse.get(item.id)!.unit} for{' '}
+                                                    {lastUse.get(item.id)!.title}
+                                                </span>
+                                            )}
+                                        </div>
 
-                                    <div className="pantry-item__count">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            aria-label={`Use one ${item.name}`}
-                                            disabled={item.quantity <= 0}
-                                            onClick={() =>
-                                                void attempt(() => setPantryQuantity(item.id, Math.max(0, item.quantity - 1)))
-                                            }
-                                        >
-                                            −
-                                        </Button>
-                                        <span className="pantry-item__amount">
-                      {item.quantity} {item.unit}
-                    </span>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            aria-label={`Add one ${item.name}`}
-                                            onClick={() => void attempt(() => setPantryQuantity(item.id, item.quantity + 1))}
-                                        >
-                                            +
-                                        </Button>
-                                    </div>
-
-                                    <div className="pantry-item__actions">
-                                        {low && (
+                                        <div className="pantry-item__count">
                                             <Button
-                                                variant="secondary"
+                                                variant="ghost"
                                                 size="sm"
+                                                aria-label={`Use one ${item.name}`}
+                                                disabled={item.quantity <= 0}
                                                 onClick={() =>
-                                                    void attempt(
-                                                        () =>
-                                                            addShoppingItem({
-                                                                householdId,
-                                                                name: item.name,
-                                                                quantity: null,
-                                                                notes: 'Low in pantry',
-                                                                storeId: null,
-                                                            }),
-                                                        `${item.name} added to the shopping list.`,
-                                                    )
+                                                    void attempt(() => setPantryQuantity(item.id, Math.max(0, item.quantity - 1)))
                                                 }
                                             >
-                                                Add to list
+                                                −
                                             </Button>
-                                        )}
-                                        {removable && (
-                                            <Button variant="ghost" size="sm" onClick={() => handleDelete(item)}>
-                                                Delete
+                                            <span className="pantry-item__amount">
+                          {formatAmount(item.quantity)} {item.unit}
+                        </span>
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                aria-label={`Add one ${item.name}`}
+                                                onClick={() => void attempt(() => setPantryQuantity(item.id, item.quantity + 1))}
+                                            >
+                                                +
                                             </Button>
-                                        )}
-                                    </div>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-            </Stack>
-        </Card>
+                                        </div>
+
+                                        <div className="pantry-item__actions">
+                                            {low && (
+                                                <Button
+                                                    variant="secondary"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        void attempt(
+                                                            () =>
+                                                                addShoppingItem({
+                                                                    householdId,
+                                                                    name: item.name,
+                                                                    quantity: null,
+                                                                    notes: 'Low in pantry',
+                                                                    storeId: null,
+                                                                }),
+                                                            `${item.name} added to the shopping list.`,
+                                                        )
+                                                    }
+                                                >
+                                                    Add to list
+                                                </Button>
+                                            )}
+                                            {removable && (
+                                                <Button variant="ghost" size="sm" onClick={() => handleDelete(item)}>
+                                                    Delete
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </Stack>
+            </Card>
+
+            {cooking.error && <Alert tone="error">{cooking.error}</Alert>}
+            <RecentlyMade
+                householdId={householdId}
+                cooks={cooking.cooks}
+                names={cooking.names}
+                myPersonId={myPersonId}
+                canManage={canManage}
+            />
+        </Stack>
     );
 }
 

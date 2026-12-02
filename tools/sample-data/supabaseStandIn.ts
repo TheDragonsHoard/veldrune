@@ -111,6 +111,16 @@ const tables: Record<string, Row[]> = {
         { id: 'pa2', household_id: H, name: 'Eggs', quantity: 6, unit: 'each', low_at: 4, location: 'fridge', expires_on: day(5), added_by: 'p2' },
         { id: 'pa3', household_id: H, name: 'Frozen peas', quantity: 2, unit: 'bag', low_at: null, location: 'freezer', expires_on: null, added_by: 'p1' },
         { id: 'pa4', household_id: H, name: 'Milk', quantity: 0, unit: 'gallon', low_at: 1, location: 'fridge', expires_on: day(-1), added_by: 'p1' },
+        { id: 'pa5', household_id: H, name: 'Arborio rice', quantity: 1.5, unit: 'lb', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p2' },
+        { id: 'pa6', household_id: H, name: 'Beef stock', quantity: 2, unit: 'quart', low_at: null, location: 'pantry', expires_on: null, added_by: 'p1' },
+    ],
+    pantry_cooks: [
+        { id: 'ck1', household_id: H, recipe_id: 'r2', recipe_title: 'Mushroom Risotto', multiplier: 1, cooked_by: 'p2', cooked_at: iso(-1, 18, 40), undone_at: null },
+        { id: 'ck2', household_id: H, recipe_id: 'r1', recipe_title: 'Braised Short Ribs', multiplier: 2, cooked_by: 'p1', cooked_at: iso(-4, 17), undone_at: iso(-4, 17, 5) },
+    ],
+    pantry_usage: [
+        { id: 'pu1', cook_id: 'ck1', household_id: H, pantry_item_id: 'pa5', item_name: 'Arborio rice', ingredient_name: 'Arborio rice', amount_used: 0.65, unit: 'lb', quantity_before: 2.15, quantity_after: 1.5 },
+        { id: 'pu2', cook_id: 'ck2', household_id: H, pantry_item_id: 'pa6', item_name: 'Beef stock', ingredient_name: 'Beef stock', amount_used: 1, unit: 'quart', quantity_before: 2, quantity_after: 1 },
     ],
     chore_library: [
         { id: 'cl1', name: 'Wash dishes', category: 'Kitchen', frequency: 'daily', weekdays: null, month_day: null, minutes: 15 },
@@ -190,6 +200,17 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         a.cid === 'cv2'
             ? [{ person_id: 'p1', display_name: 'Philip' }, { person_id: 'p2', display_name: 'Ana' }]
             : [{ person_id: 'p1', display_name: 'Philip' }, { person_id: 'p2', display_name: 'Ana' }, { person_id: 'p3', display_name: 'Sam' }],
+    plan_recipe_cooking: (a) => {
+        const times = Number(a.multiplier_input ?? 1);
+        return [
+            { ingredient_name: 'Bone-in short ribs', needed: '4 lb', pantry_item_id: null, item_name: null, unit: null, use_amount: null, quantity_before: null, quantity_after: null, status: 'missing' },
+            { ingredient_name: 'Dry red wine', needed: '750 ml', pantry_item_id: null, item_name: null, unit: null, use_amount: null, quantity_before: null, quantity_after: null, status: 'missing' },
+            { ingredient_name: 'Shallots', needed: '6', pantry_item_id: null, item_name: null, unit: null, use_amount: null, quantity_before: null, quantity_after: null, status: 'missing' },
+            { ingredient_name: 'Beef stock', needed: '2 cups', pantry_item_id: 'pa6', item_name: 'Beef stock', unit: 'quart', use_amount: 0.5 * times, quantity_before: 2, quantity_after: 2 - 0.5 * times, status: 'use' },
+        ];
+    },
+    cook_recipe: () => 'ck-new',
+    undo_cooking: () => null,
     list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],
 };
 
@@ -251,6 +272,9 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
         if (this.max !== null) rows = rows.slice(0, this.max);
         if (this.embeds.includes('message_attachments')) {
             rows = rows.map((r) => ({ ...r, message_attachments: tables.message_attachments.filter((a) => a.message_id === r.id) }));
+        }
+        if (this.embeds.includes('pantry_usage')) {
+            rows = rows.map((r) => ({ ...r, pantry_usage: tables.pantry_usage.filter((u) => u.cook_id === r.id) }));
         }
         if (this.mode === 'single' || this.mode === 'maybe') return { data: rows[0] ?? null, error: null };
         return { data: rows, error: null };

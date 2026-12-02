@@ -17,6 +17,7 @@ import {
     type NewRecipe,
     type ShoppingAddResult,
 } from './kitchenApi';
+import { CookDialog } from './CookDialog';
 import { MadeItGallery } from './MadeItGallery';
 import { RecipeDiscussion } from './RecipeDiscussion';
 import { RecipeForm } from './RecipeForm';
@@ -287,6 +288,12 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                             <Button size="sm" onClick={() => setMode('variation')}>
                                 Make a variation
                             </Button>
+                            <CookDialog
+                                householdId={householdId}
+                                recipeId={recipe.id}
+                                recipeTitle={recipe.title}
+                                onCooked={(text) => setNotice({ tone: 'success', text })}
+                            />
                             {canEdit && (
                                 <Button variant="secondary" size="sm" onClick={() => setMode('edit')}>
                                     Edit recipe

@@ -1057,6 +1057,62 @@ export type Database = {
           },
         ]
       }
+      pantry_cooks: {
+        Row: {
+          cooked_at: string
+          cooked_by: string | null
+          household_id: string
+          id: string
+          multiplier: number
+          recipe_id: string | null
+          recipe_title: string
+          undone_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cooked_at?: string
+          cooked_by?: string | null
+          household_id: string
+          id?: string
+          multiplier?: number
+          recipe_id?: string | null
+          recipe_title: string
+          undone_at?: string | null
+        }
+        Update: {
+          cooked_at?: string
+          cooked_by?: string | null
+          household_id?: string
+          id?: string
+          multiplier?: number
+          recipe_id?: string | null
+          recipe_title?: string
+          undone_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pantry_cooks_cooked_by_fkey"
+            columns: ["cooked_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pantry_cooks_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pantry_cooks_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pantry_items: {
         Row: {
           added_by: string | null
@@ -1111,6 +1167,68 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pantry_usage: {
+        Row: {
+          amount_used: number
+          cook_id: string
+          household_id: string
+          id: string
+          ingredient_name: string
+          item_name: string
+          pantry_item_id: string | null
+          quantity_after: number
+          quantity_before: number
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_used: number
+          cook_id: string
+          household_id: string
+          id?: string
+          ingredient_name: string
+          item_name: string
+          pantry_item_id?: string | null
+          quantity_after: number
+          quantity_before: number
+          unit: string
+        }
+        Update: {
+          amount_used?: number
+          cook_id?: string
+          household_id?: string
+          id?: string
+          ingredient_name?: string
+          item_name?: string
+          pantry_item_id?: string | null
+          quantity_after?: number
+          quantity_before?: number
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pantry_usage_cook_id_fkey"
+            columns: ["cook_id"]
+            isOneToOne: false
+            referencedRelation: "pantry_cooks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pantry_usage_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pantry_usage_pantry_item_id_fkey"
+            columns: ["pantry_item_id"]
+            isOneToOne: false
+            referencedRelation: "pantry_items"
             referencedColumns: ["id"]
           },
         ]
@@ -1890,6 +2008,10 @@ export type Database = {
           person_id: string
         }[]
       }
+      cook_recipe: {
+        Args: { multiplier_input?: number; recipe_id_input: string }
+        Returns: string
+      }
       create_conversation: {
         Args: {
           household_input: string
@@ -2080,6 +2202,20 @@ export type Database = {
         Args: { hid: string; pid: string }
         Returns: string[]
       }
+      plan_recipe_cooking: {
+        Args: { multiplier_input?: number; recipe_id_input: string }
+        Returns: {
+          ingredient_name: string
+          item_name: string
+          needed: string
+          pantry_item_id: string
+          quantity_after: number
+          quantity_before: number
+          status: string
+          unit: string
+          use_amount: number
+        }[]
+      }
       push_one_off_chore: {
         Args: {
           due_input: string
@@ -2209,6 +2345,7 @@ export type Database = {
       }
       share_household: { Args: { a: string; b: string }; Returns: boolean }
       shares_household_with: { Args: { pid: string }; Returns: boolean }
+      undo_cooking: { Args: { cook_id_input: string }; Returns: undefined }
       undo_pet_log: { Args: { log_id_input: string }; Returns: undefined }
       update_proposed_assignment: {
         Args: { assign_id: string; due_input: string; person_input: string }

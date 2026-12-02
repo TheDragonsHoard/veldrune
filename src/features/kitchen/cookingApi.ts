@@ -1,5 +1,8 @@
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
+import { addShoppingItem, fetchShoppingItems } from '../shopping/shoppingApi';
+import { fetchPantry, type PantryItem } from './kitchenApi';
+import { isLowStock } from './pantryRules';
 
 /**
  * Making a recipe takes its ingredients out of the pantry (pantry_cooking_phase23.sql).
@@ -41,6 +44,12 @@ export interface PantryCook {
     cooked_at: string;
     undone_at: string | null;
     pantry_usage: PantryUsage[];
+}
+
+/** What making a recipe did: a summary, and pantry items it left low or used up. */
+export interface CookResult {
+    message: string;
+    low: PantryItem[];
 }
 
 /** How much of the recipe was made. */
@@ -92,6 +101,49 @@ async function refreshPantryData(householdId: string): Promise<void> {
         queryClient.invalidateQueries({ queryKey: ['pantry', householdId] }),
         queryClient.invalidateQueries({ queryKey: ['pantry-cooks', householdId] }),
     ]);
+}
+
+/**
+ * Of the pantry items a recipe just took from, the ones now low (at or under their
+ * "low at" level) or used up.
+ */
+export async function findLowAfterCooking(householdId: string, itemIds: string[]): Promise<PantryItem[]> {
+    if (itemIds.length === 0) return [];
+    const pantry = await fetchPantry(householdId);
+    return pantry.filter((item) => itemIds.includes(item.id) && (isLowStock(item) || item.quantity <= 0));
+}
+
+/**
+ * Puts low pantry items on the shopping list, skipping any already waiting on it.
+ * Each gets a price estimate from past shopping, like any new item.
+ */
+export async function addLowItemsToShopping(
+    householdId: string,
+    items: PantryItem[],
+    storeId: string | null,
+    recipeTitle: string,
+): Promise<{ added: number; alreadyListed: number }> {
+    const listed = await fetchShoppingItems(householdId);
+    const waiting = new Set(listed.filter((i) => !i.checked_at).map((i) => i.name.trim().toLowerCase()));
+
+    let added = 0;
+    let alreadyListed = 0;
+    for (const item of items) {
+        if (waiting.has(item.name.trim().toLowerCase())) {
+            alreadyListed += 1;
+            continue;
+        }
+        await addShoppingItem({
+            householdId,
+            name: item.name,
+            quantity: null,
+            notes: `Low in the pantry after ${recipeTitle}`,
+            storeId,
+        });
+        added += 1;
+    }
+    await queryClient.invalidateQueries({ queryKey: ['shopping', householdId] });
+    return { added, alreadyListed };
 }
 
 /** Recipes made in the last few weeks, newest first, with what each took. */

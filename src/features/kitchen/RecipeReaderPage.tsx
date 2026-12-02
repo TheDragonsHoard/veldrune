@@ -18,6 +18,8 @@ import {
     type ShoppingAddResult,
 } from './kitchenApi';
 import { CookDialog } from './CookDialog';
+import type { PantryItem } from './kitchenApi';
+import { LowAfterCooking } from './LowAfterCooking';
 import { MadeItGallery } from './MadeItGallery';
 import { RecipeDiscussion } from './RecipeDiscussion';
 import { RecipeForm } from './RecipeForm';
@@ -110,6 +112,8 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     const [storeId, setStoreId] = useState('');
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
+    // Pantry items the last "We made this" left low, offered for the shopping list
+    const [lowAfterCook, setLowAfterCook] = useState<PantryItem[]>([]);
 
     if (data.loading) {
         return (
@@ -300,6 +304,18 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                 </header>
 
                 {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+                {lowAfterCook.length > 0 && (
+                    <LowAfterCooking
+                        householdId={householdId}
+                        recipeTitle={recipe.title}
+                        items={lowAfterCook}
+                        storeId={storeId || null}
+                        onDone={(message) => {
+                            setLowAfterCook([]);
+                            if (message) setNotice({ tone: 'success', text: message });
+                        }}
+                    />
+                )}
 
                 {mode !== 'read' ? (
                     <div className="folio__sheet">
@@ -326,7 +342,10 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                                 householdId={householdId}
                                 recipeId={recipe.id}
                                 recipeTitle={recipe.title}
-                                onCooked={(text) => setNotice({ tone: 'success', text })}
+                                onCooked={(result) => {
+                                    setNotice({ tone: 'success', text: result.message });
+                                    setLowAfterCook(result.low);
+                                }}
                             />
                             {canEdit && (
                                 <Button variant="secondary" size="sm" onClick={() => setMode('edit')}>

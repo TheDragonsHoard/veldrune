@@ -112,7 +112,7 @@ const tables: Record<string, Row[]> = {
         { id: 'pa3', household_id: H, name: 'Frozen peas', quantity: 2, unit: 'bag', low_at: null, location: 'freezer', expires_on: null, added_by: 'p1' },
         { id: 'pa4', household_id: H, name: 'Milk', quantity: 0, unit: 'gallon', low_at: 1, location: 'fridge', expires_on: day(-1), added_by: 'p1' },
         { id: 'pa5', household_id: H, name: 'Arborio rice', quantity: 1.5, unit: 'lb', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p2' },
-        { id: 'pa6', household_id: H, name: 'Beef stock', quantity: 2, unit: 'quart', low_at: null, location: 'pantry', expires_on: null, added_by: 'p1' },
+        { id: 'pa6', household_id: H, name: 'Beef stock', quantity: 2, unit: 'quart', low_at: 2, location: 'pantry', expires_on: null, added_by: 'p1' },
     ],
     pantry_cooks: [
         { id: 'ck1', household_id: H, recipe_id: 'r2', recipe_title: 'Mushroom Risotto', multiplier: 1, cooked_by: 'p2', cooked_at: iso(-1, 18, 40), undone_at: null },

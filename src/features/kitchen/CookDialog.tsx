@@ -4,14 +4,22 @@ import { Alert, Button, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { cookRecipe, formatAmount, MULTIPLIERS, planCooking, type CookPlanRow } from './cookingApi';
+import {
+    cookRecipe,
+    findLowAfterCooking,
+    formatAmount,
+    MULTIPLIERS,
+    planCooking,
+    type CookPlanRow,
+    type CookResult,
+} from './cookingApi';
 
 interface CookDialogProps {
     householdId: string;
     recipeId: string;
     recipeTitle: string;
-    /** Called with a summary once the pantry has been updated. */
-    onCooked: (message: string) => void;
+    /** Called once the pantry has been updated, with a summary and any items now low. */
+    onCooked: (result: CookResult) => void;
 }
 
 /**
@@ -41,9 +49,9 @@ export function CookDialog({ householdId, recipeId, recipeTitle, onCooked }: Coo
                             householdId={householdId}
                             recipeId={recipeId}
                             onCancel={() => setOpen(false)}
-                            onCooked={(message) => {
+                            onCooked={(result) => {
                                 setOpen(false);
-                                onCooked(message);
+                                onCooked(result);
                             }}
                         />
                     )}
@@ -57,7 +65,7 @@ interface CookPlanProps {
     householdId: string;
     recipeId: string;
     onCancel: () => void;
-    onCooked: (message: string) => void;
+    onCooked: (result: CookResult) => void;
 }
 
 function CookPlan({ householdId, recipeId, onCancel, onCooked }: CookPlanProps) {
@@ -77,12 +85,15 @@ function CookPlan({ householdId, recipeId, onCancel, onCooked }: CookPlanProps) 
         setError(null);
         try {
             await cookRecipe(householdId, recipeId, multiplier);
-            const short = taking.filter((r) => r.status === 'short').length;
-            onCooked(
-                `Took ${itemCount} item${itemCount === 1 ? '' : 's'} out of the pantry.` +
-                    (short ? ` ${short} ran out, so check the shopping list.` : '') +
+            const usedIds = [...new Set(taking.map((r) => r.pantry_item_id).filter((id): id is string => Boolean(id)))];
+            // A failed check just means no prompt; the pantry is already updated
+            const low = await findLowAfterCooking(householdId, usedIds).catch(() => []);
+            onCooked({
+                message:
+                    `Took ${itemCount} item${itemCount === 1 ? '' : 's'} out of the pantry.` +
                     ' Undo it on the Pantry page if that was a mistake.',
-            );
+                low,
+            });
         } catch (err) {
             setError(getErrorMessage(err));
             setBusy(false);

@@ -1,0 +1,302 @@
+/*
+  DEVELOPMENT ONLY. Stands in for src/lib/supabase.ts when the app runs on sample data
+  (npm run dev:sample, npm run check:pages). Every query is answered from the tables
+  below, so pages render without signing in or touching the real database.
+
+  - Changes (adding, ticking off, deleting) look like they work but aren't kept.
+  - Realtime, storage uploads and edge functions do nothing.
+  - Every request is counted, so check:pages can report how many each page makes.
+
+  When a migration adds a column the app reads, add it to the sample rows here too.
+*/
+
+type Row = Record<string, unknown>;
+
+// Counts every request, so check:pages can report how many the app makes
+const counts: Record<string, number> = {};
+const count = (name: string) => {
+    counts[name] = (counts[name] ?? 0) + 1;
+    // Written onto the page, where the check script reads it
+    document.documentElement.dataset.sampleRequests = JSON.stringify(counts);
+};
+
+const DAY = 86_400_000;
+const today = new Date();
+const iso = (offsetDays: number, hour = 12, minute = 0) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offsetDays, hour, minute);
+    return d.toISOString();
+};
+const day = (offsetDays: number) => {
+    const d = new Date(today.getTime() + offsetDays * DAY);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const photo = (a: string, b: string) =>
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="800" height="600" fill="url(#g)"/><circle cx="400" cy="300" r="150" fill="#fff" opacity="0.22"/></svg>`,
+    );
+const PHOTOS: Record<string, string> = {
+    'h1/r1/cover.jpg': photo('#6b3a2a', '#c48a5a'),
+    'h1/r2/cover.jpg': photo('#8a7a5a', '#e6d3a6'),
+    'h1/r4/cover.jpg': photo('#7a4a1a', '#d9a35a'),
+    'h1/r1/made/a.jpg': photo('#5a3a2a', '#b07a4a'),
+    'h1/r1/made/b.jpg': photo('#4a5a3a', '#a8b890'),
+};
+
+const USER = { id: 'u1', email: 'philip@example.com', user_metadata: { full_name: 'Philip' } };
+const H = 'h1';
+
+const tables: Record<string, Row[]> = {
+    households: [
+        { id: 'h1', name: 'McDavid-Hodder', created_at: '2026-01-01' },
+        { id: 'h2', name: 'Lake House', created_at: '2026-02-01' },
+    ],
+    people: [
+        { id: 'p1', user_id: 'u1', display_name: 'Philip', handle: 'vr-1a2b3c4d' },
+        { id: 'p2', user_id: 'u2', display_name: 'Ana', handle: 'vr-5e6f7a8b' },
+        { id: 'p3', user_id: null, display_name: 'Sam', handle: 'vr-9c0d1e2f' },
+    ],
+    events: [
+        { id: 'e1', household_id: H, title: 'Dentist: Sam', starts_at: iso(0, 9), ends_at: iso(0, 10), all_day: false, created_by: 'p1', source: 'veldrune' },
+        { id: 'e2', household_id: H, title: 'Soccer practice', starts_at: iso(0, 17, 30), ends_at: iso(0, 19), all_day: false, created_by: 'p2', source: 'google' },
+        { id: 'e3', household_id: H, title: 'Grandma visits', starts_at: `${day(2)}T00:00:00+00:00`, ends_at: `${day(5)}T00:00:00+00:00`, all_day: true, created_by: 'p1', source: 'google' },
+        { id: 'e4', household_id: H, title: 'Parent-teacher conference with a long title', starts_at: iso(6, 15), ends_at: iso(6, 16), all_day: false, created_by: 'p2', source: 'veldrune' },
+    ],
+    stores: [
+        { id: 's1', household_id: H, name: 'Costco', created_by: 'p1' },
+        { id: 's2', household_id: H, name: "Trader Joe's", created_by: 'p2' },
+    ],
+    shopping_items: [
+        { id: 'i1', household_id: H, store_id: 's1', name: 'Paper towels', quantity: '2 packs', notes: null, added_by: 'p1', checked_at: null, created_at: '1' },
+        { id: 'i2', household_id: H, store_id: 's1', name: 'Olive oil', quantity: '1 L', notes: null, added_by: 'p2', checked_at: null, created_at: '2' },
+        { id: 'i3', household_id: H, store_id: 's2', name: 'Everything bagel seasoning', quantity: null, notes: null, added_by: 'p2', checked_at: null, created_at: '3' },
+        { id: 'i4', household_id: H, store_id: null, name: 'Dog pads', quantity: '1 box', notes: null, added_by: 'p1', checked_at: null, created_at: '4' },
+        { id: 'i5', household_id: H, store_id: null, name: 'Milk', quantity: null, notes: null, added_by: 'p1', checked_at: iso(-1), created_at: '5' },
+    ],
+    lists: [
+        { id: 'l1', household_id: H, name: 'Packing for the lake', scope: 'household', scope_ref: null, created_by: 'p1', created_at: '1' },
+        { id: 'l2', household_id: H, name: 'Gift ideas', scope: 'person', scope_ref: 'p1', created_by: 'p1', created_at: '2' },
+        { id: 'l3', household_id: H, name: 'Errands', scope: 'household', scope_ref: null, created_by: 'p2', created_at: '3' },
+    ],
+    list_items: [
+        { id: 'li1', list_id: 'l1', text: 'Sunscreen', checked_at: null, created_by: 'p1', created_at: '1' },
+        { id: 'li2', list_id: 'l1', text: 'Life jackets for everyone, including the dog', checked_at: null, created_by: 'p2', created_at: '2' },
+        { id: 'li3', list_id: 'l1', text: 'Board games', checked_at: iso(-1), created_by: 'p1', created_at: '3' },
+        { id: 'li4', list_id: 'l3', text: 'Return library books', checked_at: null, created_by: 'p2', created_at: '4' },
+    ],
+    recipes: [
+        { id: 'r1', household_id: H, title: 'Braised Short Ribs', status: 'house', course: 'main_course', servings: 6, instructions: 'Season the ribs generously.\nBrown on all sides in batches.\nSoften the shallots and add the wine.\nBraise covered at 325°F for 3 hours.', source_url: 'https://example.com/ribs', created_by: 'p1', created_at: '2026-10-01', description: 'Low and slow in red wine until the bones slip free.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: 'h1/r1/cover.jpg', based_on_id: null },
+        { id: 'r2', household_id: H, title: 'Mushroom Risotto', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Toast the rice.\nAdd stock a ladle at a time.', source_url: null, created_by: 'p2', created_at: '2026-11-01', description: 'Extra parmesan, less stirring.', cuisine: 'italian', diets: ['vegetarian'], prep_minutes: 10, cook_minutes: 35, photo_path: 'h1/r2/cover.jpg', based_on_id: null },
+        { id: 'r3', household_id: H, title: 'Weeknight Chicken Fajitas', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Slice.\nSear.', source_url: null, created_by: 'p1', created_at: '2026-11-10', description: 'Smoky, quick, and the kids eat the peppers.', cuisine: 'tex_mex', diets: [], prep_minutes: 15, cook_minutes: 20, photo_path: null, based_on_id: null },
+        { id: 'r4', household_id: H, title: 'Brown Butter Pecan Pie', status: 'house', course: 'dessert', servings: 8, instructions: 'Brown the butter.\nBake.', source_url: null, created_by: 'p2', created_at: '2026-09-01', description: "Grandma's, with a little bourbon.", cuisine: 'southern', diets: ['vegetarian'], prep_minutes: 25, cook_minutes: 55, photo_path: 'h1/r4/cover.jpg', based_on_id: null },
+    ],
+    recipe_ingredients: [
+        { recipe_id: 'r1', name: 'Bone-in short ribs', quantity: '4 lb', position: 0 },
+        { recipe_id: 'r1', name: 'Dry red wine', quantity: '750 ml', position: 1 },
+        { recipe_id: 'r1', name: 'Shallots', quantity: '6', position: 2 },
+        { recipe_id: 'r1', name: 'Beef stock', quantity: '2 cups', position: 3 },
+        { recipe_id: 'r2', name: 'Arborio rice', quantity: '1½ cups', position: 0 },
+        { recipe_id: 'r4', name: 'Pecans', quantity: '2 cups', position: 0 },
+    ],
+    recipe_comments: [
+        { id: 'c1', recipe_id: 'r1', household_id: H, person_id: 'p2', body: 'Added a strip of orange peel to the braise. Do it.', created_at: iso(-2), edited_at: null },
+        { id: 'c2', recipe_id: 'r1', household_id: H, person_id: 'p1', body: 'Making it Sunday!', created_at: iso(-1), edited_at: null },
+    ],
+    recipe_made_photos: [
+        { id: 'm1', recipe_id: 'r1', household_id: H, person_id: 'p2', storage_path: 'h1/r1/made/a.jpg', caption: 'Doubled the garlic', created_at: iso(-3) },
+        { id: 'm2', recipe_id: 'r1', household_id: H, person_id: 'p1', storage_path: 'h1/r1/made/b.jpg', caption: null, created_at: iso(-1) },
+    ],
+    pantry_items: [
+        { id: 'pa1', household_id: H, name: 'Flour', quantity: 1, unit: 'bag', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p1' },
+        { id: 'pa2', household_id: H, name: 'Eggs', quantity: 6, unit: 'each', low_at: 4, location: 'fridge', expires_on: day(5), added_by: 'p2' },
+        { id: 'pa3', household_id: H, name: 'Frozen peas', quantity: 2, unit: 'bag', low_at: null, location: 'freezer', expires_on: null, added_by: 'p1' },
+        { id: 'pa4', household_id: H, name: 'Milk', quantity: 0, unit: 'gallon', low_at: 1, location: 'fridge', expires_on: day(-1), added_by: 'p1' },
+    ],
+    chore_library: [
+        { id: 'cl1', name: 'Wash dishes', category: 'Kitchen', frequency: 'daily', weekdays: null, month_day: null, minutes: 15 },
+        { id: 'cl2', name: 'Take out trash', category: 'Trash', frequency: 'weekly', weekdays: [2, 5], month_day: null, minutes: 5 },
+        { id: 'cl3', name: 'Vacuum living areas', category: 'Cleaning', frequency: 'weekly', weekdays: [6], month_day: null, minutes: 30 },
+    ],
+    chore_definitions: [
+        { id: 'cd1', household_id: H, title: 'Wash dishes', description: null, frequency: 'daily', weekdays: null, month_day: null, minutes: 15, active: true, source_library_id: 'cl1' },
+        { id: 'cd2', household_id: H, title: 'Take out trash', description: 'Bins to the curb', frequency: 'weekly', weekdays: [2, 5], month_day: null, minutes: 5, active: true, source_library_id: 'cl2' },
+        { id: 'cd3', household_id: H, title: 'Vacuum living areas', description: null, frequency: 'weekly', weekdays: [6], month_day: null, minutes: 30, active: true, source_library_id: 'cl3' },
+    ],
+    chore_schedules: [
+        { id: 'cs1', household_id: H, status: 'approved', period_start: day(-2), period_end: day(12), created_at: iso(-3) },
+    ],
+    chore_assignments: [
+        { id: 'ca1', household_id: H, schedule_id: 'cs1', definition_id: 'cd1', person_id: 'p1', due_on: day(0), status: 'approved', done_at: null, done_by: null },
+        { id: 'ca2', household_id: H, schedule_id: 'cs1', definition_id: 'cd2', person_id: 'p2', due_on: day(0), status: 'approved', done_at: iso(0, 8), done_by: 'p2' },
+        { id: 'ca3', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p3', due_on: day(1), status: 'approved', done_at: null, done_by: null },
+        { id: 'ca4', household_id: H, schedule_id: 'cs1', definition_id: 'cd1', person_id: 'p2', due_on: day(1), status: 'approved', done_at: null, done_by: null },
+    ],
+    one_off_chores: [
+        { id: 'oo1', household_id: H, title: 'Biscuit: Morning walk', notes: 'Leash is by the door', assigned_to: 'p3', due_on: day(0), status: 'open', created_by: 'p1', done_at: null, done_by: null, pet_routine_id: 'pr1' },
+    ],
+    pets: [
+        { id: 'pet1', household_id: H, name: 'Biscuit', species: 'dog', notes: 'Allergic to chicken.' },
+        { id: 'pet2', household_id: H, name: 'Luna', species: 'cat', notes: null },
+    ],
+    pet_routines: [
+        { id: 'pr1', household_id: H, pet_id: 'pet1', kind: 'other', title: 'Morning walk', detail: '20 minutes around the block', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 1, active: true },
+        { id: 'pr2', household_id: H, pet_id: 'pet1', kind: 'feed', title: 'Breakfast', detail: '1 cup kibble', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 2, active: true },
+        { id: 'pr3', household_id: H, pet_id: 'pet1', kind: 'puppy_pads', title: 'Change the pads', detail: null, time_of_day: 'evening', frequency: 'daily', weekdays: null, sort_order: 3, active: true },
+        { id: 'pr4', household_id: H, pet_id: 'pet2', kind: 'medication', title: 'Morning pill', detail: 'With the morning meal', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 1, active: true },
+        { id: 'pr5', household_id: H, pet_id: 'pet2', kind: 'feed', title: 'Canned food', detail: 'Half a can', time_of_day: 'evening', frequency: 'daily', weekdays: null, sort_order: 2, active: true },
+    ],
+    pet_logs: [
+        { id: 'pl1', household_id: H, routine_id: 'pr2', pet_id: 'pet1', kind: 'feed', title: 'Breakfast', done_at: iso(0, 7, 15), done_by: 'p2', logged_on: day(0), note: null },
+        { id: 'pl2', household_id: H, routine_id: 'pr4', pet_id: 'pet2', kind: 'medication', title: 'Morning pill', done_at: iso(0, 7, 30), done_by: 'p1', logged_on: day(0), note: null },
+    ],
+    conversations: [
+        { id: 'cv1', kind: 'household', title: null, household_id: H, created_at: iso(-10) },
+        { id: 'cv2', kind: 'direct', title: null, household_id: null, created_at: iso(-5) },
+    ],
+    messages: [
+        { id: 'ms1', conversation_id: 'cv1', sender_id: 'p2', body: 'Who is picking up Sam from practice?', created_at: iso(0, 15), edited_at: null },
+        { id: 'ms2', conversation_id: 'cv1', sender_id: 'p1', body: 'I can. Leaving work at 5.', created_at: iso(0, 15, 5), edited_at: null },
+        { id: 'ms3', conversation_id: 'cv1', sender_id: 'p2', body: 'Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), edited_at: iso(0, 15, 8) },
+        { id: 'ms4', conversation_id: 'cv2', sender_id: 'p2', body: 'Dinner at 6?', created_at: iso(-1, 16), edited_at: null },
+    ],
+    message_attachments: [],
+    notifications: [
+        { id: 'n1', person_id: 'p1', household_id: H, title: '2 new messages in Household · McDavid-Hodder', body: 'Ana: Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), read_at: null, conversation_id: 'cv1', recipe_id: null },
+        { id: 'n2', person_id: 'p1', household_id: H, title: 'Ana commented on Braised Short Ribs', body: 'Ana: Added a strip of orange peel…', created_at: iso(-2), read_at: null, conversation_id: null, recipe_id: 'r1' },
+        { id: 'n3', person_id: 'p1', household_id: H, title: 'Your chore schedule was approved', body: 'Starts this week.', created_at: iso(-3), read_at: iso(-3), conversation_id: null, recipe_id: null },
+    ],
+    household_roles: [
+        { id: 'ro1', household_id: H, name: 'Host', permissions: ['manage_household', 'manage_members', 'manage_roles', 'manage_calendar', 'manage_content'], is_system: true, system_key: 'host' },
+        { id: 'ro2', household_id: H, name: 'Manager', permissions: ['manage_members', 'manage_calendar', 'manage_content'], is_system: true, system_key: 'manager' },
+        { id: 'ro3', household_id: H, name: 'Member', permissions: [], is_system: true, system_key: 'member' },
+    ],
+    household_invitations: [
+        { id: 'inv1', household_id: H, email: 'grandma@example.com', role_id: 'ro3', expires_at: iso(6) },
+    ],
+};
+
+const rpcs: Record<string, (args: Row) => unknown> = {
+    my_permissions: () => ['manage_household', 'manage_members', 'manage_roles', 'manage_calendar', 'manage_content'],
+    list_household_members: () => [
+        { membership_id: 'mb1', person_id: 'p1', display_name: 'Philip', role_id: 'ro1', role_name: 'Host', is_self: true },
+        { membership_id: 'mb2', person_id: 'p2', display_name: 'Ana', role_id: 'ro2', role_name: 'Manager', is_self: false },
+        { membership_id: 'mb3', person_id: 'p3', display_name: 'Sam', role_id: 'ro3', role_name: 'Member', is_self: false },
+    ],
+    my_pending_invitations: () => [],
+    my_calendar_status: () => [{ google_email: 'family.calendar@gmail.com', last_synced_at: iso(0, 8) }],
+    is_active_admin: () => true,
+    my_unread_counts: () => [{ conversation_id: 'cv1', unread: 2 }],
+    conversation_people: (a) =>
+        a.cid === 'cv2'
+            ? [{ person_id: 'p1', display_name: 'Philip' }, { person_id: 'p2', display_name: 'Ana' }]
+            : [{ person_id: 'p1', display_name: 'Philip' }, { person_id: 'p2', display_name: 'Ana' }, { person_id: 'p3', display_name: 'Sam' }],
+    list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],
+};
+
+// ---------- Query builder ----------
+
+type Filter = (row: Row) => boolean;
+
+class Query implements PromiseLike<{ data: unknown; error: null; count?: number }> {
+    private filters: Filter[] = [];
+    private sorts: { column: string; ascending: boolean }[] = [];
+    private max: number | null = null;
+    private mode: 'many' | 'single' | 'maybe' = 'many';
+    private write: 'insert' | 'update' | 'delete' | 'upsert' | null = null;
+    private payload: unknown = null;
+    private embeds: string[] = [];
+
+    constructor(private table: string) {}
+
+    select(columns = '*') {
+        for (const m of columns.matchAll(/([a-z_]+)\(/g)) this.embeds.push(m[1]);
+        return this;
+    }
+    insert(values: unknown) { this.write = 'insert'; this.payload = values; return this; }
+    upsert(values: unknown) { this.write = 'upsert'; this.payload = values; return this; }
+    update(values: unknown) { this.write = 'update'; this.payload = values; return this; }
+    delete() { this.write = 'delete'; return this; }
+
+    eq(c: string, v: unknown) { this.filters.push((r) => r[c] === v); return this; }
+    neq(c: string, v: unknown) { this.filters.push((r) => r[c] !== v); return this; }
+    in(c: string, vs: unknown[]) { this.filters.push((r) => vs.includes(r[c])); return this; }
+    gte(c: string, v: string) { this.filters.push((r) => String(r[c] ?? '') >= v); return this; }
+    lte(c: string, v: string) { this.filters.push((r) => String(r[c] ?? '') <= v); return this; }
+    gt(c: string, v: string) { this.filters.push((r) => String(r[c] ?? '') > v); return this; }
+    lt(c: string, v: string) { this.filters.push((r) => String(r[c] ?? '') < v); return this; }
+    is(c: string, v: unknown) { this.filters.push((r) => (r[c] ?? null) === v); return this; }
+    not() { return this; }
+    or() { return this; }
+    filter() { return this; }
+    ilike(c: string, v: string) { const re = new RegExp(v.replace(/%/g, '.*'), 'i'); this.filters.push((r) => re.test(String(r[c] ?? ''))); return this; }
+    order(column: string, opts: { ascending?: boolean } = {}) { this.sorts.push({ column, ascending: opts.ascending !== false }); return this; }
+    limit(n: number) { this.max = n; return this; }
+    range(from: number, to: number) { this.max = to - from + 1; return this; }
+    single() { this.mode = 'single'; return this; }
+    maybeSingle() { this.mode = 'maybe'; return this; }
+
+    private run(): { data: unknown; error: null } {
+        if (this.write) {
+            const row = { id: `new-${Math.random().toString(36).slice(2, 8)}`, ...(Array.isArray(this.payload) ? this.payload[0] : (this.payload as Row) ?? {}) };
+            return { data: this.mode === 'many' ? [row] : row, error: null };
+        }
+        let rows = (tables[this.table] ?? []).filter((r) => this.filters.every((f) => f(r)));
+        for (const s of [...this.sorts].reverse()) {
+            rows = [...rows].sort((a, b) => {
+                const x = String(a[s.column] ?? '');
+                const y = String(b[s.column] ?? '');
+                return s.ascending ? x.localeCompare(y) : y.localeCompare(x);
+            });
+        }
+        if (this.max !== null) rows = rows.slice(0, this.max);
+        if (this.embeds.includes('message_attachments')) {
+            rows = rows.map((r) => ({ ...r, message_attachments: tables.message_attachments.filter((a) => a.message_id === r.id) }));
+        }
+        if (this.mode === 'single' || this.mode === 'maybe') return { data: rows[0] ?? null, error: null };
+        return { data: rows, error: null };
+    }
+
+    then<A = { data: unknown; error: null }, B = never>(
+        resolve?: ((value: { data: unknown; error: null }) => A | PromiseLike<A>) | null,
+        reject?: ((reason: unknown) => B | PromiseLike<B>) | null,
+    ): PromiseLike<A | B> {
+        return Promise.resolve(this.run()).then(resolve, reject);
+    }
+}
+
+// ---------- Realtime, storage, functions, auth ----------
+
+const channel = () => {
+    const c = { on: () => c, subscribe: () => c, unsubscribe: () => Promise.resolve('ok') };
+    return c;
+};
+
+const storageBucket = () => ({
+    createSignedUrls: (paths: string[]) =>
+        Promise.resolve({ data: paths.map((p) => ({ path: p, signedUrl: PHOTOS[p] ?? photo('#999', '#ccc'), error: null })), error: null }),
+    createSignedUrl: (p: string) => Promise.resolve({ data: { signedUrl: PHOTOS[p] ?? '#' }, error: null }),
+    upload: () => Promise.resolve({ data: { path: 'x' }, error: null }),
+    remove: () => Promise.resolve({ data: [], error: null }),
+});
+
+const session = { user: USER, access_token: 'sample', expires_at: Math.floor(Date.now() / 1000) + 3600 };
+
+export const supabase = {
+    from: (table: string) => { count(`table:${table}`); return new Query(table); },
+    rpc: (name: string, args: Row = {}) => (count(`rpc:${name}`), Promise.resolve({ data: rpcs[name] ? rpcs[name](args) : null, error: null })),
+    channel,
+    removeChannel: () => Promise.resolve('ok'),
+    storage: { from: storageBucket },
+    functions: { invoke: () => Promise.resolve({ data: null, error: null }) },
+    auth: {
+        getSession: () => Promise.resolve({ data: { session }, error: null }),
+        getUser: () => Promise.resolve({ data: { user: USER }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signOut: () => Promise.resolve({ error: null }),
+        signInWithPassword: () => Promise.resolve({ data: { session }, error: null }),
+        signInWithOAuth: () => Promise.resolve({ data: {}, error: null }),
+        signUp: () => Promise.resolve({ data: {}, error: null }),
+        resetPasswordForEmail: () => Promise.resolve({ data: {}, error: null }),
+        updateUser: () => Promise.resolve({ data: {}, error: null }),
+    },
+};

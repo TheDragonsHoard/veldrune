@@ -1,0 +1,168 @@
+/*
+  DEVELOPMENT ONLY. Runs the app on sample data and checks it in a real browser.
+
+    npm run check:pages               every check, prints a report
+    npm run check:pages -- --shots    also saves a screenshot of every page at every width
+    npm run check:pages -- --headed   shows the browser while it runs
+
+  1. Pages: every page at phone, tablet and desktop width shows its main content,
+     logs no errors, and doesn't scroll sideways.
+  2. Requests: clicks through a typical session (overview, then each section and back)
+     and counts the database requests, so a change that adds requests shows up.
+
+  Exits with code 1 if any page check fails. First time only: npx playwright install chromium
+*/
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const args = new Set(process.argv.slice(2));
+const SHOTS = args.has('--shots') ? path.join(here, 'shots') : null;
+
+/** Each page, and an element that only appears once its content has loaded. */
+const PAGES = [
+    ['Dashboard', '/app', '.app-header'],
+    ['Overview', '/h/h1', '.calendar'],
+    ['Shopping', '/h/h1/shopping', '.shop-item'],
+    ['Lists', '/h/h1/lists', '.list-tab'],
+    ['Recipe book', '/h/h1/kitchen', '.plate'],
+    ['Recipe', '/h/h1/kitchen/r1', '.folio__title'],
+    ['Find recipes', '/h/h1/kitchen/find', '.find-tabs'],
+    ['Pantry', '/h/h1/pantry', '.pantry-item'],
+    ['Chores', '/h/h1/chores', '.tabs'],
+    ['Chore schedule', '/h/h1/chores?tab=schedule', '.tabs'],
+    ['Pets', '/h/h1/pets', '.routine-row'],
+    ['Pet routines', '/h/h1/pets?tab=routines', '.tabs'],
+    ['Messages', '/messages/cv1', '.bubble'],
+    ['Save recipe link', '/save-recipe?url=https%3A%2F%2Fexample.com', '.find-tabs'],
+];
+
+const WIDTHS = [
+    ['phone', 390, 844],
+    ['tablet', 768, 1024],
+    ['desktop', 1280, 900],
+];
+
+/** The session for counting requests: each household section, returning to the overview between. */
+const SESSION = [
+    ['Shopping', '.shop-item'],
+    ['Chores', '.tabs'],
+    ['Lists', '.list-tab'],
+    ['Kitchen', '.plate'],
+    ['Pantry', '.pantry-item'],
+    ['Pets', '.routine-row'],
+];
+
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+async function checkPages(context, base) {
+    const failures = [];
+    const page = await context.newPage();
+    let errors = [];
+    page.on('console', (m) => {
+        if (m.type() === 'error') errors.push(m.text().slice(0, 160));
+    });
+    page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
+
+    for (const [width, w, h] of WIDTHS) {
+        await page.setViewportSize({ width: w, height: h });
+        const line = [];
+        for (const [name, url, selector] of PAGES) {
+            errors = [];
+            await page.goto(base + url);
+            const shown = await page
+                .waitForSelector(selector, { state: 'attached', timeout: 15000 })
+                .then(() => true, () => false);
+            await page.waitForTimeout(300);
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+            const problems = [];
+            if (!shown) problems.push(`never showed ${selector}`);
+            if (overflow > 1) problems.push(`scrolls sideways by ${overflow}px`);
+            for (const e of errors) problems.push(`error: ${e}`);
+
+            if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${width}-${slug(name)}.png`), fullPage: true });
+            if (problems.length) failures.push({ name, width, problems });
+            line.push(problems.length ? `✗ ${name}` : `✓ ${name}`);
+        }
+        console.log(`  ${width.padEnd(8)}${line.filter((l) => l.startsWith('✗')).length ? line.join('  ') : `all ${PAGES.length} pages ok`}`);
+    }
+    await page.close();
+    return failures;
+}
+
+async function countRequests(context, base) {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${base}/h/h1`);
+    await page.waitForSelector('.calendar', { timeout: 30000 });
+    await page.waitForTimeout(1000);
+
+    const nav = async (name, selector) => {
+        await page.getByRole('link', { name, exact: true }).first().click();
+        await page.waitForSelector(selector, { state: 'attached', timeout: 15000 });
+        await page.waitForTimeout(600);
+    };
+    for (const [name, selector] of SESSION) {
+        await nav(name, selector);
+        await nav('Overview', '.calendar');
+    }
+
+    const counts = await page.evaluate(() => JSON.parse(document.documentElement.dataset.sampleRequests || '{}'));
+    await page.close();
+    return counts;
+}
+
+async function main() {
+    if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+    const server = await createServer({ configFile: path.join(here, 'vite.config.ts'), logLevel: 'error' });
+    await server.listen();
+    const base = server.resolvedUrls.local[0].replace(/\/$/, '');
+
+    let browser;
+    try {
+        browser = await chromium.launch({ headless: !args.has('--headed') });
+    } catch (err) {
+        await server.close();
+        console.error('Could not start the browser. Install it once with: npx playwright install chromium');
+        console.error(String(err).split('\n')[0]);
+        process.exit(1);
+    }
+
+    try {
+        const context = await browser.newContext();
+
+        console.log(`\nPages (${PAGES.length} pages × ${WIDTHS.length} widths, sample data at ${base})`);
+        const failures = await checkPages(context, base);
+        for (const f of failures) {
+            console.log(`\n  ✗ ${f.name} (${f.width})`);
+            for (const p of f.problems) console.log(`      ${p}`);
+        }
+
+        // A fresh context, so the count starts from an empty cache like a new visit
+        const counting = await browser.newContext();
+        const counts = await countRequests(counting, base);
+        const total = Object.values(counts).reduce((a, b) => a + b, 0);
+        console.log(`\nRequests for a session (overview, then ${SESSION.map((s) => s[0]).join(', ')}, back to the overview after each)`);
+        console.log(`  total ${total}`);
+        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        for (const [name, n] of sorted.slice(0, 12)) console.log(`  ${String(n).padStart(5)}  ${name}`);
+        if (sorted.length > 12) console.log(`         and ${sorted.length - 12} more, each smaller`);
+
+        if (SHOTS) console.log(`\nScreenshots: ${SHOTS}`);
+        console.log(failures.length ? `\n${failures.length} page check(s) failed.\n` : '\nAll page checks passed.\n');
+        process.exitCode = failures.length ? 1 : 0;
+    } finally {
+        await browser.close();
+        await server.close();
+    }
+}
+
+main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});

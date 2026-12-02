@@ -33,3 +33,6 @@ dist-ssr
 # Supabase
 .branches
 .temp
+
+# Screenshots from npm run check:pages -- --shots
+tools/sample-data/shots

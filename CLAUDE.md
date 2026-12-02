@@ -46,6 +46,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 - Overlays use Radix primitives (@radix-ui/react-popover, -dialog, -alert-dialog; tab bars use -tabs), styled in dialogs.css. When one opens from code rather than a Radix Trigger, return focus by hand in onCloseAutoFocus (see ConfirmProvider and MadeItGallery).
 - Icons come from components/icons, which re-exports Lucide (lucide-react) under app names (BellIcon, CloseIcon, ...). Icons size to the text via .lucide in components.css and are hidden from screen readers, so label the button around them. Don't use text symbols (×, ‹, ›, ↗) as icons.
 - Dependencies are pinned to exact versions at least two weeks old (npm install --save-exact).
+- After any npm install, before committing: compare package-lock.json with the last commit and confirm no package that was already there changed version, and that every newly added package (including the ones it pulls in) is at least two weeks old (`npm view <name> time`). npm can quietly upgrade existing packages within their ranges: installing Vitest on Dec 2, 2026 moved vite and @vitejs/plugin-react to releases from that day. Hold a too-new pulled-in package back with "overrides" in package.json (tinybench and tinyexec are held there for Vitest).
 - Feature folders hold the page, components, API module, and hooks for that feature.
 - Row-level security is the real permission check. The UI only hides or shows controls.
 - Permission keys: manage\_household, manage\_members, manage\_roles, manage\_calendar, manage\_content.

@@ -1,0 +1,333 @@
+/*
+  BUDGET (features/budget)
+  This month's charges, balances, bills and settings. Amounts line up in
+  tabular figures; status pills say Paid, part paid, Not paid or Past due.
+*/
+
+.budget-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Month ---------- */
+
+.budget-month-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.budget-month-nav__label {
+    min-width: 11rem;
+    text-align: center;
+}
+
+.budget-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-3) var(--space-5);
+    margin: 0;
+}
+
+.budget-summary dt {
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.budget-summary dd {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.budget-summary__big {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl) !important;
+    color: var(--color-primary);
+}
+
+.budget-summary__overdue {
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-danger);
+}
+
+.budget-charges,
+.budget-bills {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.budget-charge {
+    border-left: 3px solid var(--color-gold);
+}
+
+.budget-charge--overdue {
+    border-left-color: var(--color-danger);
+}
+
+.budget-bill--paused {
+    opacity: 0.7;
+}
+
+/* Name on the left, amount on the right, on every screen */
+.budget-charge__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2) var(--space-4);
+}
+
+.budget-charge__title {
+    margin: 0; /* h4 keeps the browser margin otherwise */
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.budget-charge__meta {
+    font-size: var(--text-sm);
+}
+
+.budget-charge__amount {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-1);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.budget-charge__gap {
+    font-size: var(--text-sm);
+    color: var(--color-gold-muted);
+}
+
+.budget-charge__note,
+.budget-editor__hint,
+.budget-footnote {
+    font-size: var(--text-sm);
+}
+
+.budget-charge__join {
+    align-self: flex-start;
+}
+
+/* Payment status */
+.budget-pill--paid {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.budget-pill--part {
+    color: var(--color-gold-muted);
+}
+
+.budget-pill--overdue {
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+}
+
+/* Who pays what, inside a charge */
+.budget-shares {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.budget-shares th,
+.budget-shares td {
+    padding: var(--space-2) var(--space-2);
+    text-align: left;
+    font-weight: normal;
+    border-bottom: 1px dotted var(--color-border-strong);
+}
+
+.budget-shares thead th {
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+.budget-shares .budget-num {
+    text-align: right;
+}
+
+.budget-shares tbody th {
+    font-weight: 600;
+}
+
+.budget-shares__action {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.budget-shares__editor-row td {
+    padding: var(--space-3) 0;
+}
+
+/* Changing a share or logging a payment */
+.budget-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+}
+
+.budget-editor__quick,
+.budget-editor__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+}
+
+.budget-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    flex: 1 1 9rem;
+}
+
+/* ---------- Balances ---------- */
+
+.budget-even {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    color: var(--color-success);
+}
+
+.budget-owes,
+.budget-nets,
+.budget-payments,
+.budget-bill__shares {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.budget-owe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+}
+
+.budget-owe--mine {
+    border-left-color: var(--color-gold);
+}
+
+.budget-owe > span:first-child {
+    flex: 1 1 12rem;
+}
+
+.budget-owe__amount {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.budget-nets li,
+.budget-payments li,
+.budget-bill__shares li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+}
+
+.budget-payments li {
+    padding-bottom: var(--space-2);
+    font-size: var(--text-sm);
+    border-bottom: 1px dotted var(--color-border-strong);
+}
+
+.budget-payments li > span:first-child {
+    flex: 1 1 14rem;
+}
+
+.budget-bill__shares {
+    font-size: var(--text-sm);
+}
+
+.budget-net--up {
+    color: var(--color-success);
+}
+
+.budget-net--down {
+    color: var(--color-danger);
+}
+
+.budget-settle__fields,
+.budget-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--space-3);
+}
+
+/* ---------- Bill form and settings ---------- */
+
+.budget-form__shares {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.budget-form__share {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8.5rem;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.budget-form__share-total {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.budget-percent {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.budget-choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+@media (max-width: 600px) {
+    .budget-form__share {
+        grid-template-columns: minmax(0, 1fr) 7rem;
+    }
+
+    .budget-shares th,
+    .budget-shares td {
+        padding-inline: var(--space-1);
+    }
+}

@@ -39,6 +39,9 @@ const PAGES = [
     ['Pets', '/h/h1/pets', '.routine-row'],
     ['Pet routines', '/h/h1/pets?tab=routines', '.tabs'],
     ['Messages', '/messages/cv1', '.bubble'],
+    ['Budget', '/h/h1/budget', '.budget-charge'],
+    ['Budget balances', '/h/h1/budget?tab=balances', '.budget-owe'],
+    ['Budget bills', '/h/h1/budget?tab=bills', '.budget-bill'],
     ['Save recipe link', '/save-recipe?url=https%3A%2F%2Fexample.com', '.find-tabs'],
 ];
 

@@ -108,6 +108,22 @@
 /* ---------- Phones ---------- */
 
 @media (max-width: 600px) {
+    /* Tab bars stay on one line: tighter tabs, and the bar scrolls sideways if it must */
+    .tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tabs__tab {
+        flex-shrink: 0;
+        padding-inline: var(--space-3);
+    }
+
     .app-header {
         gap: var(--space-2);
         padding: 0 var(--space-3);

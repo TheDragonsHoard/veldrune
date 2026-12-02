@@ -14,6 +14,329 @@ export type Database = {
   }
   public: {
     Tables: {
+      budget_bill_shares: {
+        Row: {
+          bill_id: string
+          person_id: string
+          share_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          bill_id: string
+          person_id: string
+          share_cents: number
+        }
+        Update: {
+          bill_id?: string
+          person_id?: string
+          share_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_bill_shares_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "budget_bills"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_bill_shares_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_bills: {
+        Row: {
+          active: boolean
+          amount_cents: number
+          category: string
+          created_at: string
+          created_by: string | null
+          due_day: number | null
+          due_month: number | null
+          due_on: string | null
+          frequency: string
+          household_id: string
+          id: string
+          name: string
+          notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          amount_cents: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          due_day?: number | null
+          due_month?: number | null
+          due_on?: string | null
+          frequency: string
+          household_id: string
+          id?: string
+          name: string
+          notes?: string | null
+        }
+        Update: {
+          active?: boolean
+          amount_cents?: number
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          due_day?: number | null
+          due_month?: number | null
+          due_on?: string | null
+          frequency?: string
+          household_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_bills_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_bills_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_charge_shares: {
+        Row: {
+          charge_id: string
+          paid_cents: number
+          person_id: string
+          share_cents: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          charge_id: string
+          paid_cents?: number
+          person_id: string
+          share_cents?: number
+          updated_at?: string
+        }
+        Update: {
+          charge_id?: string
+          paid_cents?: number
+          person_id?: string
+          share_cents?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_charge_shares_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: false
+            referencedRelation: "budget_charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_charge_shares_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_charges: {
+        Row: {
+          amount_cents: number
+          bill_id: string | null
+          category: string
+          created_at: string
+          due_on: string
+          household_id: string
+          id: string
+          kind: string
+          period: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          bill_id?: string | null
+          category: string
+          created_at?: string
+          due_on: string
+          household_id: string
+          id?: string
+          kind: string
+          period: string
+          title: string
+        }
+        Update: {
+          amount_cents?: number
+          bill_id?: string | null
+          category?: string
+          created_at?: string
+          due_on?: string
+          household_id?: string
+          id?: string
+          kind?: string
+          period?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_charges_bill_id_fkey"
+            columns: ["bill_id"]
+            isOneToOne: false
+            referencedRelation: "budget_bills"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_charges_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_grocery_shares: {
+        Row: {
+          household_id: string
+          percent: number
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          percent: number
+          person_id: string
+        }
+        Update: {
+          household_id?: string
+          percent?: number
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_grocery_shares_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_grocery_shares_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_settings: {
+        Row: {
+          household_id: string
+          started_on: string
+          updated_at: string
+          visibility: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          started_on?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          household_id?: string
+          started_on?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_settings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_settlements: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          from_person: string
+          household_id: string
+          id: string
+          note: string | null
+          recorded_by: string | null
+          settled_on: string
+          to_person: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          from_person: string
+          household_id: string
+          id?: string
+          note?: string | null
+          recorded_by?: string | null
+          settled_on?: string
+          to_person: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          from_person?: string
+          household_id?: string
+          id?: string
+          note?: string | null
+          recorded_by?: string | null
+          settled_on?: string
+          to_person?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_settlements_from_person_fkey"
+            columns: ["from_person"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_settlements_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_settlements_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_settlements_to_person_fkey"
+            columns: ["to_person"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       calendar_connections: {
         Row: {
           connected_at: string
@@ -1977,6 +2300,25 @@ export type Database = {
         Args: { object_name: string }
         Returns: string
       }
+      budget_balances: {
+        Args: { hid: string; tz_input: string }
+        Returns: {
+          amount_cents: number
+          kind: string
+          person_a: string
+          person_b: string
+        }[]
+      }
+      budget_can_manage: { Args: { hid: string }; Returns: boolean }
+      budget_can_see_person: {
+        Args: { hid: string; pid: string }
+        Returns: boolean
+      }
+      budget_due_in_month: {
+        Args: { day_input: number; month_start: string }
+        Returns: string
+      }
+      budget_is_member: { Args: { hid: string; pid: string }; Returns: boolean }
       can_edit_recipe: { Args: { rid: string }; Returns: boolean }
       can_read_conversation: { Args: { cid: string }; Returns: boolean }
       can_see_list: {
@@ -2036,6 +2378,14 @@ export type Database = {
         Returns: string
       }
       current_person_id: { Args: Record<PropertyKey, never>; Returns: string }
+      delete_budget_bill: {
+        Args: { bill_id_input: string }
+        Returns: undefined
+      }
+      delete_budget_settlement: {
+        Args: { settlement_id_input: string }
+        Returns: undefined
+      }
       delete_chore_definition: { Args: { def_id: string }; Returns: undefined }
       delete_made_photo: { Args: { photo_id_input: string }; Returns: string }
       delete_one_off_chore: { Args: { chore_id: string }; Returns: undefined }
@@ -2240,6 +2590,10 @@ export type Database = {
           suggested_amount: number
         }[]
       }
+      prepare_budget_month: {
+        Args: { hid: string; month_input: string; tz_input: string }
+        Returns: undefined
+      }
       push_one_off_chore: {
         Args: {
           due_input: string
@@ -2266,6 +2620,21 @@ export type Database = {
         Args: { object_name: string; part: number }
         Returns: string
       }
+      record_budget_settlement: {
+        Args: {
+          amount_input: number
+          from_input: string
+          hid: string
+          note_input: string
+          settled_on_input: string
+          to_input: string
+        }
+        Returns: string
+      }
+      refresh_budget_groceries: {
+        Args: { hid: string; month_input: string; tz_input: string }
+        Returns: undefined
+      }
       remove_connection: { Args: { connection_id: string }; Returns: undefined }
       remove_member: {
         Args: { membership_id_input: string }
@@ -2285,6 +2654,23 @@ export type Database = {
         Returns: number
       }
       revoke_invitation: { Args: { inv_id: string }; Returns: undefined }
+      save_budget_bill: {
+        Args: {
+          active_input: boolean
+          amount_input: number
+          bill_id_input: string
+          category_input: string
+          due_day_input: number
+          due_month_input: number
+          due_on_input: string
+          frequency_input: string
+          hid: string
+          name_input: string
+          notes_input: string
+          shares_input: Json
+        }
+        Returns: string
+      }
       save_chore_definition: {
         Args: {
           active_input?: boolean
@@ -2366,8 +2752,37 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_bill_share: {
+        Args: {
+          bill_id_input: string
+          person_id_input: string
+          share_input: number
+        }
+        Returns: undefined
+      }
+      set_budget_settings: {
+        Args: {
+          hid: string
+          started_on_input: string
+          visibility_input: string
+        }
+        Returns: undefined
+      }
+      set_charge_share: {
+        Args: {
+          charge_id_input: string
+          paid_input: number
+          person_id_input: string
+          share_input: number
+        }
+        Returns: undefined
+      }
       set_chore_done: {
         Args: { assign_id: string; done_input: boolean }
+        Returns: undefined
+      }
+      set_grocery_shares: {
+        Args: { hid: string; shares_input: Json }
         Returns: undefined
       }
       set_member_role: {

@@ -71,7 +71,7 @@ const tables: Record<string, Row[]> = {
         { id: 'i2', household_id: H, store_id: 's1', name: 'Olive oil', quantity: '1 L', notes: null, added_by: 'p2', checked_at: null, created_at: '2', price_cents: 1249, price_is_estimate: true, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
         { id: 'i3', household_id: H, store_id: 's2', name: 'Everything bagel seasoning', quantity: null, notes: null, added_by: 'p2', checked_at: null, created_at: '3', price_cents: null, price_is_estimate: false, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
         { id: 'i4', household_id: H, store_id: null, name: 'Dog pads', quantity: '1 box', notes: null, added_by: 'p1', checked_at: null, created_at: '4', price_cents: 2499, price_is_estimate: false, coupon_cents: 500, coupon_note: 'Mailer, buy 2', coupon_expires_on: day(-2) },
-        { id: 'i5', household_id: H, store_id: null, name: 'Milk', quantity: null, notes: null, added_by: 'p1', checked_at: iso(-1), created_at: '5', price_cents: 389, price_is_estimate: false, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
+        { id: 'i5', household_id: H, store_id: null, name: 'Milk', quantity: null, notes: null, added_by: 'p1', checked_at: iso(-1), restocked_at: null, created_at: '5', price_cents: 389, price_is_estimate: false, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
     ],
     lists: [
         { id: 'l1', household_id: H, name: 'Packing for the lake', scope: 'household', scope_ref: null, created_by: 'p1', created_at: '1' },
@@ -215,6 +215,11 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { ingredient_position: 2, ingredient_name: 'Shallots', status: 'out', have_amount: null, have_unit: null, item_name: 'Shallots' },
         { ingredient_position: 3, ingredient_name: 'Beef stock', status: 'enough', have_amount: null, have_unit: null, item_name: 'Beef stock' },
     ],
+    plan_restock: () => [
+        { shopping_item_id: 'i5', item_name: 'Milk', quantity: '1 gallon', pantry_item_id: 'pa4', pantry_name: 'Milk', pantry_unit: 'gallon', pantry_quantity: 0, suggested_amount: 1, new_unit: null, status: 'add' },
+        { shopping_item_id: 'i6', item_name: 'Sourdough loaf', quantity: null, pantry_item_id: null, pantry_name: null, pantry_unit: null, pantry_quantity: null, suggested_amount: 1, new_unit: 'each', status: 'new' },
+    ],
+    restock_from_shopping: () => 2,
     cook_recipe: () => 'ck-new',
     undo_cooking: () => null,
     list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],

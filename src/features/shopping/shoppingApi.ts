@@ -24,6 +24,8 @@ export interface ShoppingItem {
     coupon_cents: number | null;
     /** Last day the coupon is good, as YYYY-MM-DD. */
     coupon_expires_on: string | null;
+    /** Set once a checked-off item has been put away in the pantry, or left out. */
+    restocked_at: string | null;
 }
 
 export interface ItemPricing {
@@ -73,7 +75,7 @@ export async function fetchShoppingItems(householdId: string): Promise<ShoppingI
     const { data, error } = await supabase
         .from('shopping_items')
         .select(
-            'id, store_id, name, quantity, notes, added_by, checked_at, price_cents, price_is_estimate, coupon_note, coupon_cents, coupon_expires_on',
+            'id, store_id, name, quantity, notes, added_by, checked_at, price_cents, price_is_estimate, coupon_note, coupon_cents, coupon_expires_on, restocked_at',
         )
         .eq('household_id', householdId)
         .order('created_at');

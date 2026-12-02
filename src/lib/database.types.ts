@@ -1672,6 +1672,7 @@ export type Database = {
           price_cents: number | null
           price_is_estimate: boolean
           quantity: string | null
+          restocked_at: string | null
           store_id: string | null
         }
         ComputedFields: never
@@ -1690,6 +1691,7 @@ export type Database = {
           price_cents?: number | null
           price_is_estimate?: boolean
           quantity?: string | null
+          restocked_at?: string | null
           store_id?: string | null
         }
         Update: {
@@ -1707,6 +1709,7 @@ export type Database = {
           price_cents?: number | null
           price_is_estimate?: boolean
           quantity?: string | null
+          restocked_at?: string | null
           store_id?: string | null
         }
         Relationships: [
@@ -2216,6 +2219,21 @@ export type Database = {
           use_amount: number
         }[]
       }
+      plan_restock: {
+        Args: { hid: string }
+        Returns: {
+          item_name: string
+          new_unit: string
+          pantry_item_id: string
+          pantry_name: string
+          pantry_quantity: number
+          pantry_unit: string
+          quantity: string
+          shopping_item_id: string
+          status: string
+          suggested_amount: number
+        }[]
+      }
       push_one_off_chore: {
         Args: {
           due_input: string
@@ -2255,6 +2273,10 @@ export type Database = {
       respond_invitation: {
         Args: { inv_id: string; should_accept: boolean }
         Returns: string
+      }
+      restock_from_shopping: {
+        Args: { entries: Json; hid: string }
+        Returns: number
       }
       revoke_invitation: { Args: { inv_id: string }; Returns: undefined }
       save_chore_definition: {

@@ -7,6 +7,7 @@ import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { CouponLine, PriceButton } from './ItemPricing';
 import { totalsFor, totalsText } from './money';
+import { RestockDialog } from './RestockDialog';
 import {
     addShoppingItem,
     addStore,
@@ -35,6 +36,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
 
     const [showChecked, setShowChecked] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
 
     /** Runs a change, shows any error, and refreshes. Returns true on success. */
     async function run(action: () => Promise<unknown>): Promise<boolean> {
@@ -50,6 +52,8 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
     }
 
     const checkedCount = items.filter((i) => i.checked_at).length;
+    // Bought but not yet put in the pantry
+    const waitingCount = items.filter((i) => i.checked_at && !i.restocked_at).length;
     const visible = showChecked ? items : items.filter((i) => !i.checked_at);
 
     const inNoStore = (i: ShoppingItem) => !i.store_id || !stores.some((s) => s.id === i.store_id);
@@ -86,6 +90,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
 
                     {error && <Alert tone="error">{error}</Alert>}
                     {actionError && <Alert tone="error">{actionError}</Alert>}
+                    {notice && <Alert tone="success">{notice}</Alert>}
 
                     <AddItemForm
                         stores={stores}
@@ -108,6 +113,9 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                     <p className="shopping-total">
                         <span className="shopping-total__label">To buy</span> {listTotals}
                     </p>
+                )}
+                {waitingCount > 0 && (
+                    <RestockDialog householdId={householdId} waiting={waitingCount} onDone={setNotice} />
                 )}
                 <Button variant="secondary" size="sm" onClick={() => setShowChecked((v) => !v)}>
                     {showChecked ? 'Hide checked' : `Show checked (${checkedCount})`}

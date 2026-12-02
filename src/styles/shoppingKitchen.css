@@ -689,3 +689,78 @@
     gap: 0 var(--space-3);
     font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Put away (RestockDialog.tsx) ---------- */
+
+.restock-dialog {
+    width: min(calc(100vw - 2 * var(--space-4)), 34rem);
+}
+
+.restock-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.restock-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-md);
+}
+
+.restock-row--off {
+    border-left-color: var(--color-border);
+    opacity: 0.7;
+}
+
+.restock-row__head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    cursor: pointer;
+}
+
+.restock-row__head input {
+    accent-color: var(--color-primary);
+}
+
+.restock-row__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.restock-row__bought {
+    font-size: var(--text-sm);
+}
+
+.restock-row__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-left: var(--space-5);
+}
+
+.restock-row__where {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.restock-row__fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.restock-field .input {
+    width: 6.5rem;
+}
+
+.restock-row__unit {
+    font-size: var(--text-sm);
+}

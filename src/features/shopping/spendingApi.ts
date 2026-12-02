@@ -18,6 +18,8 @@ export async function fetchPurchases(householdId: string): Promise<Purchase[]> {
         .select('id, shopping_item_id, item_name, quantity, store_id, price_cents, coupon_cents, recorded_at')
         .eq('household_id', householdId)
         .gte('recorded_at', since.toISOString())
+        // List prices a receipt replaced (receipts_phase31.sql): the receipt counts instead
+        .is('replaced_by_receipt', null)
         .order('recorded_at', { ascending: false });
     if (error) throw error;
 

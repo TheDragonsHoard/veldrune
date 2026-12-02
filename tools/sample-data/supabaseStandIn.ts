@@ -148,6 +148,10 @@ const tables: Record<string, Row[]> = {
     budget_settlements: [
         { id: 'bs1', household_id: H, from_person: 'p2', to_person: 'p1', amount_cents: 40000, note: 'Venmo for rent', settled_on: day(-1), recorded_by: 'p2', created_at: iso(-1) },
     ],
+    receipts: [
+        { id: 'rc1', household_id: H, store_id: 's2', store_name: "TRADER JOE'S", purchased_on: day(-3), paid_by: 'p2', tax_cents: 0, total_cents: 1028, source: 'device', created_by: 'p2', created_at: iso(-3),
+          receipt_items: [{ name: 'BANANAS', quantity: null, price_cents: 129, coupon_cents: 0 }, { name: 'COFFEE GROUND', quantity: null, price_cents: 999, coupon_cents: 100 }] },
+    ],
     pantry_cooks: [
         { id: 'ck1', household_id: H, recipe_id: 'r2', recipe_title: 'Mushroom Risotto', multiplier: 1, cooked_by: 'p2', cooked_at: iso(-1, 18, 40), undone_at: null },
         { id: 'ck2', household_id: H, recipe_id: 'r1', recipe_title: 'Braised Short Ribs', multiplier: 2, cooked_by: 'p1', cooked_at: iso(-4, 17), undone_at: iso(-4, 17, 5) },
@@ -262,6 +266,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { kind: 'owe', person_a: 'p2', person_b: 'p1', amount_cents: 33574 },
     ],
     stock_pantry_from_scan: () => [{ pantry_item_id: 'pa-new', added_to_existing: false }],
+    save_receipt: () => 'rc-new',
+    delete_receipt: () => null,
     cook_recipe: () => 'ck-new',
     undo_cooking: () => null,
     list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],

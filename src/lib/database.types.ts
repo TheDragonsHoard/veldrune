@@ -1871,6 +1871,120 @@ export type Database = {
           },
         ]
       }
+      receipt_items: {
+        Row: {
+          coupon_cents: number
+          id: string
+          name: string
+          position: number
+          price_cents: number
+          quantity: string | null
+          receipt_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coupon_cents?: number
+          id?: string
+          name: string
+          position: number
+          price_cents: number
+          quantity?: string | null
+          receipt_id: string
+        }
+        Update: {
+          coupon_cents?: number
+          id?: string
+          name?: string
+          position?: number
+          price_cents?: number
+          quantity?: string | null
+          receipt_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipt_items_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "receipts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      receipts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          paid_by: string | null
+          purchased_on: string
+          source: string
+          store_id: string | null
+          store_name: string | null
+          subtotal_cents: number | null
+          tax_cents: number
+          total_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          paid_by?: string | null
+          purchased_on: string
+          source?: string
+          store_id?: string | null
+          store_name?: string | null
+          subtotal_cents?: number | null
+          tax_cents?: number
+          total_cents: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          paid_by?: string | null
+          purchased_on?: string
+          source?: string
+          store_id?: string | null
+          store_name?: string | null
+          subtotal_cents?: number | null
+          tax_cents?: number
+          total_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipts_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipts_paid_by_fkey"
+            columns: ["paid_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipts_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recipe_comments: {
         Row: {
           body: string
@@ -2189,8 +2303,10 @@ export type Database = {
           item_name: string
           price_cents: number
           quantity: string | null
+          receipt_id: string | null
           recorded_at: string
           recorded_by: string | null
+          replaced_by_receipt: string | null
           shopping_item_id: string | null
           store_id: string | null
         }
@@ -2203,8 +2319,10 @@ export type Database = {
           item_name: string
           price_cents: number
           quantity?: string | null
+          receipt_id?: string | null
           recorded_at?: string
           recorded_by?: string | null
+          replaced_by_receipt?: string | null
           shopping_item_id?: string | null
           store_id?: string | null
         }
@@ -2216,8 +2334,10 @@ export type Database = {
           item_name?: string
           price_cents?: number
           quantity?: string | null
+          receipt_id?: string | null
           recorded_at?: string
           recorded_by?: string | null
+          replaced_by_receipt?: string | null
           shopping_item_id?: string | null
           store_id?: string | null
         }
@@ -2230,10 +2350,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "shopping_prices_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "receipts"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "shopping_prices_recorded_by_fkey"
             columns: ["recorded_by"]
             isOneToOne: false
             referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_prices_replaced_by_receipt_fkey"
+            columns: ["replaced_by_receipt"]
+            isOneToOne: false
+            referencedRelation: "receipts"
             referencedColumns: ["id"]
           },
           {
@@ -2508,6 +2642,7 @@ export type Database = {
         Args: { routine_id_input: string }
         Returns: undefined
       }
+      delete_receipt: { Args: { receipt_id_input: string }; Returns: undefined }
       delete_recipe_comment: {
         Args: { comment_id_input: string }
         Returns: undefined
@@ -2827,6 +2962,22 @@ export type Database = {
           time_input: string
           title_input: string
           weekdays_input: number[]
+        }
+        Returns: string
+      }
+      save_receipt: {
+        Args: {
+          hid: string
+          items_input: Json
+          paid_by_input: string
+          purchased_on_input: string
+          source_input: string
+          store_input: string
+          store_name_input: string
+          subtotal_input: number
+          tax_input: number
+          total_input: number
+          tz_input: string
         }
         Returns: string
       }

@@ -1,6 +1,11 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Card, Spinner, Stack } from '../../components/ui';
 import { useAsyncData } from '../../lib/useAsyncData';
+import { useBudgetPeople } from '../budget/useBudget';
+import { usePantry } from '../kitchen/usePantry';
+import { useAccess } from '../members';
+import { ReceiptDialog } from './receipts/ReceiptDialog';
+import { ReceiptsCard } from './receipts/ReceiptsCard';
 import { formatCents } from './money';
 import type { Store } from './shoppingApi';
 import { monthKey, monthTotals, netOf, storeTotals, tripsOf } from './spending';
@@ -19,8 +24,40 @@ interface SpendingPanelProps {
     stores: Store[];
 }
 
-/** What the household spent, from prices entered on the shopping list. */
+/** Spending: add a receipt, what was spent, and the receipts saved so far. */
 export function SpendingPanel({ householdId, stores }: SpendingPanelProps) {
+    const people = useBudgetPeople(householdId);
+    const pantry = usePantry(householdId);
+    const access = useAccess(householdId);
+    const [saved, setSaved] = useState<string | null>(null);
+
+    return (
+        <Stack gap="lg">
+            <div className="row">
+                <ReceiptDialog
+                    householdId={householdId}
+                    stores={stores}
+                    members={people.members}
+                    me={people.me}
+                    pantry={pantry.items}
+                    onSaved={setSaved}
+                />
+            </div>
+            {saved && <Alert tone="success">{saved}</Alert>}
+            <SpendingSummary householdId={householdId} stores={stores} />
+            <ReceiptsCard
+                householdId={householdId}
+                stores={stores}
+                me={people.me}
+                canManage={access.can('manage_content')}
+                nameOf={people.nameOf}
+            />
+        </Stack>
+    );
+}
+
+/** What the household spent, from prices on checked-off items and saved receipts. */
+function SpendingSummary({ householdId, stores }: SpendingPanelProps) {
     const load = useCallback(() => fetchPurchases(householdId), [householdId]);
     const { data, loading, error } = useAsyncData(['spending', householdId], load);
 
@@ -43,8 +80,8 @@ export function SpendingPanel({ householdId, stores }: SpendingPanelProps) {
                 <Stack gap="sm">
                     <h3>No spending yet</h3>
                     <p className="muted">
-                        Give items a price on the list. When they're checked off, what you paid is counted here, after
-                        coupons.
+                        Add a receipt, or give items a price on the list. When they're checked off, what you paid is
+                        counted here, after coupons.
                     </p>
                 </Stack>
             </Card>
@@ -149,7 +186,7 @@ export function SpendingPanel({ householdId, stores }: SpendingPanelProps) {
                 <Stack gap="md">
                     <header>
                         <h3>Trips</h3>
-                        <p className="muted">Everything checked off at one store on one day.</p>
+                        <p className="muted">Everything bought at one store on one day, from receipts and checked-off items.</p>
                     </header>
                     <ul className="list-reset spend-trips">
                         {trips.map((trip) => (

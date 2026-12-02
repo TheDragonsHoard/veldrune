@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { queryClient } from '../../lib/queryClient';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { rememberHousehold } from '../households/lastHousehold';
 import {
     listMyInvitations,
@@ -9,41 +11,40 @@ import {
     type MyInvitation,
 } from './memberApi';
 
+const INVITATIONS_KEY = ['my-invitations'];
+
+/** How long a check counts as current. Page changes within this time don't check again. */
+const FRESH_MS = 60_000;
+
+const NO_INVITATIONS: MyInvitation[] = [];
+
 export function PendingInvitationsCard() {
     const navigate = useNavigate();
     const location = useLocation();
-    const [items, setItems] = useState<MyInvitation[]>([]);
     const [busyId, setBusyId] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [actionError, setActionError] = useState<string | null>(null);
 
-    const load = useCallback(async () => {
-        try {
-            setItems(await listMyInvitations());
-        } catch (err) {
-            setError(getErrorMessage(err));
-        }
-    }, []);
+    const { data, error: loadError, refresh: load } = useAsyncData(
+        INVITATIONS_KEY,
+        listMyInvitations,
+        undefined,
+        { staleTime: FRESH_MS },
+    );
+    const items = data ?? NO_INVITATIONS;
+    const error = actionError ?? loadError;
 
-    // Check again on each page change, so a new invitation appears without a reload.
-    // A check that finishes after the next page change is ignored.
+    // A new invitation shows up when you move to another page, checked at most once a
+    // minute (it used to be checked on every page change). Coming back to the tab also
+    // checks, once the last check is a minute old.
     useEffect(() => {
-        let active = true;
-        listMyInvitations().then(
-            (list) => {
-                if (active) setItems(list);
-            },
-            (err: unknown) => {
-                if (active) setError(getErrorMessage(err));
-            },
-        );
-        return () => {
-            active = false;
-        };
+        void queryClient
+            .fetchQuery({ queryKey: INVITATIONS_KEY, queryFn: listMyInvitations, staleTime: FRESH_MS })
+            .catch(() => undefined);
     }, [location.pathname]);
 
     async function respond(invite: MyInvitation, accept: boolean) {
         setBusyId(invite.invitation_id);
-        setError(null);
+        setActionError(null);
         try {
             const householdId = await respondToInvitation(invite.invitation_id, accept);
             await load();
@@ -52,7 +53,7 @@ export function PendingInvitationsCard() {
                 navigate(`/h/${householdId}`);
             }
         } catch (err) {
-            setError(getErrorMessage(err));
+            setActionError(getErrorMessage(err));
         } finally {
             setBusyId(null);
         }

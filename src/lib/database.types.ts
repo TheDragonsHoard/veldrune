@@ -2233,6 +2233,83 @@ export type Database = {
           },
         ]
       }
+      rewards_cards: {
+        Row: {
+          barcode_format: string | null
+          barcode_value: string | null
+          created_at: string
+          expires_on: string | null
+          household_id: string
+          id: string
+          member_number: string | null
+          notes: string | null
+          owner_id: string
+          points: number | null
+          points_label: string | null
+          program_name: string
+          shared: boolean
+          store_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          barcode_format?: string | null
+          barcode_value?: string | null
+          created_at?: string
+          expires_on?: string | null
+          household_id: string
+          id?: string
+          member_number?: string | null
+          notes?: string | null
+          owner_id: string
+          points?: number | null
+          points_label?: string | null
+          program_name: string
+          shared?: boolean
+          store_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          barcode_format?: string | null
+          barcode_value?: string | null
+          created_at?: string
+          expires_on?: string | null
+          household_id?: string
+          id?: string
+          member_number?: string | null
+          notes?: string | null
+          owner_id?: string
+          points?: number | null
+          points_label?: string | null
+          program_name?: string
+          shared?: boolean
+          store_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rewards_cards_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_cards_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_cards_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shopping_items: {
         Row: {
           added_by: string | null

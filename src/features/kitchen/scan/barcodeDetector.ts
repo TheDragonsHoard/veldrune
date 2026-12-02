@@ -6,11 +6,23 @@
  * Both are only downloaded the first time someone scans.
  */
 
-/** Grocery barcodes: UPC (US), EAN (most of the world), and Code 128 on some store items. */
-const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] as const;
+import { CARD_FORMATS } from '../../shopping/rewards/rewardsCards';
+
+/**
+ * What a scan looks for. Groceries: UPC (US), EAN (most of the world), and Code
+ * 128 on some store items. Rewards cards: those plus Code 39, Codabar, QR codes
+ * and the other formats loyalty cards and store apps use.
+ */
+export type ScanKind = 'grocery' | 'card';
+const FORMATS: Record<ScanKind, string[]> = {
+    grocery: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+    card: CARD_FORMATS,
+};
 
 export interface DetectedCode {
     rawValue: string;
+    /** As BarcodeDetector names it: ean_13, code_128, qr_code, ... */
+    format?: string;
 }
 
 export interface Detector {
@@ -22,14 +34,16 @@ interface NativeDetectorClass {
     getSupportedFormats(): Promise<string[]>;
 }
 
-let detector: Promise<Detector> | null = null;
+const detectors: Partial<Record<ScanKind, Promise<Detector>>> = {};
 
-async function create(): Promise<Detector> {
+async function create(kind: ScanKind): Promise<Detector> {
+    const formats = FORMATS[kind];
     const Native = (window as unknown as { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
     if (Native) {
         const supported = await Native.getSupportedFormats().catch(() => [] as string[]);
-        if (supported.includes('ean_13') && supported.includes('upc_a')) {
-            return new Native({ formats: FORMATS.filter((f) => supported.includes(f)) });
+        const needed = kind === 'card' ? ['code_128', 'qr_code'] : ['ean_13', 'upc_a'];
+        if (needed.every((f) => supported.includes(f))) {
+            return new Native({ formats: formats.filter((f) => supported.includes(f)) });
         }
     }
 
@@ -43,14 +57,14 @@ async function create(): Promise<Detector> {
         },
         fireImmediately: true,
     });
-    return new BarcodeDetector({ formats: [...FORMATS] });
+    return new BarcodeDetector({ formats: formats as never });
 }
 
-/** The reader, made once and reused. */
-export function getDetector(): Promise<Detector> {
-    detector ??= create().catch((err: unknown) => {
-        detector = null;
+/** The reader for each kind of scan, made once and reused. */
+export function getDetector(kind: ScanKind = 'grocery'): Promise<Detector> {
+    detectors[kind] ??= create(kind).catch((err: unknown) => {
+        delete detectors[kind];
         throw err;
     });
-    return detector;
+    return detectors[kind];
 }

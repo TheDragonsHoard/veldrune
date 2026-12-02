@@ -154,6 +154,11 @@ const tables: Record<string, Row[]> = {
         { id: 'rc1', household_id: H, store_id: 's2', store_name: "TRADER JOE'S", purchased_on: day(-3), paid_by: 'p2', tax_cents: 0, total_cents: 1028, source: 'device', created_by: 'p2', created_at: iso(-3),
           receipt_items: [{ name: 'BANANAS', quantity: null, price_cents: 129, coupon_cents: 0 }, { name: 'COFFEE GROUND', quantity: null, price_cents: 999, coupon_cents: 100 }] },
     ],
+    rewards_cards: [
+        { id: 'rw1', household_id: H, owner_id: 'p1', store_id: null, program_name: 'Kroger Plus', member_number: '4400 1234 5678', barcode_value: '440012345678', barcode_format: 'upc_a', points: 1250, points_label: 'fuel points', expires_on: day(12), notes: null, shared: false, updated_at: iso(-2) },
+        { id: 'rw2', household_id: H, owner_id: 'p1', store_id: null, program_name: 'Target Circle', member_number: null, barcode_value: 'TGT-0098-5521', barcode_format: 'qr_code', points: 4.5, points_label: 'dollars in rewards', expires_on: null, notes: 'Or give the phone number at the till', shared: true, updated_at: iso(-5) },
+        { id: 'rw3', household_id: H, owner_id: 'p2', store_id: 's1', program_name: 'Costco Executive', member_number: '111 222 333 444', barcode_value: null, barcode_format: null, points: null, points_label: null, expires_on: day(200), notes: null, shared: true, updated_at: iso(-9) },
+    ],
     pantry_cooks: [
         { id: 'ck1', household_id: H, recipe_id: 'r2', recipe_title: 'Mushroom Risotto', multiplier: 1, cooked_by: 'p2', cooked_at: iso(-1, 18, 40), undone_at: null },
         { id: 'ck2', household_id: H, recipe_id: 'r1', recipe_title: 'Braised Short Ribs', multiplier: 2, cooked_by: 'p1', cooked_at: iso(-4, 17), undone_at: iso(-4, 17, 5) },

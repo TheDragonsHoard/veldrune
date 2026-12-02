@@ -38,6 +38,10 @@
     --chart-1: #2e8a57;
     --chart-2: #3f7fc4;
     --chart-3: #d9822b;
+    --font-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    --tracking-code: 0.08em;
+    --barcode-ink: #000000;
+    --barcode-paper: #ffffff;
     --chart-grid: var(--color-border);
 
     /* Status */

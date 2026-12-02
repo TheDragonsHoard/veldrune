@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Alert, Button, Input, Spinner } from '../../../components/ui';
-import { getDetector } from './barcodeDetector';
+import { getDetector, type ScanKind } from './barcodeDetector';
 import { normalizeBarcode } from './productInfo';
 
 /** How often the camera picture is checked for a barcode. */
 const SCAN_EVERY_MS = 200;
 
 interface BarcodeScannerProps {
-    /** Called once with the first barcode read, or one typed in. */
-    onCode: (barcode: string) => void;
+    /** Called once with the first barcode read (and its format), or one typed in. */
+    onCode: (barcode: string, format?: string) => void;
+    /**
+     * Groceries (the default) keep digits only and offer a box to type the
+     * number. Rewards cards keep the code exactly as read (letters too) and
+     * leave typing to the card form.
+     */
+    kind?: ScanKind;
 }
 
 /**
@@ -16,7 +22,9 @@ interface BarcodeScannerProps {
  * to type the number for anyone without a camera (or a smudged barcode). The
  * camera stops as soon as this is closed.
  */
-export function BarcodeScanner({ onCode }: BarcodeScannerProps) {
+export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps) {
+    const isCard = kind === 'card';
+    const typeIt = isCard ? 'Type the number on the card instead.' : 'Type the barcode below.';
     const videoRef = useRef<HTMLVideoElement>(null);
     const onCodeRef = useRef(onCode);
     const [status, setStatus] = useState<'starting' | 'scanning' | 'no-camera'>('starting');
@@ -44,7 +52,7 @@ export function BarcodeScanner({ onCode }: BarcodeScannerProps) {
             if (!video) return;
             video.srcObject = stream;
             await video.play();
-            const detector = await getDetector();
+            const detector = await getDetector(kind);
             if (stopped) return;
             setStatus('scanning');
 
@@ -53,11 +61,13 @@ export function BarcodeScanner({ onCode }: BarcodeScannerProps) {
                 try {
                     if (video.readyState >= 2) {
                         const found = await detector.detect(video);
-                        const code = found.map((f) => normalizeBarcode(f.rawValue)).find(Boolean);
-                        if (code && !stopped) {
+                        const hit = found
+                            .map((f) => ({ code: kind === 'card' ? f.rawValue.trim() || null : normalizeBarcode(f.rawValue), format: f.format }))
+                            .find((f) => f.code);
+                        if (hit?.code && !stopped) {
                             stopped = true;
                             navigator.vibrate?.(60);
-                            onCodeRef.current(code);
+                            onCodeRef.current(hit.code, hit.format);
                             return;
                         }
                     }
@@ -73,10 +83,10 @@ export function BarcodeScanner({ onCode }: BarcodeScannerProps) {
             setStatus('no-camera');
             setCameraError(
                 name === 'NotAllowedError'
-                    ? 'The camera is blocked. Allow it for Veldrune in your browser settings, or type the barcode below.'
+                    ? `The camera is blocked. Allow it for Veldrune in your browser settings, or ${typeIt.charAt(0).toLowerCase()}${typeIt.slice(1)}`
                     : name === 'NotFoundError' || (err instanceof Error && err.message === 'no-camera')
-                      ? 'No camera was found. Type the barcode below.'
-                      : "The camera couldn't start. Type the barcode below.",
+                      ? `No camera was found. ${typeIt}`
+                      : `The camera couldn't start. ${typeIt}`,
             );
         });
 
@@ -85,6 +95,8 @@ export function BarcodeScanner({ onCode }: BarcodeScannerProps) {
             clearTimeout(timer);
             stream?.getTracks().forEach((track) => track.stop());
         };
+        // The kind is fixed for the scanner's life
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     function handleTyped(e: FormEvent<HTMLFormElement>) {
@@ -113,29 +125,31 @@ export function BarcodeScanner({ onCode }: BarcodeScannerProps) {
                 </div>
             )}
             <p className="muted scanner__hint" aria-live="polite">
-                {status === 'scanning' ? 'Hold the barcode inside the frame.' : null}
+                {status === 'scanning' ? (isCard ? "Hold the card's barcode inside the frame." : 'Hold the barcode inside the frame.') : null}
             </p>
             {cameraError && <Alert tone="info">{cameraError}</Alert>}
 
-            <form className="scanner__typed" onSubmit={handleTyped}>
-                <label className="budget-field" htmlFor="typedBarcode">
-                    <span className="field__label">Or type the barcode</span>
-                    <Input
-                        id="typedBarcode"
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder="0 12345 67890 5"
-                        value={typed}
-                        onChange={(e) => {
-                            setTyped(e.target.value);
-                            setTypedError(null);
-                        }}
-                    />
-                </label>
-                <Button type="submit" variant="secondary">
-                    Look up
-                </Button>
-            </form>
+            {!isCard && (
+                <form className="scanner__typed" onSubmit={handleTyped}>
+                    <label className="budget-field" htmlFor="typedBarcode">
+                        <span className="field__label">Or type the barcode</span>
+                        <Input
+                            id="typedBarcode"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            placeholder="0 12345 67890 5"
+                            value={typed}
+                            onChange={(e) => {
+                                setTyped(e.target.value);
+                                setTypedError(null);
+                            }}
+                        />
+                    </label>
+                    <Button type="submit" variant="secondary">
+                        Look up
+                    </Button>
+                </form>
+            )}
             {typedError && <p className="field__error">{typedError}</p>}
         </div>
     );

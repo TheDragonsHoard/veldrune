@@ -10,6 +10,7 @@ import { CouponLine, PriceButton } from './ItemPricing';
 import { totalsFor, totalsText } from './money';
 import { tickItem } from './offlineShopping';
 import { RestockDialog } from './RestockDialog';
+import { RewardsPanel } from './rewards/RewardsPanel';
 import { SpendingPanel } from './SpendingPanel';
 import {
     addShoppingItem,
@@ -22,11 +23,12 @@ import {
 } from './shoppingApi';
 import { useShopping } from './useShopping';
 
-type Tab = 'list' | 'spending';
+type Tab = 'list' | 'spending' | 'rewards';
 
 const SHOPPING_TABS: TabItem<Tab>[] = [
     { key: 'list', label: 'List' },
     { key: 'spending', label: 'Spending' },
+    { key: 'rewards', label: 'Rewards' },
 ];
 
 export function ShoppingPage() {
@@ -45,7 +47,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
 
     // The tab lives in the address (?tab=spending), so refreshing keeps you on it
     const [params, setParams] = useSearchParams();
-    const tab: Tab = params.get('tab') === 'spending' ? 'spending' : 'list';
+    const tab: Tab = SHOPPING_TABS.find((t) => t.key === params.get('tab'))?.key ?? 'list';
 
     const [showChecked, setShowChecked] = useState(false);
     const [actionError, setActionError] = useState<string | null>(null);
@@ -98,10 +100,12 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             label="Shopping sections"
             items={SHOPPING_TABS}
             value={tab}
-            onChange={(key) => setParams(key === 'spending' ? { tab: key } : {}, { replace: true })}
+            onChange={(key) => setParams(key === 'list' ? {} : { tab: key }, { replace: true })}
         >
             {tab === 'spending' ? (
                 <SpendingPanel householdId={householdId} stores={stores} />
+            ) : tab === 'rewards' ? (
+                <RewardsPanel householdId={householdId} stores={stores} />
             ) : (
                 <>
                     <Card elevated>

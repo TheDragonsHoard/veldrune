@@ -138,6 +138,8 @@ export interface ShoppingAddResult {
     added: number;
     inPantry: number;
     alreadyListed: number;
+    /** Added for only the amount the pantry is short. Included in added. */
+    partlyStocked: number;
 }
 
 // ---------- Pantry ----------
@@ -281,11 +283,13 @@ export async function addRecipeToShopping(
     });
     if (error) throw error;
 
-    const row = (data as { added: number; in_pantry: number; already_listed: number }[])[0];
+    // partly_stocked arrived with pantry_units_phase21.sql
+    const row = (data as { added: number; in_pantry: number; already_listed: number; partly_stocked?: number }[])[0];
     return {
         added: row?.added ?? 0,
         inPantry: row?.in_pantry ?? 0,
         alreadyListed: row?.already_listed ?? 0,
+        partlyStocked: row?.partly_stocked ?? 0,
     };
 }
 

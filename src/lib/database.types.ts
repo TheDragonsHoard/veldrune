@@ -1773,6 +1773,7 @@ export type Database = {
           added: number
           already_listed: number
           in_pantry: number
+          partly_stocked: number
         }[]
       }
       approve_schedule: { Args: { sched_id: string }; Returns: number }
@@ -1900,6 +1901,11 @@ export type Database = {
         Returns: string
       }
       has_permission: { Args: { hid: string; perm: string }; Returns: boolean }
+      ingredient_key: { Args: { name_input: string }; Returns: string }
+      ingredient_unit: {
+        Args: { unit_input: string }
+        Returns: Record<string, unknown>
+      }
       invite_member: {
         Args: { hid: string; invitee_email: string; role_id_input: string }
         Returns: string
@@ -1983,6 +1989,10 @@ export type Database = {
           conversation_id: string
           unread: number
         }[]
+      }
+      parse_ingredient_amount: {
+        Args: { quantity_input: string }
+        Returns: Record<string, unknown>
       }
       person_calendar_household: { Args: { pid: string }; Returns: string }
       person_has_permission: {

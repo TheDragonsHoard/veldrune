@@ -47,6 +47,13 @@ function summarizeShopping(title: string, result: ShoppingAddResult): string {
     if (result.added === 0) return `You have everything for ${title}.`;
 
     const parts: string[] = [`${result.added} added to the shopping list`];
+    if (result.partlyStocked) {
+        parts.push(
+            result.partlyStocked === 1
+                ? '1 of them only for what the pantry is short'
+                : `${result.partlyStocked} of them only for what the pantry is short`,
+        );
+    }
     if (result.inPantry) parts.push(`${result.inPantry} already in the pantry`);
     if (result.alreadyListed) parts.push(`${result.alreadyListed} already on the list`);
     return `${title}: ${parts.join(', ')}.`;

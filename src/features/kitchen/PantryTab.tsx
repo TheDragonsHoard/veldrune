@@ -22,6 +22,12 @@ const LOCATION_LABELS: Record<PantryLocation, string> = {
     freezer: 'Freezer',
 };
 
+/**
+ * Units offered when adding to the pantry. Each one converts in the database's
+ * ingredient_unit() (pantry_units_phase21.sql), so recipes compare by amount.
+ */
+const PANTRY_UNITS = ['each', 'cups', 'tbsp', 'tsp', 'fl oz', 'pint', 'quart', 'gallon', 'ml', 'l', 'oz', 'lb', 'g', 'kg'];
+
 interface Notice {
     tone: 'success' | 'error';
     text: string;
@@ -61,6 +67,10 @@ export function PantryTab({ householdId }: { householdId: string }) {
                     <h2>Pantry</h2>
                     <p className="muted">
                         Track what you have. Items marked Low can go straight onto the shopping list.
+                    </p>
+                    <p className="muted">
+                        Recipes check the pantry before adding to the list. Use units like cups, oz or lb and
+                        they're compared by amount, so only what you're short of gets added.
                     </p>
                 </header>
 
@@ -233,9 +243,16 @@ function AddPantryForm({ householdId, onSave }: AddPantryFormProps) {
                     id="pantryUnit"
                     maxLength={20}
                     placeholder="lb"
+                    list="pantryUnitOptions"
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
                 />
+                {/* Suggestions only. These are the units recipes can be compared with */}
+                <datalist id="pantryUnitOptions">
+                    {PANTRY_UNITS.map((u) => (
+                        <option key={u} value={u} />
+                    ))}
+                </datalist>
             </FormField>
             <FormField label="Low at" htmlFor="pantryLow">
                 <Input

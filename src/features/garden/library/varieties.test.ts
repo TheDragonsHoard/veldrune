@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CROPS } from '../guide';
 import { GREENS_VARIETIES } from './varieties/greens';
 import { NIGHTSHADE_VARIETIES } from './varieties/nightshades';
+import { ROOTS_VARIETIES } from './varieties/roots';
 
 /** Every curated family; add each new file here. */
-const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES };
+const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES, ...ROOTS_VARIETIES };
 import { readWikidataAnswer, taxonName } from './wikidata';
 
 describe('curated varieties', () => {

@@ -6,7 +6,7 @@ import { Alert, Card, IconButton, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAccess } from '../members';
-import { logRoutine } from '../pets/petsApi';
+import { logRoutine, TIME_LABELS } from '../pets/petsApi';
 import { usePets } from '../pets/usePets';
 import { setChoreDone } from './choreApi';
 import { formatDue, shiftDays, todayIso } from './choreUtils';
@@ -48,6 +48,7 @@ export function ChoresTile({ householdId }: { householdId: string }) {
             oneOffs: board.oneOffs,
             titles,
             petTasks,
+            routineTimes: new Map(pets.routines.map((r) => [r.id, r.time_of_day])),
             me: board.myPersonId,
             showAll,
             today,
@@ -102,7 +103,13 @@ export function ChoresTile({ householdId }: { householdId: string }) {
                     <span className="my-chore__text">
                         <span className="my-chore__title">{item.title}</span>
                         {item.overdue && <span className="my-chore__late">Late, from {formatDue(item.due)}</span>}
-                        {!item.now && <span className="muted my-chore__when">{formatDue(item.due)}</span>}
+                        {(!item.now || (item.timeOfDay && item.timeOfDay !== 'anytime')) && (
+                            <span className="muted my-chore__when">
+                                {[!item.now ? formatDue(item.due) : null, item.timeOfDay && item.timeOfDay !== 'anytime' ? TIME_LABELS[item.timeOfDay] : null]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                            </span>
+                        )}
                     </span>
                 </label>
                 {who && <span className="muted my-chore__who">{who}</span>}

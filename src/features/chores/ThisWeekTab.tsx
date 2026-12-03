@@ -7,7 +7,8 @@ import { logRoutine, TIME_LABELS, undoLog } from '../pets/petsApi';
 import { usePets } from '../pets/usePets';
 import { setChoreDone, type ChoreAssignment } from './choreApi';
 import { formatDue, shiftDays, todayIso } from './choreUtils';
-import { petTasksForDay, type PetTask } from './myChores';
+import { petTasksForDay, timeRank, type PetTask } from './myChores';
+import type { TimeOfDay } from '../pets/petsApi';
 import { deleteOneOff, setOneOffDone, type OneOffChore } from './oneOffApi';
 import { PushChoreForm } from './PushChoreForm';
 import type { ChoreBoard } from './useChoreBoard';
@@ -27,11 +28,15 @@ interface Row {
     personId: string;
     due: string | null;
     done: boolean;
+    /** A pet task pushed as a chore keeps its routine's part of the day. */
+    timeOfDay: TimeOfDay | null;
 }
 
+/** Day by day, each day in the order of the day (morning first), then by name. */
 function byDueThenTitle(a: Row, b: Row): number {
     return (
         (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') ||
+        timeRank(a.timeOfDay) - timeRank(b.timeOfDay) ||
         a.title.localeCompare(b.title)
     );
 }
@@ -42,6 +47,7 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
     const [error, setError] = useState<string | null>(null);
     // Today's pet care sits with the chores (owner, Dec 2, 2026); same cached data as the Pets page
     const pets = usePets(householdId);
+    const routineTimes = useMemo(() => new Map(pets.routines.map((r) => [r.id, r.time_of_day])), [pets.routines]);
 
     const titles = useMemo(
         () => new Map(board.definitions.map((d) => [d.id, d.title])),
@@ -71,6 +77,7 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                 personId: a.person_id,
                 due: a.due_on,
                 done: a.status === 'done',
+                timeOfDay: null,
             }));
 
         const pushed: Row[] = board.oneOffs
@@ -84,10 +91,11 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                 personId: o.assigned_to,
                 due: o.due_on,
                 done: o.status === 'done',
+                timeOfDay: (o.pet_routine_id && routineTimes.get(o.pet_routine_id)) || null,
             }));
 
         return [...scheduled, ...pushed].sort(byDueThenTitle);
-    }, [board.assignments, board.oneOffs, titles, from]);
+    }, [board.assignments, board.oneOffs, titles, from, routineTimes]);
 
     const mine = rows.filter((r) => r.personId === board.myPersonId);
 
@@ -197,6 +205,9 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                 {row.source === 'pushed' && <span className="pill pill--pushed">Pushed</span>}
             </span>
                         {row.notes && <span className="muted chore-row__notes">{row.notes}</span>}
+                        {row.timeOfDay && row.timeOfDay !== 'anytime' && (
+                            <span className="muted chore-row__notes">{TIME_LABELS[row.timeOfDay]}</span>
+                        )}
           </span>
                 </label>
 

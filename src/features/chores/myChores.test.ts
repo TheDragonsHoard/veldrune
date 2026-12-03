@@ -81,4 +81,28 @@ describe('cardItems', () => {
         const items = cardItems(input({ oneOffs: [oneOff('o1', ME, TODAY, { title: 'Pet: Litter', pet_routine_id: 'r' }), oneOff('o2', ANA, TODAY)] }));
         expect(items.map((i) => i.title)).toEqual(['Pet: Litter']);
     });
+
+    it('lists a day in the order of the day: morning, midday, any time, evening, night', () => {
+        const routines = [
+            routine('eve', { title: 'Dinner', time_of_day: 'evening', sort_order: 1 }),
+            routine('morn', { title: 'Breakfast', time_of_day: 'morning', sort_order: 2 }),
+            routine('night', { title: 'Last walk', time_of_day: 'night', sort_order: 3 }),
+            routine('pushed', { title: 'Litter', time_of_day: 'midday', sort_order: 4 }),
+        ];
+        const tasks = petTasksForDay(routines, [REX], [], [], 3);
+        expect(tasks.map((t) => t.routine.id)).toEqual(['morn', 'pushed', 'eve', 'night']);
+
+        const items = cardItems(
+            input({
+                petTasks: tasks.filter((t) => t.routine.id !== 'pushed'),
+                assignments: [assignment('a', ME, TODAY), assignment('late', ME, '2026-12-01')],
+                titles: new Map([['d-a', 'Wash dishes'], ['d-late', 'Trash']]),
+                oneOffs: [oneOff('o1', ME, TODAY, { title: 'Pet: Litter', pet_routine_id: 'pushed' })],
+                routineTimes: new Map([['pushed', 'midday']]),
+            }),
+        );
+        expect(items.map((i) => i.title)).toEqual(['Trash', 'Rex: Breakfast', 'Pet: Litter', 'Wash dishes', 'Rex: Dinner', 'Rex: Last walk']);
+        expect(items.find((i) => i.title === 'Pet: Litter')?.timeOfDay).toBe('midday');
+        expect(items.find((i) => i.title === 'Wash dishes')?.timeOfDay).toBeNull();
+    });
 });

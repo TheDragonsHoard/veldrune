@@ -7,7 +7,18 @@
  */
 import type { ChoreAssignment } from './choreApi';
 import type { OneOffChore } from './oneOffApi';
-import type { Pet, PetLog, Routine } from '../pets/petsApi';
+import type { Pet, PetLog, Routine, TimeOfDay } from '../pets/petsApi';
+
+/**
+ * Where a part of the day falls in a list (owner, Dec 3, 2026: evening feedings
+ * shouldn't top the list in the morning). Chores with no set time count as
+ * "any time", between midday and evening.
+ */
+const TIME_RANK: Record<TimeOfDay, number> = { morning: 0, midday: 1, anytime: 2, evening: 3, night: 4 };
+
+export function timeRank(time: TimeOfDay | null | undefined): number {
+    return TIME_RANK[time ?? 'anytime'];
+}
 
 export type CardItemKind = 'chore' | 'pushed' | 'pet';
 
@@ -25,6 +36,8 @@ export interface CardItem {
     now: boolean;
     /** Before today and still not done. */
     overdue: boolean;
+    /** Part of the day, for pet tasks and pet tasks pushed as chores; null for other chores. */
+    timeOfDay: TimeOfDay | null;
 }
 
 export interface PetTask {
@@ -36,7 +49,7 @@ export interface PetTask {
     pushed: OneOffChore | undefined;
 }
 
-/** Routines due on a day (0 = Sunday), with whether they're done or handed to someone. */
+/** Routines due on a day (0 = Sunday), with whether they're done or handed to someone, morning first. */
 export function petTasksForDay(
     routines: Routine[],
     pets: Pet[],
@@ -46,6 +59,7 @@ export function petTasksForDay(
 ): PetTask[] {
     return routines
         .filter((r) => r.active && (r.frequency === 'daily' || (r.weekdays ?? []).includes(weekday)))
+        .sort((a, b) => timeRank(a.time_of_day) - timeRank(b.time_of_day) || a.sort_order - b.sort_order)
         .map((routine) => ({
             routine,
             pet: pets.find((p) => p.id === routine.pet_id),
@@ -60,6 +74,8 @@ export interface CardInput {
     /** Chore definition titles by id. */
     titles: Map<string, string>;
     petTasks: PetTask[];
+    /** Each pet routine's part of the day, so a pet task pushed as a chore keeps its place. */
+    routineTimes?: Map<string, TimeOfDay>;
     /** Who's looking; their chores are listed. */
     me: string | null;
     /** The Host's choice: everyone's chores, not just their own. */
@@ -87,6 +103,7 @@ export function cardItems(input: CardInput): CardItem[] {
             due: a.due_on,
             now: a.due_on !== null && a.due_on <= today,
             overdue: a.due_on !== null && a.due_on < today,
+            timeOfDay: null,
         }));
 
     const pushed: CardItem[] = input.oneOffs
@@ -101,6 +118,7 @@ export function cardItems(input: CardInput): CardItem[] {
             due: o.due_on,
             now: o.due_on <= today,
             overdue: o.due_on < today,
+            timeOfDay: (o.pet_routine_id && input.routineTimes?.get(o.pet_routine_id)) || null,
         }));
 
     // Unclaimed pet tasks: not done yet, and not pushed to anyone (those are chores above)
@@ -116,13 +134,15 @@ export function cardItems(input: CardInput): CardItem[] {
             due: today,
             now: true,
             overdue: false,
+            timeOfDay: t.routine.time_of_day,
         }));
 
-    // Overdue, then today, then by day; no-set-day chores last
+    // Overdue first; then day by day, each day in the order of the day; no-set-day chores last
     return [...chores, ...pushed, ...pets].sort(
         (a, b) =>
             Number(b.overdue) - Number(a.overdue) ||
             (a.due ?? '9999-12-31').localeCompare(b.due ?? '9999-12-31') ||
+            timeRank(a.timeOfDay) - timeRank(b.timeOfDay) ||
             a.title.localeCompare(b.title),
     );
 }

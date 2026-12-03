@@ -12,13 +12,13 @@
 }
 
 .brand__mark {
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 3.5rem;
+    height: 3.5rem;
     flex-shrink: 0;
-    object-fit: cover;
+    object-fit: contain;
     object-position: 50% 40%;
     border-radius: 50%;
-    background: var(--color-parchment);
+    background: none;
     border: 1px solid var(--color-gold);
     box-shadow: var(--shadow-sm);
 }

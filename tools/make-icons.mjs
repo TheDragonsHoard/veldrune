@@ -12,16 +12,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const logo = readFileSync(path.join(root, 'public/veldrune-logo.png')).toString('base64');
 const out = path.join(root, 'public/icons');
 mkdirSync(out, { recursive: true });
-// The dragon and its wings, without the wordmark below
-const CROP = { x: 340, y: 10, w: 860, h: 590 };
+// The whole dragon. The logo (Dec 2, 2026) is the dragon alone on a transparent
+// background, 1526 x 1009; this is the box its pixels fill.
+const CROP = { x: 8, y: 8, w: 1510, h: 993 };
 const ICONS = [
     // name, size, how wide the dragon is as a share of the icon
-    ['icon-192.png', 192, 1.02],
-    ['icon-512.png', 512, 1.02],
-    // Maskable: phones crop these into circles and squircles; keep it inside the middle 80%
-    ['icon-maskable-512.png', 512, 0.84],
+    ['icon-192.png', 192, 0.94],
+    ['icon-512.png', 512, 0.94],
+    // Maskable: phones crop these into circles; the wing tips must stay inside the middle 80%
+    ['icon-maskable-512.png', 512, 0.66],
     // iOS rounds the corners itself and shows no transparency
-    ['apple-touch-icon.png', 180, 0.96],
+    ['apple-touch-icon.png', 180, 0.9],
 ];
 
 const browser = await chromium.launch();
@@ -35,27 +36,17 @@ for (const [name, size, share] of ICONS) {
         const c = document.getElementById('c');
         c.width = size; c.height = size;
         const g = c.getContext('2d');
-        // Background in the logo's own olive-gold, darker at the edges
+        // Parchment, like the app (and the manifest's background), a little deeper at the edges
         const bg = g.createRadialGradient(size / 2, size * 0.45, size * 0.05, size / 2, size / 2, size * 0.75);
-        bg.addColorStop(0, '#7a6c43');
-        bg.addColorStop(1, '#1e2216');
+        bg.addColorStop(0, '#fbf6e9');
+        bg.addColorStop(1, '#e8dcbc');
         g.fillStyle = bg;
         g.fillRect(0, 0, size, size);
-        // The crop, feathered at its edges so it melts into the background
+        // The dragon, centred; its own transparency shows the parchment around it
         const w = size * share, h = (w * CROP.h) / CROP.w;
         const x = (size - w) / 2, y = (size - h) / 2;
-        const layer = document.createElement('canvas');
-        layer.width = size; layer.height = size;
-        const l = layer.getContext('2d');
-        l.imageSmoothingQuality = 'high';
-        l.drawImage(img, CROP.x, CROP.y, CROP.w, CROP.h, x, y, w, h);
-        l.globalCompositeOperation = 'destination-in';
-        const fade = l.createRadialGradient(size / 2, size / 2, Math.min(w, h) * 0.36, size / 2, size / 2, w * 0.52);
-        fade.addColorStop(0, 'rgba(0,0,0,1)');
-        fade.addColorStop(1, 'rgba(0,0,0,0)');
-        l.fillStyle = fade;
-        l.fillRect(0, 0, size, size);
-        g.drawImage(layer, 0, 0);
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(img, CROP.x, CROP.y, CROP.w, CROP.h, x, y, w, h);
         return c.toDataURL('image/png');
     }, { logo, size, share, CROP });
     writeFileSync(`${out}/${name}`, Buffer.from(data.split(',')[1], 'base64'));

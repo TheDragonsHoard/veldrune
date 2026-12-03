@@ -2271,6 +2271,69 @@ export type Database = {
         }
         Relationships: []
       }
+      person_diets: {
+        Row: {
+          allergies: string[]
+          avoid: string[]
+          diets: string[]
+          person_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergies?: string[]
+          avoid?: string[]
+          diets?: string[]
+          person_id: string
+          updated_at?: string
+        }
+        Update: {
+          allergies?: string[]
+          avoid?: string[]
+          diets?: string[]
+          person_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "person_diets_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      person_health: {
+        Row: {
+          conditions: string[]
+          person_id: string
+          shared: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          conditions?: string[]
+          person_id: string
+          shared?: boolean
+          updated_at?: string
+        }
+        Update: {
+          conditions?: string[]
+          person_id?: string
+          shared?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "person_health_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_logs: {
         Row: {
           done_at: string
@@ -3317,6 +3380,7 @@ export type Database = {
       budget_is_member: { Args: { hid: string; pid: string }; Returns: boolean }
       budget_money: { Args: { cents: number }; Returns: string }
       can_edit_recipe: { Args: { rid: string }; Returns: boolean }
+      can_manage_person: { Args: { pid: string }; Returns: boolean }
       can_read_conversation: { Args: { cid: string }; Returns: boolean }
       can_see_list: {
         Args: {
@@ -3439,6 +3503,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      editable_profiles: {
+        Args: { household_id_input: string }
+        Returns: {
+          can_edit: boolean
+          has_login: boolean
+          person_id: string
+        }[]
       }
       estimate_shopping_price: {
         Args: {
@@ -3886,6 +3958,23 @@ export type Database = {
       }
       set_one_off_done: {
         Args: { assign_id: string; done_input: boolean }
+        Returns: undefined
+      }
+      set_person_diet: {
+        Args: {
+          allergies_input: string[]
+          avoid_input: string[]
+          diets_input: string[]
+          person_id_input: string
+        }
+        Returns: undefined
+      }
+      set_person_health: {
+        Args: {
+          conditions_input: string[]
+          person_id_input: string
+          shared_input: boolean
+        }
         Returns: undefined
       }
       set_push_muted: { Args: { muted_input: string[] }; Returns: undefined }

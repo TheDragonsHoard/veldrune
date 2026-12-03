@@ -1,6 +1,7 @@
 import { m } from 'motion/react';
 import { Stack } from '../../components/ui';
 import { staggerContainer, staggerItem } from '../../lib/motion';
+import { DietHealthPanel } from '../health/DietHealthPanel';
 import { MembersPanel, RolesPanel, useAccess } from '../members';
 import { HouseholdShell } from './HouseholdShell';
 
@@ -25,18 +26,21 @@ function Manage({ householdId }: { householdId: string }) {
             <header className="page-heading">
                 <p className="eyebrow">Household</p>
                 <h2>Manage</h2>
-                <p className="muted">The people in this household, and what each role can do.</p>
+                <p className="muted">The people in this household, what each role can do, and everyone's diet and health needs.</p>
             </header>
 
             <m.section
                 className="manage-grid"
-                aria-label="People and roles"
+                aria-label="People, roles, diet and health"
                 variants={staggerContainer}
                 initial="initial"
                 animate="animate"
             >
                 <m.div variants={staggerItem}>
                     <MembersPanel householdId={householdId} access={access} />
+                </m.div>
+                <m.div variants={staggerItem}>
+                    <DietHealthPanel householdId={householdId} />
                 </m.div>
                 {access.can('manage_roles') && (
                     <m.div variants={staggerItem}>

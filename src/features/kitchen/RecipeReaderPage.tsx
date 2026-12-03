@@ -28,6 +28,14 @@ import { courseLabelOf, cuisineLabelOf, monogramOf, stepsOf } from './recipeUtil
 import { formatAmount } from './cookingApi';
 import { usePantryStock, type IngredientStock } from './usePantryStock';
 import { useRecipes } from './useRecipes';
+import { useProfiles } from '../health/healthApi';
+import { SaveVersionDialog } from '../health/SaveVersionDialog';
+import { SwapDialog } from '../health/SwapDialog';
+import { TailorPanel } from '../health/TailorPanel';
+import { ingredientFlags, problemsFor } from '../health/tailor';
+import { worst } from '../health/rules';
+import { applySwaps, swapQuantity, swapSteps, type SwapOption } from '../health/swaps';
+import { useEating } from '../health/useEating';
 
 interface Notice {
     tone: 'success' | 'error';
@@ -114,6 +122,10 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     const [notice, setNotice] = useState<Notice | null>(null);
     // Pantry items the last "We made this" left low, offered for the shopping list
     const [lowAfterCook, setLowAfterCook] = useState<PantryItem[]>([]);
+    // Swaps previewed on this page (ingredient index → swap) until saved as a version
+    const [swaps, setSwaps] = useState<Map<number, SwapOption>>(() => new Map());
+    const { profiles } = useProfiles(householdId);
+    const who = useEating(profiles);
 
     if (data.loading) {
         return (
@@ -150,6 +162,49 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     const variations = data.recipes.filter((r) => r.based_on_id === recipe.id);
     const cuisine = cuisineLabelOf(recipe);
     const addedBy = recipe.created_by ? data.names.get(recipe.created_by) : undefined;
+
+    const base = ingredients.map((i) => ({ name: i.name, quantity: i.quantity ?? '' }));
+    const preview = applySwaps(base, swaps);
+    const problems = problemsFor(who.eating);
+    const anyNeeds = profiles.some((p) => p.diets.length || p.allergies.length || p.avoid.length || p.conditions.length);
+    const shownSteps = swaps.size ? [...swapSteps(preview.applied), ...steps] : steps;
+    const swapStepCount = shownSteps.length - steps.length;
+
+    function chooseSwap(index: number, option: SwapOption | null) {
+        setSwaps((prev) => {
+            const next = new Map(prev);
+            if (option) next.set(index, option);
+            else next.delete(index);
+            return next;
+        });
+    }
+
+    /** Saves the previewed swaps as a new recipe linked to this one, then opens it. */
+    async function handleSaveVersion(title: string) {
+        const r = recipe!;
+        const newId = await saveRecipe({
+            householdId,
+            title,
+            status: 'to_try',
+            course: r.course,
+            servings: r.servings,
+            instructions: shownSteps.join('\n'),
+            ingredients: preview.ingredients,
+            sourceUrl: r.source_url,
+            description: r.description,
+            cuisine: r.cuisine,
+            diets: r.diets,
+            prepMinutes: r.prep_minutes,
+            cookMinutes: r.cook_minutes,
+            basedOnId: r.id,
+        });
+        await data.refresh();
+        setSwaps(new Map());
+        navigate(`${bookLink}/${newId}${who.everyone ? '' : `?eating=${who.eating.map((p) => p.personId).join(',')}`}`);
+    }
+
+    const versionTitle =
+        who.everyone || who.eating.length === 0 ? `${recipe.title} (adapted)` : `${recipe.title} for ${who.eating.map((p) => p.name).join(' and ')}`;
 
     const times = [
         { label: 'Prep', value: formatMinutes(recipe.prep_minutes) },
@@ -369,6 +424,18 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                             )}
                         </div>
 
+                        {anyNeeds && (
+                            <TailorPanel
+                                profiles={profiles}
+                                eating={who.eating}
+                                everyone={who.everyone}
+                                onToggle={who.toggle}
+                                onEveryone={who.setEveryone}
+                                ingredients={preview.ingredients}
+                                hint="Use Swap beside an ingredient to see the recipe without it."
+                            />
+                        )}
+
                         <div className="folio__body">
                             <section className="folio__ingredients" aria-label="Ingredients">
                                 <div className="folio__section-head">
@@ -383,27 +450,62 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                                     )}
                                 </div>
 
+                                {swaps.size > 0 && (
+                                    <div className="swap-preview" role="status">
+                                        <span>
+                                            Previewing {swaps.size} swap{swaps.size === 1 ? '' : 's'}. Nothing is saved yet.
+                                        </span>
+                                        <div className="swap-preview__actions">
+                                            <SaveVersionDialog count={swaps.size} defaultTitle={versionTitle} onSave={handleSaveVersion} />
+                                            <Button size="sm" variant="ghost" onClick={() => setSwaps(new Map())}>
+                                                Undo swaps
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+
                                 {ingredients.length === 0 ? (
                                     <p className="muted">No ingredients listed.</p>
                                 ) : (
                                     <ul className="list-reset folio__ingredient-list">
                                         {ingredients.map((ing, index) => {
                                             const done = ticked.includes(index);
-                                            const tag = stockTag(pantry.stock.get(ing.position));
+                                            const swap = swaps.get(index);
+                                            const name = swap && !swap.omit ? swap.name : ing.name;
+                                            const quantity = swap && !swap.omit ? swapQuantity(swap, ing.quantity ?? '') : ing.quantity;
+                                            const tag = swap ? null : stockTag(pantry.stock.get(ing.position));
+                                            const flags = swap?.omit ? [] : ingredientFlags(who.eating, name);
+                                            const level = worst(flags);
                                             return (
-                                                <li key={`${ing.name}-${index}`} className={cn(done && 'is-ticked')}>
+                                                <li key={`${ing.name}-${index}`} className={cn('folio__ingredient', done && 'is-ticked', swap?.omit && 'is-omitted')}>
                                                     <label>
                                                         <input type="checkbox" checked={done} onChange={() => toggleTick(index)} />
                                                         <span className="folio__ingredient-name">
-                                                            {ing.name}
+                                                            {swap?.omit ? <s>{ing.name}</s> : name}
+                                                            {swap && (
+                                                                <span className="swap-tag">{swap.omit ? 'Left out' : `Instead of ${ing.name.toLowerCase()}`}</span>
+                                                            )}
                                                             {tag && (
                                                                 <span className={cn('stock-tag', `stock-tag--${tag.tone}`)}>
                                                                     {tag.text}
                                                                 </span>
                                                             )}
+                                                            {level && (
+                                                                <span className={cn('diet-flag', `diet-flag--${level}`)}>
+                                                                    {[...new Set(flags.map((f) => (f.personId === data.myPersonId ? 'You' : f.name)))].join(', ')} ·{' '}
+                                                                    {[...new Set(flags.map((f) => f.why.toLowerCase()))].join('; ')}
+                                                                </span>
+                                                            )}
                                                         </span>
-                                                        {ing.quantity && <span className="folio__ingredient-qty">{ing.quantity}</span>}
+                                                        {quantity && !swap?.omit && <span className="folio__ingredient-qty">{quantity}</span>}
                                                     </label>
+                                                    <SwapDialog
+                                                        ingredient={{ name: ing.name, quantity: ing.quantity ?? '' }}
+                                                        chosen={swap}
+                                                        problems={problems}
+                                                        flags={swap ? [] : flags}
+                                                        onChoose={(option) => chooseSwap(index, option)}
+                                                    />
                                                 </li>
                                             );
                                         })}
@@ -434,12 +536,12 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
 
                             <section className="folio__method" aria-label="Method">
                                 <h3 className="section-title">Method</h3>
-                                {steps.length === 0 ? (
+                                {shownSteps.length === 0 ? (
                                     <p className="muted">No steps written yet.</p>
                                 ) : (
                                     <ol className="list-reset folio__steps">
-                                        {steps.map((step, index) => (
-                                            <li key={index}>
+                                        {shownSteps.map((step, index) => (
+                                            <li key={index} className={cn(index < swapStepCount && 'folio__step--swap')}>
                                                 <span className="folio__step-number" aria-hidden="true">
                                                     {index + 1}
                                                 </span>

@@ -97,6 +97,18 @@ const tables: Record<string, Row[]> = {
         { recipe_id: 'r1', name: 'Beef stock', quantity: '2 cups', position: 3 },
         { recipe_id: 'r2', name: 'Arborio rice', quantity: '1½ cups', position: 0 },
         { recipe_id: 'r4', name: 'Pecans', quantity: '2 cups', position: 0 },
+        { recipe_id: 'r4', name: 'Unsalted butter', quantity: '½ cup', position: 1 },
+        { recipe_id: 'r4', name: 'All-purpose flour', quantity: '1¼ cups', position: 2 },
+        { recipe_id: 'r4', name: 'Eggs', quantity: '3', position: 3 },
+    ],
+    // Diet and health (diet_health_phase41): Ana is allergic to milk, Sam is vegetarian, Philip's own condition is private
+    person_diets: [
+        { person_id: 'p2', diets: [], allergies: ['milk'], avoid: ['cilantro'] },
+        { person_id: 'p3', diets: ['vegetarian'], allergies: [], avoid: [] },
+    ],
+    person_health: [
+        { person_id: 'p1', conditions: ['high_blood_pressure'], shared: false },
+        { person_id: 'p2', conditions: ['ibs'], shared: true },
     ],
     recipe_comments: [
         { id: 'c1', recipe_id: 'r1', household_id: H, person_id: 'p2', body: 'Added a strip of orange peel to the braise. Do it.', created_at: iso(-2), edited_at: null },
@@ -272,6 +284,11 @@ const tables: Record<string, Row[]> = {
 };
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    editable_profiles: () => [
+        { person_id: 'p1', can_edit: true, has_login: true },
+        { person_id: 'p2', can_edit: false, has_login: true },
+        { person_id: 'p3', can_edit: true, has_login: false },
+    ],
     my_permissions: () => ['manage_household', 'manage_members', 'manage_roles', 'manage_calendar', 'manage_content'],
     list_household_members: () => [
         { membership_id: 'mb1', person_id: 'p1', display_name: 'Philip', role_id: 'ro1', role_name: 'Host', is_self: true },

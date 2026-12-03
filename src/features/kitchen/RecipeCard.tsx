@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom';
 import { DIET_LABELS, formatMinutes } from './categories';
 import { totalMinutes, type Recipe } from './kitchenApi';
 import { courseLabelOf, cuisineLabelOf, monogramOf } from './recipeUtils';
+import { RECIPE_FIT_LABELS, type RecipeFit } from '../health/tailor';
+
+const FIT_TONE: Record<RecipeFit, string> = { fits: 'fits', caution: 'caution', swaps: 'caution', conflict: 'conflict' };
 
 interface RecipeCardProps {
     householdId: string;
@@ -10,15 +13,19 @@ interface RecipeCardProps {
     commentCount: number;
     /** How many household "we made it" photos the recipe has. */
     madeCount?: number;
+    /** How it sits with who's eating, when anyone has needs recorded. */
+    fit?: RecipeFit;
+    /** The ?eating= choice, carried to the recipe page. */
+    eating?: string | null;
 }
 
-export function RecipeCard({ householdId, recipe, photoUrl, commentCount, madeCount = 0 }: RecipeCardProps) {
+export function RecipeCard({ householdId, recipe, photoUrl, commentCount, madeCount = 0, fit, eating }: RecipeCardProps) {
     const time = formatMinutes(totalMinutes(recipe));
     const cuisine = cuisineLabelOf(recipe);
     const facts = [time, recipe.servings ? `Serves ${recipe.servings}` : null].filter(Boolean);
 
     return (
-        <Link to={`/h/${householdId}/kitchen/${recipe.id}`} className="plate">
+        <Link to={`/h/${householdId}/kitchen/${recipe.id}${eating != null ? `?eating=${eating}` : ''}`} className="plate">
             <div className="plate__image">
                 {photoUrl ? (
                     <img src={photoUrl} alt="" loading="lazy" />
@@ -40,6 +47,7 @@ export function RecipeCard({ householdId, recipe, photoUrl, commentCount, madeCo
 
                 <span className="plate__footer">
                     {facts.length > 0 && <span className="plate__facts">{facts.join(' · ')}</span>}
+                    {fit && fit !== 'fits' && <span className={`fit-badge fit-badge--${FIT_TONE[fit]}`}>{RECIPE_FIT_LABELS[fit]}</span>}
                     {recipe.diets.length > 0 && (
                         <span className="plate__diets">
                             {recipe.diets.map((d) => (

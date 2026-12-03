@@ -28,6 +28,9 @@ import {
     type PlannedMeal,
 } from './mealMath';
 import { MealDialog } from './MealDialog';
+import { useIngredientsOf, useProfiles, type MemberProfile } from '../health/healthApi';
+import { MealFit } from '../health/MealFit';
+import type { RecipeIngredient } from '../kitchen/kitchenApi';
 import { deleteMeal, refreshMeals, saveMealSlots, shopForRecipes, useMeals, useMealSlots } from './mealsApi';
 
 export function MealsPage() {
@@ -52,6 +55,13 @@ function MealsBoard({ householdId }: { householdId: string }) {
     const slots = useMealSlots(householdId);
     const { stores } = useShopping(householdId);
     const [actionError, setActionError] = useState<string | null>(null);
+    // Flags for planned recipes that don't suit someone (diet_health_phase41)
+    const { profiles } = useProfiles(householdId);
+    const anyNeeds = profiles.some((p) => p.diets.length || p.allergies.length || p.avoid.length || p.conditions.length);
+    const ingredients = useIngredientsOf(
+        meals.flatMap((m) => (m.recipe_id ? [m.recipe_id] : [])),
+        anyNeeds,
+    );
 
     function goToWeek(next: string) {
         setParams(next === weekStart(today) ? {} : { week: next }, { replace: true });
@@ -117,6 +127,8 @@ function MealsBoard({ householdId }: { householdId: string }) {
                             isToday={day === today}
                             slots={slots}
                             meals={meals}
+                            profiles={anyNeeds ? profiles : []}
+                            ingredients={ingredients}
                             onRemove={(item) => void remove(item)}
                         />
                     ))}
@@ -132,10 +144,13 @@ interface DayCardProps {
     isToday: boolean;
     slots: MealSlots;
     meals: PlannedMeal[];
+    /** Everyone's needs, empty when nobody has any recorded. */
+    profiles: MemberProfile[];
+    ingredients: Map<string, RecipeIngredient[]>;
     onRemove: (item: PlannedMeal) => void;
 }
 
-function DayCard({ householdId, day, isToday, slots, meals, onRemove }: DayCardProps) {
+function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredients, onRemove }: DayCardProps) {
     const shown = mealsForDay(day, slots, meals);
     const extra = otherMeals(shown);
 
@@ -171,6 +186,14 @@ function DayCard({ householdId, day, isToday, slots, meals, onRemove }: DayCardP
                                                 <span className="meals-item__title">{item.title}</span>
                                             )}
                                             {item.notes && <span className="muted meals-item__notes">{item.notes}</span>}
+                                            {item.recipe_id && profiles.length > 0 && ingredients.has(item.recipe_id) && (
+                                                <MealFit
+                                                    householdId={householdId}
+                                                    recipeId={item.recipe_id}
+                                                    ingredients={ingredients.get(item.recipe_id)!}
+                                                    profiles={profiles}
+                                                />
+                                            )}
                                         </span>
                                         <span className="meals-item__actions">
                                             <MealDialog householdId={householdId} day={day} meal={meal} item={item} />

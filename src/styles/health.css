@@ -1,0 +1,287 @@
+/* ---------- Diet and health: Manage panel, recipe tailoring and swaps ---------- */
+
+/* Manage > Diet and health */
+.diet-people {
+    display: flex;
+    flex-direction: column;
+}
+
+.diet-person {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.diet-person:last-child {
+    border-bottom: none;
+}
+
+.diet-person__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.diet-person__summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.diet-person__health,
+.diet-disclaimer {
+    font-size: var(--text-xs);
+}
+
+.diet-checks {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.diet-checks__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+    gap: var(--space-1) var(--space-3);
+    margin-top: var(--space-1);
+}
+
+/* Who's eating (TailorPanel) */
+.tailor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.tailor__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.tailor__head .muted,
+.tailor__hint {
+    font-size: var(--text-sm);
+}
+
+.tailor__people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.tailor__results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.tailor__results li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+}
+
+.tailor__reasons {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.fit-badge {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.fit-badge--fits {
+    color: var(--color-success);
+    background: var(--color-success-bg);
+}
+
+.fit-badge--caution {
+    color: var(--color-text);
+    background: var(--color-info-bg);
+}
+
+.fit-badge--conflict {
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+}
+
+/* Each ingredient: flags, swaps and the Swap button */
+.folio__ingredient-list .folio__ingredient {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.folio__ingredient > label {
+    flex: 1;
+    min-width: 0;
+}
+
+.diet-flag,
+.swap-tag {
+    display: block;
+    width: fit-content;
+    margin-top: 2px;
+    font-size: var(--text-xs);
+    font-style: normal;
+}
+
+.diet-flag--allergy,
+.diet-flag--avoid {
+    color: var(--color-danger);
+}
+
+.diet-flag--limit,
+.diet-flag--watch {
+    color: var(--color-gold-muted);
+}
+
+.swap-tag {
+    color: var(--color-primary);
+}
+
+.folio__ingredient-list .is-omitted .folio__ingredient-name {
+    color: var(--color-text-muted);
+}
+
+.swap-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-info-bg);
+    font-size: var(--text-sm);
+}
+
+.swap-preview__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.folio__steps .folio__step--swap p {
+    font-style: italic;
+    color: var(--color-primary);
+}
+
+/* The swap dialog */
+.swap-options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.swap-option {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 100%;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.swap-option:hover {
+    border-color: var(--color-border-strong);
+}
+
+.swap-option:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.swap-option[aria-pressed='true'] {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.swap-option__name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.swap-option__amount {
+    font-weight: 400;
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
+.swap-option__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.swap-option__best,
+.swap-option__method,
+.swap-source {
+    font-size: var(--text-sm);
+}
+
+.swap-own {
+    display: grid;
+    grid-template-columns: 2fr 1fr auto;
+    align-items: end;
+    gap: var(--space-2);
+}
+
+@media (max-width: 600px) {
+    .swap-own {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Recipe book: how each recipe sits with who's eating */
+.book-fit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+/* Garden: notes for the household's health */
+.garden-health {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+}
+
+/* Meals: a planned recipe that doesn't suit someone */
+.meal-fit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    margin-top: 2px;
+}
+
+.meal-fit__link {
+    font-size: var(--text-xs);
+}

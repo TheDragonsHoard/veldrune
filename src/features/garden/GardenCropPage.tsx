@@ -10,6 +10,7 @@ import { dateRange, localToday } from './gardenText';
 import { cropByKey, cropTasks, GROUP_LABELS, survivesZone, TASK_LABELS, type Crop } from './guide';
 import { useLibrary, type AnimalSafety, type CropInfo, type Evidence } from './library';
 import { VarietiesSection } from './VarietiesSection';
+import { GardenHealthNote } from '../health/GardenHealthNote';
 
 const EVIDENCE_LABELS: Record<Evidence, string> = {
     good: 'Good evidence',
@@ -65,6 +66,7 @@ function CropPage({ householdId }: { householdId: string }) {
             {back}
             <CropHeader householdId={householdId} crop={crop} info={info} ours={garden.data?.crops.includes(crop.key) ?? false} zone={garden.data?.settings?.zone ?? null} />
             <PetWarning info={info} pets={pets} />
+            <GardenHealthNote householdId={householdId} cropKey={crop.key} />
             <VarietiesSection householdId={householdId} crop={crop} info={info} own={garden.data?.varieties ?? []} />
             <div className="crop-grid">
                 <WhenCard crop={crop} settings={garden.data?.settings ?? null} />

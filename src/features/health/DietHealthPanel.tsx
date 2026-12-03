@@ -1,0 +1,181 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import { useState } from 'react';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
+import { refreshProfiles, saveDiet, saveHealth, useProfiles, type MemberProfile } from './healthApi';
+import { ALLERGY_OPTIONS, CONDITION_OPTIONS, DIET_OPTIONS } from './rules';
+
+const label = (options: readonly { key: string; label: string }[], key: string) => options.find((o) => o.key === key)?.label ?? key;
+
+/**
+ * Manage > Diet and health (owner, Dec 3, 2026): each person's diets and
+ * allergies, which the household sees so whoever cooks can plan, and health
+ * conditions, private unless the person shares them. Recipes, meal plans and
+ * the garden are tailored to them.
+ */
+export function DietHealthPanel({ householdId }: { householdId: string }) {
+    const { profiles, loading, error } = useProfiles(householdId);
+
+    return (
+        <Card elevated>
+            <Stack gap="md">
+                <header className="page-heading">
+                    <p className="eyebrow">Tailoring</p>
+                    <h2>Diet and health</h2>
+                    <p className="muted">
+                        Diets and allergies are shared with the household so whoever cooks can plan. Health conditions stay private unless you share
+                        them. They tailor recipes, the meal plan and the garden.
+                    </p>
+                </header>
+                {error && <Alert tone="error">{error}</Alert>}
+                {loading ? (
+                    <Spinner />
+                ) : (
+                    <ul className="list-reset diet-people">
+                        {profiles.map((p) => (
+                            <li key={p.personId} className="diet-person">
+                                <div className="diet-person__head">
+                                    <strong>
+                                        {p.name}
+                                        {p.isSelf ? ' (you)' : ''}
+                                    </strong>
+                                    {p.canEdit && <ProfileDialog householdId={householdId} profile={p} />}
+                                </div>
+                                <Summary profile={p} />
+                            </li>
+                        ))}
+                    </ul>
+                )}
+                <p className="muted diet-disclaimer">
+                    Veldrune reads ingredient names, so it can miss what only a label shows (gluten in a broth, say). For allergies and medical diets,
+                    check labels, and follow your doctor or dietitian.
+                </p>
+            </Stack>
+        </Card>
+    );
+}
+
+function Summary({ profile: p }: { profile: MemberProfile }) {
+    const parts = [
+        ...p.diets.map((d) => label(DIET_OPTIONS, d)),
+        ...p.allergies.map((a) => `Allergic to ${label(ALLERGY_OPTIONS, a).toLowerCase()}`),
+        ...p.avoid.map((a) => `Avoids ${a}`),
+    ];
+    return (
+        <div className="diet-person__summary">
+            {parts.length ? (
+                <ul className="list-reset crop-chips">
+                    {parts.map((t) => (
+                        <li key={t} className="crop-chip">
+                            {t}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <span className="muted">No diet or allergies recorded.</span>
+            )}
+            {p.healthVisible && p.conditions.length > 0 && (
+                <span className="muted diet-person__health">
+                    Health: {p.conditions.map((c) => label(CONDITION_OPTIONS, c)).join(', ')}
+                    {p.isSelf ? (p.healthShared ? ' (shared with the household)' : ' (private: only you see this)') : p.healthShared ? '' : ' (you manage this person)'}
+                </span>
+            )}
+        </div>
+    );
+}
+
+function ProfileDialog({ householdId, profile }: { householdId: string; profile: MemberProfile }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+            <Dialog.Trigger asChild>
+                <Button size="sm" variant="secondary">
+                    Edit
+                </Button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+                <Dialog.Overlay className="dialog-overlay" />
+                <Dialog.Content className="dialog scan-dialog">
+                    <Dialog.Title className="dialog__title">{profile.isSelf ? 'Your diet and health' : `${profile.name}'s diet and health`}</Dialog.Title>
+                    <Dialog.Description className="dialog__description">Tick what applies. Leave anything blank you'd rather not say.</Dialog.Description>
+                    {open && <ProfileForm householdId={householdId} profile={profile} onDone={() => setOpen(false)} />}
+                </Dialog.Content>
+            </Dialog.Portal>
+        </Dialog.Root>
+    );
+}
+
+function Checks({ legend, options, value, onChange }: { legend: string; options: readonly { key: string; label: string }[]; value: string[]; onChange: (next: string[]) => void }) {
+    return (
+        <fieldset className="diet-checks">
+            <legend className="field__label">{legend}</legend>
+            <div className="diet-checks__grid">
+                {options.map((o) => (
+                    <label key={o.key} className="share-option">
+                        <input
+                            type="checkbox"
+                            checked={value.includes(o.key)}
+                            onChange={(e) => onChange(e.target.checked ? [...value, o.key] : value.filter((v) => v !== o.key))}
+                        />
+                        <span>{o.label}</span>
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+function ProfileForm({ householdId, profile, onDone }: { householdId: string; profile: MemberProfile; onDone: () => void }) {
+    const [diets, setDiets] = useState(profile.diets);
+    const [allergies, setAllergies] = useState(profile.allergies);
+    const [avoid, setAvoid] = useState(profile.avoid.join(', '));
+    const [conditions, setConditions] = useState(profile.conditions);
+    const [shared, setShared] = useState(profile.healthShared);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    async function save() {
+        setBusy(true);
+        setError(null);
+        try {
+            await saveDiet(profile.personId, {
+                diets,
+                allergies,
+                avoid: avoid.split(',').map((a) => a.trim()).filter(Boolean),
+            });
+            await saveHealth(profile.personId, { conditions, shared });
+            await refreshProfiles(householdId);
+            onDone();
+        } catch (err) {
+            setError(getErrorMessage(err));
+            setBusy(false);
+        }
+    }
+
+    return (
+        <Stack gap="md">
+            <Checks legend="Diet" options={DIET_OPTIONS} value={diets} onChange={setDiets} />
+            <Checks legend="Allergies" options={ALLERGY_OPTIONS} value={allergies} onChange={setAllergies} />
+            <FormField label="Anything else to avoid" htmlFor="dietAvoid" hint="Separate with commas: cilantro, mushrooms">
+                <Input id="dietAvoid" value={avoid} onChange={(e) => setAvoid(e.target.value)} />
+            </FormField>
+            <Checks legend="Health conditions" options={CONDITION_OPTIONS} value={conditions} onChange={setConditions} />
+            <label className="share-option">
+                <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+                <span>
+                    Share health conditions with the household.{' '}
+                    {profile.isSelf ? 'Otherwise only you see them; they still tailor what you see.' : 'Otherwise only people who manage members see them.'}
+                </span>
+            </label>
+            {error && <Alert tone="error">{error}</Alert>}
+            <div className="dialog__actions">
+                <Dialog.Close asChild>
+                    <Button variant="secondary">Cancel</Button>
+                </Dialog.Close>
+                <Button loading={busy} onClick={() => void save()}>
+                    Save
+                </Button>
+            </div>
+        </Stack>
+    );
+}

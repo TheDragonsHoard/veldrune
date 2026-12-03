@@ -21,9 +21,25 @@ import { RecipeForm } from './RecipeForm';
 import { applyPhotoChange } from './recipePhotosApi';
 import { courseKey, matchesQuery } from './recipeUtils';
 import { useRecipes } from './useRecipes';
+import { useProfiles } from '../health/healthApi';
+import { recipeFit, type RecipeFit } from '../health/tailor';
+import { eatingFrom, useEating } from '../health/useEating';
 
 type StatusFilter = 'all' | 'to_try' | 'house';
 type SortKey = 'az' | 'newest' | 'quickest';
+type FitFilter = 'all' | 'ok' | 'swaps';
+
+const FIT_FILTERS: { key: FitFilter; label: string }[] = [
+    { key: 'all', label: 'Every recipe' },
+    { key: 'ok', label: 'Fits as written' },
+    { key: 'swaps', label: 'Fits, or with swaps' },
+];
+
+const FIT_OK: Record<FitFilter, RecipeFit[]> = {
+    all: ['fits', 'caution', 'swaps', 'conflict'],
+    ok: ['fits', 'caution'],
+    swaps: ['fits', 'caution', 'swaps'],
+};
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
     { key: 'all', label: 'Everything' },
@@ -75,6 +91,9 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
     const [params, setParams] = useSearchParams();
     const [creating, setCreating] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
+    const { profiles } = useProfiles(householdId);
+    const who = useEating(profiles);
+    const anyNeeds = profiles.some((p) => p.diets.length || p.allergies.length || p.avoid.length || p.conditions.length);
 
     const query = params.get('q') ?? '';
     const rawStatus = params.get('status');
@@ -90,6 +109,18 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
     const timeFilter = TIME_FILTERS.find((t) => t.key === params.get('time')) ?? null;
     const rawSort = params.get('sort');
     const sort: SortKey = rawSort === 'newest' || rawSort === 'quickest' ? rawSort : 'az';
+    const rawFit = params.get('fits');
+    const fitFilter: FitFilter = anyNeeds && (rawFit === 'ok' || rawFit === 'swaps') ? rawFit : 'all';
+    const eatingParam = params.get('eating');
+
+    // How each recipe sits with who's eating (diet_health_phase41; rules in health/)
+    const fits = useMemo(() => {
+        const map = new Map<string, RecipeFit>();
+        if (!anyNeeds) return map;
+        const eating = eatingFrom(profiles, eatingParam);
+        for (const r of data.recipes) map.set(r.id, recipeFit(eating, data.ingredientsByRecipe.get(r.id) ?? []));
+        return map;
+    }, [anyNeeds, profiles, eatingParam, data.recipes, data.ingredientsByRecipe]);
 
     function update(patch: Record<string, string>) {
         const next = new URLSearchParams(params);
@@ -106,16 +137,17 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
     }
 
     function clearFilters() {
-        update({ q: '', status: '', cuisine: '', diet: '', time: '', course: '' });
+        update({ q: '', status: '', cuisine: '', diet: '', time: '', course: '', fits: '' });
     }
 
-    const filtersOn = Boolean(query || status !== 'all' || cuisine || diets.length || timeFilter || course !== 'all');
+    const filtersOn = Boolean(query || status !== 'all' || cuisine || diets.length || timeFilter || course !== 'all' || fitFilter !== 'all');
 
     // Everything except the chapter, so the contents can show counts per chapter
     const filtered = useMemo(
         () =>
             data.recipes.filter((r) => {
                 if (status !== 'all' && r.status !== status) return false;
+                if (fitFilter !== 'all' && !FIT_OK[fitFilter].includes(fits.get(r.id) ?? 'fits')) return false;
                 if (cuisine && r.cuisine !== cuisine) return false;
                 if (diets.some((d) => !r.diets.includes(d))) return false;
                 if (timeFilter) {
@@ -124,7 +156,7 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                 }
                 return matchesQuery(r, data.ingredientsByRecipe.get(r.id) ?? [], query);
             }),
-        [data.recipes, data.ingredientsByRecipe, status, cuisine, diets, timeFilter, query],
+        [data.recipes, data.ingredientsByRecipe, status, cuisine, diets, timeFilter, query, fitFilter, fits],
     );
 
     const countsByCourse = useMemo(() => {
@@ -283,6 +315,45 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                                 </select>
                             </label>
 
+                            {anyNeeds && (
+                                <>
+                                    <label className="book-filters__select">
+                                        <span>Cooking for</span>
+                                        <select
+                                            className="input input--compact"
+                                            value={who.raw === null ? '' : who.eating.length === 1 ? who.eating[0].personId : 'some'}
+                                            onChange={(e) => who.setIds(e.target.value ? [e.target.value] : null)}
+                                        >
+                                            <option value="">Everyone</option>
+                                            {profiles.map((p) => (
+                                                <option key={p.personId} value={p.personId}>
+                                                    {p.isSelf ? 'Just me' : p.name}
+                                                </option>
+                                            ))}
+                                            {who.raw !== null && who.eating.length !== 1 && (
+                                                <option value="some" disabled>
+                                                    {who.eating.length} people
+                                                </option>
+                                            )}
+                                        </select>
+                                    </label>
+                                    <label className="book-filters__select">
+                                        <span>Show</span>
+                                        <select
+                                            className="input input--compact"
+                                            value={fitFilter}
+                                            onChange={(e) => update({ fits: e.target.value })}
+                                        >
+                                            {FIT_FILTERS.map((f) => (
+                                                <option key={f.key} value={f.key}>
+                                                    {f.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </label>
+                                </>
+                            )}
+
                             <div className="book-filters__status" role="group" aria-label="Recipe type">
                                 {STATUS_TABS.map((tab) => (
                                     <button
@@ -387,6 +458,8 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                                                         photoUrl={data.photoOf(recipe)}
                                                         commentCount={data.commentCounts.get(recipe.id) ?? 0}
                                                         madeCount={data.madeCounts.get(recipe.id) ?? 0}
+                                                        fit={fits.get(recipe.id)}
+                                                        eating={who.raw}
                                                     />
                                                 ))}
                                             </div>

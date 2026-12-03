@@ -19,6 +19,8 @@ export interface AsyncDataOptions {
     staleTime?: number;
     /** Refresh when the person comes back to the tab. Defaults to true. */
     refetchOnWindowFocus?: boolean;
+    /** False holds the load (nothing to ask for yet). Defaults to true. */
+    enabled?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ export function useAsyncData<T>(
         queryFn: load,
         staleTime: options.staleTime,
         refetchOnWindowFocus: options.refetchOnWindowFocus,
+        enabled: options.enabled,
     });
 
     const { refetch } = query;

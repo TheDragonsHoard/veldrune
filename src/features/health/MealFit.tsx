@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { RecipeIngredient } from '../kitchen/kitchenApi';
+import { nutritionFlags } from '../nutrition/nutritionFlags';
+import type { Nutrition } from '../nutrition/nutritionMath';
 import type { MemberProfile } from './healthApi';
 import { fitFor, flagsFor } from './rules';
 
@@ -8,14 +10,16 @@ interface Props {
     recipeId: string;
     ingredients: RecipeIngredient[];
     profiles: MemberProfile[];
+    /** Nutrition per serving, for flags from the numbers. */
+    perServing?: Nutrition | null;
 }
 
 /**
  * Under a planned meal: who it doesn't suit, with a link to the recipe set to
  * cook for them, where Swap adjusts it. Nothing shows when it suits everyone.
  */
-export function MealFit({ householdId, recipeId, ingredients, profiles }: Props) {
-    const results = profiles.map((p) => ({ person: p, fit: fitFor(flagsFor(p, ingredients)) }));
+export function MealFit({ householdId, recipeId, ingredients, profiles, perServing }: Props) {
+    const results = profiles.map((p) => ({ person: p, fit: fitFor([...flagsFor(p, ingredients), ...nutritionFlags(p, perServing)]) }));
     const conflict = results.filter((r) => r.fit === 'conflict').map((r) => r.person);
     const caution = results.filter((r) => r.fit === 'caution').map((r) => r.person);
     if (!conflict.length && !caution.length) return null;

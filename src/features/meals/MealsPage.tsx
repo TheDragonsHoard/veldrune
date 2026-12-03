@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../../components/icons';
 import { Alert, Button, Card, FormField, IconButton, Spinner, Stack, useConfirm } from '../../components/ui';
@@ -32,6 +32,9 @@ import { useIngredientsOf, useProfiles, type MemberProfile } from '../health/hea
 import { MealFit } from '../health/MealFit';
 import type { RecipeIngredient } from '../kitchen/kitchenApi';
 import { deleteMeal, refreshMeals, saveMealSlots, shopForRecipes, useMeals, useMealSlots } from './mealsApi';
+import { useNutritionData, useRecipeServings } from '../nutrition/nutritionApi';
+import { formatAmount, percentDV, type Nutrition } from '../nutrition/nutritionMath';
+import { planNutrition, type PlanNutrition } from '../nutrition/planNutrition';
 
 export function MealsPage() {
     return <HouseholdShell>{(household) => <MealsBoard householdId={household.id} />}</HouseholdShell>;
@@ -58,9 +61,14 @@ function MealsBoard({ householdId }: { householdId: string }) {
     // Flags for planned recipes that don't suit someone (diet_health_phase41)
     const { profiles } = useProfiles(householdId);
     const anyNeeds = profiles.some((p) => p.diets.length || p.allergies.length || p.avoid.length || p.conditions.length);
-    const ingredients = useIngredientsOf(
-        meals.flatMap((m) => (m.recipe_id ? [m.recipe_id] : [])),
-        anyNeeds,
+    const recipeIds = meals.flatMap((m) => (m.recipe_id ? [m.recipe_id] : []));
+    // Ingredients also give each day's nutrition (nutrition_phase43)
+    const ingredients = useIngredientsOf(recipeIds, true);
+    const servings = useRecipeServings(recipeIds);
+    const nutritionData = useNutritionData(householdId);
+    const plan = useMemo(
+        () => (nutritionData && servings && ingredients.size ? planNutrition(meals, ingredients, servings, nutritionData) : null),
+        [meals, ingredients, servings, nutritionData],
     );
 
     function goToWeek(next: string) {
@@ -88,6 +96,11 @@ function MealsBoard({ householdId }: { householdId: string }) {
                         <p className="eyebrow">Kitchen</p>
                         <h2>Meal plan</h2>
                         <p className="muted">Plan the week together. Recipes from the book can go straight onto the shopping list.</p>
+                        {plan?.average && (
+                            <p className="meals-week-nutrition">
+                                Planned days average {summaryOf(plan.average)}, a serving of each recipe.
+                            </p>
+                        )}
                     </header>
 
                     <div className="meals-toolbar">
@@ -129,6 +142,7 @@ function MealsBoard({ householdId }: { householdId: string }) {
                             meals={meals}
                             profiles={anyNeeds ? profiles : []}
                             ingredients={ingredients}
+                            plan={plan}
                             onRemove={(item) => void remove(item)}
                         />
                     ))}
@@ -147,12 +161,20 @@ interface DayCardProps {
     /** Everyone's needs, empty when nobody has any recorded. */
     profiles: MemberProfile[];
     ingredients: Map<string, RecipeIngredient[]>;
+    /** Nutrition for the week's planned recipes, once loaded. */
+    plan: PlanNutrition | null;
     onRemove: (item: PlannedMeal) => void;
 }
 
-function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredients, onRemove }: DayCardProps) {
+/** "about 1,850 calories (93% of a day), 62 g protein, 2,100 mg sodium" */
+function summaryOf(n: Nutrition): string {
+    return `about ${formatAmount('kcal', n.kcal)} calories (${percentDV('kcal', n.kcal)}% of a day), ${formatAmount('protein', n.protein)} protein, ${formatAmount('sodium', n.sodium)} sodium`;
+}
+
+function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredients, plan, onRemove }: DayCardProps) {
     const shown = mealsForDay(day, slots, meals);
     const extra = otherMeals(shown);
+    const totals = plan?.byDay.get(day);
 
     return (
         <li className={cn('meals-day', isToday && 'meals-day--today')}>
@@ -160,6 +182,12 @@ function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredient
                 {formatDay(day)}
                 {isToday && <span className="pill">Today</span>}
             </h3>
+            {totals && totals.counted > 0 && (
+                <p className="meals-day__nutrition">
+                    {summaryOf(totals.total).replace(/^a/, 'A')}
+                    {totals.uncounted > 0 && `; ${totals.uncounted} meal${totals.uncounted === 1 ? '' : 's'} not counted`}
+                </p>
+            )}
 
             {shown.length === 0 && <p className="muted meals-day__empty">No meals planned on {WEEKDAY_NAMES[new Date(`${day}T00:00:00`).getDay()]}s.</p>}
 
@@ -192,6 +220,7 @@ function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredient
                                                     recipeId={item.recipe_id}
                                                     ingredients={ingredients.get(item.recipe_id)!}
                                                     profiles={profiles}
+                                                    perServing={plan?.perRecipe.get(item.recipe_id)}
                                                 />
                                             )}
                                         </span>

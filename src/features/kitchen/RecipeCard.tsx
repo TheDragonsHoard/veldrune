@@ -3,6 +3,7 @@ import { DIET_LABELS, formatMinutes } from './categories';
 import { totalMinutes, type Recipe } from './kitchenApi';
 import { courseLabelOf, cuisineLabelOf, monogramOf } from './recipeUtils';
 import { RECIPE_FIT_LABELS, type RecipeFit } from '../health/tailor';
+import { formatAmount } from '../nutrition/nutritionMath';
 
 const FIT_TONE: Record<RecipeFit, string> = { fits: 'fits', caution: 'caution', swaps: 'caution', conflict: 'conflict' };
 
@@ -17,12 +18,14 @@ interface RecipeCardProps {
     fit?: RecipeFit;
     /** The ?eating= choice, carried to the recipe page. */
     eating?: string | null;
+    /** Calories per serving, when the recipe says how many it serves. */
+    kcal?: number;
 }
 
-export function RecipeCard({ householdId, recipe, photoUrl, commentCount, madeCount = 0, fit, eating }: RecipeCardProps) {
+export function RecipeCard({ householdId, recipe, photoUrl, commentCount, madeCount = 0, fit, eating, kcal }: RecipeCardProps) {
     const time = formatMinutes(totalMinutes(recipe));
     const cuisine = cuisineLabelOf(recipe);
-    const facts = [time, recipe.servings ? `Serves ${recipe.servings}` : null].filter(Boolean);
+    const facts = [time, recipe.servings ? `Serves ${recipe.servings}` : null, kcal !== undefined ? `${formatAmount('kcal', kcal)} cal a serving` : null].filter(Boolean);
 
     return (
         <Link to={`/h/${householdId}/kitchen/${recipe.id}${eating != null ? `?eating=${eating}` : ''}`} className="plate">

@@ -1,6 +1,8 @@
 import type { MemberProfile } from './healthApi';
 import { CONDITION_OPTIONS, fitFor, flagsFor, gardenNotes, problemTags, type Flag, type GardenNote, type Profile, type Tag } from './rules';
 import { reviewSwaps, swapGroupFor } from './swaps';
+import { nutritionFlags } from '../nutrition/nutritionFlags';
+import type { Nutrition } from '../nutrition/nutritionMath';
 
 const conditionLabel = (key: string) => CONDITION_OPTIONS.find((o) => o.key === key)?.label ?? key;
 
@@ -36,8 +38,9 @@ export const RECIPE_FIT_LABELS: Record<RecipeFit, string> = {
     conflict: 'Not a fit',
 };
 
-export function recipeFit(eating: Profile[], ingredients: { name: string }[]): RecipeFit {
-    const flags = eating.flatMap((p) => flagsFor(p, ingredients));
+export function recipeFit(eating: Profile[], ingredients: { name: string }[], perServing?: Nutrition | null): RecipeFit {
+    // Flags from the numbers only ever say go easy (nutritionFlags.ts)
+    const flags = eating.flatMap((p) => [...flagsFor(p, ingredients), ...nutritionFlags(p, perServing)]);
     const fit = fitFor(flags);
     if (fit !== 'conflict') return fit;
     const problems = problemsFor(eating);

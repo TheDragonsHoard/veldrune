@@ -98,10 +98,26 @@ const tables: Record<string, Row[]> = {
         { recipe_id: 'r1', name: 'Shallots', quantity: '6', position: 2 },
         { recipe_id: 'r1', name: 'Beef stock', quantity: '2 cups', position: 3 },
         { recipe_id: 'r2', name: 'Arborio rice', quantity: '1½ cups', position: 0 },
+        { recipe_id: 'r2', name: 'Shiitake mushrooms', quantity: '8 oz', position: 1 },
+        { recipe_id: 'r2', name: 'Vegetable stock', quantity: '6 cups', position: 2 },
+        { recipe_id: 'r2', name: 'Dry white wine', quantity: '½ cup', position: 3 },
+        { recipe_id: 'r2', name: 'Butter', quantity: '3 tbsp', position: 4 },
+        { recipe_id: 'r2', name: 'Parmesan', quantity: '1 cup', position: 5 },
+        { recipe_id: 'r2', name: 'Mascarpone', quantity: '¼ cup', position: 6 },
+        { recipe_id: 'r2', name: 'Salt', quantity: 'to taste', position: 7 },
+        { recipe_id: 'r3', name: 'Boneless chicken thighs', quantity: '1½ lb', position: 0 },
+        { recipe_id: 'r3', name: 'Bell peppers', quantity: '3', position: 1 },
+        { recipe_id: 'r3', name: 'Fajita seasoning', quantity: '2 tbsp', position: 2 },
+        { recipe_id: 'r3', name: 'Flour tortillas', quantity: '8', position: 3 },
+        { recipe_id: 'r3', name: 'Achiote paste', quantity: '1 tbsp', position: 4 },
         { recipe_id: 'r4', name: 'Pecans', quantity: '2 cups', position: 0 },
         { recipe_id: 'r4', name: 'Unsalted butter', quantity: '½ cup', position: 1 },
         { recipe_id: 'r4', name: 'All-purpose flour', quantity: '1¼ cups', position: 2 },
         { recipe_id: 'r4', name: 'Eggs', quantity: '3', position: 3 },
+    ],
+    // Nutrition (nutrition_phase43): the household matched mascarpone on USDA
+    nutrition_matches: [
+        { household_id: H, name_key: 'mascarpone', fdc_id: 2345678, description: 'Cheese, mascarpone', per100: { kcal: 429, protein: 4.6, carbs: 3.6, fiber: 0, sugar: 3.6, fat: 44, satFat: 28, sodium: 40, potassium: 120 }, grams: { cup: 232 }, chosen_by: 'p2', updated_at: iso(-3) },
     ],
     // Diet and health (diet_health_phase41): Ana is allergic to milk, Sam is vegetarian, Philip's own condition is private
     person_diets: [
@@ -440,6 +456,19 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
 
 // ---------- Realtime, storage, functions, auth ----------
 
+/** What the stand-in's edge functions answer; the rest answer nothing. */
+function functionAnswer(name: string, body: Row): unknown {
+    if (name === 'find-deals' && body.action === 'status') return { kroger: true };
+    if (name === 'nutrition-lookup' && body.action === 'search') {
+        return { results: [
+            { fdcId: 1001, description: `${String(body.query)}, raw`, dataType: 'SR Legacy', per100: { kcal: 120 } },
+            { fdcId: 1002, description: `${String(body.query)}, prepared`, dataType: 'Foundation', per100: { kcal: 180 } },
+        ] };
+    }
+    if (name === 'nutrition-lookup') return { matches: [], failed: [], match: null };
+    return null;
+}
+
 const channel = () => {
     const c = { on: () => c, subscribe: () => c, unsubscribe: () => Promise.resolve('ok') };
     return c;
@@ -462,7 +491,7 @@ export const supabase = {
     removeChannel: () => Promise.resolve('ok'),
     storage: { from: storageBucket },
     // find-deals answers its status check; other functions do nothing
-    functions: { invoke: (name: string, opts: { body?: Row } = {}) => (count(`fn:${name}`), Promise.resolve({ data: name === 'find-deals' && opts.body?.action === 'status' ? { kroger: true } : null, error: null })) },
+    functions: { invoke: (name: string, opts: { body?: Row } = {}) => (count(`fn:${name}`), Promise.resolve({ data: functionAnswer(name, opts.body ?? {}), error: null })) },
     auth: {
         getSession: () => Promise.resolve({ data: { session }, error: null }),
         getUser: () => Promise.resolve({ data: { user: USER }, error: null }),

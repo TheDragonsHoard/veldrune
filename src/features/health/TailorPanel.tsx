@@ -1,5 +1,7 @@
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { nutritionFlags } from '../nutrition/nutritionFlags';
+import type { Nutrition } from '../nutrition/nutritionMath';
 import type { MemberProfile } from './healthApi';
 import { fitFor, flagsFor, type Flag } from './rules';
 import { FIT_LABELS } from './tailor';
@@ -12,6 +14,8 @@ interface Props {
     onEveryone: () => void;
     /** The ingredients as they stand, swaps included. */
     ingredients: { name: string }[];
+    /** Nutrition per serving, for flags from the numbers (too much sodium and the like). */
+    perServing?: Nutrition | null;
     /** Shown under the results: how to fix what's flagged. */
     hint?: string;
 }
@@ -20,8 +24,8 @@ interface Props {
  * Who's eating, and how the recipe sits with each of them: flags from their
  * diets, allergies and the health conditions the viewer may see (rules.ts).
  */
-export function TailorPanel({ profiles, eating, everyone, onToggle, onEveryone, ingredients, hint }: Props) {
-    const results = eating.map((p) => ({ person: p, flags: flagsFor(p, ingredients) }));
+export function TailorPanel({ profiles, eating, everyone, onToggle, onEveryone, ingredients, perServing, hint }: Props) {
+    const results = eating.map((p) => ({ person: p, flags: [...flagsFor(p, ingredients), ...nutritionFlags(p, perServing)] }));
     const flagged = results.filter((r) => r.flags.length > 0);
 
     return (
@@ -79,6 +83,8 @@ function summaryOf(all: Flag[][], count: number): string {
 
 /** "Butter (allergy: dairy); Dry red wine (no alcohol: contains alcohol)" */
 function reasonsOf(flags: Flag[]): string {
-    return flags.map((f) => `${f.ingredient} (${f.why.charAt(0).toLowerCase()}${f.why.slice(1)})`).join('; ');
+    // Lowercase the first letter, but not of an acronym (IBS)
+    const lower = (why: string) => (/^[A-Z][A-Z]/.test(why) ? why : why.charAt(0).toLowerCase() + why.slice(1));
+    return flags.map((f) => `${f.ingredient} (${lower(f.why)})`).join('; ');
 }
 

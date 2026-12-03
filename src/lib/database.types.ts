@@ -2009,6 +2009,55 @@ export type Database = {
           },
         ]
       }
+      nutrition_matches: {
+        Row: {
+          chosen_by: string | null
+          description: string | null
+          fdc_id: number | null
+          grams: NonNullable<Json>
+          household_id: string
+          name_key: string
+          per100: Json | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          chosen_by?: string | null
+          description?: string | null
+          fdc_id?: number | null
+          grams?: NonNullable<Json>
+          household_id: string
+          name_key: string
+          per100?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          chosen_by?: string | null
+          description?: string | null
+          fdc_id?: number | null
+          grams?: NonNullable<Json>
+          household_id?: string
+          name_key?: string
+          per100?: Json | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nutrition_matches_chosen_by_fkey"
+            columns: ["chosen_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nutrition_matches_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       one_off_chores: {
         Row: {
           assigned_to: string
@@ -3743,6 +3792,10 @@ export type Database = {
       notify_household_deals: {
         Args: { household_id_input: string }
         Returns: number
+      }
+      nutrition_values_ok: {
+        Args: { keys_input: string[]; values_input: Json }
+        Returns: boolean
       }
       parse_ingredient_amount: {
         Args: { quantity_input: string }

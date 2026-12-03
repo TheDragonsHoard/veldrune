@@ -24,6 +24,8 @@ import { useRecipes } from './useRecipes';
 import { useProfiles } from '../health/healthApi';
 import { recipeFit, type RecipeFit } from '../health/tailor';
 import { eatingFrom, useEating } from '../health/useEating';
+import { useNutritionData } from '../nutrition/nutritionApi';
+import { recipeNutrition, type Nutrition } from '../nutrition/nutritionMath';
 
 type StatusFilter = 'all' | 'to_try' | 'house';
 type SortKey = 'az' | 'newest' | 'quickest';
@@ -40,6 +42,16 @@ const FIT_OK: Record<FitFilter, RecipeFit[]> = {
     ok: ['fits', 'caution'],
     swaps: ['fits', 'caution', 'swaps'],
 };
+
+// Nutrition per serving (nutrition_phase43); recipes without a serving count are left out while one is on
+const NUTRITION_FILTERS: { key: string; label: string; test: (n: Nutrition) => boolean }[] = [
+    { key: 'under400', label: 'Under 400 calories', test: (n) => n.kcal < 400 },
+    { key: 'under600', label: 'Under 600 calories', test: (n) => n.kcal < 600 },
+    { key: 'protein', label: '20 g protein or more', test: (n) => n.protein >= 20 },
+    { key: 'fiber', label: '5 g fiber or more', test: (n) => n.fiber >= 5 },
+    { key: 'sodium', label: 'Under 600 mg sodium', test: (n) => n.sodium < 600 },
+    { key: 'satfat', label: 'Under 5 g saturated fat', test: (n) => n.satFat < 5 },
+];
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
     { key: 'all', label: 'Everything' },
@@ -112,15 +124,30 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
     const rawFit = params.get('fits');
     const fitFilter: FitFilter = anyNeeds && (rawFit === 'ok' || rawFit === 'swaps') ? rawFit : 'all';
     const eatingParam = params.get('eating');
+    const nutritionFilter = NUTRITION_FILTERS.find((f) => f.key === params.get('nutrition')) ?? null;
+
+    // Nutrition per serving for recipes that say how many they serve (nutrition_phase43)
+    const nutritionData = useNutritionData(householdId);
+    const perServing = useMemo(() => {
+        const map = new Map<string, Nutrition>();
+        if (!nutritionData) return map;
+        for (const r of data.recipes) {
+            const ingredients = data.ingredientsByRecipe.get(r.id) ?? [];
+            if (!r.servings || ingredients.length === 0) continue;
+            const n = recipeNutrition(ingredients, r.servings, nutritionData.foods, nutritionData.matches);
+            if (n.counted > 0) map.set(r.id, n.perServing);
+        }
+        return map;
+    }, [nutritionData, data.recipes, data.ingredientsByRecipe]);
 
     // How each recipe sits with who's eating (diet_health_phase41; rules in health/)
     const fits = useMemo(() => {
         const map = new Map<string, RecipeFit>();
         if (!anyNeeds) return map;
         const eating = eatingFrom(profiles, eatingParam);
-        for (const r of data.recipes) map.set(r.id, recipeFit(eating, data.ingredientsByRecipe.get(r.id) ?? []));
+        for (const r of data.recipes) map.set(r.id, recipeFit(eating, data.ingredientsByRecipe.get(r.id) ?? [], perServing.get(r.id)));
         return map;
-    }, [anyNeeds, profiles, eatingParam, data.recipes, data.ingredientsByRecipe]);
+    }, [anyNeeds, profiles, eatingParam, data.recipes, data.ingredientsByRecipe, perServing]);
 
     function update(patch: Record<string, string>) {
         const next = new URLSearchParams(params);
@@ -137,10 +164,10 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
     }
 
     function clearFilters() {
-        update({ q: '', status: '', cuisine: '', diet: '', time: '', course: '', fits: '' });
+        update({ q: '', status: '', cuisine: '', diet: '', time: '', course: '', fits: '', nutrition: '' });
     }
 
-    const filtersOn = Boolean(query || status !== 'all' || cuisine || diets.length || timeFilter || course !== 'all' || fitFilter !== 'all');
+    const filtersOn = Boolean(query || status !== 'all' || cuisine || diets.length || timeFilter || course !== 'all' || fitFilter !== 'all' || nutritionFilter);
 
     // Everything except the chapter, so the contents can show counts per chapter
     const filtered = useMemo(
@@ -148,6 +175,10 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
             data.recipes.filter((r) => {
                 if (status !== 'all' && r.status !== status) return false;
                 if (fitFilter !== 'all' && !FIT_OK[fitFilter].includes(fits.get(r.id) ?? 'fits')) return false;
+                if (nutritionFilter) {
+                    const n = perServing.get(r.id);
+                    if (!n || !nutritionFilter.test(n)) return false;
+                }
                 if (cuisine && r.cuisine !== cuisine) return false;
                 if (diets.some((d) => !r.diets.includes(d))) return false;
                 if (timeFilter) {
@@ -156,7 +187,7 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                 }
                 return matchesQuery(r, data.ingredientsByRecipe.get(r.id) ?? [], query);
             }),
-        [data.recipes, data.ingredientsByRecipe, status, cuisine, diets, timeFilter, query, fitFilter, fits],
+        [data.recipes, data.ingredientsByRecipe, status, cuisine, diets, timeFilter, query, fitFilter, fits, nutritionFilter, perServing],
     );
 
     const countsByCourse = useMemo(() => {
@@ -295,6 +326,22 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                                     {TIME_FILTERS.map((t) => (
                                         <option key={t.key} value={t.key}>
                                             {t.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+
+                            <label className="book-filters__select">
+                                <span>Nutrition</span>
+                                <select
+                                    className="input input--compact"
+                                    value={nutritionFilter?.key ?? ''}
+                                    onChange={(e) => update({ nutrition: e.target.value })}
+                                >
+                                    <option value="">Any, per serving</option>
+                                    {NUTRITION_FILTERS.map((f) => (
+                                        <option key={f.key} value={f.key}>
+                                            {f.label}
                                         </option>
                                     ))}
                                 </select>
@@ -459,6 +506,7 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                                                         commentCount={data.commentCounts.get(recipe.id) ?? 0}
                                                         madeCount={data.madeCounts.get(recipe.id) ?? 0}
                                                         fit={fits.get(recipe.id)}
+                                                        kcal={perServing.get(recipe.id)?.kcal}
                                                         eating={who.raw}
                                                     />
                                                 ))}

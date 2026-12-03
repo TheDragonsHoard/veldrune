@@ -37,6 +37,9 @@ import { worst } from '../health/rules';
 import { applySwaps, swapQuantity, swapSteps, type SwapOption } from '../health/swaps';
 import { useEating } from '../health/useEating';
 import { ShareDialog } from '../messages/ShareDialog';
+import { NutritionPanel } from '../nutrition/NutritionPanel';
+import { useNutritionData } from '../nutrition/nutritionApi';
+import { recipeNutrition } from '../nutrition/nutritionMath';
 
 interface Notice {
     tone: 'success' | 'error';
@@ -127,6 +130,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     const [swaps, setSwaps] = useState<Map<number, SwapOption>>(() => new Map());
     const { profiles } = useProfiles(householdId);
     const who = useEating(profiles);
+    const nutritionData = useNutritionData(householdId);
 
     if (data.loading) {
         return (
@@ -169,6 +173,8 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     const problems = problemsFor(who.eating);
     const anyNeeds = profiles.some((p) => p.diets.length || p.allergies.length || p.avoid.length || p.conditions.length);
     const shownSteps = swaps.size ? [...swapSteps(preview.applied), ...steps] : steps;
+    // Nutrition follows the previewed swaps (nutrition_phase43)
+    const nutrition = nutritionData ? recipeNutrition(preview.ingredients, recipe.servings, nutritionData.foods, nutritionData.matches) : null;
     const swapStepCount = shownSteps.length - steps.length;
 
     function chooseSwap(index: number, option: SwapOption | null) {
@@ -434,6 +440,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                                 onToggle={who.toggle}
                                 onEveryone={who.setEveryone}
                                 ingredients={preview.ingredients}
+                                perServing={nutrition?.servings ? nutrition.perServing : null}
                                 hint="Use Swap beside an ingredient to see the recipe without it."
                             />
                         )}
@@ -554,6 +561,15 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                                 )}
                             </section>
                         </div>
+
+                        {nutrition && nutritionData && (
+                            <NutritionPanel
+                                householdId={householdId}
+                                nutrition={nutrition}
+                                ownNames={new Set(nutritionData.matches.keys())}
+                                swapped={swaps.size > 0}
+                            />
+                        )}
 
                         {variations.length > 0 && (
                             <section className="folio__variations" aria-label="Variations">

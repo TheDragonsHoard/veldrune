@@ -1087,6 +1087,231 @@ export type Database = {
           },
         ]
       }
+      garden_alerts: {
+        Row: {
+          alert_key: string
+          created_at: string
+          household_id: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_key: string
+          created_at?: string
+          household_id: string
+          kind: string
+        }
+        Update: {
+          alert_key?: string
+          created_at?: string
+          household_id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_alerts_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      garden_beds: {
+        Row: {
+          created_at: string
+          household_id: string
+          id: string
+          name: string
+          notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          household_id: string
+          id?: string
+          name: string
+          notes?: string | null
+        }
+        Update: {
+          created_at?: string
+          household_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_beds_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      garden_crops: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          crop_key: string
+          household_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          crop_key: string
+          household_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          crop_key?: string
+          household_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_crops_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "garden_crops_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      garden_plantings: {
+        Row: {
+          bed_id: string | null
+          created_at: string
+          created_by: string | null
+          crop_key: string
+          harvest_from: string | null
+          harvest_to: string | null
+          harvested_on: string | null
+          household_id: string
+          id: string
+          method: string
+          notes: string | null
+          planted_on: string
+          quantity: string | null
+          status: string
+          updated_at: string
+          variety: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bed_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          crop_key: string
+          harvest_from?: string | null
+          harvest_to?: string | null
+          harvested_on?: string | null
+          household_id: string
+          id?: string
+          method: string
+          notes?: string | null
+          planted_on: string
+          quantity?: string | null
+          status?: string
+          updated_at?: string
+          variety?: string | null
+        }
+        Update: {
+          bed_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          crop_key?: string
+          harvest_from?: string | null
+          harvest_to?: string | null
+          harvested_on?: string | null
+          household_id?: string
+          id?: string
+          method?: string
+          notes?: string | null
+          planted_on?: string
+          quantity?: string | null
+          status?: string
+          updated_at?: string
+          variety?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_plantings_bed_id_fkey"
+            columns: ["bed_id"]
+            isOneToOne: false
+            referencedRelation: "garden_beds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "garden_plantings_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "garden_plantings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      garden_settings: {
+        Row: {
+          first_frost: string | null
+          frost_estimated: boolean
+          household_id: string
+          last_frost: string | null
+          lat: number | null
+          lon: number | null
+          updated_at: string
+          zip: string
+          zone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          first_frost?: string | null
+          frost_estimated?: boolean
+          household_id: string
+          last_frost?: string | null
+          lat?: number | null
+          lon?: number | null
+          updated_at?: string
+          zip: string
+          zone?: string | null
+        }
+        Update: {
+          first_frost?: string | null
+          frost_estimated?: boolean
+          household_id?: string
+          last_frost?: string | null
+          lat?: number | null
+          lon?: number | null
+          updated_at?: string
+          zip?: string
+          zone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_settings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_invitations: {
         Row: {
           created_at: string
@@ -3277,6 +3502,16 @@ export type Database = {
         Args: { doer: string; hid: string; what: string }
         Returns: undefined
       }
+      notify_garden: {
+        Args: {
+          alert_key_input: string
+          body_input: string
+          household_id_input: string
+          kind_input: string
+          title_input: string
+        }
+        Returns: number
+      }
       notify_household_deals: {
         Args: { household_id_input: string }
         Returns: number
@@ -3401,6 +3636,7 @@ export type Database = {
       }
       revoke_invitation: { Args: { inv_id: string }; Returns: undefined }
       run_deal_check: { Args: Record<PropertyKey, never>; Returns: undefined }
+      run_garden_check: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_budget_bill: {
         Args: {
           active_input: boolean
@@ -3572,6 +3808,19 @@ export type Database = {
           household_id_input: string
           label_input: string
           location_id_input: string
+        }
+        Returns: undefined
+      }
+      set_garden_location: {
+        Args: {
+          estimated_input: boolean
+          first_frost_input: string
+          household_id_input: string
+          last_frost_input: string
+          lat_input: number
+          lon_input: number
+          zip_input: string
+          zone_input: string
         }
         Returns: undefined
       }

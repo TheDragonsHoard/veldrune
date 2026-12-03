@@ -1,0 +1,394 @@
+/* ---------- Garden (GardenPage.tsx and friends) ---------- */
+
+.garden-place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+}
+
+.garden-place__text {
+    flex: 1 1 18rem;
+    margin: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.garden-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.garden-card-head h3 {
+    margin: 0;
+}
+
+.garden-month-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.garden-month-nav__label {
+    min-width: 10rem;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    text-align: center;
+}
+
+.garden-forecast {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.garden-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+}
+
+/* ---------- Jobs ---------- */
+
+.garden-jobs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.garden-jobs__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.garden-job {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-forest);
+    border-radius: var(--radius-sm);
+}
+
+.garden-job--past {
+    opacity: 0.6;
+}
+
+.garden-job__crop {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.garden-job__when {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.garden-job__tip {
+    flex-basis: 100%;
+    font-size: var(--text-xs);
+}
+
+.garden-job__now {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    font-size: var(--text-xs);
+    font-weight: 600;
+}
+
+/* ---------- Sky ---------- */
+
+.garden-sky__sun,
+.garden-sky__note {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.garden-sky__note {
+    font-size: var(--text-xs);
+}
+
+.garden-moon {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+}
+
+.garden-moon__phase {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* Drawn moons: dark is the shadow, light the lit side */
+.garden-moon__icon {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 50%;
+    background: var(--color-text-muted);
+}
+
+.garden-moon__icon--full {
+    background: var(--color-gold-bright);
+}
+
+.garden-moon__icon--first {
+    background: linear-gradient(90deg, var(--color-text-muted) 50%, var(--color-gold-bright) 50%);
+}
+
+.garden-moon__icon--last {
+    background: linear-gradient(90deg, var(--color-gold-bright) 50%, var(--color-text-muted) 50%);
+}
+
+/* ---------- Planting calendar ---------- */
+
+.garden-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    font-size: var(--text-sm);
+}
+
+.garden-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.garden-swatch {
+    display: inline-block;
+    width: 1.5rem;
+    height: 0.75rem;
+    border-radius: var(--radius-sm);
+}
+
+.garden-bar--indoor {
+    background: var(--chart-2);
+}
+
+.garden-bar--outside {
+    background: var(--chart-1);
+}
+
+/* Fall is striped as well as coloured, so it never relies on colour alone */
+.garden-bar--fall {
+    background: repeating-linear-gradient(
+        135deg,
+        var(--chart-3) 0 5px,
+        color-mix(in srgb, var(--chart-3) 45%, var(--color-surface)) 5px 8px
+    );
+}
+
+.garden-chart {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    overflow-x: auto;
+}
+
+.garden-chart__row {
+    display: grid;
+    grid-template-columns: 9rem minmax(32rem, 1fr);
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.garden-chart__name {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.garden-chart__track {
+    position: relative;
+    height: 1.25rem;
+    background: repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(100% / 12 - 1px),
+        var(--chart-grid) calc(100% / 12 - 1px) calc(100% / 12)
+    );
+}
+
+.garden-chart__row--months .garden-chart__track {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    height: auto;
+    background: none;
+}
+
+.garden-chart__month {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    text-align: center;
+}
+
+/* A 2px gap at each end keeps neighbouring bars apart */
+.garden-bar {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    border: 0 solid var(--color-surface);
+    border-inline-width: 1px;
+    border-radius: 4px;
+    background-clip: padding-box;
+    cursor: default;
+}
+
+.garden-bar:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.garden-chart__today {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--color-danger);
+    opacity: 0.6;
+}
+
+.garden-table {
+    overflow-x: auto;
+}
+
+.garden-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.garden-table th,
+.garden-table td {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+}
+
+/* ---------- Our garden ---------- */
+
+.garden-crops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.garden-crop {
+    min-height: var(--tap-min);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.garden-crop--ours {
+    border-color: var(--color-forest);
+    background: var(--color-forest);
+    color: var(--color-on-primary);
+}
+
+.garden-beds {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+}
+
+.garden-bed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 4px solid var(--color-forest);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.garden-bed--new {
+    border-top-color: var(--color-border);
+    border-style: dashed;
+    box-shadow: none;
+}
+
+.garden-bed__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.garden-bed__head h4 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.garden-plantings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.garden-planting {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-sm);
+}
+
+.garden-planting--done {
+    opacity: 0.7;
+}
+
+.garden-planting__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.garden-planting__meta {
+    font-size: var(--text-xs);
+}
+
+.garden-planting__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+}
+
+@media (max-width: 960px) {
+    .garden-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .garden-chart__row {
+        grid-template-columns: 6rem minmax(28rem, 1fr);
+        gap: var(--space-2);
+    }
+}

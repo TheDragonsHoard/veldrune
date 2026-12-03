@@ -192,6 +192,17 @@ const tables: Record<string, Row[]> = {
         { id: 'ca6', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p1', due_on: day(3), status: 'scheduled', done_at: null, done_by: null },
     ],
     chore_view_settings: [],
+    garden_settings: [{ household_id: H, zip: '37203', zone: '7a', lat: 36.15, lon: -86.79, last_frost: '04-13', first_frost: '10-25', frost_estimated: true, updated_at: iso(-10) }],
+    garden_crops: ['tomato', 'pepper', 'lettuce', 'garlic', 'onion', 'kale', 'green-beans'].map((crop_key) => ({ household_id: H, crop_key, added_by: 'p1', created_at: iso(-10) })),
+    garden_beds: [
+        { id: 'gb1', household_id: H, name: 'Raised bed 1', notes: null, created_at: iso(-60) },
+        { id: 'gb2', household_id: H, name: 'Patio pots', notes: null, created_at: iso(-50) },
+    ],
+    garden_plantings: [
+        { id: 'gp1', household_id: H, bed_id: 'gb1', crop_key: 'garlic', variety: 'Music', method: 'direct_sown', planted_on: day(-35), quantity: '40 cloves', harvest_from: day(205), harvest_to: day(235), status: 'growing', harvested_on: null, notes: 'Mulched with straw', created_by: 'p1', created_at: iso(-35) },
+        { id: 'gp2', household_id: H, bed_id: 'gb1', crop_key: 'kale', variety: 'Lacinato', method: 'transplanted', planted_on: day(-70), quantity: '6 plants', harvest_from: day(-20), harvest_to: day(-5), status: 'growing', harvested_on: null, notes: null, created_by: 'p2', created_at: iso(-70) },
+        { id: 'gp3', household_id: H, bed_id: 'gb2', crop_key: 'lettuce', variety: null, method: 'direct_sown', planted_on: day(-80), quantity: null, harvest_from: day(-35), harvest_to: day(-20), status: 'harvested', harvested_on: day(-25), notes: null, created_by: 'p1', created_at: iso(-80) },
+    ],
     deal_settings: [{ household_id: H, kroger_location_id: '02600845', kroger_store_label: 'Kroger, 2201 21st Ave S, Nashville' }],
     deal_runs: [{ household_id: H, last_run_at: iso(0, 6), items_checked: 14, sources: ['kroger', 'open_prices'], last_error: null }],
     deal_watches: [{ id: 'dw1', household_id: H, name: 'Coffee', item_key: 'coffee', created_by: 'p1', created_at: iso(-5) }],

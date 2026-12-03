@@ -34,6 +34,7 @@ const pageLoaders = {
     TrendsPage: () => import('./features/trends/TrendsPage'),
     ManagePage: () => import('./features/households/ManagePage'),
     MealsPage: () => import('./features/meals/MealsPage'),
+    GardenPage: () => import('./features/garden/GardenPage'),
 } satisfies Record<string, () => Promise<unknown>>;
 
 type PageName = keyof typeof pageLoaders;
@@ -67,6 +68,7 @@ const BudgetPage = page('BudgetPage');
 const TrendsPage = page('TrendsPage');
 const ManagePage = page('ManagePage');
 const MealsPage = page('MealsPage');
+const GardenPage = page('GardenPage');
 
 /**
  * After the first page is up, fetches the others in the background. It waits a few
@@ -125,6 +127,7 @@ export default function App() {
                     <Route path="/h/:householdId/trends" element={<TrendsPage />} />
                     <Route path="/h/:householdId/manage" element={<ManagePage />} />
                     <Route path="/h/:householdId/meals" element={<MealsPage />} />
+                    <Route path="/h/:householdId/garden" element={<GardenPage />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />
                     {/* Where the "Save to Veldrune" bookmark button lands */}
                     <Route path="/save-recipe" element={<SaveRecipeRedirect />} />

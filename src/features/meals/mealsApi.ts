@@ -105,17 +105,16 @@ export function refreshMeals(householdId: string): Promise<void> {
 
 const NO_MEALS: PlannedMeal[] = [];
 
-/** Meals in a date range, plus the household's meal slots. */
+/** Meals in a date range. The Meals page, the overview and the calendar each read their own range. */
 export function useMeals(householdId: string, from: string, to: string) {
-    const load = useCallback(async () => {
-        const [meals, slots] = await Promise.all([fetchMeals(householdId, from, to), fetchMealSlots(householdId)]);
-        return { meals, slots };
-    }, [householdId, from, to]);
+    const load = useCallback(() => fetchMeals(householdId, from, to), [householdId, from, to]);
     const query = useAsyncData(['meals', householdId, from, to], load);
-    return {
-        meals: query.data?.meals ?? NO_MEALS,
-        slots: query.data?.slots ?? DEFAULT_SLOTS,
-        loading: query.loading,
-        error: query.error,
-    };
+    return { meals: query.data ?? NO_MEALS, loading: query.loading, error: query.error };
+}
+
+/** Which meals are planned on which weekdays; only the Meals page needs these. */
+export function useMealSlots(householdId: string) {
+    const load = useCallback(() => fetchMealSlots(householdId), [householdId]);
+    const query = useAsyncData(['meals', householdId, 'slots'], load);
+    return query.data ?? DEFAULT_SLOTS;
 }

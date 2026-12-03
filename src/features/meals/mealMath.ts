@@ -65,6 +65,12 @@ export function weekFromParam(value: string | null, today: string): string {
     return weekStart(today);
 }
 
+/** "Wed, Dec 2" */
+export function formatDay(iso: string): string {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
 /** "Nov 29 – Dec 5" */
 export function weekLabel(start: string): string {
     const fmt = (iso: string) => parse(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });

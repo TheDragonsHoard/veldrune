@@ -1,0 +1,97 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Alert, Card, Stack } from '../../components/ui';
+import type { PantryItem } from '../kitchen/kitchenApi';
+import { CookDialog } from '../kitchen/CookDialog';
+import { LowAfterCooking } from '../kitchen/LowAfterCooking';
+import { MealDialog } from './MealDialog';
+import { MEAL_LABELS, MEALS, plannedFor, toIso, weekDays, weekStart } from './mealMath';
+import { useMeals } from './mealsApi';
+
+/**
+ * The overview's "Today's meals" (owner, Dec 2, 2026): what's planned today,
+ * dinner included, with "We made this" on recipes so the pantry keeps up. With
+ * no dinner planned, one tap plans it.
+ *
+ * Reads the same week as the Meals page (['meals', id, sunday, saturday]), so
+ * the two share one cached copy.
+ */
+export function TodayMealsTile({ householdId }: { householdId: string }) {
+    const today = toIso(new Date());
+    const week = weekDays(weekStart(today));
+    const { meals, loading, error } = useMeals(householdId, week[0], week[6]);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [low, setLow] = useState<{ recipeTitle: string; items: PantryItem[] } | null>(null);
+
+    const todays = MEALS.flatMap((meal) => plannedFor(meals, today, meal).map((item) => ({ meal, item })));
+    const hasDinner = todays.some((t) => t.meal === 'dinner');
+
+    return (
+        <Card elevated>
+            <Stack gap="sm">
+                <p className="eyebrow">Kitchen</p>
+                <h3>Today's meals</h3>
+
+                {error ? (
+                    <p className="muted">Meals couldn't be loaded.</p>
+                ) : loading ? (
+                    <p className="muted">Loading…</p>
+                ) : todays.length === 0 ? (
+                    <p className="muted">Nothing planned for today yet.</p>
+                ) : (
+                    <ul className="list-reset today-meals">
+                        {todays.map(({ meal, item }) => (
+                            <li key={item.id} className="today-meal">
+                                <span className="today-meal__meal">{MEAL_LABELS[meal]}</span>
+                                <span className="today-meal__text">
+                                    {item.recipe_id ? (
+                                        <Link to={`/h/${householdId}/kitchen/${item.recipe_id}`} className="today-meal__title link">
+                                            {item.title}
+                                        </Link>
+                                    ) : (
+                                        <span className="today-meal__title">{item.title}</span>
+                                    )}
+                                    {item.notes && <span className="muted today-meal__notes">{item.notes}</span>}
+                                </span>
+                                {item.recipe_id && (
+                                    <CookDialog
+                                        householdId={householdId}
+                                        recipeId={item.recipe_id}
+                                        recipeTitle={item.title}
+                                        onCooked={(result) => {
+                                            setNotice(result.message);
+                                            setLow(result.low.length ? { recipeTitle: item.title, items: result.low } : null);
+                                        }}
+                                    />
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {notice && <Alert tone="success">{notice}</Alert>}
+                {low && (
+                    <LowAfterCooking
+                        householdId={householdId}
+                        recipeTitle={low.recipeTitle}
+                        items={low.items}
+                        storeId={null}
+                        onDone={(message) => {
+                            setLow(null);
+                            if (message) setNotice(message);
+                        }}
+                    />
+                )}
+
+                <div className="today-meals__footer">
+                    {!loading && !error && !hasDinner && (
+                        <MealDialog householdId={householdId} day={today} meal="dinner" addLabel="Plan dinner" />
+                    )}
+                    <Link to={`/h/${householdId}/meals`} className="link">
+                        Plan the week →
+                    </Link>
+                </div>
+            </Stack>
+        </Card>
+    );
+}

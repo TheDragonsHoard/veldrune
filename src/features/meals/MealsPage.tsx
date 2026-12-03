@@ -1,17 +1,16 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../../components/icons';
-import { Alert, Button, Card, FormField, IconButton, Input, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Card, FormField, IconButton, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
-import type { Recipe } from '../kitchen/kitchenApi';
-import { useRecipeRows } from '../kitchen/useRecipeRows';
 import type { Store } from '../shopping/shoppingApi';
 import { useShopping } from '../shopping/useShopping';
 import {
     addDays,
+    formatDay,
     MEAL_LABELS,
     MEALS,
     mealsForDay,
@@ -28,15 +27,11 @@ import {
     type MealSlots,
     type PlannedMeal,
 } from './mealMath';
-import { addMeal, deleteMeal, refreshMeals, saveMealSlots, shopForRecipes, updateMeal, useMeals } from './mealsApi';
+import { MealDialog } from './MealDialog';
+import { deleteMeal, refreshMeals, saveMealSlots, shopForRecipes, useMeals, useMealSlots } from './mealsApi';
 
 export function MealsPage() {
     return <HouseholdShell>{(household) => <MealsBoard householdId={household.id} />}</HouseholdShell>;
-}
-
-function formatDay(iso: string): string {
-    const [y, m, d] = iso.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 /**
@@ -53,8 +48,8 @@ function MealsBoard({ householdId }: { householdId: string }) {
     const days = weekDays(start);
     const end = days[6];
 
-    const { meals, slots, loading, error } = useMeals(householdId, start, end);
-    const { recipes } = useRecipeRows(householdId);
+    const { meals, loading, error } = useMeals(householdId, start, end);
+    const slots = useMealSlots(householdId);
     const { stores } = useShopping(householdId);
     const [actionError, setActionError] = useState<string | null>(null);
 
@@ -122,7 +117,6 @@ function MealsBoard({ householdId }: { householdId: string }) {
                             isToday={day === today}
                             slots={slots}
                             meals={meals}
-                            recipes={recipes}
                             onRemove={(item) => void remove(item)}
                         />
                     ))}
@@ -138,11 +132,10 @@ interface DayCardProps {
     isToday: boolean;
     slots: MealSlots;
     meals: PlannedMeal[];
-    recipes: Recipe[];
     onRemove: (item: PlannedMeal) => void;
 }
 
-function DayCard({ householdId, day, isToday, slots, meals, recipes, onRemove }: DayCardProps) {
+function DayCard({ householdId, day, isToday, slots, meals, onRemove }: DayCardProps) {
     const shown = mealsForDay(day, slots, meals);
     const extra = otherMeals(shown);
 
@@ -161,7 +154,7 @@ function DayCard({ householdId, day, isToday, slots, meals, recipes, onRemove }:
                     <section key={meal} className="meals-slot" aria-label={`${MEAL_LABELS[meal]}, ${formatDay(day)}`}>
                         <div className="meals-slot__head">
                             <h4 className="meals-slot__label">{MEAL_LABELS[meal]}</h4>
-                            <MealDialog householdId={householdId} day={day} meal={meal} recipes={recipes} />
+                            <MealDialog householdId={householdId} day={day} meal={meal} />
                         </div>
                         {items.length === 0 ? (
                             <p className="muted meals-slot__empty">Nothing yet</p>
@@ -180,7 +173,7 @@ function DayCard({ householdId, day, isToday, slots, meals, recipes, onRemove }:
                                             {item.notes && <span className="muted meals-item__notes">{item.notes}</span>}
                                         </span>
                                         <span className="meals-item__actions">
-                                            <MealDialog householdId={householdId} day={day} meal={meal} recipes={recipes} item={item} />
+                                            <MealDialog householdId={householdId} day={day} meal={meal} item={item} />
                                             <IconButton label={`Remove ${item.title}`} icon={<CloseIcon />} size="sm" onClick={() => onRemove(item)} />
                                         </span>
                                     </li>
@@ -191,188 +184,8 @@ function DayCard({ householdId, day, isToday, slots, meals, recipes, onRemove }:
                 );
             })}
 
-            {extra.length > 0 && <MealDialog householdId={householdId} day={day} meal={extra[0]} recipes={recipes} choices={extra} />}
+            {extra.length > 0 && <MealDialog householdId={householdId} day={day} meal={extra[0]} choices={extra} />}
         </li>
-    );
-}
-
-interface MealDialogProps {
-    householdId: string;
-    day: string;
-    meal: Meal;
-    recipes: Recipe[];
-    /** Editing this one; adding when left out. */
-    item?: PlannedMeal;
-    /** "Add another meal": the meals the day doesn't show yet. */
-    choices?: Meal[];
-}
-
-function MealDialog({ householdId, day, meal, recipes, item, choices }: MealDialogProps) {
-    const [open, setOpen] = useState(false);
-    const trigger = item ? (
-        <Button variant="ghost" size="sm">
-            Edit
-        </Button>
-    ) : choices ? (
-        <Button variant="ghost" size="sm" className="meals-day__more">
-            + Another meal
-        </Button>
-    ) : (
-        <Button variant="secondary" size="sm">
-            Add
-        </Button>
-    );
-
-    return (
-        <Dialog.Root open={open} onOpenChange={setOpen}>
-            <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
-            <Dialog.Portal>
-                <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
-                    <Dialog.Title className="dialog__title">
-                        {item ? `Edit ${item.title}` : choices ? `Another meal on ${formatDay(day)}` : `${MEAL_LABELS[meal]} on ${formatDay(day)}`}
-                    </Dialog.Title>
-                    <Dialog.Description className="dialog__description">
-                        Pick a recipe from the book, or just type what it is: takeout, leftovers, out with friends.
-                    </Dialog.Description>
-                    {open && (
-                        <MealForm
-                            householdId={householdId}
-                            day={day}
-                            meal={meal}
-                            recipes={recipes}
-                            item={item}
-                            choices={choices}
-                            onDone={() => setOpen(false)}
-                        />
-                    )}
-                </Dialog.Content>
-            </Dialog.Portal>
-        </Dialog.Root>
-    );
-}
-
-interface MealFormProps extends MealDialogProps {
-    onDone: () => void;
-}
-
-/** How many matching recipes to offer under the box. */
-const MAX_MATCHES = 6;
-
-function MealForm({ householdId, day, meal, recipes, item, choices, onDone }: MealFormProps) {
-    const [mealChoice, setMealChoice] = useState<Meal>(item?.meal ?? meal);
-    const [dayChoice, setDayChoice] = useState(item?.day ?? day);
-    const [text, setText] = useState(item && !item.recipe_id ? item.title : '');
-    const [recipe, setRecipe] = useState<{ id: string; title: string } | null>(
-        item?.recipe_id ? { id: item.recipe_id, title: item.title } : null,
-    );
-    const [notes, setNotes] = useState(item?.notes ?? '');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const matches = useMemo(() => {
-        const q = text.trim().toLowerCase();
-        const sorted = [...recipes].sort((a, b) => a.title.localeCompare(b.title));
-        return (q ? sorted.filter((r) => r.title.toLowerCase().includes(q)) : sorted).slice(0, MAX_MATCHES);
-    }, [recipes, text]);
-
-    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        const title = recipe?.title ?? text.trim();
-        if (!title) {
-            setError('Pick a recipe or type what the meal is.');
-            return;
-        }
-        setBusy(true);
-        setError(null);
-        try {
-            const input = { day: dayChoice, meal: mealChoice, recipeId: recipe?.id ?? null, title, notes: notes || null };
-            if (item) await updateMeal(item.id, input);
-            else await addMeal(householdId, input);
-            await refreshMeals(householdId);
-            onDone();
-        } catch (err) {
-            setError(getErrorMessage(err));
-            setBusy(false);
-        }
-    }
-
-    const mealOptions = item ? MEALS : (choices ?? [meal]);
-
-    return (
-        <form onSubmit={(e) => void handleSubmit(e)}>
-            <Stack gap="md">
-                {(mealOptions.length > 1 || item) && (
-                    <div className="chore-form__grid">
-                        <FormField label="Meal" htmlFor="mealChoice">
-                            <select id="mealChoice" className="input" value={mealChoice} onChange={(e) => setMealChoice(e.target.value as Meal)}>
-                                {mealOptions.map((m) => (
-                                    <option key={m} value={m}>
-                                        {MEAL_LABELS[m]}
-                                    </option>
-                                ))}
-                            </select>
-                        </FormField>
-                        {item && (
-                            <FormField label="Day" htmlFor="mealDay">
-                                <Input id="mealDay" type="date" value={dayChoice} onChange={(e) => setDayChoice(e.target.value)} required />
-                            </FormField>
-                        )}
-                    </div>
-                )}
-
-                {recipe ? (
-                    <div className="meals-chosen">
-                        <span>
-                            Recipe: <strong>{recipe.title}</strong>
-                        </span>
-                        <Button type="button" variant="ghost" size="sm" onClick={() => setRecipe(null)}>
-                            Change
-                        </Button>
-                    </div>
-                ) : (
-                    <Stack gap="sm">
-                        <FormField label="Recipe or note" htmlFor="mealText" hint="Type to search the recipe book, or keep what you typed as a note.">
-                            <Input
-                                id="mealText"
-                                value={text}
-                                maxLength={120}
-                                autoComplete="off"
-                                placeholder="Tacos, leftovers, pizza night…"
-                                onChange={(e) => setText(e.target.value)}
-                            />
-                        </FormField>
-                        {matches.length > 0 && (
-                            <ul className="list-reset meals-matches" aria-label="Matching recipes">
-                                {matches.map((r) => (
-                                    <li key={r.id}>
-                                        <button type="button" className="meals-match" onClick={() => setRecipe({ id: r.id, title: r.title })}>
-                                            {r.title}
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Stack>
-                )}
-
-                <FormField label="Notes" htmlFor="mealNotes" hint="Optional, like who's cooking or what to thaw.">
-                    <Input id="mealNotes" value={notes} maxLength={300} onChange={(e) => setNotes(e.target.value)} />
-                </FormField>
-
-                {error && <Alert tone="error">{error}</Alert>}
-                <div className="dialog__actions">
-                    <Dialog.Close asChild>
-                        <Button type="button" variant="secondary">
-                            Cancel
-                        </Button>
-                    </Dialog.Close>
-                    <Button type="submit" loading={busy}>
-                        {item ? 'Save' : recipe ? 'Add recipe' : 'Add'}
-                    </Button>
-                </div>
-            </Stack>
-        </form>
     );
 }
 

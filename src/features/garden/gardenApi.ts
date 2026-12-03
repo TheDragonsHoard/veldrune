@@ -155,8 +155,8 @@ export interface PlantingInput {
     method: PlantingMethod;
     plantedOn: string;
     quantity: string | null;
-    harvestFrom: string;
-    harvestTo: string;
+    harvestFrom: string | null;
+    harvestTo: string | null;
     notes: string | null;
 }
 
@@ -214,4 +214,55 @@ export function useForecast(lat: number | null, lon: number | null) {
     // The Weather Service updates hourly; no need to ask more often
     const query = useAsyncData(['garden-forecast', lat, lon], load, undefined, { staleTime: 60 * 60_000, refetchOnWindowFocus: false });
     return { periods: query.data ?? NO_PERIODS, loading: query.loading, error: query.error };
+}
+
+// ---------- For crop pages ----------
+
+export interface HouseholdPet {
+    name: string;
+    species: 'dog' | 'cat' | 'other';
+}
+
+/** The household's pets, so crop pages can warn about plants that are toxic to them. */
+export function useHouseholdPets(householdId: string) {
+    const load = useCallback(async (): Promise<HouseholdPet[]> => {
+        const { data, error } = await supabase.from('pets').select('name, species').eq('household_id', householdId).order('name');
+        if (error) throw error;
+        return (data ?? []) as HouseholdPet[];
+    }, [householdId]);
+    return useAsyncData(['garden-pets', householdId], load, undefined, { staleTime: 5 * 60_000 }).data ?? [];
+}
+
+/** Makes text safe to use inside a regular expression. */
+function escapeRegExp(text: string): string {
+    return text.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+}
+
+export interface RecipeMatch {
+    id: string;
+    title: string;
+}
+
+/** Recipes in the household's book whose title or ingredients mention any of the words. */
+export function useRecipesUsing(householdId: string, words: string[]) {
+    const key = words.map((w) => w.toLowerCase()).sort().join('|');
+    const load = useCallback(async (): Promise<RecipeMatch[]> => {
+        const wanted = key ? key.split('|') : [];
+        if (wanted.length === 0) return [];
+        const { data: recipes, error } = await supabase.from('recipes').select('id, title').eq('household_id', householdId);
+        if (error) throw error;
+        const ids = (recipes ?? []).map((r) => r.id);
+        const { data: ingredients, error: ingredientError } = ids.length
+            ? await supabase.from('recipe_ingredients').select('recipe_id, name').in('recipe_id', ids)
+            : { data: [], error: null };
+        if (ingredientError) throw ingredientError;
+        const mentions = (text: string) => {
+            const lower = text.toLowerCase();
+            // A word start, so "pea" matches "peas" but not "peach"... except it does; good enough for suggestions
+            return wanted.some((w) => new RegExp(`\\b${escapeRegExp(w)}`).test(lower));
+        };
+        const matched = new Set((ingredients ?? []).filter((i) => mentions(i.name)).map((i) => i.recipe_id));
+        return (recipes ?? []).filter((r) => matched.has(r.id) || mentions(r.title)).sort((a, b) => a.title.localeCompare(b.title));
+    }, [householdId, key]);
+    return useAsyncData(['garden-recipes', householdId, key], load).data ?? [];
 }

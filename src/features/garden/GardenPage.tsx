@@ -7,14 +7,16 @@ import { monthDay } from './gardenText';
 import { GardenTracker } from './GardenTracker';
 import { LocationDialog } from './LocationDialog';
 import { MonthView } from './MonthView';
+import { LibraryView } from './LibraryView';
 import { PlantingCalendar } from './PlantingCalendar';
 
-type Tab = 'month' | 'calendar' | 'garden';
+type Tab = 'month' | 'calendar' | 'garden' | 'library';
 
 const GARDEN_TABS: TabItem<Tab>[] = [
     { key: 'month', label: 'This month' },
     { key: 'calendar', label: 'Planting calendar' },
     { key: 'garden', label: 'Our garden' },
+    { key: 'library', label: 'Library' },
 ];
 
 export function GardenPage() {
@@ -89,13 +91,16 @@ function GardenBoard({ householdId }: { householdId: string }) {
                 value={tab}
                 onChange={(key) => {
                     const next = new URLSearchParams(params);
+                    next.delete('group');
                     if (key === 'month') next.delete('tab');
                     else next.set('tab', key);
                     setParams(next, { replace: true });
                 }}
             >
-                {tab === 'calendar' ? (
-                    <PlantingCalendar settings={settings} crops={data.crops} />
+                {tab === 'library' ? (
+                    <LibraryView householdId={householdId} ours={data.crops} />
+                ) : tab === 'calendar' ? (
+                    <PlantingCalendar householdId={householdId} settings={settings} crops={data.crops} />
                 ) : tab === 'garden' ? (
                     <GardenTracker householdId={householdId} data={data} />
                 ) : (

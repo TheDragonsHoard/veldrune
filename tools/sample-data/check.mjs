@@ -44,6 +44,8 @@ const PAGES = [
     ['Garden', '/h/h1/garden', '.garden-month-nav'],
     ['Garden calendar', '/h/h1/garden?tab=calendar', '.garden-bar'],
     ['Our garden', '/h/h1/garden?tab=garden', '.garden-planting'],
+    ['Garden library', '/h/h1/garden?tab=library', '.library-card'],
+    ['Crop page', '/h/h1/garden/tomato', '.crop-card'],
     ['Messages', '/messages/cv1', '.bubble'],
     ['Budget', '/h/h1/budget', '.budget-charge'],
     ['Budget balances', '/h/h1/budget?tab=balances', '.budget-owe'],

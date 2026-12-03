@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Alert, Button, Card, IconButton, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
@@ -19,7 +19,7 @@ import {
     type TaskKind,
 } from './guide';
 
-const KIND_ORDER: TaskKind[] = ['indoor', 'transplant', 'sow', 'fall'];
+const KIND_ORDER: TaskKind[] = ['indoor', 'transplant', 'sow', 'plant', 'fall', 'pick'];
 
 interface MonthViewProps {
     householdId: string;
@@ -27,7 +27,7 @@ interface MonthViewProps {
 }
 
 /** "This month": the jobs for your crops, harvests due, frost, the moon and daylight. */
-export function MonthView({ data }: MonthViewProps) {
+export function MonthView({ householdId, data }: MonthViewProps) {
     const [params, setParams] = useSearchParams();
     const today = localToday();
     const thisMonth = today.slice(0, 7);
@@ -111,7 +111,7 @@ export function MonthView({ data }: MonthViewProps) {
                                     <h4 className="chore-group__label">{TASK_LABELS[group.kind]}</h4>
                                     <ul className="list-reset garden-jobs__list">
                                         {group.tasks.map((task) => (
-                                            <JobRow key={`${task.cropKey}-${task.kind}-${task.from}`} task={task} today={today} />
+                                            <JobRow key={`${task.cropKey}-${task.kind}-${task.from}`} householdId={householdId} task={task} today={today} />
                                         ))}
                                     </ul>
                                 </section>
@@ -146,13 +146,15 @@ export function MonthView({ data }: MonthViewProps) {
     );
 }
 
-function JobRow({ task, today }: { task: GardenTask; today: string }) {
+function JobRow({ householdId, task, today }: { householdId: string; task: GardenTask; today: string }) {
     const crop = cropByKey(task.cropKey);
     const state = task.to < today ? 'past' : task.from <= today ? 'now' : 'soon';
     return (
         <li className={cn('garden-job', state === 'past' && 'garden-job--past')}>
             <span className="garden-job__crop">
-                {task.cropName}
+                <Link to={`/h/${householdId}/garden/${task.cropKey}`} className="link">
+                    {task.cropName}
+                </Link>
                 {state === 'now' && <span className="garden-job__now">Now</span>}
             </span>
             <span className="muted garden-job__when">{dateRange(task.from, task.to)}</span>

@@ -118,7 +118,11 @@ Deno.serve(async (req) => {
             // Jobs opening in the coming week, for the crops the household grows
             if (crops.length && garden.last_frost && garden.first_frost) {
                 const frost = { lastSpring: garden.last_frost as string, firstFall: garden.first_frost as string };
-                const upcoming = tasksStartingBetween(crops, frost, today, addDays(today, 6));
+                // A perennial already in the ground doesn't need planting again
+                const planted = new Set(growingCrops.map((c) => c.key));
+                const upcoming = tasksStartingBetween(crops, frost, today, addDays(today, 6)).filter(
+                    (t) => !(t.kind === 'plant' && planted.has(t.cropKey)),
+                );
                 // Each job is announced once, however many days it stays in the coming week
                 const keyOf = (task: { cropKey: string; kind: string; from: string }) => `${task.cropKey}:${task.kind}:${task.from}`;
                 const { data: told } = await admin.from('garden_alerts').select('alert_key').eq('household_id', hid).eq('kind', 'task');

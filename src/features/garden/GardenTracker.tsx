@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
@@ -22,14 +23,14 @@ import { CROPS, cropByKey, expectedHarvest, type Crop, type PlantingMethod } fro
 const METHOD_LABELS: Record<PlantingMethod, string> = {
     seeded_indoors: 'Seeds started indoors',
     direct_sown: 'Sown outside',
-    transplanted: 'Transplanted',
+    transplanted: 'Transplanted or planted',
 };
 
 /** The ways a crop can go in, from the guide. */
 function methodsFor(crop: Crop): PlantingMethod[] {
     const methods: PlantingMethod[] = [];
     if (crop.indoor) methods.push('seeded_indoors');
-    if (crop.transplant) methods.push('transplanted');
+    if (crop.transplant || crop.plant) methods.push('transplanted');
     if (crop.sow || crop.fall) methods.push('direct_sown');
     return methods.length ? methods : ['direct_sown'];
 }
@@ -92,6 +93,7 @@ export function GardenTracker({ householdId, data }: GardenTrackerProps) {
                 {data.beds.map((bed) => (
                     <BedCard
                         key={bed.id}
+                        householdId={householdId}
                         bed={bed}
                         plantings={data.plantings.filter((p) => p.bed_id === bed.id)}
                         onRemoveBed={() => run(() => deleteBed(bed.id))}
@@ -99,7 +101,7 @@ export function GardenTracker({ householdId, data }: GardenTrackerProps) {
                     />
                 ))}
                 {unbedded.length > 0 && (
-                    <BedCard bed={null} plantings={unbedded} run={run} />
+                    <BedCard householdId={householdId} bed={null} plantings={unbedded} run={run} />
                 )}
                 <NewBed onAdd={(name) => run(() => saveBed(householdId, name))} />
             </div>
@@ -108,13 +110,14 @@ export function GardenTracker({ householdId, data }: GardenTrackerProps) {
 }
 
 interface BedCardProps {
+    householdId: string;
     bed: GardenBed | null;
     plantings: Planting[];
     onRemoveBed?: () => Promise<void>;
     run: (action: () => Promise<unknown>) => Promise<void>;
 }
 
-function BedCard({ bed, plantings, onRemoveBed, run }: BedCardProps) {
+function BedCard({ householdId, bed, plantings, onRemoveBed, run }: BedCardProps) {
     const confirm = useConfirm();
     const today = localToday();
 
@@ -149,7 +152,9 @@ function BedCard({ bed, plantings, onRemoveBed, run }: BedCardProps) {
                         return (
                             <li key={p.id} className={cn('garden-planting', p.status === 'harvested' && 'garden-planting--done')}>
                                 <span className="garden-planting__name">
-                                    {crop?.name ?? p.crop_key}
+                                    <Link to={`/h/${householdId}/garden/${p.crop_key}`} className="link">
+                                        {crop?.name ?? p.crop_key}
+                                    </Link>
                                     {p.variety ? ` · ${p.variety}` : ''}
                                     {p.quantity ? <span className="muted"> · {p.quantity}</span> : null}
                                 </span>
@@ -245,11 +250,14 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const harvest = plantedOn ? expectedHarvest(crop, chosenMethod, plantedOn) : null;
+    const frost =
+        data.settings?.last_frost && data.settings.first_frost
+            ? { lastSpring: data.settings.last_frost, firstFall: data.settings.first_frost }
+            : null;
+    const harvest = plantedOn ? expectedHarvest(crop, chosenMethod, plantedOn, frost) : null;
 
     async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        if (!harvest) return;
         setBusy(true);
         setError(null);
         try {
@@ -260,8 +268,8 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
                 method: chosenMethod,
                 plantedOn,
                 quantity,
-                harvestFrom: harvest.from,
-                harvestTo: harvest.to,
+                harvestFrom: harvest?.from ?? null,
+                harvestTo: harvest?.to ?? null,
                 notes,
             });
             // Logging a crop also counts it as one you grow
@@ -334,11 +342,15 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
                         <Input id="plantingNotes" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} />
                     </FormField>
                 </div>
-                {harvest && (
-                    <p className="garden-place__text">
-                        Expected harvest: <strong>{dateRange(harvest.from, harvest.to)}</strong>. {crop.tip}
-                    </p>
-                )}
+                <p className="garden-place__text">
+                    {harvest ? (
+                        <>
+                            {crop.season ? 'First real harvest' : 'Expected harvest'}: <strong>{dateRange(harvest.from, harvest.to)}</strong>
+                            {crop.season && crop.firstHarvestYears ? ` (${crop.firstHarvestYears} year${crop.firstHarvestYears === 1 ? '' : 's'} after planting)` : ''}.{' '}
+                        </>
+                    ) : null}
+                    {crop.tip}
+                </p>
                 {error && <Alert tone="error">{error}</Alert>}
                 <div className="dialog__actions">
                     <Dialog.Close asChild>

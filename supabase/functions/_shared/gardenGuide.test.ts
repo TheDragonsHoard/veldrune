@@ -59,12 +59,18 @@ describe('crop jobs', () => {
         // Started indoors at -7 weeks, set out at +2: 63 more days
         expect(expectedHarvest(tomato, 'seeded_indoors', '2027-02-23')).toEqual({ from: '2027-06-26', to: '2027-07-21' });
         expect(expectedHarvest(cropByKey('radish')!, 'direct_sown', '2027-03-20')).toEqual({ from: '2027-04-14', to: '2027-04-19' });
+        // Blueberries planted spring 2027 bear in 2029, 8-14 weeks after the April 13 frost
+        expect(expectedHarvest(cropByKey('blueberry')!, 'transplanted', '2027-03-20', ZONE_7A)).toEqual({ from: '2029-06-08', to: '2029-07-20' });
+        expect(expectedHarvest(cropByKey('blueberry')!, 'transplanted', '2027-03-20')).toBeNull();
     });
 
     it('have a job for every crop, and harvest times that make sense', () => {
         for (const crop of CROPS) {
-            expect(crop.indoor || crop.transplant || crop.sow || crop.fall, crop.key).toBeTruthy();
-            expect(crop.days[0]).toBeLessThanOrEqual(crop.days[1]);
+            expect(crop.indoor || crop.transplant || crop.sow || crop.plant || crop.fall, crop.key).toBeTruthy();
+            // Annuals count days to harvest; perennials have a picking season
+            expect(crop.days || crop.season, crop.key).toBeTruthy();
+            if (crop.days) expect(crop.days[0]).toBeLessThanOrEqual(crop.days[1]);
+            if (crop.zones) expect(crop.zones[0]).toBeLessThanOrEqual(crop.zones[1]);
         }
         expect(new Set(CROPS.map((c) => c.key)).size).toBe(CROPS.length);
     });

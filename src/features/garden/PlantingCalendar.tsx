@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, Card, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { GardenSettings } from './gardenApi';
@@ -7,9 +8,9 @@ import { CROPS, cropTasks, type Crop, type GardenTask, type TaskKind } from './g
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Three series: transplanting and sowing outdoors are both "in the ground". */
+/** Three series: transplanting, sowing and planting perennials are all "in the ground". Harvest seasons aren't charted. */
 type Series = 'indoor' | 'outside' | 'fall';
-const SERIES_OF: Record<TaskKind, Series> = { indoor: 'indoor', transplant: 'outside', sow: 'outside', fall: 'fall' };
+const SERIES_OF: Record<TaskKind, Series | null> = { indoor: 'indoor', transplant: 'outside', sow: 'outside', plant: 'outside', fall: 'fall', pick: null };
 const SERIES_LABEL: Record<Series, string> = { indoor: 'Start indoors', outside: 'Plant or sow outside', fall: 'Plant for fall' };
 
 function dayOfYear(iso: string, year: number): number {
@@ -18,6 +19,7 @@ function dayOfYear(iso: string, year: number): number {
 }
 
 interface PlantingCalendarProps {
+    householdId: string;
     settings: GardenSettings | null;
     crops: string[];
 }
@@ -29,7 +31,7 @@ interface PlantingCalendarProps {
  * striped, there are gaps between bars, every bar is labelled for screen
  * readers, and Show as table gives the same in words.
  */
-export function PlantingCalendar({ settings, crops }: PlantingCalendarProps) {
+export function PlantingCalendar({ householdId, settings, crops }: PlantingCalendarProps) {
     const [showAll, setShowAll] = useState(crops.length === 0);
     const [asTable, setAsTable] = useState(false);
     const today = localToday();
@@ -50,7 +52,7 @@ export function PlantingCalendar({ settings, crops }: PlantingCalendarProps) {
         );
     }
 
-    const rows = list.map((crop) => ({ crop, tasks: cropTasks(crop, frost, year) }));
+    const rows = list.map((crop) => ({ crop, tasks: cropTasks(crop, frost, year).filter((t) => SERIES_OF[t.kind] !== null) }));
     const todayPct = (dayOfYear(today, year) / yearDays) * 100;
 
     return (
@@ -121,7 +123,9 @@ export function PlantingCalendar({ settings, crops }: PlantingCalendarProps) {
                         </div>
                         {rows.map(({ crop, tasks }) => (
                             <div key={crop.key} className="garden-chart__row">
-                                <span className="garden-chart__name">{crop.name}</span>
+                                <Link to={`/h/${householdId}/garden/${crop.key}`} className="garden-chart__name link">
+                                    {crop.name}
+                                </Link>
                                 <div className="garden-chart__track">
                                     <span className="garden-chart__today" style={{ left: `${todayPct}%` }} aria-hidden="true" />
                                     {tasks.map((t) => (
@@ -142,6 +146,7 @@ function Bar({ task, year, yearDays }: { task: GardenTask; year: number; yearDay
     const end = Math.min(yearDays, dayOfYear(task.to, year) + 1);
     if (end <= 0 || start >= yearDays) return null;
     const series = SERIES_OF[task.kind];
+    if (!series) return null;
     const label = `${task.cropName}: ${SERIES_LABEL[series].toLowerCase()}, ${dateRange(task.from, task.to)}`;
     return (
         <span

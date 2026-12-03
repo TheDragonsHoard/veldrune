@@ -392,3 +392,212 @@
         gap: var(--space-2);
     }
 }
+
+/* ---------- Library (LibraryView.tsx) ---------- */
+
+.library-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3) var(--space-4);
+}
+
+.library-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-3);
+}
+
+.library-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.library-card:hover,
+.library-card:focus-visible {
+    border-color: var(--color-forest);
+}
+
+.library-card--ours {
+    border-left-color: var(--color-forest);
+}
+
+.library-card__name {
+    font-weight: 600;
+}
+
+.library-card__botanical {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    font-style: italic;
+    overflow-wrap: anywhere;
+}
+
+.library-card__meta {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}
+
+.library-card .crop-badge {
+    align-self: flex-start;
+    margin-top: var(--space-1);
+}
+
+/* ---------- Crop page (GardenCropPage.tsx) ---------- */
+
+.garden-back {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    align-self: flex-start;
+}
+
+.crop-title {
+    margin: 0;
+}
+
+.crop-botanical {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-style: italic;
+}
+
+.crop-zone {
+    margin: 0;
+    color: var(--color-success);
+    font-size: var(--text-sm);
+}
+
+.crop-zone--no {
+    color: var(--color-danger);
+}
+
+.crop-tip {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.crop-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+}
+
+.crop-card h3 {
+    margin: 0;
+}
+
+.crop-card p {
+    margin: 0;
+}
+
+.crop-facts {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.crop-facts dt {
+    font-weight: 600;
+}
+
+.crop-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.crop-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+}
+
+.crop-bullets {
+    margin: 0;
+    padding-left: var(--space-5);
+    font-size: var(--text-sm);
+}
+
+.crop-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.crop-chip {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+}
+
+.crop-use {
+    line-height: var(--leading-body);
+}
+
+/* Evidence and safety badges always carry words, never colour alone */
+.crop-badge {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.crop-badge--good,
+.crop-badge--safe {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+.crop-badge--some,
+.crop-badge--caution {
+    background: var(--color-info-bg);
+    color: var(--color-info);
+}
+
+.crop-badge--little,
+.crop-badge--traditional {
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+}
+
+.crop-badge--toxic {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+
+.crop-animals {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    gap: var(--space-2);
+}
+
+.crop-animals li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+}
+
+.crop-disclaimer {
+    font-size: var(--text-xs);
+}

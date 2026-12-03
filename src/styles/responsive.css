@@ -288,7 +288,7 @@
     }
 
     /* Links that stand on their own line (not inside a sentence) get a full-height tap area */
-    :is(.stack, .row, .lists-tile__row, .folio__provenance, .thread-pane) > .link,
+    :is(.stack, .row, .folio__provenance, .thread-pane) > .link,
     .book-filters__clear {
         display: inline-flex;
         align-items: center;

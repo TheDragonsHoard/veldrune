@@ -1,11 +1,6 @@
 import { m } from 'motion/react';
-import { Stack } from '../../components/ui';
-import { BudgetTile } from '../budget/BudgetTile';
 import { CalendarPanel } from '../calendar';
 import { ChoresTile } from '../chores';
-import { KitchenTile } from '../kitchen';
-import { ListsTile } from '../lists';
-import { PetsTile } from '../pets';
 import { ShoppingTile } from '../shopping';
 import { ReceiptTile } from '../shopping/receipts/ReceiptTile';
 import { staggerContainer, staggerItem } from '../../lib/motion';
@@ -19,55 +14,35 @@ export function HouseholdPage() {
     );
 }
 
+/**
+ * The overview (owner, Dec 2, 2026): just the day-to-day. The calendar; the
+ * shopping list with Scan a receipt under it; and your chores, with today's
+ * pet tasks. Lists, the kitchen, pets, the budget and trends are their tabs,
+ * and people and roles are on Manage.
+ */
 function Overview({ householdId }: { householdId: string }) {
     return (
-        <Stack gap="xl">
-            <m.section
-                className="household-row household-row--top"
-                aria-label="Calendar, shopping, and chores"
-                variants={staggerContainer}
-                initial="initial"
-                animate="animate"
-            >
-                <CalendarPanel householdId={householdId} />
+        <m.section
+            className="household-row household-row--top"
+            aria-label="Calendar, shopping, and your chores"
+            variants={staggerContainer}
+            initial="initial"
+            animate="animate"
+        >
+            <CalendarPanel householdId={householdId} />
 
+            <div className="household-stack">
                 <m.div className="household-tile" variants={staggerItem}>
                     <ShoppingTile householdId={householdId} />
                 </m.div>
-
-                <m.div className="household-tile" variants={staggerItem}>
-                    <ChoresTile householdId={householdId} />
-                </m.div>
-            </m.section>
-
-            {/* People and roles live on the Manage page (ManagePage.tsx) */}
-            <m.section
-                className="household-row household-row--people"
-                aria-label="Receipts, lists, kitchen, pets, and budget"
-                variants={staggerContainer}
-                initial="initial"
-                animate="animate"
-            >
                 <m.div className="household-tile" variants={staggerItem}>
                     <ReceiptTile householdId={householdId} />
                 </m.div>
+            </div>
 
-                <m.div className="household-tile" variants={staggerItem}>
-                    <ListsTile householdId={householdId} />
-                </m.div>
-
-                <m.div className="household-tile" variants={staggerItem}>
-                    <KitchenTile householdId={householdId} />
-                </m.div>
-
-                <m.div className="household-tile" variants={staggerItem}>
-                    <PetsTile householdId={householdId} />
-                </m.div>
-
-                <m.div className="household-tile" variants={staggerItem}>
-                    <BudgetTile householdId={householdId} />
-                </m.div>
-            </m.section>
-        </Stack>
+            <m.div className="household-tile" variants={staggerItem}>
+                <ChoresTile householdId={householdId} />
+            </m.div>
+        </m.section>
     );
 }

@@ -97,28 +97,3 @@
     display: flex;
     gap: var(--space-2);
 }
-
-/* ---------- Overview tile ---------- */
-
-.lists-tile {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-}
-
-.lists-tile__row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.lists-tile__row .link {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.lists-tile__row .muted {
-    flex-shrink: 0;
-    font-size: var(--text-sm);
-}

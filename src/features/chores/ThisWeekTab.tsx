@@ -3,8 +3,11 @@ import { CloseIcon } from '../../components/icons';
 import { Alert, Card, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
+import { logRoutine, TIME_LABELS, undoLog } from '../pets/petsApi';
+import { usePets } from '../pets/usePets';
 import { setChoreDone, type ChoreAssignment } from './choreApi';
 import { formatDue, shiftDays, todayIso } from './choreUtils';
+import { petTasksForDay, type PetTask } from './myChores';
 import { deleteOneOff, setOneOffDone, type OneOffChore } from './oneOffApi';
 import { PushChoreForm } from './PushChoreForm';
 import type { ChoreBoard } from './useChoreBoard';
@@ -37,6 +40,8 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
     const confirm = useConfirm();
     const [busyKey, setBusyKey] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // Today's pet care sits with the chores (owner, Dec 2, 2026); same cached data as the Pets page
+    const pets = usePets(householdId);
 
     const titles = useMemo(
         () => new Map(board.definitions.map((d) => [d.id, d.title])),
@@ -86,6 +91,15 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
 
     const mine = rows.filter((r) => r.personId === board.myPersonId);
 
+    // Pet tasks pushed to someone already show above as their chore
+    const petTasks = useMemo(
+        () =>
+            petTasksForDay(pets.routines, pets.pets, pets.logs, pets.pushedToday, new Date().getDay()).filter(
+                (task) => !task.pushed,
+            ),
+        [pets.routines, pets.pets, pets.logs, pets.pushedToday],
+    );
+
     const dayGroups = useMemo(() => {
         const map = new Map<string, Row[]>();
         for (const row of rows) {
@@ -100,7 +114,8 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
         setError(null);
         try {
             await action();
-            await board.refresh();
+            // A pet task and a pushed chore can finish each other
+            await Promise.all([board.refresh(), pets.refresh()]);
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {
@@ -118,6 +133,43 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
     async function remove(row: Row) {
         if (!await confirm(`Remove "${row.title}"?`)) return;
         void run(row.key, () => deleteOneOff(row.id));
+    }
+
+    function togglePet(task: PetTask) {
+        const key = `r-${task.routine.id}`;
+        return run(key, () => (task.log ? undoLog(task.log.id) : logRoutine(task.routine.id, todayIso(), null, false)));
+    }
+
+    function renderPetTask(task: PetTask) {
+        const key = `r-${task.routine.id}`;
+        const done = !!task.log;
+        // Anyone can do a pet task; undoing is for whoever did it, or a manager
+        const editable = !done || canManage || task.log?.done_by === board.myPersonId;
+        const title = task.pet ? `${task.pet.name}: ${task.routine.title}` : task.routine.title;
+        return (
+            <li key={key} className={cn('chore-row', 'chore-row--pet', done && 'chore-row--done')}>
+                <label className="chore-row__main">
+                    <input
+                        type="checkbox"
+                        checked={done}
+                        disabled={!editable || busyKey === key}
+                        onChange={() => void togglePet(task)}
+                    />
+                    <span className="chore-row__text">
+                        <span className="chore-row__title">{title}</span>
+                        <span className="muted chore-row__notes">
+                            {TIME_LABELS[task.routine.time_of_day]}
+                            {task.routine.detail ? ` · ${task.routine.detail}` : ''}
+                        </span>
+                    </span>
+                </label>
+                <span className="chore-row__end">
+                    <span className="muted chore-row__who">
+                        {done ? (names.get(task.log?.done_by ?? '') ?? 'Done') : 'Anyone'}
+                    </span>
+                </span>
+            </li>
+        );
     }
 
     function renderRow(row: Row) {
@@ -186,6 +238,13 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                         <ul className="list-reset chore-list">{mine.map(renderRow)}</ul>
                     )}
                 </Stack>
+
+                {petTasks.length > 0 && (
+                    <Stack gap="sm">
+                        <h3 className="chore-group__label">Pet care today</h3>
+                        <ul className="list-reset chore-list">{petTasks.map(renderPetTask)}</ul>
+                    </Stack>
+                )}
 
                 <Stack gap="sm">
                     <h3 className="chore-group__label">Everyone</h3>

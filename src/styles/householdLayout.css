@@ -1,8 +1,9 @@
 /*
   HOUSEHOLD LAYOUT
 
-  Row 1: Calendar, Lists, and Chores as three equal columns.
-  Row 2: Members and Roles.
+  The overview (HouseholdPage.tsx) is one row of three equal columns: the
+  calendar; Shopping with Scan a receipt under it; and your chores.
+  Everything else is on its own tab.
 
   SIZE CONTROLS:
   --household-gap: space between the three cards in row 1.
@@ -25,6 +26,7 @@
 
 /* Every card in row 1 fills its column, so widths never change with content */
 .household-row--top > .calendar-section,
+.household-row--top > .household-stack,
 .household-row--top > .household-tile {
     width: 100%;
     min-width: 0;
@@ -35,23 +37,21 @@
     height: 100%;
 }
 
+/* The middle column holds two cards, one above the other */
+.household-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--household-gap);
+}
+
+.household-stack > .household-tile {
+    min-width: 0;
+}
+
 /* The calendar fills its card instead of holding a fixed width */
 .household-row--top .calendar,
 .household-row--top .day-panel {
     width: 100%;
-}
-
-/* ---------- Row 2: members and roles ---------- */
-
-.household-row--people {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-    gap: var(--household-gap);
-    align-items: start;
-}
-
-.household-row--people > .household-tile {
-    min-width: 0;
 }
 
 /* ---------- Narrow screens: stack everything ---------- */

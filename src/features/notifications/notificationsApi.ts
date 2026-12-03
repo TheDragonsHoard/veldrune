@@ -21,6 +21,8 @@ export function notificationLink(item: AppNotification): string | null {
     if (item.recipe_id && item.household_id) return `/h/${item.household_id}/kitchen/${item.recipe_id}`;
     // Bill reminders (budget_reminders_phase29.sql) open the household's budget
     if (item.kind === 'budget_due' && item.household_id) return `/h/${item.household_id}/budget`;
+    // Chores and pet tasks done (chore_overview_phase35.sql), for Hosts who asked
+    if (item.kind === 'chores_done' && item.household_id) return `/h/${item.household_id}/chores`;
     return null;
 }
 

@@ -12,5 +12,6 @@ export {
     Menu as MenuIcon,
     MessageCircle as MessageIcon,
     RefreshCw as RefreshIcon,
+    Settings2 as SettingsIcon,
     X as CloseIcon,
 } from 'lucide-react';

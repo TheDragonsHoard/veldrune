@@ -52,6 +52,7 @@ function linkFor(n: NotificationRow): string {
     if (n.conversation_id) return `/messages/${n.conversation_id}`;
     if (n.recipe_id && n.household_id) return `/h/${n.household_id}/kitchen/${n.recipe_id}`;
     if (n.kind === 'budget_due' && n.household_id) return `/h/${n.household_id}/budget`;
+    if (n.kind === 'chores_done' && n.household_id) return `/h/${n.household_id}/chores`;
     return n.household_id ? `/h/${n.household_id}` : '/app';
 }
 

@@ -181,11 +181,14 @@ const tables: Record<string, Row[]> = {
         { id: 'cs1', household_id: H, status: 'approved', period_start: day(-2), period_end: day(12), created_at: iso(-3) },
     ],
     chore_assignments: [
-        { id: 'ca1', household_id: H, schedule_id: 'cs1', definition_id: 'cd1', person_id: 'p1', due_on: day(0), status: 'approved', done_at: null, done_by: null },
-        { id: 'ca2', household_id: H, schedule_id: 'cs1', definition_id: 'cd2', person_id: 'p2', due_on: day(0), status: 'approved', done_at: iso(0, 8), done_by: 'p2' },
-        { id: 'ca3', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p3', due_on: day(1), status: 'approved', done_at: null, done_by: null },
-        { id: 'ca4', household_id: H, schedule_id: 'cs1', definition_id: 'cd1', person_id: 'p2', due_on: day(1), status: 'approved', done_at: null, done_by: null },
+        { id: 'ca1', household_id: H, schedule_id: 'cs1', definition_id: 'cd1', person_id: 'p1', due_on: day(0), status: 'scheduled', done_at: null, done_by: null },
+        { id: 'ca2', household_id: H, schedule_id: 'cs1', definition_id: 'cd2', person_id: 'p2', due_on: day(0), status: 'done', done_at: iso(0, 8), done_by: 'p2' },
+        { id: 'ca3', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p3', due_on: day(1), status: 'scheduled', done_at: null, done_by: null },
+        { id: 'ca4', household_id: H, schedule_id: 'cs1', definition_id: 'cd1', person_id: 'p2', due_on: day(1), status: 'scheduled', done_at: null, done_by: null },
+        { id: 'ca5', household_id: H, schedule_id: 'cs1', definition_id: 'cd2', person_id: 'p1', due_on: day(-1), status: 'scheduled', done_at: null, done_by: null },
+        { id: 'ca6', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p1', due_on: day(3), status: 'scheduled', done_at: null, done_by: null },
     ],
+    chore_view_settings: [],
     one_off_chores: [
         { id: 'oo1', household_id: H, title: 'Biscuit: Morning walk', notes: 'Leash is by the door', assigned_to: 'p3', due_on: day(0), status: 'open', created_by: 'p1', done_at: null, done_by: null, pet_routine_id: 'pr1' },
     ],

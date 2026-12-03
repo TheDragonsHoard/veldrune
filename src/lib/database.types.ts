@@ -663,6 +663,46 @@ export type Database = {
           },
         ]
       }
+      chore_view_settings: {
+        Row: {
+          household_id: string
+          notify_done: boolean
+          person_id: string
+          show_all: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          notify_done?: boolean
+          person_id: string
+          show_all?: boolean
+          updated_at?: string
+        }
+        Update: {
+          household_id?: string
+          notify_done?: boolean
+          person_id?: string
+          show_all?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chore_view_settings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chore_view_settings_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       connections: {
         Row: {
           addressee_id: string
@@ -2947,6 +2987,10 @@ export type Database = {
           unread: number
         }[]
       }
+      notify_chore_done: {
+        Args: { doer: string; hid: string; what: string }
+        Returns: undefined
+      }
       parse_ingredient_amount: {
         Args: { quantity_input: string }
         Returns: Record<string, unknown>
@@ -3213,6 +3257,14 @@ export type Database = {
       }
       set_chore_done: {
         Args: { assign_id: string; done_input: boolean }
+        Returns: undefined
+      }
+      set_chore_view_settings: {
+        Args: {
+          household_id_input: string
+          notify_done_input: boolean
+          show_all_input: boolean
+        }
         Returns: undefined
       }
       set_grocery_shares: {

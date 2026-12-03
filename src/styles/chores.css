@@ -21,6 +21,11 @@
     border-radius: var(--radius-md);
 }
 
+/* Pet care today (This Week tab) */
+.chore-row--pet {
+    border-left-color: var(--color-forest);
+}
+
 .chore-row--done {
     opacity: 0.65;
 }
@@ -313,4 +318,95 @@
     margin-top: var(--space-1);
     white-space: pre-line;
     color: var(--color-text-muted);
+}
+
+/* ---------- Overview: your chores (ChoresTile.tsx) ---------- */
+
+.my-chores__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.my-chores__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.my-chores__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.my-chore {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-sm);
+}
+
+.my-chore--pet {
+    border-left-color: var(--color-forest);
+}
+
+.my-chore--overdue {
+    border-left-color: var(--color-danger);
+}
+
+.my-chore__main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: 2rem;
+    cursor: pointer;
+}
+
+.my-chore__main input {
+    flex-shrink: 0;
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--color-primary);
+}
+
+.my-chore__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.my-chore__title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.my-chore__when,
+.my-chore__late {
+    font-size: var(--text-xs);
+}
+
+.my-chore__late {
+    color: var(--color-danger);
+}
+
+.my-chore__who {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+}
+
+.my-chores__choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    border: 0;
 }

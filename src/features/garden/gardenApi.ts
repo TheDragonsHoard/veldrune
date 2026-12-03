@@ -40,15 +40,26 @@ export interface Planting {
     notes: string | null;
 }
 
+/** A variety the household added itself (garden_varieties_phase40.sql). */
+export interface OwnVariety {
+    id: string;
+    crop_key: string;
+    name: string;
+    notes: string | null;
+    days: number | null;
+    wikidata_id: string | null;
+}
+
 export interface GardenData {
     settings: GardenSettings | null;
     crops: string[];
     beds: GardenBed[];
     plantings: Planting[];
+    varieties: OwnVariety[];
 }
 
 export async function fetchGarden(householdId: string): Promise<GardenData> {
-    const [settings, crops, beds, plantings] = await Promise.all([
+    const [settings, crops, beds, plantings, varieties] = await Promise.all([
         supabase
             .from('garden_settings')
             .select('zip, zone, lat, lon, last_frost, first_frost, frost_estimated')
@@ -62,8 +73,13 @@ export async function fetchGarden(householdId: string): Promise<GardenData> {
             .eq('household_id', householdId)
             .neq('status', 'removed')
             .order('planted_on', { ascending: false }),
+        supabase
+            .from('garden_varieties')
+            .select('id, crop_key, name, notes, days, wikidata_id')
+            .eq('household_id', householdId)
+            .order('name'),
     ]);
-    for (const r of [settings, crops, beds, plantings]) if (r.error) throw r.error;
+    for (const r of [settings, crops, beds, plantings, varieties]) if (r.error) throw r.error;
     return {
         settings: settings.data
             ? { ...settings.data, lat: settings.data.lat === null ? null : Number(settings.data.lat), lon: settings.data.lon === null ? null : Number(settings.data.lon) }
@@ -71,6 +87,7 @@ export async function fetchGarden(householdId: string): Promise<GardenData> {
         crops: (crops.data ?? []).map((c) => c.crop_key),
         beds: beds.data ?? [],
         plantings: (plantings.data ?? []) as Planting[],
+        varieties: varieties.data ?? [],
     };
 }
 
@@ -188,6 +205,33 @@ export async function setPlantingStatus(plantingId: string, status: PlantingStat
 
 export async function deletePlanting(plantingId: string): Promise<void> {
     const { error } = await supabase.from('garden_plantings').delete().eq('id', plantingId);
+    if (error) throw error;
+}
+
+// ---------- The household's own varieties ----------
+
+export async function addVariety(
+    householdId: string,
+    input: { cropKey: string; name: string; notes?: string | null; days?: number | null; wikidataId?: string | null },
+): Promise<void> {
+    const createdBy = await fetchMyPersonId();
+    const { error } = await supabase.from('garden_varieties').insert({
+        household_id: householdId,
+        crop_key: input.cropKey,
+        name: input.name.trim(),
+        notes: input.notes?.trim() || null,
+        days: input.days ?? null,
+        wikidata_id: input.wikidataId ?? null,
+        created_by: createdBy,
+    });
+    if (error) {
+        if (error.code === '23505') throw new Error(`${input.name.trim()} is already in your varieties.`);
+        throw error;
+    }
+}
+
+export async function deleteVariety(varietyId: string): Promise<void> {
+    const { error } = await supabase.from('garden_varieties').delete().eq('id', varietyId);
     if (error) throw error;
 }
 

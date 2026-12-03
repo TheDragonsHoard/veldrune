@@ -194,6 +194,9 @@ const tables: Record<string, Row[]> = {
     chore_view_settings: [],
     garden_settings: [{ household_id: H, zip: '37203', zone: '7a', lat: 36.15, lon: -86.79, last_frost: '04-13', first_frost: '10-25', frost_estimated: true, updated_at: iso(-10) }],
     garden_crops: ['tomato', 'pepper', 'lettuce', 'garlic', 'onion', 'kale', 'green-beans'].map((crop_key) => ({ household_id: H, crop_key, added_by: 'p1', created_at: iso(-10) })),
+    garden_varieties: [
+        { id: 'gv1', household_id: H, crop_key: 'tomato', name: 'Pink Berkeley Tie-Dye', notes: 'From the farmers market seed swap', days: 65, wikidata_id: null, created_by: 'p2', created_at: iso(-30) },
+    ],
     garden_beds: [
         { id: 'gb1', household_id: H, name: 'Raised bed 1', notes: null, created_at: iso(-60) },
         { id: 'gb2', household_id: H, name: 'Patio pots', notes: null, created_at: iso(-50) },

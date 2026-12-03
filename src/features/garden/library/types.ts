@@ -54,3 +54,27 @@ export interface CropInfo {
 }
 
 export type Library = Record<string, CropInfo>;
+
+/**
+ * A named variety in the curated variety library (stage 2). Days count from
+ * setting out transplants (or sowing, for crops sown in place), like seed
+ * catalogs do; for potatoes, from planting.
+ */
+export interface Variety {
+    name: string;
+    /** Heirloom: an old variety passed down; open-pollinated: newer but saves true from seed; hybrid: F1, buy fresh seed; modern: a named clone (potatoes, fruit). */
+    kind: 'heirloom' | 'open-pollinated' | 'hybrid' | 'modern';
+    /** Its class within the crop: beefsteak, paste, cherry; bell, frying; fingerling... */
+    type: string;
+    days?: number;
+    color?: string;
+    /** For hot peppers: Scoville heat units. */
+    heat?: string;
+    flavor: string;
+    use: string;
+    /** Disease resistance codes from seed catalogs (see RESISTANCE_CODES). */
+    resistance?: string;
+    note?: string;
+}
+
+export type VarietyBook = Record<string, Variety[]>;

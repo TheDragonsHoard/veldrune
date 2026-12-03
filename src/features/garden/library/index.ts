@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useAsyncData } from '../../../lib/useAsyncData';
 import type { CropInfo, Library } from './types';
 
-export type { AnimalSafety, CropInfo, Evidence, Library } from './types';
+export type { AnimalSafety, CropInfo, Evidence, Library, Variety } from './types';
 
 /**
  * The whole library, downloaded the first time a crop page or the library is

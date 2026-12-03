@@ -1312,6 +1312,58 @@ export type Database = {
           },
         ]
       }
+      garden_varieties: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          crop_key: string
+          days: number | null
+          household_id: string
+          id: string
+          name: string
+          notes: string | null
+          wikidata_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          crop_key: string
+          days?: number | null
+          household_id: string
+          id?: string
+          name: string
+          notes?: string | null
+          wikidata_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          crop_key?: string
+          days?: number | null
+          household_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          wikidata_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_varieties_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "garden_varieties_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_invitations: {
         Row: {
           created_at: string

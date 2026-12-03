@@ -19,6 +19,7 @@ import {
 } from './gardenApi';
 import { dateRange, localToday, shortDate } from './gardenText';
 import { CROPS, cropByKey, expectedHarvest, type Crop, type PlantingMethod } from './guide';
+import { useVarieties } from './library/varieties';
 
 const METHOD_LABELS: Record<PlantingMethod, string> = {
     seeded_indoors: 'Seeds started indoors',
@@ -255,6 +256,8 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
             ? { lastSpring: data.settings.last_frost, firstFall: data.settings.first_frost }
             : null;
     const harvest = plantedOn ? expectedHarvest(crop, chosenMethod, plantedOn, frost) : null;
+    const curated = useVarieties(cropKey).varieties;
+    const varietyNames = [...new Set([...data.varieties.filter((v) => v.crop_key === cropKey).map((v) => v.name), ...curated.map((v) => v.name)])];
 
     async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -307,7 +310,21 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
                         </select>
                     </FormField>
                     <FormField label="Variety" htmlFor="plantingVariety" hint="Optional">
-                        <Input id="plantingVariety" value={variety} maxLength={60} placeholder="Cherokee Purple" onChange={(e) => setVariety(e.target.value)} />
+                        <Input
+                            id="plantingVariety"
+                            value={variety}
+                            maxLength={60}
+                            placeholder="Cherokee Purple"
+                            list="plantingVarietyNames"
+                            autoComplete="off"
+                            onChange={(e) => setVariety(e.target.value)}
+                        />
+                        {/* Suggestions: the household's own varieties first, then the curated list */}
+                        <datalist id="plantingVarietyNames">
+                            {varietyNames.map((n) => (
+                                <option key={n} value={n} />
+                            ))}
+                        </datalist>
                     </FormField>
                 </div>
                 <div className="chore-form__grid">

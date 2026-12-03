@@ -13,7 +13,8 @@ import { queryClient } from './queryClient';
  */
 
 const STORAGE_KEY = 'veldrune-offline-cache';
-const SCHEMA = 1;
+// 2 (Dec 3, 2026): ['meals', id, from, to] became a plain list (slots moved to their own key)
+const SCHEMA = 2;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 1000;
 

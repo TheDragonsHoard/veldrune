@@ -109,7 +109,9 @@ const NO_MEALS: PlannedMeal[] = [];
 export function useMeals(householdId: string, from: string, to: string) {
     const load = useCallback(() => fetchMeals(householdId, from, to), [householdId, from, to]);
     const query = useAsyncData(['meals', householdId, from, to], load);
-    return { meals: query.data ?? NO_MEALS, loading: query.loading, error: query.error };
+    // Only ever a list; anything else (an older saved shape) waits for the fresh load
+    const meals = Array.isArray(query.data) ? query.data : NO_MEALS;
+    return { meals, loading: query.loading, error: query.error };
 }
 
 /** Which meals are planned on which weekdays; only the Meals page needs these. */

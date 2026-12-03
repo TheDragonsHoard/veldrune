@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RefreshIcon } from '../../components/icons';
 import { Alert, Button, Card, IconButton, NoticeBar, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
@@ -19,11 +19,14 @@ import {
     dayKey,
     formatDayLabel,
     formatEventTime,
+    getMonthCells,
     groupEventsByDay,
     startOfMonth,
 } from './calendarUtils';
 import { DisconnectCalendarButton } from './DisconnectCalendarButton';
 import { HostCalendarBar } from './HostCalendarBar';
+import { calendarLines, MEAL_LABELS } from '../meals/mealMath';
+import { useMeals } from '../meals/mealsApi';
 import { MonthGrid } from './MonthGrid';
 import { useEvents } from './useEvents';
 
@@ -77,6 +80,13 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const [actionError, setActionError] = useState<string | null>(null);
 
     const eventsByDay = useMemo(() => groupEventsByDay(events), [events]);
+
+    // Planned meals (meals_phase36.sql) for the days the month grid shows. They're
+    // not events, so they're never sent to Google.
+    const cells = getMonthCells(month);
+    const { meals } = useMeals(householdId, cells[0].key, cells[cells.length - 1].key);
+    const mealDays = useMemo(() => new Set(meals.map((m) => m.day)), [meals]);
+    const selectedMeals = calendarLines(meals, selectedKey);
     const selectedEvents = eventsByDay.get(selectedKey) ?? [];
     const connected = status !== null;
 
@@ -218,6 +228,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                     selectedKey={selectedKey}
                     todayKey={todayKey}
                     eventsByDay={eventsByDay}
+                    mealDays={mealDays}
                     onMonthChange={setMonth}
                     onSelect={handleSelect}
                     onToday={() => handleSelect(today)}
@@ -228,12 +239,33 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
 
                     {actionError && <Alert tone="error">{actionError}</Alert>}
 
+                    {selectedMeals.length > 0 && (
+                        <ul className="day-meals list-reset" aria-label="Meals planned">
+                            {selectedMeals.map(({ meal, item }) => (
+                                <li key={item.id} className="day-meals__item">
+                                    <span className="day-meals__meal">{MEAL_LABELS[meal]}</span>
+                                    {item.recipe_id ? (
+                                        <Link to={`/h/${householdId}/kitchen/${item.recipe_id}`} className="link">
+                                            {item.title}
+                                        </Link>
+                                    ) : (
+                                        <Link to={`/h/${householdId}/meals?week=${selectedKey}`} className="link">
+                                            {item.title}
+                                        </Link>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+
                     {loading ? (
                         <div className="center">
                             <Spinner />
                         </div>
                     ) : selectedEvents.length === 0 ? (
-                        <p className="muted">Nothing on this day.</p>
+                        selectedMeals.length > 0 ? null : (
+                            <p className="muted">Nothing on this day.</p>
+                        )
                     ) : (
                         <m.ul
                             className="day-events list-reset"

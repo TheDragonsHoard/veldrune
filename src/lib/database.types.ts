@@ -1144,6 +1144,95 @@ export type Database = {
           },
         ]
       }
+      meal_plan: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: string
+          household_id: string
+          id: string
+          meal: string
+          notes: string | null
+          recipe_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: string
+          household_id: string
+          id?: string
+          meal: string
+          notes?: string | null
+          recipe_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: string
+          household_id?: string
+          id?: string
+          meal?: string
+          notes?: string | null
+          recipe_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_plan_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_plan_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_plan_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meal_slots: {
+        Row: {
+          household_id: string
+          meal: string
+          weekdays: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          meal: string
+          weekdays?: number[]
+        }
+        Update: {
+          household_id?: string
+          meal?: string
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_slots_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           ends_on: string | null

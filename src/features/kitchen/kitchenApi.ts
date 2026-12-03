@@ -290,7 +290,7 @@ export async function addRecipeToShopping(
     if (error) throw error;
 
     // partly_stocked arrived with pantry_units_phase21.sql
-    const row = (data as { added: number; in_pantry: number; already_listed: number; partly_stocked?: number }[])[0];
+    const row = (data as { added: number; in_pantry: number; already_listed: number; partly_stocked?: number }[] | null)?.[0];
     return {
         added: row?.added ?? 0,
         inPantry: row?.in_pantry ?? 0,

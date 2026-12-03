@@ -35,6 +35,7 @@ const PAGES = [
     ['Recipe', '/h/h1/kitchen/r1', '.folio__title'],
     ['Find recipes', '/h/h1/kitchen/find', '.find-tabs'],
     ['Pantry', '/h/h1/pantry', '.pantry-item'],
+    ['Meals', '/h/h1/meals', '.meals-item'],
     ['Chores', '/h/h1/chores', '.tabs'],
     ['Chore schedule', '/h/h1/chores?tab=schedule', '.tabs'],
     ['Pets', '/h/h1/pets', '.routine-row'],

@@ -17,6 +17,8 @@ interface MonthGridProps {
     selectedKey: string;
     todayKey: string;
     eventsByDay: Map<string, CalendarEvent[]>;
+    /** Days with meals planned (meals_phase36.sql), shown with their own dot. */
+    mealDays?: Set<string>;
     onMonthChange: (month: Date) => void;
     onSelect: (date: Date) => void;
     onToday: () => void;
@@ -27,6 +29,7 @@ export function MonthGrid({
                               selectedKey,
                               todayKey,
                               eventsByDay,
+                              mealDays,
                               onMonthChange,
                               onSelect,
                               onToday,
@@ -85,8 +88,9 @@ export function MonthGrid({
                             month: 'long',
                             day: 'numeric',
                         });
+                        const hasMeals = mealDays?.has(cell.key) ?? false;
                         const countText =
-                            count === 0 ? '' : `, ${count} event${count === 1 ? '' : 's'}`;
+                            (count === 0 ? '' : `, ${count} event${count === 1 ? '' : 's'}`) + (hasMeals ? ', meals planned' : '');
 
                         return (
                             <button
@@ -107,6 +111,7 @@ export function MonthGrid({
                   {Array.from({ length: Math.min(count, 3) }).map((_, i) => (
                       <span key={i} className="calendar__dot" />
                   ))}
+                  {hasMeals && <span className="calendar__dot calendar__dot--meal" />}
                 </span>
                             </button>
                         );

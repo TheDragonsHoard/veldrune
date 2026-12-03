@@ -1,0 +1,217 @@
+/* ---------- Meals (MealsPage.tsx) ---------- */
+
+.meals-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.meals-week {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.meals-week__label {
+    min-width: 9rem;
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    text-align: center;
+}
+
+.meals-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-4);
+}
+
+.meals-day {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.meals-day--today {
+    border-color: var(--color-forest);
+    box-shadow: 0 0 0 1px var(--color-forest), var(--shadow-sm);
+}
+
+.meals-day__title {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    font-size: var(--text-md);
+}
+
+.meals-day__empty {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.meals-day__more {
+    align-self: flex-start;
+}
+
+.meals-slot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.meals-slot__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.meals-slot__label {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-code);
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
+}
+
+.meals-slot__empty {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.meals-slot__items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.meals-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-forest);
+    border-radius: var(--radius-sm);
+}
+
+.meals-item__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.meals-item__title {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.meals-item__notes {
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+}
+
+.meals-item__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+/* ---------- Choosing a recipe ---------- */
+
+.meals-matches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.meals-match {
+    min-height: var(--tap-min);
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.meals-match:hover,
+.meals-match:focus-visible {
+    background: var(--color-surface-muted);
+    border-color: var(--color-forest);
+}
+
+.meals-chosen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+}
+
+/* ---------- Meals to plan ---------- */
+
+.meals-slots-table {
+    overflow-x: auto;
+}
+
+.meals-slots-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.meals-slots-table th,
+.meals-slots-table td {
+    padding: var(--space-1);
+    text-align: center;
+    font-size: var(--text-sm);
+}
+
+.meals-slots-table tbody th {
+    text-align: left;
+    font-weight: 600;
+}
+
+.meals-slots-table abbr {
+    text-decoration: none;
+}
+
+/* ---------- On the calendar (CalendarPanel.tsx) ---------- */
+
+.calendar__dot--meal {
+    background: var(--color-forest);
+}
+
+.day-meals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.day-meals__item {
+    display: flex;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.day-meals__meal {
+    flex-shrink: 0;
+    min-width: 5rem;
+    color: var(--color-text-muted);
+}

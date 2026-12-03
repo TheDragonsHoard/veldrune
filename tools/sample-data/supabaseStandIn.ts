@@ -189,6 +189,17 @@ const tables: Record<string, Row[]> = {
         { id: 'ca6', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p1', due_on: day(3), status: 'scheduled', done_at: null, done_by: null },
     ],
     chore_view_settings: [],
+    meal_slots: [
+        { household_id: H, meal: 'dinner', weekdays: [0, 1, 2, 3, 4, 5, 6] },
+        { household_id: H, meal: 'lunch', weekdays: [0, 6] },
+    ],
+    meal_plan: [
+        { id: 'mp1', household_id: H, day: day(0), meal: 'dinner', recipe_id: 'r3', title: 'Weeknight Chicken Fajitas', notes: 'Ana is cooking', created_by: 'p2', created_at: iso(-2) },
+        { id: 'mp2', household_id: H, day: day(1), meal: 'dinner', recipe_id: 'r2', title: 'Mushroom Risotto', notes: null, created_by: 'p1', created_at: iso(-2) },
+        { id: 'mp3', household_id: H, day: day(2), meal: 'dinner', recipe_id: null, title: 'Pizza night (takeout)', notes: null, created_by: 'p1', created_at: iso(-1) },
+        { id: 'mp4', household_id: H, day: day(-1), meal: 'dinner', recipe_id: 'r1', title: 'Braised Short Ribs', notes: null, created_by: 'p1', created_at: iso(-3) },
+        { id: 'mp5', household_id: H, day: day(0), meal: 'breakfast', recipe_id: null, title: 'Pancakes', notes: null, created_by: 'p3', created_at: iso(-1) },
+    ],
     one_off_chores: [
         { id: 'oo1', household_id: H, title: 'Biscuit: Morning walk', notes: 'Leash is by the door', assigned_to: 'p3', due_on: day(0), status: 'open', created_by: 'p1', done_at: null, done_by: null, pet_routine_id: 'pr1' },
     ],

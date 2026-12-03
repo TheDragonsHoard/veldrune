@@ -26,6 +26,7 @@
 @import './budget.css';
 @import './trends.css';
 @import './rewards.css';
+@import './meals.css';
 @import './dialogs.css';
 /* Loaded last: phone, tablet and touch adjustments for every page */
 @import './responsive.css';

@@ -19,6 +19,11 @@ export interface Participant {
     display_name: string;
 }
 
+export type SharedKind = 'recipe' | 'list' | 'event';
+
+/** The emoji people can react with (messaging_plus_phase42.sql checks the same list). */
+export const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🎉'] as const;
+
 export interface Message {
     id: string;
     conversation_id: string;
@@ -27,6 +32,18 @@ export interface Message {
     created_at: string;
     /** Set when the sender has changed the text. */
     edited_at: string | null;
+    /** The message this one answers, if it's a reply. */
+    reply_to_id: string | null;
+    pinned_at: string | null;
+    pinned_by: string | null;
+    /** Who reacted with what: emoji → person ids, oldest first. */
+    reactions: Record<string, string[]>;
+    /** A recipe, list or event shared as a card, with its title as it was then. */
+    shared_kind: SharedKind | null;
+    shared_id: string | null;
+    shared_household_id: string | null;
+    shared_title: string | null;
+    shared_detail: string | null;
     /** Files sent with the message. Missing until loaded for messages that arrive live. */
     attachments?: Attachment[];
 }
@@ -60,7 +77,8 @@ export const UNREAD_CHANGED_EVENT = 'veldrune:unread-changed';
 /** Messages per page when a thread opens, and per "load earlier" press. */
 export const PAGE_SIZE = 50;
 
-const MESSAGE_COLUMNS = 'id, conversation_id, sender_id, body, created_at, edited_at';
+const MESSAGE_COLUMNS =
+    'id, conversation_id, sender_id, body, created_at, edited_at, reply_to_id, pinned_at, pinned_by, reactions, shared_kind, shared_id, shared_household_id, shared_title, shared_detail';
 
 /** Messages with their attachments, for loading a thread. */
 const MESSAGE_WITH_FILES =
@@ -70,7 +88,19 @@ type MessageRow = Omit<Message, 'attachments'> & { message_attachments?: Attachm
 
 function toMessage(row: MessageRow): Message {
     const { message_attachments, ...rest } = row;
-    return { ...rest, attachments: message_attachments ?? [] };
+    return { ...normalize(rest), attachments: message_attachments ?? [] };
+}
+
+/** Fills what a live row or an older cached copy may lack. */
+export function normalize<T extends Partial<Message>>(row: T): T & Pick<Message, 'reactions'> {
+    return { ...row, reactions: (row.reactions as Message['reactions'] | undefined) ?? {} };
+}
+
+/** What an inbox preview or a quoted reply says about a message. */
+export function previewOf(m: Pick<Message, 'body' | 'shared_kind' | 'shared_title'>): string {
+    if (m.body) return m.body;
+    if (m.shared_kind && m.shared_title) return `Shared ${m.shared_kind === 'event' ? 'an event' : `a ${m.shared_kind}`}: ${m.shared_title}`;
+    return 'Sent an attachment';
 }
 
 // ---------- Conversations ----------
@@ -103,18 +133,17 @@ export async function loadInbox(householdNames: Map<string, string>): Promise<In
 
     const { data: latest, error: latestError } = await supabase
         .from('messages')
-        .select('conversation_id, body, created_at')
+        .select('conversation_id, body, created_at, shared_kind, shared_title')
         .in('conversation_id', ids)
         .order('created_at', { ascending: false })
         .limit(1000);
     if (latestError) throw latestError;
 
     // The first row per conversation is the newest, because of the ordering above
-    const lastByConversation = new Map<string, { body: string; created_at: string }>();
-    for (const row of (latest ?? []) as { conversation_id: string; body: string; created_at: string }[]) {
-        if (!lastByConversation.has(row.conversation_id)) {
-            lastByConversation.set(row.conversation_id, { body: row.body, created_at: row.created_at });
-        }
+    type LatestRow = Pick<Message, 'conversation_id' | 'body' | 'created_at' | 'shared_kind' | 'shared_title'>;
+    const lastByConversation = new Map<string, LatestRow>();
+    for (const row of (latest ?? []) as LatestRow[]) {
+        if (!lastByConversation.has(row.conversation_id)) lastByConversation.set(row.conversation_id, row);
     }
 
     const items: InboxItem[] = conversations.map((c, index) => {
@@ -137,7 +166,7 @@ export async function loadInbox(householdNames: Map<string, string>): Promise<In
             kind: c.kind,
             label,
             // A message can be just files, so an empty body still counts as a message
-            lastBody: last ? last.body || 'Sent an attachment' : null,
+            lastBody: last ? previewOf(last) : null,
             lastAt: last?.created_at ?? c.created_at,
             unread: unreadCounts.get(c.id) ?? 0,
         };
@@ -190,7 +219,7 @@ export function subscribeToAllMessages(onInsert: (message: Message) => void): ()
         .on(
             'postgres_changes',
             { event: 'INSERT', schema: 'public', table: 'messages' },
-            (payload) => onInsert(payload.new as Message),
+            (payload) => onInsert(normalize(payload.new as Message)),
         )
         .subscribe();
 
@@ -237,6 +266,7 @@ export async function sendMessage(
     conversationId: string,
     body: string,
     files: File[] = [],
+    extra: { replyToId?: string | null; share?: { kind: SharedKind; id: string } } = {},
 ): Promise<Message> {
     const uploaded = await uploadFiles(conversationId, files);
 
@@ -245,13 +275,16 @@ export async function sendMessage(
         body_input: body,
         // Sent as jsonb; send_message reads path, name, type and size from each item
         files_input: uploaded as unknown as Json,
+        reply_to_input: sqlNull(extra.replyToId ?? null),
+        share_kind_input: sqlNull(extra.share?.kind ?? null),
+        share_id_input: sqlNull(extra.share?.id ?? null),
     });
     if (error) {
         await removeFiles(uploaded.map((u) => u.path));
         throw error;
     }
 
-    const saved = data as Message;
+    const saved = normalize(data as Message);
     const attachments = uploaded.length > 0 ? await fetchAttachments(saved.id) : [];
     return { ...saved, attachments };
 }
@@ -268,7 +301,7 @@ export async function editMessage(messageId: string, body: string): Promise<Mess
         body_input: body,
     });
     if (error) throw error;
-    return data as Message;
+    return normalize(data as Message);
 }
 
 /**
@@ -301,12 +334,13 @@ export function subscribeToMessages(
         .on(
             'postgres_changes',
             { event: 'INSERT', schema: 'public', table: 'messages', filter },
-            (payload) => listeners.onInsert(payload.new as Message),
+            (payload) => listeners.onInsert(normalize(payload.new as Message)),
         )
         .on(
             'postgres_changes',
             { event: 'UPDATE', schema: 'public', table: 'messages', filter },
-            (payload) => listeners.onUpdate(payload.new as Message),
+            // Edits, pins and reactions all arrive as updates
+            (payload) => listeners.onUpdate(normalize(payload.new as Message)),
         )
         .on(
             'postgres_changes',

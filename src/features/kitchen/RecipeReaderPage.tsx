@@ -36,6 +36,7 @@ import { ingredientFlags, problemsFor } from '../health/tailor';
 import { worst } from '../health/rules';
 import { applySwaps, swapQuantity, swapSteps, type SwapOption } from '../health/swaps';
 import { useEating } from '../health/useEating';
+import { ShareDialog } from '../messages/ShareDialog';
 
 interface Notice {
     tone: 'success' | 'error';
@@ -417,6 +418,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                                     Move to try list
                                 </Button>
                             )}
+                            <ShareDialog kind="recipe" id={recipe.id} title={recipe.title} />
                             {canDelete && (
                                 <Button variant="ghost" size="sm" loading={busy === 'delete'} onClick={handleDelete}>
                                     Delete

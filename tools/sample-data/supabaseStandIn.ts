@@ -45,6 +45,8 @@ const PHOTOS: Record<string, string> = {
 
 const USER = { id: 'u1', email: 'philip@example.com', user_metadata: { full_name: 'Philip' } };
 const H = 'h1';
+// Columns from messaging_plus_phase42 that most sample messages leave empty
+const NO_EXTRAS = { reply_to_id: null, pinned_at: null, pinned_by: null, reactions: {}, shared_kind: null, shared_id: null, shared_household_id: null, shared_title: null, shared_detail: null };
 
 const tables: Record<string, Row[]> = {
     households: [
@@ -260,11 +262,18 @@ const tables: Record<string, Row[]> = {
         { id: 'cv1', kind: 'household', title: null, household_id: H, created_at: iso(-10) },
         { id: 'cv2', kind: 'direct', title: null, household_id: null, created_at: iso(-5) },
     ],
+    // Read positions (messaging_plus_phase42): Ana has read up to the last message
+    conversation_reads: [
+        { conversation_id: 'cv1', person_id: 'p1', last_read_at: iso(0, 15, 11) },
+        { conversation_id: 'cv1', person_id: 'p2', last_read_at: iso(0, 15, 11) },
+        { conversation_id: 'cv1', person_id: 'p3', last_read_at: iso(0, 15, 6) },
+    ],
     messages: [
-        { id: 'ms1', conversation_id: 'cv1', sender_id: 'p2', body: 'Who is picking up Sam from practice?', created_at: iso(0, 15), edited_at: null },
-        { id: 'ms2', conversation_id: 'cv1', sender_id: 'p1', body: 'I can. Leaving work at 5.', created_at: iso(0, 15, 5), edited_at: null },
-        { id: 'ms3', conversation_id: 'cv1', sender_id: 'p2', body: 'Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), edited_at: iso(0, 15, 8) },
-        { id: 'ms4', conversation_id: 'cv2', sender_id: 'p2', body: 'Dinner at 6?', created_at: iso(-1, 16), edited_at: null },
+        { id: 'ms1', conversation_id: 'cv1', sender_id: 'p2', body: 'Who is picking up Sam from practice?', created_at: iso(0, 15), edited_at: null, ...NO_EXTRAS, pinned_at: iso(0, 15, 9), pinned_by: 'p1' },
+        { id: 'ms2', conversation_id: 'cv1', sender_id: 'p1', body: 'I can. Leaving work at 5.', created_at: iso(0, 15, 5), edited_at: null, ...NO_EXTRAS, reply_to_id: 'ms1', reactions: { '👍': ['p2'], '❤️': ['p2', 'p3'] } },
+        { id: 'ms3', conversation_id: 'cv1', sender_id: 'p2', body: 'Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), edited_at: iso(0, 15, 8), ...NO_EXTRAS },
+        { id: 'ms5', conversation_id: 'cv1', sender_id: 'p2', body: 'Making this Sunday', created_at: iso(0, 15, 10), edited_at: null, ...NO_EXTRAS, shared_kind: 'recipe', shared_id: 'r1', shared_household_id: H, shared_title: 'Braised Short Ribs', shared_detail: 'Main course · serves 6' },
+        { id: 'ms4', conversation_id: 'cv2', sender_id: 'p2', body: 'Dinner at 6?', created_at: iso(-1, 16), edited_at: null, ...NO_EXTRAS },
     ],
     message_attachments: [],
     notifications: [
@@ -305,6 +314,11 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     ],
     my_calendar_status: () => [{ google_email: 'family.calendar@gmail.com', last_synced_at: iso(0, 8) }],
     is_active_admin: () => true,
+    search_messages: (a) =>
+        tables.messages
+            .filter((m) => String(a.query_input ?? '').toLowerCase().split(/s+/).filter(Boolean).every((w) => String(m.body).toLowerCase().includes(w)))
+            .map(({ id, conversation_id, sender_id, body, created_at }) => ({ id, conversation_id, sender_id, body, created_at })),
+    toggle_reaction: () => true,
     my_unread_counts: () => [{ conversation_id: 'cv1', unread: 2 }],
     conversation_people: (a) =>
         a.cid === 'cv2'
@@ -378,7 +392,11 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
     gt(c: string, v: string) { this.filters.push((r) => String(r[c] ?? '') > v); return this; }
     lt(c: string, v: string) { this.filters.push((r) => String(r[c] ?? '') < v); return this; }
     is(c: string, v: unknown) { this.filters.push((r) => (r[c] ?? null) === v); return this; }
-    not() { return this; }
+    not(c?: string, op?: string, v?: unknown) {
+        // Only .not(column, 'is', null) is needed so far (pinned messages)
+        if (c && op === 'is') this.filters.push((r) => (r[c] ?? null) !== v);
+        return this;
+    }
     or() { return this; }
     filter() { return this; }
     ilike(c: string, v: string) { const re = new RegExp(v.replace(/%/g, '.*'), 'i'); this.filters.push((r) => re.test(String(r[c] ?? ''))); return this; }

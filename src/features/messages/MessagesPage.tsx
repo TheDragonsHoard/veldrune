@@ -7,6 +7,7 @@ import { fetchMyPersonId } from '../calendar/calendarApi';
 import { useHouseholds } from '../households/useHouseholds';
 import { listHouseholdMembers } from '../members/memberApi';
 import { ConnectionsPanel } from './ConnectionsPanel';
+import { MessageSearchBox, MessageSearchResults } from './MessageSearch';
 import { NewConversationForm } from './NewConversationForm';
 import {
     fetchConnections,
@@ -32,6 +33,9 @@ export function MessagesPage() {
 
     // The section lives in the address (?tab=connections), so refreshing keeps it
     const tab = params.get('tab') === 'connections' ? 'connections' : 'messages';
+    // Search (?q=) replaces the inbox with results; ?m= is the message a result opened
+    const query = params.get('q') ?? '';
+    const focusMessageId = params.get('m');
 
     // Waits for households, since inbox labels and the people you can message depend on them
     const loadPage = useCallback(async () => {
@@ -134,7 +138,10 @@ export function MessagesPage() {
                     // On phones only one pane shows: the list, or the open conversation
                     <div className={cn('messages-layout', conversationId && 'messages-layout--thread-open')}>
                         <aside className="inbox" aria-label="Conversations">
-                            {inbox.length === 0 ? (
+                            <MessageSearchBox />
+                            {query ? (
+                                <MessageSearchResults query={query} inbox={inbox} activeMessageId={focusMessageId} />
+                            ) : inbox.length === 0 ? (
                                 <p className="muted">
                                     No conversations yet. Start one, or connect with someone first.
                                 </p>
@@ -176,8 +183,8 @@ export function MessagesPage() {
 
                         <section className="thread-pane">
                             {conversationId && (
-                                <Link to="/messages" className="link messages-back">
-                                    ← All conversations
+                                <Link to={query ? `/messages?q=${encodeURIComponent(query)}` : '/messages'} className="link messages-back">
+                                    ← {query ? 'Search results' : 'All conversations'}
                                 </Link>
                             )}
                             {!conversationId ? (
@@ -193,6 +200,7 @@ export function MessagesPage() {
                                     label={active.label}
                                     myPersonId={myPersonId}
                                     onActivity={refresh}
+                                    focusMessageId={focusMessageId}
                                 />
                             )}
                         </section>

@@ -1798,6 +1798,53 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          emoji: string
+          message_id: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          emoji: string
+          message_id: string
+          person_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           body: string
@@ -1805,7 +1852,16 @@ export type Database = {
           created_at: string
           edited_at: string | null
           id: string
+          pinned_at: string | null
+          pinned_by: string | null
+          reactions: NonNullable<Json>
+          reply_to_id: string | null
           sender_id: string
+          shared_detail: string | null
+          shared_household_id: string | null
+          shared_id: string | null
+          shared_kind: string | null
+          shared_title: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1814,7 +1870,16 @@ export type Database = {
           created_at?: string
           edited_at?: string | null
           id?: string
+          pinned_at?: string | null
+          pinned_by?: string | null
+          reactions?: NonNullable<Json>
+          reply_to_id?: string | null
           sender_id: string
+          shared_detail?: string | null
+          shared_household_id?: string | null
+          shared_id?: string | null
+          shared_kind?: string | null
+          shared_title?: string | null
         }
         Update: {
           body?: string
@@ -1822,7 +1887,16 @@ export type Database = {
           created_at?: string
           edited_at?: string | null
           id?: string
+          pinned_at?: string | null
+          pinned_by?: string | null
+          reactions?: NonNullable<Json>
+          reply_to_id?: string | null
           sender_id?: string
+          shared_detail?: string | null
+          shared_household_id?: string | null
+          shared_id?: string | null
+          shared_kind?: string | null
+          shared_title?: string | null
         }
         Relationships: [
           {
@@ -1833,10 +1907,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "messages_pinned_by_fkey"
+            columns: ["pinned_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "messages_sender_id_fkey"
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_shared_household_id_fkey"
+            columns: ["shared_household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
             referencedColumns: ["id"]
           },
         ]
@@ -3477,7 +3572,16 @@ export type Database = {
           created_at: string
           edited_at: string | null
           id: string
+          pinned_at: string | null
+          pinned_by: string | null
+          reactions: NonNullable<Json>
+          reply_to_id: string | null
           sender_id: string
+          shared_detail: string | null
+          shared_household_id: string | null
+          shared_id: string | null
+          shared_kind: string | null
+          shared_title: string | null
         }
         SetofOptions: {
           from: "*"
@@ -3862,6 +3966,16 @@ export type Database = {
         }
         Returns: string
       }
+      search_messages: {
+        Args: { query_input: string }
+        Returns: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string
+        }[]
+      }
       seed_default_roles: { Args: { hid: string }; Returns: string }
       send_budget_reminders: {
         Args: Record<PropertyKey, never>
@@ -3872,6 +3986,9 @@ export type Database = {
           body_input: string
           conversation_input: string
           files_input?: Json
+          reply_to_input?: string
+          share_id_input?: string
+          share_kind_input?: string
         }
         Returns: {
           body: string
@@ -3879,7 +3996,16 @@ export type Database = {
           created_at: string
           edited_at: string | null
           id: string
+          pinned_at: string | null
+          pinned_by: string | null
+          reactions: NonNullable<Json>
+          reply_to_id: string | null
           sender_id: string
+          shared_detail: string | null
+          shared_household_id: string | null
+          shared_id: string | null
+          shared_kind: string | null
+          shared_title: string | null
         }
         SetofOptions: {
           from: "*"
@@ -3956,6 +4082,32 @@ export type Database = {
         Args: { membership_id_input: string; new_role_id: string }
         Returns: undefined
       }
+      set_message_pinned: {
+        Args: { message_id_input: string; pinned_input: boolean }
+        Returns: {
+          body: string
+          conversation_id: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          pinned_at: string | null
+          pinned_by: string | null
+          reactions: NonNullable<Json>
+          reply_to_id: string | null
+          sender_id: string
+          shared_detail: string | null
+          shared_household_id: string | null
+          shared_id: string | null
+          shared_kind: string | null
+          shared_title: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       set_one_off_done: {
         Args: { assign_id: string; done_input: boolean }
         Returns: undefined
@@ -4010,6 +4162,10 @@ export type Database = {
           added_to_existing: boolean
           pantry_item_id: string
         }[]
+      }
+      toggle_reaction: {
+        Args: { emoji_input: string; message_id_input: string }
+        Returns: boolean
       }
       undo_cooking: { Args: { cook_id_input: string }; Returns: undefined }
       undo_pet_log: { Args: { log_id_input: string }; Returns: undefined }

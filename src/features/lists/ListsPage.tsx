@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ShareDialog } from '../messages/ShareDialog';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
@@ -242,8 +243,10 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                                 {priv ? 'Private. Only you can see this list.' : 'Shared with the household.'}
                             </p>
                         </div>
-                        {ownsList && (
-                            <div className="list-card__actions">
+                        <div className="list-card__actions">
+                            <ShareDialog kind="list" id={list.id} title={list.name} />
+                            {ownsList && (
+                                <>
                                 <Button variant="ghost" size="sm" onClick={() => setRenaming(true)}>
                                     Rename
                                 </Button>
@@ -255,8 +258,9 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                                 <Button variant="ghost" size="sm" onClick={() => void handleDelete()}>
                                     Delete list
                                 </Button>
-                            </div>
-                        )}
+                                </>
+                            )}
+                        </div>
                     </div>
                 )}
 

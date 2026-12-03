@@ -1,6 +1,7 @@
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ShareDialog } from '../messages/ShareDialog';
 import { RefreshIcon } from '../../components/icons';
 import { Alert, Button, Card, IconButton, NoticeBar, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
@@ -74,6 +75,20 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const [month, setMonth] = useState(() => startOfMonth(today));
     const [selectedDate, setSelectedDate] = useState(() => today);
     const selectedKey = dayKey(selectedDate);
+
+    // A shared event card opens /h/:id?event=: show the day it's on
+    const eventParam = searchParams.get('event');
+    const [shownEvent, setShownEvent] = useState<string | null>(null);
+    if (eventParam && eventParam !== shownEvent) {
+        const found = events.find((e) => e.id === eventParam);
+        if (found) {
+            setShownEvent(eventParam);
+            const day = new Date(found.starts_at);
+            const at = found.all_day ? new Date(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate()) : day;
+            setSelectedDate(at);
+            setMonth(startOfMonth(at));
+        }
+    }
 
     const [showForm, setShowForm] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -275,7 +290,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                         >
                             {selectedEvents.map((event) => {
                                 return (
-                                    <m.li key={event.id} className="event-item" variants={staggerItem}>
+                                    <m.li key={event.id} className={event.id === eventParam ? 'event-item event-item--shared' : 'event-item'} variants={staggerItem}>
                                         <div className="event-item__body">
                                             <span className="event-item__title">{event.title}</span>
                                             <span className="event-item__time">
@@ -284,6 +299,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                                         </div>
 
                                         <div className="event-item__actions">
+                                            <ShareDialog kind="event" id={event.id} title={event.title} />
                                             {(event.created_by === myPersonId || canManageContent) && (
                                                 <Button
                                                     variant="ghost"

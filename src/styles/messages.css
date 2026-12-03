@@ -396,3 +396,321 @@
         max-width: 88%;
     }
 }
+
+/* ---------- Replies, reactions, pins, receipts, typing, search, sharing (messaging_plus_phase42) ---------- */
+
+/* Each message: the bubble, then its reactions, actions and who has read it */
+.message {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 75%;
+    align-self: flex-start;
+    border-radius: var(--radius-md);
+    transition: box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.message--mine {
+    align-items: flex-end;
+    align-self: flex-end;
+}
+
+.message .bubble {
+    max-width: 100%;
+    align-self: auto;
+}
+
+.message--highlight .bubble {
+    box-shadow: 0 0 0 3px var(--color-gold);
+}
+
+.bubble__pinned {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+.bubble__quote {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-width: 100%;
+    margin: 2px 0 var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border: none;
+    border-left: 3px solid currentColor;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+    opacity: 0.85;
+}
+
+.bubble__quote:disabled {
+    cursor: default;
+    font-style: italic;
+}
+
+.bubble__quote-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shared-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    margin: 2px 0 var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.shared-card__kind {
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-gold-muted);
+}
+
+.shared-card__title {
+    font-weight: 600;
+    color: var(--color-primary);
+    overflow-wrap: anywhere;
+}
+
+.shared-card__detail {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.reactions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.reaction {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+
+.reaction--mine {
+    border-color: var(--color-primary);
+    background: var(--color-info-bg);
+}
+
+.message__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.message__seen {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.reaction-picker {
+    display: flex;
+    gap: 2px;
+    padding: var(--space-1);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+}
+
+.reaction-picker__emoji {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: none;
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+
+.reaction-picker__emoji:hover,
+.reaction-picker__emoji:focus-visible {
+    background: var(--color-surface-muted);
+}
+
+.pinned-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--color-gold);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+}
+
+.pinned-bar__toggle,
+.pinned-bar__item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.pinned-bar__toggle {
+    font-weight: 600;
+}
+
+.pinned-bar__first,
+.pinned-bar__item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pinned-bar__first {
+    min-width: 0;
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+.pinned-bar__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.pinned-bar__item {
+    display: block;
+}
+
+.thread__typing {
+    min-height: 1.2em;
+    margin: 0;
+    font-size: var(--text-xs);
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
+.reply-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-left: 3px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+    font-size: var(--text-sm);
+}
+
+.reply-bar__text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.message-search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+    color: var(--color-text-muted);
+}
+
+.message-search .input {
+    flex: 1;
+    min-width: 0;
+}
+
+.search-results__count {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-sm);
+}
+
+.search-results__when {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+}
+
+.search-results__text {
+    font-size: var(--text-sm);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+.search-results__text mark {
+    padding: 0 1px;
+    border-radius: 2px;
+    background: var(--color-gold-bright);
+    color: var(--color-forest-ink);
+}
+
+.share-to {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.share-to__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-height: 16rem;
+    margin-top: var(--space-1);
+    overflow-y: auto;
+}
+
+/* The event a shared card opened */
+.event-item--shared {
+    box-shadow: 0 0 0 2px var(--color-gold);
+}
+
+@media (max-width: 600px) {
+    .message {
+        max-width: 90%;
+    }
+}
+
+.pinned-bar__toggle {
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+    .reaction-picker__emoji {
+        width: var(--tap-min);
+        height: var(--tap-min);
+    }
+
+    .reaction {
+        min-height: 2rem;
+    }
+}

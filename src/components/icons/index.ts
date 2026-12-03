@@ -10,8 +10,11 @@ export {
     ChevronRight as ChevronRightIcon,
     ExternalLink as ExternalLinkIcon,
     Menu as MenuIcon,
+    Pin as PinIcon,
     MessageCircle as MessageIcon,
     RefreshCw as RefreshIcon,
+    Search as SearchIcon,
     Settings2 as SettingsIcon,
+    Share2 as ShareIcon,
     X as CloseIcon,
 } from 'lucide-react';

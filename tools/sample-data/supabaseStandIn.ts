@@ -118,6 +118,9 @@ const tables: Record<string, Row[]> = {
     ],
     // Prices remembered when items were checked off, for the Spending tab
     shopping_prices: [
+        { id: 'sp90', household_id: H, shopping_item_id: null, item_key: 'olive oil', item_name: 'Olive oil', quantity: '1 L', store_id: 's2', price_cents: 1099, coupon_cents: null, recorded_by: 'p2', recorded_at: iso(-20), receipt_id: null, replaced_by_receipt: null },
+        { id: 'sp91', household_id: H, shopping_item_id: null, item_key: 'milk', item_name: 'Milk', quantity: '1 gal', store_id: 's1', price_cents: 359, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-9), receipt_id: null, replaced_by_receipt: null },
+        { id: 'sp92', household_id: H, shopping_item_id: null, item_key: 'milk', item_name: 'Milk', quantity: '1 gal', store_id: 's2', price_cents: 389, coupon_cents: null, recorded_by: 'p2', recorded_at: iso(-3), receipt_id: null, replaced_by_receipt: null },
         { id: 'sp1', household_id: H, shopping_item_id: 'i90', item_key: 'paper towels', item_name: 'Paper towels', quantity: '2 packs', store_id: 's1', price_cents: 1899, coupon_cents: 300, recorded_by: 'p1', recorded_at: iso(-1, 11) },
         { id: 'sp2', household_id: H, shopping_item_id: 'i91', item_key: 'olive oil', item_name: 'Olive oil', quantity: '1 L', store_id: 's1', price_cents: 1249, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-1, 11) },
         { id: 'sp3', household_id: H, shopping_item_id: 'i92', item_key: 'bananas', item_name: 'Bananas', quantity: '1 bunch', store_id: 's2', price_cents: 129, coupon_cents: null, recorded_by: 'p1', recorded_at: iso(-3, 11) },
@@ -189,6 +192,15 @@ const tables: Record<string, Row[]> = {
         { id: 'ca6', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p1', due_on: day(3), status: 'scheduled', done_at: null, done_by: null },
     ],
     chore_view_settings: [],
+    deal_settings: [{ household_id: H, kroger_location_id: '02600845', kroger_store_label: 'Kroger, 2201 21st Ave S, Nashville' }],
+    deal_runs: [{ household_id: H, last_run_at: iso(0, 6), items_checked: 14, sources: ['kroger', 'open_prices'], last_error: null }],
+    deal_watches: [{ id: 'dw1', household_id: H, name: 'Coffee', item_key: 'coffee', created_by: 'p1', created_at: iso(-5) }],
+    deals: [
+        { id: 'de1', household_id: H, item_key: 'milk', item_name: 'Milk', reason: 'list', source: 'kroger', product_name: 'Kroger® 2% Reduced Fat Milk', brand: 'Kroger', size: '1 gal', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 279, regular_cents: 349, seen_on: null, link: 'https://www.kroger.com/search?query=milk', found_at: iso(0, 6) },
+        { id: 'de2', household_id: H, item_key: 'olive oil', item_name: 'Olive oil', reason: 'list', source: 'kroger', product_name: 'Private Selection® Extra Virgin Olive Oil', brand: 'Private Selection', size: '16.9 fl oz', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 699, regular_cents: 999, seen_on: null, link: null, found_at: iso(0, 6) },
+        { id: 'de3', household_id: H, item_key: 'coffee', item_name: 'Coffee', reason: 'pinned', source: 'open_prices', product_name: 'Folgers Classic Roast Ground Coffee', brand: 'Folgers', size: '25.9 oz', store_label: 'Food Lion, Nashville', sale_cents: 1149, regular_cents: 1499, seen_on: day(-4), link: 'https://prices.openfoodfacts.org/products/0025500000466', found_at: iso(0, 6) },
+        { id: 'de4', household_id: H, item_key: 'banana', item_name: 'BANANAS', reason: 'usual', source: 'kroger', product_name: 'Fresh Banana', brand: null, size: '1 lb', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 49, regular_cents: 62, seen_on: null, link: null, found_at: iso(0, 6) },
+    ],
     meal_slots: [
         { household_id: H, meal: 'dinner', weekdays: [0, 1, 2, 3, 4, 5, 6] },
         { household_id: H, meal: 'lunch', weekdays: [0, 6] },
@@ -253,6 +265,13 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { membership_id: 'mb3', person_id: 'p3', display_name: 'Sam', role_id: 'ro3', role_name: 'Member', is_self: false },
     ],
     my_pending_invitations: () => [],
+    watched_items: () => [
+        { item_key: 'paper towel', item_name: 'Paper towels', reason: 'list', barcode: null },
+        { item_key: 'olive oil', item_name: 'Olive oil', reason: 'list', barcode: null },
+        { item_key: 'milk', item_name: 'Milk', reason: 'list', barcode: null },
+        { item_key: 'coffee', item_name: 'Coffee', reason: 'pinned', barcode: null },
+        { item_key: 'banana', item_name: 'BANANAS', reason: 'usual', barcode: null },
+    ],
     my_calendar_status: () => [{ google_email: 'family.calendar@gmail.com', last_synced_at: iso(0, 8) }],
     is_active_admin: () => true,
     my_unread_counts: () => [{ conversation_id: 'cv1', unread: 2 }],
@@ -393,7 +412,8 @@ export const supabase = {
     channel,
     removeChannel: () => Promise.resolve('ok'),
     storage: { from: storageBucket },
-    functions: { invoke: () => Promise.resolve({ data: null, error: null }) },
+    // find-deals answers its status check; other functions do nothing
+    functions: { invoke: (name: string, opts: { body?: Row } = {}) => (count(`fn:${name}`), Promise.resolve({ data: name === 'find-deals' && opts.body?.action === 'status' ? { kroger: true } : null, error: null })) },
     auth: {
         getSession: () => Promise.resolve({ data: { session }, error: null }),
         getUser: () => Promise.resolve({ data: { user: USER }, error: null }),

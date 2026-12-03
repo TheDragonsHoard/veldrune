@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import { bestDeal, krogerDeal, matchesItem, openPricesDeal, searchTerm, type FoundDeal } from './dealsMatch';
+
+describe('searchTerm', () => {
+    it('keeps the words worth searching for', () => {
+        expect(searchTerm('2 lb Ground Beef (80/20)')).toBe('ground beef');
+        expect(searchTerm('Eggs, large')).toBe('eggs');
+        expect(searchTerm('OJ')).toBeNull();
+    });
+});
+
+describe('matchesItem', () => {
+    it('needs every word, singular or plural', () => {
+        expect(matchesItem('eggs', 'Kroger Grade A Large Egg 12 ct')).toBe(true);
+        expect(matchesItem('Strawberries', 'Fresh Strawberry 1 lb')).toBe(true);
+        expect(matchesItem('ground beef', 'Kroger Ground Turkey')).toBe(false);
+        expect(matchesItem('milk', 'Kroger 2% Reduced Fat Milk')).toBe(true);
+    });
+});
+
+describe('krogerDeal', () => {
+    const eggs = {
+        productId: '0001111060903',
+        brand: 'Kroger',
+        description: 'Kroger® Grade A Large Eggs',
+        items: [{ size: '12 ct', price: { regular: 3.79, promo: 2.49 } }],
+    };
+
+    it('reads a sale at the chosen store', () => {
+        expect(krogerDeal('Eggs', eggs, 'Kroger, Nashville')).toMatchObject({
+            productName: 'Kroger® Grade A Large Eggs',
+            brand: 'Kroger',
+            size: '12 ct',
+            saleCents: 249,
+            regularCents: 379,
+            storeLabel: 'Kroger, Nashville',
+        });
+    });
+
+    it('skips items not on sale, and other products', () => {
+        expect(krogerDeal('Eggs', { ...eggs, items: [{ size: '12 ct', price: { regular: 3.79, promo: 0 } }] }, null)).toBeNull();
+        expect(krogerDeal('Eggs', { ...eggs, items: [{ price: { regular: 3.79, promo: 3.79 } }] }, null)).toBeNull();
+        expect(krogerDeal('Bacon', eggs, null)).toBeNull();
+        expect(krogerDeal('Eggs', { description: 'Kroger Large Eggs' }, null)).toBeNull();
+    });
+});
+
+describe('openPricesDeal', () => {
+    const price = (date: string, price: number, extra: object = {}) => ({
+        price,
+        price_is_discounted: true,
+        price_without_discount: 10.69,
+        currency: 'USD',
+        date,
+        product_code: '0049000028911',
+        product: { product_name: 'Diet Coke', brands: 'Coke', quantity: '144 fl oz' },
+        location: { osm_name: 'Food Lion', osm_address_city: 'Nashville' },
+        ...extra,
+    });
+
+    it('takes recent reported sales in dollars', () => {
+        const deal = openPricesDeal('diet coke', [price('2026-11-20', 9), price('2026-11-28', 8.49)], '2026-12-03');
+        expect(deal).toMatchObject({ saleCents: 849, regularCents: 1069, storeLabel: 'Food Lion, Nashville', seenOn: '2026-11-28' });
+    });
+
+    it('ignores old, full-price and other-currency reports', () => {
+        expect(openPricesDeal('x', [price('2026-10-01', 5)], '2026-12-03')).toBeNull();
+        expect(openPricesDeal('x', [price('2026-12-01', 5, { price_is_discounted: false })], '2026-12-03')).toBeNull();
+        expect(openPricesDeal('x', [price('2026-12-01', 5, { currency: 'EUR' })], '2026-12-03')).toBeNull();
+    });
+
+    it('names an online store by its website', () => {
+        const deal = openPricesDeal('x', [price('2026-12-01', 5, { location: { website_url: 'https://www.shoprite.com' } })], '2026-12-03');
+        expect(deal?.storeLabel).toBe('shoprite.com');
+    });
+});
+
+describe('bestDeal', () => {
+    const d = (sale: number, regular: number | null): FoundDeal => ({
+        productName: `${sale}`, brand: null, size: null, saleCents: sale, regularCents: regular, storeLabel: null, seenOn: null, link: null,
+    });
+
+    it('prefers the biggest share off, then the lowest price', () => {
+        expect(bestDeal([d(300, 400), d(200, 400), d(250, 500)])?.saleCents).toBe(200);
+        expect(bestDeal([d(300, null), d(250, null)])?.saleCents).toBe(250);
+        expect(bestDeal([])).toBeNull();
+    });
+});

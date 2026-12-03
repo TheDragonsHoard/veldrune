@@ -10,6 +10,7 @@ export const PUSH_KINDS = [
     { key: 'chores', label: 'Chores given to you' },
     { key: 'budget_due', label: 'Bill reminders' },
     { key: 'chores_done', label: 'Chores done (Hosts who asked for these)' },
+    { key: 'deals', label: 'Daily deals on what you buy' },
 ] as const;
 
 export type PushKind = (typeof PUSH_KINDS)[number]['key'];

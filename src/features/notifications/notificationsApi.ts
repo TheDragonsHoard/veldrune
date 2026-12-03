@@ -23,6 +23,8 @@ export function notificationLink(item: AppNotification): string | null {
     if (item.kind === 'budget_due' && item.household_id) return `/h/${item.household_id}/budget`;
     // Chores and pet tasks done (chore_overview_phase35.sql), for Hosts who asked
     if (item.kind === 'chores_done' && item.household_id) return `/h/${item.household_id}/chores`;
+    // The daily deals digest (deals_phase38.sql)
+    if (item.kind === 'deals' && item.household_id) return `/h/${item.household_id}/shopping?tab=deals`;
     return null;
 }
 

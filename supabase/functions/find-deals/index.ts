@@ -1,0 +1,282 @@
+/*
+  find-deals: looks up sales on what a household buys (deals_phase38.sql).
+
+  Free sources only, as the owner decided (Dec 3, 2026); paid ones stay off
+  until the app makes money:
+    - Kroger's Products API (developer.kroger.com, free with a developer
+      account): regular and sale prices at the household's chosen store.
+      Needs the secrets KROGER_CLIENT_ID and KROGER_CLIENT_SECRET; without
+      them Kroger is skipped and the app says how to turn it on.
+    - Open Prices (prices.openfoodfacts.org, free, no key): sales people have
+      reported, for items with a barcode Veldrune remembers.
+    - A paid weekly-ad provider (Walmart, Aldi, Dollar General, H.G. Hill,
+      Food Lion and the rest) goes in SOURCES below, behind its own secret,
+      when there's money for it.
+  Only item names, barcodes and the Kroger store number are sent out.
+
+  Actions (POST JSON):
+    { action: 'status' }                     signed in: is Kroger set up?
+    { action: 'locations', zip }             signed in: Kroger stores near a ZIP code
+    { action: 'check', householdId }         a member: look now (at most every 10 minutes)
+    { action: 'all' } + x-deals-secret       the daily pg_cron job (run_deal_check): every
+                                             household, then the daily digest
+  Deployed with --no-verify-jwt: 'all' checks DEALS_HOOK_SECRET, and the
+  others check the caller's own sign-in below.
+*/
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { krogerDeal, openPricesDeal, bestDeal, searchTerm, type FoundDeal, type KrogerProduct, type OpenPrice } from '../_shared/dealsMatch.ts';
+
+const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const KROGER = 'https://api.kroger.com/v1';
+const OPEN_PRICES = 'https://prices.openfoodfacts.org/api/v1/prices';
+const USER_AGENT = 'Veldrune/1.0 (household app)';
+const TIMEOUT_MS = 8_000;
+/** How often a household can ask for a fresh look. */
+const CHECK_EVERY_MS = 10 * 60_000;
+/** Lookups at once, to stay polite to both services. */
+const AT_ONCE = 4;
+
+function json(body: unknown, status = 200): Response {
+    return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+}
+
+function sameSecret(a: string, b: string): boolean {
+    const x = new TextEncoder().encode(a);
+    const y = new TextEncoder().encode(b);
+    let diff = x.length ^ y.length;
+    for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+    return diff === 0;
+}
+
+async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
+    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`${new URL(url).hostname} answered ${response.status}`);
+    return response.json();
+}
+
+// ---------- Kroger ----------
+
+const krogerKeys = () => {
+    const id = Deno.env.get('KROGER_CLIENT_ID');
+    const secret = Deno.env.get('KROGER_CLIENT_SECRET');
+    return id && secret ? { id, secret } : null;
+};
+
+let krogerToken: { value: string; expires: number } | null = null;
+
+async function getKrogerToken(): Promise<string> {
+    if (krogerToken && krogerToken.expires > Date.now() + 60_000) return krogerToken.value;
+    const keys = krogerKeys();
+    if (!keys) throw new Error('Kroger is not set up');
+    const data = (await getJson(`${KROGER}/connect/oauth2/token`, {
+        method: 'POST',
+        headers: {
+            Authorization: `Basic ${btoa(`${keys.id}:${keys.secret}`)}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'grant_type=client_credentials&scope=product.compact',
+    })) as { access_token: string; expires_in: number };
+    krogerToken = { value: data.access_token, expires: Date.now() + data.expires_in * 1000 };
+    return data.access_token;
+}
+
+async function krogerStores(zip: string) {
+    const token = await getKrogerToken();
+    const data = (await getJson(`${KROGER}/locations?filter.zipCode.near=${zip}&filter.limit=10`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    })) as { data?: { locationId: string; name?: string; chain?: string; address?: { addressLine1?: string; city?: string; state?: string } }[] };
+    return (data.data ?? []).map((s) => ({
+        id: s.locationId,
+        label: [s.name ?? s.chain ?? 'Kroger', s.address?.addressLine1, s.address?.city].filter(Boolean).join(', '),
+    }));
+}
+
+async function krogerLookup(itemName: string, locationId: string, storeLabel: string | null): Promise<FoundDeal | null> {
+    const term = searchTerm(itemName);
+    if (!term) return null;
+    const token = await getKrogerToken();
+    const data = (await getJson(
+        `${KROGER}/products?filter.term=${encodeURIComponent(term)}&filter.locationId=${encodeURIComponent(locationId)}&filter.limit=20`,
+        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
+    )) as { data?: KrogerProduct[] };
+    const deals = (data.data ?? []).map((p) => krogerDeal(itemName, p, storeLabel)).filter((d): d is FoundDeal => d !== null);
+    return bestDeal(deals);
+}
+
+// ---------- Open Prices ----------
+
+async function openPricesLookup(itemName: string, barcode: string): Promise<FoundDeal | null> {
+    const data = (await getJson(`${OPEN_PRICES}?product_code=${encodeURIComponent(barcode)}&order_by=-date&size=20`, {
+        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+    })) as { items?: OpenPrice[] };
+    return openPricesDeal(itemName, data.items ?? [], new Date().toISOString().slice(0, 10));
+}
+
+// ---------- One household ----------
+
+interface Watched {
+    item_key: string;
+    item_name: string;
+    reason: 'list' | 'pinned' | 'usual';
+    barcode: string | null;
+}
+
+/** Runs tasks a few at a time; a failed lookup is skipped, not fatal. */
+async function inBatches<T, R>(items: T[], task: (item: T) => Promise<R>): Promise<(R | null)[]> {
+    const results: (R | null)[] = [];
+    for (let i = 0; i < items.length; i += AT_ONCE) {
+        const settled = await Promise.allSettled(items.slice(i, i + AT_ONCE).map(task));
+        results.push(...settled.map((s) => (s.status === 'fulfilled' ? s.value : null)));
+    }
+    return results;
+}
+
+async function checkHousehold(admin: SupabaseClient, householdId: string, watched: Watched[]) {
+    const { data: settings } = await admin
+        .from('deal_settings')
+        .select('kroger_location_id, kroger_store_label')
+        .eq('household_id', householdId)
+        .maybeSingle();
+    const useKroger = !!krogerKeys() && !!settings?.kroger_location_id;
+    const sources = [...(useKroger ? ['kroger'] : []), 'open_prices'];
+    const errors: string[] = [];
+
+    const rows = (
+        await inBatches(watched, async (item) => {
+            const found: { source: string; deal: FoundDeal }[] = [];
+            if (useKroger) {
+                try {
+                    const deal = await krogerLookup(item.item_name, settings!.kroger_location_id!, settings!.kroger_store_label);
+                    if (deal) found.push({ source: 'kroger', deal });
+                } catch (err) {
+                    errors.push(`Kroger: ${err instanceof Error ? err.message : 'failed'}`);
+                }
+            }
+            if (item.barcode) {
+                try {
+                    const deal = await openPricesLookup(item.item_name, item.barcode);
+                    if (deal) found.push({ source: 'open_prices', deal });
+                } catch (err) {
+                    errors.push(`Open Prices: ${err instanceof Error ? err.message : 'failed'}`);
+                }
+            }
+            // A paid weekly-ad provider would add its lookup here, behind its own secret
+            return found.map(({ source, deal }) => ({
+                household_id: householdId,
+                item_key: item.item_key,
+                item_name: item.item_name,
+                reason: item.reason,
+                source,
+                product_name: deal.productName.slice(0, 200),
+                brand: deal.brand?.slice(0, 80) ?? null,
+                size: deal.size?.slice(0, 40) ?? null,
+                store_label: deal.storeLabel?.slice(0, 120) ?? null,
+                sale_cents: deal.saleCents,
+                regular_cents: deal.regularCents,
+                seen_on: deal.seenOn,
+                link: deal.link,
+            }));
+        })
+    ).flatMap((r) => r ?? []);
+
+    // This look replaces the last one
+    const { error: deleteError } = await admin.from('deals').delete().eq('household_id', householdId);
+    if (deleteError) throw deleteError;
+    if (rows.length) {
+        const { error } = await admin.from('deals').insert(rows);
+        if (error) throw error;
+    }
+    const lastError = errors.length ? [...new Set(errors)].slice(0, 3).join('; ').slice(0, 300) : null;
+    await admin.from('deal_runs').upsert({
+        household_id: householdId,
+        last_run_at: new Date().toISOString(),
+        items_checked: watched.length,
+        sources,
+        last_error: lastError,
+    });
+    return { checked: watched.length, found: rows.length, sources, error: lastError };
+}
+
+// ---------- Requests ----------
+
+Deno.serve(async (req) => {
+    if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+    if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
+
+    let body: { action?: string; zip?: unknown; householdId?: unknown };
+    try {
+        body = await req.json();
+    } catch {
+        return json({ error: 'Bad request' }, 400);
+    }
+
+    const url = Deno.env.get('SUPABASE_URL')!;
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+
+    // The daily job: every household, then the digest
+    if (body.action === 'all') {
+        const secret = Deno.env.get('DEALS_HOOK_SECRET');
+        if (!secret || !sameSecret(req.headers.get('x-deals-secret') ?? '', secret)) return json({ error: 'Not allowed' }, 401);
+        const { data: households, error } = await admin.from('households').select('id');
+        if (error) return json({ error: error.message }, 500);
+        const summary = [];
+        for (const { id } of households ?? []) {
+            try {
+                const { data: watched } = await admin.rpc('watched_items', { household_id_input: id });
+                if (!watched?.length) continue;
+                const result = await checkHousehold(admin, id, watched as Watched[]);
+                if (result.found) await admin.rpc('notify_household_deals', { household_id_input: id });
+                summary.push({ checked: result.checked, found: result.found });
+            } catch {
+                summary.push({ failed: true });
+            }
+        }
+        return json({ households: summary.length, summary });
+    }
+
+    // Everything else is for someone signed in, acting as themselves
+    const authorization = req.headers.get('Authorization') ?? '';
+    const asCaller = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, {
+        auth: { persistSession: false },
+        global: { headers: { Authorization: authorization } },
+    });
+    const { data: userData } = await asCaller.auth.getUser();
+    if (!userData?.user) return json({ error: 'Sign in first.' }, 401);
+
+    if (body.action === 'status') {
+        return json({ kroger: !!krogerKeys() });
+    }
+
+    if (body.action === 'locations') {
+        if (typeof body.zip !== 'string' || !/^\d{5}$/.test(body.zip)) return json({ error: 'Enter a 5-digit ZIP code.' }, 400);
+        if (!krogerKeys()) return json({ error: 'Kroger deals are not set up yet.' }, 400);
+        try {
+            return json({ stores: await krogerStores(body.zip) });
+        } catch {
+            return json({ error: "Kroger's store list couldn't be reached. Try again in a moment." }, 502);
+        }
+    }
+
+    if (body.action === 'check') {
+        if (typeof body.householdId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.householdId)) return json({ error: 'Bad request' }, 400);
+        // watched_items() refuses anyone who isn't a member, so this also checks the caller
+        const { data: watched, error } = await asCaller.rpc('watched_items', { household_id_input: body.householdId });
+        if (error) return json({ error: error.message }, 403);
+        const { data: run } = await admin.from('deal_runs').select('last_run_at').eq('household_id', body.householdId).maybeSingle();
+        if (run?.last_run_at && Date.now() - new Date(run.last_run_at).getTime() < CHECK_EVERY_MS) {
+            return json({ fresh: true });
+        }
+        try {
+            return json(await checkHousehold(admin, body.householdId, (watched ?? []) as Watched[]));
+        } catch (err) {
+            return json({ error: err instanceof Error ? err.message : 'The deals check failed.' }, 500);
+        }
+    }
+
+    return json({ error: 'Unknown action' }, 400);
+});

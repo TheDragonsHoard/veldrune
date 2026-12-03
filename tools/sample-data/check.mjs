@@ -29,6 +29,7 @@ const PAGES = [
     ['Overview', '/h/h1', '.calendar'],
     ['Shopping', '/h/h1/shopping', '.shop-item'],
     ['Spending', '/h/h1/shopping?tab=spending', '.spend-hero'],
+    ['Deals', '/h/h1/shopping?tab=deals', '.deal-card'],
     ['Rewards', '/h/h1/shopping?tab=rewards', '.reward-card'],
     ['Lists', '/h/h1/lists', '.list-tab'],
     ['Recipe book', '/h/h1/kitchen', '.plate'],

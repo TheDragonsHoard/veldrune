@@ -860,6 +860,175 @@ export type Database = {
           },
         ]
       }
+      deal_runs: {
+        Row: {
+          household_id: string
+          items_checked: number
+          last_error: string | null
+          last_run_at: string | null
+          sources: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          items_checked?: number
+          last_error?: string | null
+          last_run_at?: string | null
+          sources?: string[]
+        }
+        Update: {
+          household_id?: string
+          items_checked?: number
+          last_error?: string | null
+          last_run_at?: string | null
+          sources?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_runs_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_settings: {
+        Row: {
+          household_id: string
+          kroger_location_id: string | null
+          kroger_store_label: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          kroger_location_id?: string | null
+          kroger_store_label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          household_id?: string
+          kroger_location_id?: string | null
+          kroger_store_label?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_settings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deal_watches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          item_key: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          item_key: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          item_key?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_watches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_watches_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deals: {
+        Row: {
+          brand: string | null
+          found_at: string
+          household_id: string
+          id: string
+          item_key: string
+          item_name: string
+          link: string | null
+          product_name: string
+          reason: string
+          regular_cents: number | null
+          sale_cents: number
+          seen_on: string | null
+          size: string | null
+          source: string
+          store_label: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brand?: string | null
+          found_at?: string
+          household_id: string
+          id?: string
+          item_key: string
+          item_name: string
+          link?: string | null
+          product_name: string
+          reason: string
+          regular_cents?: number | null
+          sale_cents: number
+          seen_on?: string | null
+          size?: string | null
+          source: string
+          store_label?: string | null
+        }
+        Update: {
+          brand?: string | null
+          found_at?: string
+          household_id?: string
+          id?: string
+          item_key?: string
+          item_name?: string
+          link?: string | null
+          product_name?: string
+          reason?: string
+          regular_cents?: number | null
+          sale_cents?: number
+          seen_on?: string | null
+          size?: string | null
+          source?: string
+          store_label?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           all_day: boolean
@@ -3108,6 +3277,10 @@ export type Database = {
         Args: { doer: string; hid: string; what: string }
         Returns: undefined
       }
+      notify_household_deals: {
+        Args: { household_id_input: string }
+        Returns: number
+      }
       parse_ingredient_amount: {
         Args: { quantity_input: string }
         Returns: Record<string, unknown>
@@ -3227,6 +3400,7 @@ export type Database = {
         Returns: number
       }
       revoke_invitation: { Args: { inv_id: string }; Returns: undefined }
+      run_deal_check: { Args: Record<PropertyKey, never>; Returns: undefined }
       save_budget_bill: {
         Args: {
           active_input: boolean
@@ -3393,6 +3567,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_deal_store: {
+        Args: {
+          household_id_input: string
+          label_input: string
+          location_id_input: string
+        }
+        Returns: undefined
+      }
       set_grocery_shares: {
         Args: { hid: string; shares_input: Json }
         Returns: undefined
@@ -3467,6 +3649,15 @@ export type Database = {
       update_role: {
         Args: { perms: string[]; role_id_input: string; role_name: string }
         Returns: undefined
+      }
+      watched_items: {
+        Args: { household_id_input: string }
+        Returns: {
+          barcode: string
+          item_key: string
+          item_name: string
+          reason: string
+        }[]
       }
     }
     Enums: {

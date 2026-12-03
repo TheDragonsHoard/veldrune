@@ -1,0 +1,217 @@
+/* ---------- Shopping > Deals (DealsPanel.tsx) ---------- */
+
+.deals-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.deals-toolbar__when {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.deals-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-md);
+}
+
+.deals-source__text {
+    flex: 1 1 14rem;
+    margin: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.deals-zip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.deals-stores {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.deals-stores .meals-match {
+    width: 100%;
+    text-align: left;
+    border-radius: var(--radius-md);
+}
+
+.deals-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.deals-section__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    letter-spacing: var(--tracking-display);
+}
+
+.deals-section > .muted {
+    margin: 0;
+}
+
+.deals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: var(--space-4);
+}
+
+.deal-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-4);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 4px solid var(--color-gold);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.deal-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.deal-card__head h4 {
+    margin: 0;
+    font-size: var(--text-md);
+    overflow-wrap: anywhere;
+}
+
+.deal-card__reason {
+    flex-shrink: 0;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+}
+
+.deal-card__offers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.deal-offer {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+}
+
+.deal-offer:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.deal-offer__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.deal-offer__price strong {
+    font-size: var(--text-lg);
+    color: var(--color-forest);
+}
+
+.deal-offer__off {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    font-size: var(--text-xs);
+    font-weight: 600;
+}
+
+.deal-offer__product {
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.deal-offer__where {
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+}
+
+.deals-cheapest {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.deals-cheapest__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+}
+
+.deals-cheapest__name {
+    flex: 0 0 10rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.deals-cheapest__stores {
+    flex: 1 1 14rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.deals-cheapest__best {
+    color: var(--color-forest);
+    font-weight: 600;
+}
+
+.deals-pins {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.deals-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 0 0 var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+}
+
+/* The shopping list: an item that's on sale somewhere */
+.shop-item__sale {
+    display: block;
+    color: var(--color-success);
+    font-size: var(--text-xs);
+    font-weight: 600;
+}

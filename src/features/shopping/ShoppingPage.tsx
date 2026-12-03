@@ -7,10 +7,13 @@ import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { CouponLine, PriceButton } from './ItemPricing';
-import { totalsFor, totalsText } from './money';
+import { formatCents, totalsFor, totalsText } from './money';
 import { tickItem } from './offlineShopping';
 import { RestockDialog } from './RestockDialog';
 import { RewardsPanel } from './rewards/RewardsPanel';
+import { DealsPanel } from './deals/DealsPanel';
+import { itemKey, percentOff, type Deal } from './deals/dealMath';
+import { useSaleTags } from './deals/dealsApi';
 import { SpendingPanel } from './SpendingPanel';
 import {
     addShoppingItem,
@@ -23,10 +26,11 @@ import {
 } from './shoppingApi';
 import { useShopping } from './useShopping';
 
-type Tab = 'list' | 'spending' | 'rewards';
+type Tab = 'list' | 'deals' | 'spending' | 'rewards';
 
 const SHOPPING_TABS: TabItem<Tab>[] = [
     { key: 'list', label: 'List' },
+    { key: 'deals', label: 'Deals' },
     { key: 'spending', label: 'Spending' },
     { key: 'rewards', label: 'Rewards' },
 ];
@@ -43,6 +47,12 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
     const confirm = useConfirm();
     const { items, stores, myPersonId, loading, error, refresh } = useShopping(householdId);
     const access = useAccess(householdId);
+    // Sales found for items on the list (Deals tab), best per item
+    const saleTags = useSaleTags(householdId);
+    const saleFor = (name: string): Deal | undefined =>
+        (saleTags ?? [])
+            .filter((d) => d.item_key === itemKey(name))
+            .sort((a, b) => a.sale_cents - b.sale_cents)[0];
     const canManage = access.can('manage_content');
 
     // The tab lives in the address (?tab=spending), so refreshing keeps you on it
@@ -104,6 +114,8 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
         >
             {tab === 'spending' ? (
                 <SpendingPanel householdId={householdId} stores={stores} />
+            ) : tab === 'deals' ? (
+                <DealsPanel householdId={householdId} stores={stores} />
             ) : tab === 'rewards' ? (
                 <RewardsPanel householdId={householdId} stores={stores} />
             ) : (
@@ -172,6 +184,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                                         <ShoppingRow
                                             key={item.id}
                                             item={item}
+                                            sale={item.checked_at ? undefined : saleFor(item.name)}
                                             canDelete={item.added_by === myPersonId || canManage}
                                             onToggle={(checked) => run(() => tickItem(householdId, item.id, checked))}
                                             onDelete={() => run(() => deleteShoppingItem(item.id))}
@@ -269,13 +282,15 @@ function AddItemForm({ stores, onAdd }: AddItemFormProps) {
 
 interface ShoppingRowProps {
     item: ShoppingItem;
+    /** A sale found for it on the Deals tab. */
+    sale?: Deal;
     canDelete: boolean;
     onToggle: (checked: boolean) => Promise<boolean>;
     onDelete: () => Promise<boolean>;
     onPriced: () => Promise<void>;
 }
 
-function ShoppingRow({ item, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
+function ShoppingRow({ item, sale, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
     const done = Boolean(item.checked_at);
 
     return (
@@ -291,6 +306,13 @@ function ShoppingRow({ item, canDelete, onToggle, onDelete, onPriced }: Shopping
                     {item.quantity && <span className="muted shop-item__qty">{item.quantity}</span>}
                 </label>
                 <CouponLine item={item} />
+                {sale && (
+                    <span className="shop-item__sale">
+                        On sale: {formatCents(sale.sale_cents)}
+                        {sale.store_label ? ` at ${sale.store_label.split(',')[0]}` : ''}
+                        {percentOff(sale) !== null ? ` (${percentOff(sale)}% off)` : ''}
+                    </span>
+                )}
             </div>
 
             <div className="shop-item__actions">

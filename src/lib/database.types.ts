@@ -1408,8 +1408,9 @@ export type Database = {
           read_at: string | null
           recipe_id: string | null
           title: string
+          push_category: string | null
         }
-        ComputedFields: never
+        ComputedFields: "push_category"
         Insert: {
           body?: string | null
           conversation_id?: string | null
@@ -2022,6 +2023,33 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      push_preferences: {
+        Row: {
+          muted: string[]
+          person_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          muted?: string[]
+          person_id: string
+          updated_at?: string
+        }
+        Update: {
+          muted?: string[]
+          person_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_preferences_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
             referencedColumns: ["id"]
           },
         ]
@@ -3130,6 +3158,15 @@ export type Database = {
         Args: { hid: string; month_input: string; tz_input: string }
         Returns: undefined
       }
+      push_category: {
+        Args: {
+          n: Omit<
+            Database["public"]["Tables"]["notifications"]["Row"],
+            Database["public"]["Tables"]["notifications"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       push_one_off_chore: {
         Args: {
           due_input: string
@@ -3368,6 +3405,7 @@ export type Database = {
         Args: { assign_id: string; done_input: boolean }
         Returns: undefined
       }
+      set_push_muted: { Args: { muted_input: string[] }; Returns: undefined }
       set_recipe_photo: {
         Args: { photo_path_input: string; recipe_id_input: string }
         Returns: string

@@ -24,6 +24,10 @@ const FAMILY_FILES: { keys: string[]; load: () => Promise<VarietyBook> }[] = [
         keys: ['peas', 'green-beans', 'lima-beans', 'edamame', 'southern-peas', 'cucumber', 'summer-squash', 'winter-squash', 'pumpkin', 'corn', 'okra', 'watermelon', 'cantaloupe'],
         load: () => import('./vines').then((m) => m.VINE_VARIETIES),
     },
+    {
+        keys: ['strawberry', 'blueberry', 'raspberry', 'blackberry', 'grape', 'muscadine', 'apple', 'pear', 'peach', 'plum', 'cherry', 'fig', 'persimmon', 'pawpaw', 'elderberry', 'meyer-lemon'],
+        load: () => import('./fruit').then((m) => m.FRUIT_VARIETIES),
+    },
 ];
 
 export async function loadVarieties(cropKey: string): Promise<Variety[]> {

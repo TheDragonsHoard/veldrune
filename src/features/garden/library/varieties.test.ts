@@ -4,9 +4,10 @@ import { GREENS_VARIETIES } from './varieties/greens';
 import { NIGHTSHADE_VARIETIES } from './varieties/nightshades';
 import { ROOTS_VARIETIES } from './varieties/roots';
 import { VINE_VARIETIES } from './varieties/vines';
+import { FRUIT_VARIETIES } from './varieties/fruit';
 
 /** Every curated family; add each new file here. */
-const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES, ...ROOTS_VARIETIES, ...VINE_VARIETIES };
+const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES, ...ROOTS_VARIETIES, ...VINE_VARIETIES, ...FRUIT_VARIETIES };
 import { readWikidataAnswer, taxonName } from './wikidata';
 
 describe('curated varieties', () => {

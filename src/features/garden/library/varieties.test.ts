@@ -5,9 +5,10 @@ import { NIGHTSHADE_VARIETIES } from './varieties/nightshades';
 import { ROOTS_VARIETIES } from './varieties/roots';
 import { VINE_VARIETIES } from './varieties/vines';
 import { FRUIT_VARIETIES } from './varieties/fruit';
+import { HERB_VARIETIES } from './varieties/herbs';
 
 /** Every curated family; add each new file here. */
-const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES, ...ROOTS_VARIETIES, ...VINE_VARIETIES, ...FRUIT_VARIETIES };
+const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES, ...ROOTS_VARIETIES, ...VINE_VARIETIES, ...FRUIT_VARIETIES, ...HERB_VARIETIES };
 import { readWikidataAnswer, taxonName } from './wikidata';
 
 describe('curated varieties', () => {
@@ -26,6 +27,12 @@ describe('curated varieties', () => {
 
     it('give every hot pepper its heat', () => {
         for (const v of NIGHTSHADE_VARIETIES['hot-pepper']) expect(v.heat, v.name).toBeTruthy();
+    });
+});
+
+describe('coverage', () => {
+    it('gives every crop in the guide a curated list', () => {
+        for (const crop of CROPS) expect(ALL[crop.key]?.length, crop.key).toBeGreaterThan(0);
     });
 });
 

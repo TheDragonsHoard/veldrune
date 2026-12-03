@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CROPS } from '../guide';
+import { GREENS_VARIETIES } from './varieties/greens';
 import { NIGHTSHADE_VARIETIES } from './varieties/nightshades';
+
+/** Every curated family; add each new file here. */
+const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES };
 import { readWikidataAnswer, taxonName } from './wikidata';
 
 describe('curated varieties', () => {
     it('only list crops the guide knows, with no repeated names', () => {
         const keys = new Set(CROPS.map((c) => c.key));
-        for (const [cropKey, list] of Object.entries(NIGHTSHADE_VARIETIES)) {
+        for (const [cropKey, list] of Object.entries(ALL)) {
             expect(keys.has(cropKey), cropKey).toBe(true);
             const names = list.map((v) => v.name.toLowerCase());
             expect(new Set(names).size, cropKey).toBe(names.length);
@@ -19,6 +23,15 @@ describe('curated varieties', () => {
 
     it('give every hot pepper its heat', () => {
         for (const v of NIGHTSHADE_VARIETIES['hot-pepper']) expect(v.heat, v.name).toBeTruthy();
+    });
+});
+
+describe('the family index', () => {
+    it('loads every curated crop from the file that has it', async () => {
+        const { loadVarieties } = await import('./varieties');
+        for (const [cropKey, list] of Object.entries(ALL)) {
+            expect((await loadVarieties(cropKey)).length, cropKey).toBe(list.length);
+        }
     });
 });
 

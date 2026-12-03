@@ -12,6 +12,10 @@ const FAMILY_FILES: { keys: string[]; load: () => Promise<VarietyBook> }[] = [
         keys: ['tomato', 'tomatillo', 'pepper', 'hot-pepper', 'eggplant', 'potato'],
         load: () => import('./nightshades').then((m) => m.NIGHTSHADE_VARIETIES),
     },
+    {
+        keys: ['broccoli', 'cabbage', 'cauliflower', 'brussels-sprouts', 'kale', 'collards', 'kohlrabi', 'bok-choy', 'mustard-greens', 'arugula', 'lettuce', 'spinach', 'chard', 'celery'],
+        load: () => import('./greens').then((m) => m.GREENS_VARIETIES),
+    },
 ];
 
 export async function loadVarieties(cropKey: string): Promise<Variety[]> {

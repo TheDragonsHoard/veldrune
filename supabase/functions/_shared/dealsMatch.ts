@@ -32,14 +32,28 @@ function words(text: string): string[] {
         .map(singular);
 }
 
-/** The words worth searching for: "2 lb ground beef (80/20)" → "ground beef". */
+/**
+ * Words that say how much rather than what: "2 cups milk" is a search for milk,
+ * so a product name isn't matched just because it also says cups (a box of
+ * peanut butter cups is not milk).
+ */
+const HOW_MUCH = new Set([
+    'the', 'and', 'for', 'with', 'pack', 'count', 'large', 'small',
+    'cup', 'cups', 'tbsp', 'tablespoon', 'tablespoons', 'tsp', 'teaspoon', 'teaspoons',
+    'ounce', 'ounces', 'pound', 'pounds', 'gram', 'grams', 'kilogram', 'kilograms', 'liter', 'liters',
+    'quart', 'quarts', 'gallon', 'gallons', 'pint', 'pints', 'can', 'cans', 'jar', 'jars',
+    'box', 'boxes', 'bag', 'bags', 'bottle', 'bottles', 'stick', 'sticks', 'clove', 'cloves',
+    'slice', 'slices', 'piece', 'pieces', 'pinch', 'dash', 'head', 'bunch', 'sprig', 'sprigs',
+]);
+
+/** The words worth searching for: "2 cups milk" → "milk", "2 lb ground beef (80/20)" → "ground beef". */
 export function searchTerm(itemName: string): string | null {
     const kept = itemName
         .toLowerCase()
         .replace(/\([^)]*\)/g, ' ')
         .replace(/[^a-z\s]+/g, ' ')
         .split(/\s+/)
-        .filter((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'pack', 'count', 'large', 'small'].includes(w));
+        .filter((w) => w.length >= 3 && !HOW_MUCH.has(w));
     const term = kept.join(' ').trim();
     // Kroger needs at least three letters
     return term.length >= 3 ? term : null;

@@ -159,6 +159,15 @@
     overflow-wrap: anywhere;
 }
 
+/* "View" and its icon stay together, however narrow the row gets */
+.deal-offer__where a,
+.ad-card__view {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+}
+
 .deals-cheapest {
     display: flex;
     flex-direction: column;

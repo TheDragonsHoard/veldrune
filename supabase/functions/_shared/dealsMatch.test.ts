@@ -7,6 +7,12 @@ describe('searchTerm', () => {
         expect(searchTerm('Eggs, large')).toBe('eggs');
         expect(searchTerm('OJ')).toBeNull();
     });
+
+    it('leaves out how much there is, so a quantity never picks the product', () => {
+        expect(searchTerm('2 cups milk')).toBe('milk');
+        expect(searchTerm('1 (14.5 oz) can diced tomatoes')).toBe('diced tomatoes');
+        expect(searchTerm('3 cloves garlic')).toBe('garlic');
+    });
 });
 
 describe('matchesItem', () => {
@@ -15,6 +21,8 @@ describe('matchesItem', () => {
         expect(matchesItem('Strawberries', 'Fresh Strawberry 1 lb')).toBe(true);
         expect(matchesItem('ground beef', 'Kroger Ground Turkey')).toBe(false);
         expect(matchesItem('milk', 'Kroger 2% Reduced Fat Milk')).toBe(true);
+        expect(matchesItem('2 cups milk', 'Kroger 2% Reduced Fat Milk')).toBe(true);
+        expect(matchesItem('3 cloves garlic', 'Fresh Garlic Bulb')).toBe(true);
     });
 });
 

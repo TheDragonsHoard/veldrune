@@ -9,6 +9,8 @@ import { useHouseholdPets } from '../garden/gardenApi';
 import { botanicalName, rankLabel } from '../garden/taxonomy/plantTaxa';
 import { TaxonLadder } from '../garden/taxonomy/TaxonLadder';
 import { CareGuideCard } from './CareGuideCard';
+import { PlantPhotos } from './PlantPhotos';
+import { removePlantFiles, usePlantPhotoLinks } from './plantPhotosApi';
 import {
     addPlantNote,
     deleteHouseplant,
@@ -20,6 +22,7 @@ import {
     useHouseplants,
     usePlantPeople,
     type Houseplant,
+    type PlantPhoto,
 } from './houseplantApi';
 import { careGuide, guideFor, LIGHT_LABELS, type CareKind, type Light } from './houseplantCare';
 import { CARE_KINDS, CARE_LABELS, careLabel, describeEveryDays, dueText, plantName, type CareRoutine } from './houseplantMath';
@@ -44,9 +47,11 @@ export function HouseplantPage() {
  */
 function PlantPage({ householdId }: { householdId: string }) {
     const { plantId = '' } = useParams();
-    const { plants, care, log, loading, error } = useHouseplants(householdId);
+    const { plants, care, log, photos: allPhotos, loading, error } = useHouseplants(householdId);
     const pets = useHouseholdPets(householdId);
     const plant = plants.find((p) => p.id === plantId);
+    const photos = useMemo(() => allPhotos.filter((p) => p.plant_id === plantId), [allPhotos, plantId]);
+    const links = usePlantPhotoLinks(photos.map((p) => p.storage_path));
 
     const back = (
         <Link to={`/h/${householdId}/plants`} className="link garden-back">
@@ -77,7 +82,8 @@ function PlantPage({ householdId }: { householdId: string }) {
     return (
         <Stack gap="lg">
             {back}
-            <PlantHeader householdId={householdId} plant={plant} />
+            <PlantHeader householdId={householdId} plant={plant} photos={photos} links={links} />
+            <PlantPhotos householdId={householdId} plant={plant} photos={photos} links={links} />
             <div className="crop-grid">
                 <RoutinesCard householdId={householdId} plant={plant} routines={routines} />
                 <ClassificationCard householdId={householdId} plant={plant} />
@@ -97,13 +103,16 @@ function PlantPage({ householdId }: { householdId: string }) {
     );
 }
 
-function PlantHeader({ householdId, plant }: { householdId: string; plant: Houseplant }) {
+function PlantHeader({ householdId, plant, photos, links }: { householdId: string; plant: Houseplant; photos: PlantPhoto[]; links: Map<string, string> }) {
     const confirm = useConfirm();
     const navigate = useNavigate();
     const [editing, setEditing] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const written = botanicalName(plant.scientific_name, plant.rank ?? '');
+    // The household's own cover photo, else the library's
+    const cover = photos.find((p) => p.id === plant.cover_photo_id);
+    const coverUrl = cover ? links.get(cover.storage_path) : undefined;
 
     async function setGone(gone: boolean) {
         if (gone && !(await confirm(`Mark ${plantName(plant)} as gone? Its routines stop reminding anyone; its history is kept.`))) return;
@@ -119,10 +128,12 @@ function PlantHeader({ householdId, plant }: { householdId: string; plant: House
     }
 
     async function remove() {
-        if (!(await confirm(`Delete ${plantName(plant)}? Its routines and history go too.`))) return;
+        if (!(await confirm(`Delete ${plantName(plant)}? Its routines, history and photos go too.`))) return;
         setBusy(true);
         try {
+            const paths = photos.map((p) => p.storage_path);
             await deleteHouseplant(householdId, plant.id);
+            await removePlantFiles(paths);
             navigate(`/h/${householdId}/plants`, { replace: true });
         } catch (err) {
             setError(getErrorMessage(err));
@@ -133,11 +144,18 @@ function PlantHeader({ householdId, plant }: { householdId: string; plant: House
     return (
         <Card elevated>
             <div className="plant-head">
-                {plant.photo_url && (
+                {cover ? (
                     <figure className="plant-head__photo">
-                        <img src={plant.photo_url} alt="" />
-                        {plant.photo_credit && <figcaption>{plant.photo_credit}</figcaption>}
+                        {coverUrl ? <img src={coverUrl} alt="" /> : <span className="plant-head__placeholder" aria-hidden="true" />}
+                        <figcaption>Our photo, {longDate(cover.taken_on)}</figcaption>
                     </figure>
+                ) : (
+                    plant.photo_url && (
+                        <figure className="plant-head__photo">
+                            <img src={plant.photo_url} alt="" />
+                            {plant.photo_credit && <figcaption>{plant.photo_credit}</figcaption>}
+                        </figure>
+                    )
                 )}
                 <Stack gap="sm">
                     <p className="eyebrow">

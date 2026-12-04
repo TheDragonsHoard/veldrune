@@ -41,6 +41,8 @@ const PHOTOS: Record<string, string> = {
     'h1/r4/cover.jpg': photo('#7a4a1a', '#d9a35a'),
     'h1/r1/made/a.jpg': photo('#5a3a2a', '#b07a4a'),
     'h1/r1/made/b.jpg': photo('#4a5a3a', '#a8b890'),
+    'h1/hp1/a.jpg': photo('#3a5a3a', '#9ab88a'),
+    'h1/hp1/b.jpg': photo('#5a3a5a', '#c8a0c8'),
 };
 
 const USER = { id: 'u1', email: 'philip@example.com', user_metadata: { full_name: 'Philip' } };
@@ -362,9 +364,9 @@ const tables: Record<string, Row[]> = {
     ],
     // Houseplants (houseplants_phase51)
     houseplants: [
-        { id: 'hp1', household_id: H, nickname: 'Dowie', scientific_name: 'Cattleya dowiana', authorship: 'Bateman & Rchb.f.', rank: 'species', common_name: "Dow's Cattleya", cultivar: null, inat_id: 128931, gbif_key: 2803434, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Asparagales' }, { rank: 'family', name: 'Orchidaceae' }, { rank: 'subfamily', name: 'Epidendroideae' }, { rank: 'tribe', name: 'Epidendreae' }, { rank: 'subtribe', name: 'Laeliinae' }, { rank: 'genus', name: 'Cattleya' }, { rank: 'species', name: 'Cattleya dowiana' }], care_key: 'cattleya', room: 'Sunroom', light_spot: 'bright_indirect', pot: '5 in clay, bark', acquired_on: day(-400), photo_url: null, photo_credit: null, notes: 'Flowered last August.', status: 'growing', created_at: iso(-400) },
-        { id: 'hp2', household_id: H, nickname: null, scientific_name: 'Monstera deliciosa', authorship: 'Liebm.', rank: 'species', common_name: 'Swiss cheese plant', cultivar: 'Thai Constellation', inat_id: 50659, gbif_key: 2868323, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Alismatales' }, { rank: 'family', name: 'Araceae' }, { rank: 'subfamily', name: 'Monsteroideae' }, { rank: 'tribe', name: 'Monstereae' }, { rank: 'genus', name: 'Monstera' }, { rank: 'species', name: 'Monstera deliciosa' }], care_key: 'monstera', room: 'Living room', light_spot: 'medium', pot: '10 in plastic', acquired_on: day(-200), photo_url: null, photo_credit: null, notes: null, status: 'growing', created_at: iso(-200) },
-        { id: 'hp3', household_id: H, nickname: 'Kitchen pothos', scientific_name: 'Epipremnum aureum', authorship: '(Linden & André) G.S.Bunting', rank: 'species', common_name: 'Golden pothos', cultivar: null, inat_id: 167876, gbif_key: 2868328, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Alismatales' }, { rank: 'family', name: 'Araceae' }, { rank: 'subfamily', name: 'Monsteroideae' }, { rank: 'tribe', name: 'Monstereae' }, { rank: 'genus', name: 'Epipremnum' }, { rank: 'species', name: 'Epipremnum aureum' }], care_key: 'pothos', room: 'Kitchen', light_spot: 'low', pot: null, acquired_on: null, photo_url: null, photo_credit: null, notes: null, status: 'growing', created_at: iso(-90) },
+        { id: 'hp1', household_id: H, nickname: 'Dowie', scientific_name: 'Cattleya dowiana', authorship: 'Bateman & Rchb.f.', rank: 'species', common_name: "Dow's Cattleya", cultivar: null, inat_id: 128931, gbif_key: 2803434, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Asparagales' }, { rank: 'family', name: 'Orchidaceae' }, { rank: 'subfamily', name: 'Epidendroideae' }, { rank: 'tribe', name: 'Epidendreae' }, { rank: 'subtribe', name: 'Laeliinae' }, { rank: 'genus', name: 'Cattleya' }, { rank: 'species', name: 'Cattleya dowiana' }], care_key: 'cattleya', room: 'Sunroom', light_spot: 'bright_indirect', pot: '5 in clay, bark', acquired_on: day(-400), photo_url: null, photo_credit: null, notes: 'Flowered last August.', status: 'growing', cover_photo_id: 'php2', created_at: iso(-400) },
+        { id: 'hp2', household_id: H, nickname: null, scientific_name: 'Monstera deliciosa', authorship: 'Liebm.', rank: 'species', common_name: 'Swiss cheese plant', cultivar: 'Thai Constellation', inat_id: 50659, gbif_key: 2868323, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Alismatales' }, { rank: 'family', name: 'Araceae' }, { rank: 'subfamily', name: 'Monsteroideae' }, { rank: 'tribe', name: 'Monstereae' }, { rank: 'genus', name: 'Monstera' }, { rank: 'species', name: 'Monstera deliciosa' }], care_key: 'monstera', room: 'Living room', light_spot: 'medium', pot: '10 in plastic', acquired_on: day(-200), photo_url: null, photo_credit: null, notes: null, status: 'growing', cover_photo_id: null, created_at: iso(-200) },
+        { id: 'hp3', household_id: H, nickname: 'Kitchen pothos', scientific_name: 'Epipremnum aureum', authorship: '(Linden & André) G.S.Bunting', rank: 'species', common_name: 'Golden pothos', cultivar: null, inat_id: 167876, gbif_key: 2868328, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Alismatales' }, { rank: 'family', name: 'Araceae' }, { rank: 'subfamily', name: 'Monsteroideae' }, { rank: 'tribe', name: 'Monstereae' }, { rank: 'genus', name: 'Epipremnum' }, { rank: 'species', name: 'Epipremnum aureum' }], care_key: 'pothos', room: 'Kitchen', light_spot: 'low', pot: null, acquired_on: null, photo_url: null, photo_credit: null, notes: null, status: 'growing', cover_photo_id: null, created_at: iso(-90) },
     ],
     houseplant_care: [
         { id: 'hc1', household_id: H, plant_id: 'hp1', kind: 'water', label: null, every_days: 7, winter_slower: true, next_due: day(0), assigned_to: 'p2', notes: null, active: true },
@@ -372,6 +374,11 @@ const tables: Record<string, Row[]> = {
         { id: 'hc3', household_id: H, plant_id: 'hp2', kind: 'water', label: null, every_days: 9, winter_slower: true, next_due: day(-2), assigned_to: 'p1', notes: null, active: true },
         { id: 'hc4', household_id: H, plant_id: 'hp2', kind: 'clean', label: null, every_days: 30, winter_slower: false, next_due: day(12), assigned_to: null, notes: null, active: true },
         { id: 'hc5', household_id: H, plant_id: 'hp3', kind: 'water', label: null, every_days: 8, winter_slower: true, next_due: day(3), assigned_to: null, notes: null, active: true },
+    ],
+    // The household's own photos (plant_photos_phase53)
+    houseplant_photos: [
+        { id: 'php1', household_id: H, plant_id: 'hp1', storage_path: 'h1/hp1/a.jpg', taken_on: day(-120), caption: 'Just repotted into bark', created_by: 'p1', created_at: iso(-120) },
+        { id: 'php2', household_id: H, plant_id: 'hp1', storage_path: 'h1/hp1/b.jpg', taken_on: day(-9), caption: 'First sheath of the year', created_by: 'p2', created_at: iso(-9) },
     ],
     houseplant_log: [
         { id: 'hpl1', household_id: H, plant_id: 'hp1', care_id: 'hc1', kind: 'water', done_on: day(-7), done_by: 'p2', note: null, created_at: iso(-7) },
@@ -543,7 +550,7 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
         if (this.embeds.includes('message_attachments')) {
             rows = rows.map((r) => ({ ...r, message_attachments: tables.message_attachments.filter((a) => a.message_id === r.id) }));
         }
-        for (const child of ['houseplant_care', 'houseplant_log']) {
+        for (const child of ['houseplant_care', 'houseplant_log', 'houseplant_photos']) {
             if (this.embeds.some((e) => e.startsWith(child))) rows = rows.map((r) => ({ ...r, [child]: tables[child].filter((c) => c.plant_id === r.id) }));
         }
         if (this.embeds.includes('pantry_usage')) {

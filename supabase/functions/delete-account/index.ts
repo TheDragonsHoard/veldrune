@@ -100,7 +100,10 @@ Deno.serve(async (req) => {
 
     // 3. Files of deleted households
     try {
-        for (const hid of gone.households ?? []) await removeFolder(admin, 'recipe-photos', hid);
+        for (const hid of gone.households ?? []) {
+            await removeFolder(admin, 'recipe-photos', hid);
+            await removeFolder(admin, 'plant-photos', hid);
+        }
         for (const cid of gone.conversations ?? []) await removeFolder(admin, 'message-attachments', cid);
     } catch (error) {
         console.error('delete-account: removing files failed', error);

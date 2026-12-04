@@ -36,6 +36,19 @@ export interface Houseplant {
     photo_credit: string | null;
     notes: string | null;
     status: 'growing' | 'gone';
+    /** One of the household's own photos (plant_photos_phase53), shown in place of photo_url. */
+    cover_photo_id: string | null;
+    created_at: string;
+}
+
+/** One of the household's own photos of a plant (plantPhotosApi.ts uploads and changes them). */
+export interface PlantPhoto {
+    id: string;
+    plant_id: string;
+    storage_path: string;
+    taken_on: string;
+    caption: string | null;
+    created_by: string | null;
     created_at: string;
 }
 
@@ -51,43 +64,64 @@ export interface CareLogEntry {
 }
 
 const PLANT_COLUMNS =
-    'id, nickname, scientific_name, authorship, rank, common_name, cultivar, inat_id, gbif_key, classification, care_key, room, light_spot, pot, acquired_on, photo_url, photo_credit, notes, status, created_at';
+    'id, nickname, scientific_name, authorship, rank, common_name, cultivar, inat_id, gbif_key, classification, care_key, room, light_spot, pot, acquired_on, photo_url, photo_credit, notes, status, cover_photo_id, created_at';
 const CARE_COLUMNS = 'id, plant_id, kind, label, every_days, winter_slower, next_due, assigned_to, notes, active';
 
 const LOG_COLUMNS = 'id, plant_id, care_id, kind, done_on, done_by, note, created_at';
+const PHOTO_COLUMNS = 'id, plant_id, storage_path, taken_on, caption, created_by, created_at';
 
-// One request for plants, their routines and their latest history (the overview loads it on every visit).
-// The log also points at routines, so each embed names its foreign key to the plant.
+// One request for plants, their routines, their latest history and their photos (the overview loads it on
+// every visit). The log also points at routines, and plants at their cover photo, so each embed names its
+// foreign key to the plant.
 async function fetchHouseplants(householdId: string) {
     const { data, error } = await supabase
         .from('houseplants')
-        .select(`${PLANT_COLUMNS}, houseplant_care!houseplant_care_plant_id_fkey(${CARE_COLUMNS}), houseplant_log!houseplant_log_plant_id_fkey(${LOG_COLUMNS})`)
+        .select(`${PLANT_COLUMNS}, houseplant_care!houseplant_care_plant_id_fkey(${CARE_COLUMNS}), houseplant_log!houseplant_log_plant_id_fkey(${LOG_COLUMNS}), houseplant_photos!houseplant_photos_plant_id_fkey(${PHOTO_COLUMNS})`)
         .eq('household_id', householdId)
         .order('created_at')
         .order('created_at', { referencedTable: 'houseplant_log', ascending: false })
         .limit(100, { referencedTable: 'houseplant_log' });
     if (error) throw error;
-    const rows = (data ?? []) as unknown as (Houseplant & { houseplant_care: CareRoutine[]; houseplant_log: CareLogEntry[] })[];
+    const rows = (data ?? []) as unknown as (Houseplant & { houseplant_care: CareRoutine[]; houseplant_log: CareLogEntry[]; houseplant_photos: PlantPhoto[] })[];
     return {
         plants: rows.map((r) => {
             const plant: Partial<typeof r> = { ...r };
             delete plant.houseplant_care;
             delete plant.houseplant_log;
+            delete plant.houseplant_photos;
             return plant as Houseplant;
         }),
         care: rows.flatMap((r) => r.houseplant_care ?? []).sort((a, b) => a.next_due.localeCompare(b.next_due)),
         log: rows.flatMap((r) => r.houseplant_log ?? []).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+        photos: rows.flatMap((r) => r.houseplant_photos ?? []).sort(byTakenOn),
     };
 }
 
 const NO_PLANTS: Houseplant[] = [];
 const NO_CARE: CareRoutine[] = [];
 const NO_LOG: CareLogEntry[] = [];
+const NO_PHOTOS: PlantPhoto[] = [];
+
+/** Storage paths of each plant's cover photo, by plant id. */
+export function coverPaths(plants: Houseplant[], photos: PlantPhoto[]): Map<string, string> {
+    const byId = new Map(photos.map((p) => [p.id, p.storage_path]));
+    const out = new Map<string, string>();
+    for (const plant of plants) {
+        const path = plant.cover_photo_id ? byId.get(plant.cover_photo_id) : undefined;
+        if (path) out.set(plant.id, path);
+    }
+    return out;
+}
+
+/** Newest first: by the day it was taken, then when it was added. */
+export function byTakenOn(a: PlantPhoto, b: PlantPhoto): number {
+    return b.taken_on.localeCompare(a.taken_on) || b.created_at.localeCompare(a.created_at);
+}
 
 export function useHouseplants(householdId: string) {
     const load = useCallback(() => fetchHouseplants(householdId), [householdId]);
     const q = useAsyncData(['houseplants', householdId], load);
-    return { plants: q.data?.plants ?? NO_PLANTS, care: q.data?.care ?? NO_CARE, log: q.data?.log ?? NO_LOG, loading: q.loading, error: q.error };
+    return { plants: q.data?.plants ?? NO_PLANTS, care: q.data?.care ?? NO_CARE, log: q.data?.log ?? NO_LOG, photos: q.data?.photos ?? NO_PHOTOS, loading: q.loading, error: q.error };
 }
 
 export function refreshHouseplants(householdId: string): Promise<void> {
@@ -169,7 +203,7 @@ export async function addHouseplant(
     return data.id;
 }
 
-export type PlantChanges = Partial<Pick<Houseplant, 'nickname' | 'cultivar' | 'room' | 'light_spot' | 'pot' | 'acquired_on' | 'notes' | 'status'>>;
+export type PlantChanges = Partial<Pick<Houseplant, 'nickname' | 'cultivar' | 'room' | 'light_spot' | 'pot' | 'acquired_on' | 'notes' | 'status' | 'cover_photo_id'>>;
 
 export async function updateHouseplant(householdId: string, id: string, changes: PlantChanges): Promise<void> {
     const { error } = await supabase.from('houseplants').update(changes).eq('id', id);

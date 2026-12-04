@@ -292,6 +292,37 @@
     .plant-head { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: var(--space-4); }
 }
 
+/* ---------- The household's own photos of a plant ---------- */
+
+/* The recipe book's snapshot grid, inside a card rather than under a rule */
+.plant-photos {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.plant-head__placeholder {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+}
+
+.plant-photo-edit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: min(24rem, calc(100vw - 4 * var(--space-4)));
+}
+
+.plant-photo-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+}
+
 @media (max-width: 600px) {
     .plant-head { grid-template-columns: minmax(0, 1fr); }
     .plant-head__photo { max-width: 16rem; }

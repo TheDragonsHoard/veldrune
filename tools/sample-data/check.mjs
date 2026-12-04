@@ -53,7 +53,7 @@ const ALL_PAGES = [
     ['Garden library', '/h/h1/garden?tab=library', '.library-card'],
     ['Crop page', '/h/h1/garden/tomato', '.crop-card'],
     ['Houseplants', '/h/h1/plants', '.plant-card'],
-    ['Houseplant', '/h/h1/plants/hp1', '.taxon-ladder'],
+    ['Houseplant', '/h/h1/plants/hp1', '.plant-photos .made-it__thumb img'],
     ['Plant library', '/h/h1/plants/library/128931', '.taxon-ladder'],
     ['Allowance', '/h/h1/chores?tab=allowance', '.allowance-balance'],
     ['Home jobs', '/h/h1/chores?tab=home', '.home-job'],

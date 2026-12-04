@@ -1887,6 +1887,62 @@ export type Database = {
           },
         ]
       }
+      houseplant_photos: {
+        Row: {
+          caption: string | null
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          plant_id: string
+          storage_path: string
+          taken_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          plant_id: string
+          storage_path: string
+          taken_on?: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          plant_id?: string
+          storage_path?: string
+          taken_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "houseplant_photos_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplant_photos_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplant_photos_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "houseplants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       houseplant_reminders: {
         Row: {
           day: string
@@ -1918,6 +1974,7 @@ export type Database = {
           care_key: string | null
           classification: NonNullable<Json>
           common_name: string | null
+          cover_photo_id: string | null
           created_at: string
           created_by: string | null
           cultivar: string | null
@@ -1943,6 +2000,7 @@ export type Database = {
           care_key?: string | null
           classification?: NonNullable<Json>
           common_name?: string | null
+          cover_photo_id?: string | null
           created_at?: string
           created_by?: string | null
           cultivar?: string | null
@@ -1967,6 +2025,7 @@ export type Database = {
           care_key?: string | null
           classification?: NonNullable<Json>
           common_name?: string | null
+          cover_photo_id?: string | null
           created_at?: string
           created_by?: string | null
           cultivar?: string | null
@@ -1986,6 +2045,13 @@ export type Database = {
           status?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "houseplants_cover_photo_id_fkey"
+            columns: ["cover_photo_id"]
+            isOneToOne: false
+            referencedRelation: "houseplant_photos"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "houseplants_created_by_fkey"
             columns: ["created_by"]

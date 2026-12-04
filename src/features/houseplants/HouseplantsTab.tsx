@@ -5,9 +5,10 @@ import { botanicalName } from '../garden/taxonomy/plantTaxa';
 import { TaxonSearch } from '../garden/taxonomy/TaxonSearch';
 import { AddHouseplantDialog } from './AddHouseplantDialog';
 import { CareToday } from './CareToday';
-import { useHouseplants, type Houseplant } from './houseplantApi';
+import { coverPaths, useHouseplants, type Houseplant } from './houseplantApi';
 import { CARE_GUIDES, GROUPS, LIGHT_LABELS } from './houseplantCare';
 import { careLabel, dueText, plantName } from './houseplantMath';
+import { usePlantPhotoLinks } from './plantPhotosApi';
 
 function localDay(): string {
     const d = new Date();
@@ -20,7 +21,13 @@ function localDay(): string {
  * iNaturalist, plus the care guide by group). The room filter lives in ?room=.
  */
 export function HouseplantsTab({ householdId }: { householdId: string }) {
-    const { plants, care, loading, error } = useHouseplants(householdId);
+    const { plants, care, photos, loading, error } = useHouseplants(householdId);
+    const covers = useMemo(() => coverPaths(plants, photos), [plants, photos]);
+    const coverLinks = usePlantPhotoLinks([...covers.values()]);
+    const photoOf = (p: Houseplant) => {
+        const path = covers.get(p.id);
+        return path ? (coverLinks.get(path) ?? null) : p.photo_url;
+    };
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
     const [notice, setNotice] = useState<string | null>(null);
@@ -105,7 +112,7 @@ export function HouseplantsTab({ householdId }: { householdId: string }) {
                             {shown.map((p) => (
                                 <li key={p.id}>
                                     <Link to={`/h/${householdId}/plants/${p.id}`} className="plant-card">
-                                        {p.photo_url ? <img src={p.photo_url} alt="" className="plant-card__photo" loading="lazy" /> : <span className="plant-card__photo plant-card__photo--empty" aria-hidden="true" />}
+                                        {photoOf(p) ? <img src={photoOf(p)!} alt="" className="plant-card__photo" loading="lazy" /> : <span className="plant-card__photo plant-card__photo--empty" aria-hidden="true" />}
                                         <span className="plant-card__text">
                                             <span className="plant-card__name">{plantName(p)}</span>
                                             <span className="plant-card__botanical">

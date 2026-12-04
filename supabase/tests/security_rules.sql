@@ -32,6 +32,8 @@ declare
   job uuid;
   plant uuid;
   care uuid;
+  plant2 uuid;
+  photo uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   bits text;
@@ -279,6 +281,26 @@ begin
   exception when insufficient_privilege then
     insert into results (test, passed) values ('Member cannot write the care log directly', true);
   end;
+  -- Plant photos: any member adds them, filed in the plant's own folder; the cover is the plant's own
+  insert into houseplant_photos (household_id, plant_id, storage_path, created_by)
+    values (hid, plant, hid::text || '/' || plant::text || '/test.jpg', ben) returning id into photo;
+  update houseplants set cover_photo_id = photo where id = plant;
+  insert into results (test, passed)
+    select 'Member can add a plant photo and make it the cover', cover_photo_id = photo from houseplants where id = plant;
+  begin
+    insert into houseplant_photos (household_id, plant_id, storage_path, created_by)
+      values (hid, plant, hid::text || '/elsewhere/test.jpg', ben);
+    insert into results (test, passed) values ('A plant photo must be filed in its plant''s folder', false);
+  exception when others then
+    insert into results (test, passed) values ('A plant photo must be filed in its plant''s folder', true);
+  end;
+  insert into houseplants (household_id, scientific_name, created_by) values (hid, 'Monstera deliciosa', ben) returning id into plant2;
+  begin
+    update houseplants set cover_photo_id = photo where id = plant2;
+    insert into results (test, passed) values ('A plant''s cover cannot be another plant''s photo', false);
+  exception when others then
+    insert into results (test, passed) values ('A plant''s cover cannot be another plant''s photo', true);
+  end;
 
   -- =====================================================================
   -- Cal, from another household
@@ -295,6 +317,10 @@ begin
   insert into results (test, passed) select 'Outsider cannot see the household''s points', count(*) = 0 from points_ledger where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s home jobs', count(*) = 0 from home_tasks where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s houseplants', count(*) = 0 from houseplants where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see the household''s plant photos', count(*) = 0 from houseplant_photos where household_id = hid;
+  delete from houseplant_photos where id = photo;
+  get diagnostics changed = row_count;
+  insert into results (test, passed) values ('Outsider cannot delete a plant photo', changed = 0);
   begin
     perform log_houseplant_care(care, null, null);
     insert into results (test, passed) values ('Outsider cannot log care for the household''s plants', false);

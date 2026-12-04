@@ -3,8 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAuth } from '../auth';
+import { useMyPersonId } from '../calendar/calendarApi';
+import { EmergencyCardForm } from '../emergency/EmergencyCardForm';
+import { useEmergencyCards } from '../emergency/emergencyApi';
 import { ProfileForm, Summary } from '../health/DietHealthPanel';
 import { saveMyName, useMyProfile } from '../health/healthApi';
+import { useHouseholds } from '../households/useHouseholds';
 import { PushKinds, PushSetting } from '../notifications/PushSetting';
 import { deleteMyAccount, downloadMyData } from './accountApi';
 import { HouseholdSettings } from './HouseholdSettings';
@@ -12,10 +16,11 @@ import { WeatherSettings } from './WeatherSettings';
 
 const CONFIRM_WORD = 'DELETE';
 
-type TabKey = 'you' | 'weather' | 'health' | 'notifications' | 'household' | 'account';
+type TabKey = 'you' | 'weather' | 'health' | 'emergency' | 'notifications' | 'household' | 'account';
 const TABS: { key: TabKey; label: string }[] = [
     { key: 'you', label: 'You' },
     { key: 'health', label: 'Diet and health' },
+    { key: 'emergency', label: 'Emergency' },
     { key: 'weather', label: 'Weather' },
     { key: 'notifications', label: 'Notifications' },
     { key: 'household', label: 'Household' },
@@ -25,9 +30,10 @@ const TABS: { key: TabKey; label: string }[] = [
 /**
  * Your profile (/account; Dec 4, 2026): everything about you that shapes the
  * rest of Veldrune, in one place. Your name; your diets, allergies and health
- * (which tailor recipes, the meal plan and the garden); where your weather
- * comes from; what buzzes your phone; each household's location (for Hosts);
- * and downloading your data or deleting your account. Tabs live in ?tab=.
+ * (which tailor recipes, the meal plan and the garden); your emergency card;
+ * where your weather comes from; what buzzes your phone; each household's
+ * location (for Hosts); and downloading your data or deleting your account.
+ * Tabs live in ?tab=.
  */
 export function AccountPage() {
     const { user } = useAuth();
@@ -53,6 +59,7 @@ export function AccountPage() {
             <Tabs label="Profile sections" items={TABS} value={tab} onChange={setTab}>
                 {tab === 'you' && <YouSection />}
                 {tab === 'health' && <HealthSection />}
+                {tab === 'emergency' && <EmergencySection />}
                 {tab === 'weather' && (
                     <Card className="account-card">
                         <h2>Weather</h2>
@@ -128,6 +135,10 @@ function NameForm({ saved }: { saved: string }) {
                 <Link className="link" to="/account?tab=health">
                     diet and health
                 </Link>
+                , your{' '}
+                <Link className="link" to="/account?tab=emergency">
+                    emergency card
+                </Link>
                 ,{' '}
                 <Link className="link" to="/account?tab=weather">
                     where your weather comes from
@@ -162,6 +173,44 @@ function HealthSection() {
                 Veldrune reads ingredient names, so it can miss what only a label shows. For allergies and medical diets, check labels, and follow your
                 doctor or dietitian. People without a login (children, say) are set up under Manage in each household.
             </p>
+        </Card>
+    );
+}
+
+/**
+ * Your own emergency card through the Emergency tab's form, saved to the same
+ * row the household reads. Any household works: the card belongs to the person,
+ * not the household.
+ */
+function EmergencySection() {
+    const { households, loading: householdsLoading } = useHouseholds();
+    const { data: me } = useMyPersonId();
+    const householdId = households[0]?.id ?? null;
+    const { data, loading, error } = useEmergencyCards(householdId);
+    const [notice, setNotice] = useState<string | null>(null);
+    const mine = data?.find((p) => p.person_id === me) ?? null;
+
+    return (
+        <Card className="account-card">
+            <h2>Emergency card</h2>
+            <p className="muted">
+                What someone helping would need to know: allergies, medicines, who to call and where things are kept. It shows in every
+                household you're in unless you keep it to yourself, and the Emergency tab prints it for the fridge or a wallet.
+            </p>
+            {notice && <Alert tone="success">{notice}</Alert>}
+            {householdsLoading ? (
+                <Spinner />
+            ) : !householdId ? (
+                <p className="muted">Join a household to keep an emergency card.</p>
+            ) : loading ? (
+                <Spinner />
+            ) : error ? (
+                <Alert tone="error">{error}</Alert>
+            ) : mine ? (
+                <EmergencyCardForm person={mine} inline self onDone={() => setNotice('Saved.')} />
+            ) : (
+                <p className="muted">Your household details are still loading.</p>
+            )}
         </Card>
     );
 }

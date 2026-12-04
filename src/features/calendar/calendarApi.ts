@@ -1,6 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
+import { useAsyncData } from '../../lib/useAsyncData';
 
 export interface CalendarEvent {
     id: string;
@@ -165,4 +166,12 @@ export async function deleteEvent(id: string): Promise<void> {
 
     const { error } = await supabase.from('events').delete().eq('id', id);
     if (error) throw error;
+}
+
+/**
+ * The signed-in person's id as data, sharing fetchMyPersonId()'s cache entry.
+ * It must not call fetchMyPersonId(): a query can't await its own key.
+ */
+export function useMyPersonId() {
+    return useAsyncData(['me', 'person-id'], loadMyPersonId, undefined, { staleTime: Infinity });
 }

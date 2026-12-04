@@ -3,8 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Alert, Button, Card, FormField, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { useAsyncData } from '../../lib/useAsyncData';
-import { fetchMyPersonId } from '../calendar/calendarApi';
+import { useMyPersonId } from '../calendar/calendarApi';
 import { PHOTO_ACCEPT, checkPhoto } from '../kitchen/recipePhotosApi';
 import { useAccess } from '../members';
 import { usePlantPeople, type Houseplant, type PlantPhoto } from './houseplantApi';
@@ -49,7 +48,7 @@ export function PlantPhotos({
     const confirm = useConfirm();
     const { can } = useAccess(householdId);
     const canManage = can('manage_content');
-    const { data: me } = useAsyncData(['me', 'person-id'], fetchMyPersonId, undefined, { staleTime: Infinity });
+    const { data: me } = useMyPersonId();
     const people = usePlantPeople(householdId);
     const names = useMemo(() => new Map(people.map((p) => [p.person_id, p.display_name])), [people]);
     const name = plantName(plant);

@@ -33,13 +33,26 @@ export function EmergencyCardDialog({ person }: { person: EmergencyPerson }) {
     );
 }
 
-/** Every field of one person's card, inside EmergencyCardDialog. */
-export function EmergencyCardForm({ person, onDone }: { person: EmergencyPerson; onDone: () => void }) {
+/**
+ * Every field of one person's card. In a dialog from the Emergency tab, or
+ * inline on Your profile, where `self` reads the card as "my".
+ */
+export function EmergencyCardForm({
+    person,
+    onDone,
+    inline = false,
+    self = false,
+}: {
+    person: EmergencyPerson;
+    onDone: () => void;
+    inline?: boolean;
+    self?: boolean;
+}) {
     const [card, setCard] = useState<EmergencyCard>(person.card ?? EMPTY_CARD);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const id = (field: string) => `emergency-${field}-${person.person_id}`;
-    const theirs = `${person.display_name}'s`;
+    const theirs = self ? 'my' : `${person.display_name}'s`;
     const set = <K extends keyof EmergencyCard>(key: K, value: EmergencyCard[K]) => setCard((c) => ({ ...c, [key]: value }));
     const text = (key: keyof EmergencyCard) => (card[key] as string | null) ?? '';
 
@@ -74,7 +87,11 @@ export function EmergencyCardForm({ person, onDone }: { person: EmergencyPerson;
                 <label className="share-option">
                     <input type="radio" name={id('visibility')} checked={card.visibility === 'private'} onChange={() => set('visibility', 'private')} />
                     <span>
-                        {person.has_login ? `Only ${person.display_name}` : `Only ${person.display_name}, and people who manage members`}
+                        {self
+                            ? 'Only me'
+                            : person.has_login
+                              ? `Only ${person.display_name}`
+                              : `Only ${person.display_name}, and people who manage members`}
                     </span>
                 </label>
             </fieldset>
@@ -188,10 +205,12 @@ export function EmergencyCardForm({ person, onDone }: { person: EmergencyPerson;
             </div>
 
             {error && <Alert tone="error">{error}</Alert>}
-            <div className="dialog__actions">
-                <Dialog.Close asChild>
-                    <Button variant="secondary">Cancel</Button>
-                </Dialog.Close>
+            <div className={inline ? 'row' : 'dialog__actions'}>
+                {!inline && (
+                    <Dialog.Close asChild>
+                        <Button variant="secondary">Cancel</Button>
+                    </Dialog.Close>
+                )}
                 <Button loading={busy} onClick={() => void save()}>
                     Save
                 </Button>

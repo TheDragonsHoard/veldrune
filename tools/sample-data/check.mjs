@@ -70,6 +70,7 @@ const ALL_PAGES = [
     ['Emergency', '/h/h1/emergency', '.emergency-card'],
     ['Profile', '/account', '#profileName'],
     ['Profile health', '/account?tab=health', '.diet-checks'],
+    ['Profile emergency', '/account?tab=emergency', '.emergency-form__group'],
     ['Profile weather', '/account?tab=weather', '.profile-choices'],
     ['Profile notifications', '/account?tab=notifications', '.push-kinds__list'],
     ['Profile household', '/account?tab=household', '.profile-setting'],

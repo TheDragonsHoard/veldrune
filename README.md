@@ -1,75 +1,94 @@
-# React + TypeScript + Vite
+# Veldrune
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A household command center for families, roommates and multigenerational homes: a shared calendar, shopping list, pantry, recipe book, meal plan, chores, pets, garden, budget and messages, with roles and permissions for everyone in the home. Each person can have a login, or be managed by someone who does.
 
-Currently, two official plugins are available:
+It runs in the browser and installs to a phone's home screen, works offline for reading and shopping ticks, and sends phone notifications.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Built with
 
-## React Compiler
+| Part | What |
+| --- | --- |
+| App | Vite, React 19, TypeScript, React Router, TanStack Query, Radix UI, motion; plain CSS from design tokens (`src/styles/tokens.css`) |
+| Backend | Supabase: Postgres with row-level security on every table, Auth (Google sign-in), Realtime, Storage, Edge Functions (Deno), pg_cron and pg_net |
+| Free services | Google Calendar API, Kroger Products API, USDA FoodData Central, Open Food Facts and Open Prices, TheMealDB, the National Weather Service, the USDA plant hardiness zone map, Wikidata |
+| Hosting | Vercel (the app), Supabase (everything else) |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started
 
-## Expanding the ESLint configuration
+You need Node 24 and a Supabase project.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm ci
+cp .env.example .env.local   # then fill in the two values
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+`.env.local` holds the project's public address and anonymous key (Supabase dashboard > Project Settings > API):
 
 ```
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon key>
+```
+
+Never commit `.env.local`, and never put a service-role key in the app.
+
+### Without a database
+
+```bash
+npm run dev:sample
+```
+
+serves the whole app at http://localhost:5199 on sample data, with no sign-in. Changes aren't kept. It's the quickest way to look at a page.
+
+## Scripts
+
+| Command | Does |
+| --- | --- |
+| `npm run dev` | The app against your Supabase project |
+| `npm run dev:sample` | The app on sample data (port 5199) |
+| `npm run build` | Type check and production build into `dist/` |
+| `npm test` | Unit tests (Vitest), in America/Chicago time |
+| `npm run lint` | ESLint; kept at zero problems |
+| `npm run check:pages` | Every page at phone, tablet and desktop width in a real browser: content shows, no errors, no sideways scroll, an axe-core accessibility scan in light and dark mode, and a count of database requests. `-- --build` checks the production build, `-- --shots` saves screenshots. First time: `npx playwright install chromium` |
+
+GitHub Actions (`.github/workflows/checks.yml`) runs the type check, lint, tests, build, `deno check` on the Edge Functions, and the page checks on every push and pull request.
+
+## Project layout
+
+```
+src/
+  components/      shared UI (Button, Card, Tabs, dialogs...), icons, the app shell
+  features/        one folder per area: page, components, API module, hooks, and pure maths with tests beside it
+  lib/             Supabase client and generated types, data loading, offline cache
+  styles/          tokens.css and one stylesheet per area
+supabase/
+  *.sql            migrations, applied in the order listed in CLAUDE.md
+  functions/       Edge Functions; _shared/ holds code used by several, some of it also read by the app
+tools/
+  sample-data/     the sample-data stand-in and the page checker (development only)
+```
+
+`CLAUDE.md` is the full handoff: conventions, every feature with the owner's decisions behind it, the migration order and the deployment notes.
+
+## Database changes
+
+Migrations are SQL files in `supabase/`, run against the project in order and followed by their check queries. After each one, regenerate the types and type check:
+
+```bash
+npx supabase gen types typescript --remote --schema public > src/lib/database.types.ts
+npx tsc -b
+```
+
+Row-level security is the real permission check; the app only hides or shows controls.
+
+## Edge Functions
+
+```bash
+npx supabase functions deploy <name>
+```
+
+`google-calendar-callback`, `send-push`, `find-deals` and `garden-check` are deployed with `--no-verify-jwt`; each checks its own secret header or the caller's sign-in instead. The secrets each function needs are listed by name in CLAUDE.md. They're set with `npx supabase secrets set` and never written into the repo.
+
+## Deploying
+
+Vercel builds `main` (`npm run build`, output `dist/`); `vercel.json` sends every path to the app. Database migrations must be applied before the app that reads them is deployed.

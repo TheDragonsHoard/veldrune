@@ -67,6 +67,7 @@ const ALL_PAGES = [
     ['Trends', '/h/h1/trends', '.chart__columns'],
     ['Trends items', '/h/h1/trends?tab=items', '.bar-list'],
     ['Manage', '/h/h1/manage', '.manage-grid'],
+    ['Emergency', '/h/h1/emergency', '.emergency-card'],
     ['Profile', '/account', '#profileName'],
     ['Profile health', '/account?tab=health', '.diet-checks'],
     ['Profile weather', '/account?tab=weather', '.profile-choices'],

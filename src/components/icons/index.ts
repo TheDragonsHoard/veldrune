@@ -38,4 +38,7 @@ export {
     CalendarDays as CalendarIcon,
     Mic as MicIcon,
     Square as StopIcon,
+    // Emergency info
+    Phone as PhoneIcon,
+    Printer as PrintIcon,
 } from 'lucide-react';

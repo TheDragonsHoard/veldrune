@@ -35,6 +35,7 @@ const pageLoaders = {
     BudgetPage: () => import('./features/budget/BudgetPage'),
     TrendsPage: () => import('./features/trends/TrendsPage'),
     ManagePage: () => import('./features/households/ManagePage'),
+    EmergencyPage: () => import('./features/emergency/EmergencyPage'),
     MealsPage: () => import('./features/meals/MealsPage'),
     GardenPage: () => import('./features/garden/GardenPage'),
     GardenCropPage: () => import('./features/garden/GardenCropPage'),
@@ -79,6 +80,7 @@ const MessagesPage = page('MessagesPage');
 const BudgetPage = page('BudgetPage');
 const TrendsPage = page('TrendsPage');
 const ManagePage = page('ManagePage');
+const EmergencyPage = page('EmergencyPage');
 const MealsPage = page('MealsPage');
 const GardenPage = page('GardenPage');
 const GardenCropPage = page('GardenCropPage');
@@ -164,6 +166,7 @@ export default function App() {
                     <Route path="/h/:householdId/budget" element={<BudgetPage />} />
                     <Route path="/h/:householdId/trends" element={<TrendsPage />} />
                     <Route path="/h/:householdId/manage" element={<ManagePage />} />
+                    <Route path="/h/:householdId/emergency" element={<EmergencyPage />} />
                     <Route path="/h/:householdId/meals" element={<MealsPage />} />
                     <Route path="/h/:householdId/garden" element={<GardenPage />} />
                     <Route path="/h/:householdId/plants" element={<HouseplantsPage />} />

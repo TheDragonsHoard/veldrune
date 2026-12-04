@@ -1,0 +1,229 @@
+/*
+  EMERGENCY INFO CARDS
+  Each person's card (EmergencyCardView), the form behind it (EmergencyCardForm)
+  and the printed copy. Everything follows the tokens; the print block is black
+  on white on purpose, since a printed card may be the only copy to hand.
+*/
+
+.emergency-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: var(--space-4);
+    align-items: start;
+}
+
+.emergency-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    break-inside: avoid;
+}
+
+.emergency-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.emergency-card__name {
+    margin: 0;
+    font-size: var(--text-lg);
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+}
+
+.emergency-card__pronouns {
+    font-size: var(--text-sm);
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+
+.emergency-card__born,
+.emergency-card__updated {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xs);
+}
+
+.emergency-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.emergency-badge {
+    padding: 0 var(--space-2);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.emergency-card__allergies {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+    font-size: var(--text-sm);
+}
+
+.emergency-card__allergies--none {
+    background: var(--color-surface-muted);
+    color: var(--color-text-muted);
+}
+
+.emergency-card__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.emergency-card__row {
+    display: grid;
+    grid-template-columns: minmax(7rem, 12rem) 1fr;
+    gap: var(--space-2);
+}
+
+.emergency-card__row dt {
+    font-weight: 600;
+}
+
+.emergency-card__row dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.emergency-card__people,
+.emergency-card__meds {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.emergency-card__people li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.emergency-card__call {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.emergency-card__call:hover {
+    text-decoration: underline;
+}
+
+/* The form */
+
+.emergency-form__group {
+    margin: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.emergency-form__group legend {
+    padding: 0 var(--space-1);
+}
+
+.emergency-form__group .share-option {
+    align-items: flex-start;
+}
+
+.emergency-form__group .share-option input {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+}
+
+.emergency-form__hint {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xs);
+}
+
+.emergency-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-3);
+}
+
+.emergency-person-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.emergency-person-row > .field {
+    flex: 1 1 8rem;
+    min-width: 0;
+}
+
+.emergency-person-row + .emergency-person-row {
+    margin-top: var(--space-2);
+}
+
+@media (max-width: 600px) {
+    .emergency-card__row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .emergency-person-row {
+        padding-bottom: var(--space-2);
+        border-bottom: 1px solid var(--color-border);
+    }
+}
+
+/* Black on white: a printed card may be the only copy to hand */
+@media print {
+    .app-header,
+    .household-nav,
+    .offline-bar,
+    .emergency-page__actions,
+    .emergency-card__badges button {
+        display: none !important;
+    }
+
+    body {
+        background: #fff;
+        color: #000;
+    }
+
+    .emergency-list {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .emergency-card {
+        border-color: #000;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    .emergency-card__allergies {
+        border: 1px solid #000;
+        background: none;
+        color: #000;
+    }
+
+    .emergency-card__call {
+        color: #000;
+    }
+}

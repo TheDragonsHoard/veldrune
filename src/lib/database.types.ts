@@ -1120,6 +1120,94 @@ export type Database = {
           },
         ]
       }
+      emergency_cards: {
+        Row: {
+          blood_type: string | null
+          communication: string | null
+          contacts: NonNullable<Json>
+          date_of_birth: string | null
+          doctors: NonNullable<Json>
+          hospital: string | null
+          insurance_group: string | null
+          insurance_member_id: string | null
+          insurance_provider: string | null
+          language: string | null
+          medical_notes: string | null
+          organ_donor: boolean | null
+          person_id: string
+          pharmacy: string | null
+          pronouns: string | null
+          show_conditions: boolean
+          show_meds: boolean
+          updated_at: string
+          updated_by: string | null
+          visibility: string
+          wishes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          blood_type?: string | null
+          communication?: string | null
+          contacts?: NonNullable<Json>
+          date_of_birth?: string | null
+          doctors?: NonNullable<Json>
+          hospital?: string | null
+          insurance_group?: string | null
+          insurance_member_id?: string | null
+          insurance_provider?: string | null
+          language?: string | null
+          medical_notes?: string | null
+          organ_donor?: boolean | null
+          person_id: string
+          pharmacy?: string | null
+          pronouns?: string | null
+          show_conditions?: boolean
+          show_meds?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          visibility?: string
+          wishes?: string | null
+        }
+        Update: {
+          blood_type?: string | null
+          communication?: string | null
+          contacts?: NonNullable<Json>
+          date_of_birth?: string | null
+          doctors?: NonNullable<Json>
+          hospital?: string | null
+          insurance_group?: string | null
+          insurance_member_id?: string | null
+          insurance_provider?: string | null
+          language?: string | null
+          medical_notes?: string | null
+          organ_donor?: boolean | null
+          person_id?: string
+          pharmacy?: string | null
+          pronouns?: string | null
+          show_conditions?: boolean
+          show_meds?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          visibility?: string
+          wishes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emergency_cards_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "emergency_cards_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           all_day: boolean
@@ -4728,6 +4816,7 @@ export type Database = {
         Returns: number
       }
       close_my_account: { Args: Record<PropertyKey, never>; Returns: Json }
+      close_my_account_base: { Args: Record<PropertyKey, never>; Returns: Json }
       complete_home_task: {
         Args: {
           cost_cents_input: number
@@ -4856,6 +4945,27 @@ export type Database = {
           has_login: boolean
           person_id: string
         }[]
+      }
+      emergency_cards: {
+        Args: { hid: string }
+        Returns: {
+          allergies: string[]
+          avoid: string[]
+          can_edit: boolean
+          card: Json
+          conditions: string[]
+          custom_conditions: string[]
+          diets: string[]
+          display_name: string
+          has_login: boolean
+          medicines: Json
+          person_id: string
+          visible: boolean
+        }[]
+      }
+      emergency_people_ok: {
+        Args: { need_phone: boolean; v: Json }
+        Returns: boolean
       }
       estimate_shopping_price: {
         Args: {
@@ -5252,6 +5362,10 @@ export type Database = {
           weekdays_input: number[]
         }
         Returns: string
+      }
+      save_emergency_card: {
+        Args: { card_input: Json; person_id_input: string }
+        Returns: undefined
       }
       save_home_task: {
         Args: {

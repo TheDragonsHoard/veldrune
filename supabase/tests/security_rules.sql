@@ -375,6 +375,79 @@ begin
   reset role;
 
   -- =====================================================================
+  -- Emergency cards: read by the household unless private; medicines and
+  -- conditions only when the person says so
+  -- =====================================================================
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  perform save_emergency_card(ben, '{"blood_type":"O+","contacts":[{"name":"Test Contact","relation":"Sister","phone":"615-555-0100"}]}');
+  begin
+    perform save_emergency_card(ana, '{"blood_type":"A+"}');
+    insert into results (test, passed) values ('Member cannot change someone else''s emergency card', false);
+  exception when others then
+    insert into results (test, passed) values ('Member cannot change someone else''s emergency card', true);
+  end;
+  begin
+    perform save_emergency_card(kit, '{"blood_type":"A+"}');
+    insert into results (test, passed) values ('Member without Members permission cannot change a child''s emergency card', false);
+  exception when others then
+    insert into results (test, passed) values ('Member without Members permission cannot change a child''s emergency card', true);
+  end;
+  begin
+    perform save_emergency_card(ben, '{"contacts":[{"name":"No phone"}]}');
+    insert into results (test, passed) values ('An emergency contact must have a phone number', false);
+  exception when others then
+    insert into results (test, passed) values ('An emergency contact must have a phone number', true);
+  end;
+  begin
+    perform count(*) from emergency_cards;
+    insert into results (test, passed) values ('Emergency cards are read only through emergency_cards()', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Emergency cards are read only through emergency_cards()', true);
+  end;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The household reads a card shared with it', e.visible and e.card ->> 'blood_type' = 'O+' and e.card -> 'contacts' -> 0 ->> 'phone' = '615-555-0100'
+      from emergency_cards(hid) e where e.person_id = ben;
+  perform save_emergency_card(ana, '{"blood_type":"B-","show_meds":false}');
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A card shows medicines only when its person says so', medicines is null from emergency_cards(hid) where person_id = ana;
+  perform save_emergency_card(kit, '{"blood_type":"AB+","show_conditions":true,"visibility":"household"}');
+  insert into results (test, passed)
+    select 'Members permission can fill in a child''s emergency card', count(*) = 1 from emergency_cards(hid) e where e.person_id = kit and e.card ->> 'blood_type' = 'AB+';
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform save_emergency_card(ana, '{"blood_type":"B-","show_meds":true}');
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Once allowed, the card lists their medicines', jsonb_array_length(medicines) = 1 from emergency_cards(hid) where person_id = ana;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform save_emergency_card(ana, '{"blood_type":"B-","visibility":"private"}');
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A private card is hidden from the household', not e.visible and e.card is null from emergency_cards(hid) e where e.person_id = ana;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A child''s card shows their conditions once allowed', conditions = array['celiac'] from emergency_cards(hid) where person_id = kit;
+  insert into results (test, passed)
+    select 'Data download includes your emergency card', export_my_data() -> 'emergency_card' ->> 'blood_type' = 'O+';
+  begin
+    perform close_my_account_base();
+    insert into results (test, passed) values ('The old account closing is not callable', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('The old account closing is not callable', true);
+  end;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Outsiders read no emergency cards', count(*) = 0 from emergency_cards(hid);
+  reset role;
+
+  -- =====================================================================
   -- Downloading your data and closing your account
   -- =====================================================================
   set local role authenticated;
@@ -420,6 +493,7 @@ begin
            not exists (select 1 from rewards_cards where id = card)
        and not exists (select 1 from memberships where person_id = ben and (ends_on is null or ends_on >= current_date))
        and (select display_name = 'Former member' and user_id is null from people where id = ben)
+       and not exists (select 1 from emergency_cards where person_id = ben)
        and exists (select 1 from households where id = hid);
 
   set local role authenticated;

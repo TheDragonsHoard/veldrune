@@ -50,6 +50,8 @@ serves the whole app at http://localhost:5199 on sample data, with no sign-in. C
 | `npm test` | Unit tests (Vitest), in America/Chicago time |
 | `npm run lint` | ESLint; kept at zero problems |
 | `npm run test:security` | The row-level security tests against the linked Supabase project (`supabase/tests/security_rules.sql`); every change they make is undone |
+| `npm run errors` | Veldrune's error log: what broke in people's browsers (`-- --days 30`, `-- --stack`) |
+| `npm run backup` | A copy of every row in the database, saved to `OneDriveVeldrune backups` (see Backups) |
 | `npm run check:pages` | Every page at phone, tablet and desktop width in a real browser: content shows, no errors, no sideways scroll, an axe-core accessibility scan in light and dark mode, and a count of database requests. `-- --build` checks the production build, `-- --shots` saves screenshots. First time: `npx playwright install chromium` |
 
 GitHub Actions (`.github/workflows/checks.yml`) runs the type check, lint, tests, build, `deno check` on the Edge Functions, and the page checks on every push and pull request.
@@ -94,6 +96,18 @@ npx supabase functions deploy <name>
 ```
 
 `google-calendar-callback`, `send-push`, `find-deals` and `garden-check` are deployed with `--no-verify-jwt`; each checks its own secret header or the caller's sign-in instead. The secrets each function needs are listed by name in CLAUDE.md. They're set with `npx supabase secrets set` and never written into the repo.
+
+## Backups
+
+`npm run backup` reads every table through the Supabase CLI (read-only; no Docker needed) and saves one `veldrune-YYYY-MM-DD.json.gz` file, keeping the latest 8. Windows Task Scheduler runs it every Sunday as "Veldrune weekly backup" (`tools/backup.cmd`, logging to `%LOCALAPPDATA%Veldruneackup.log`). To set it up on another PC:
+
+```powershell
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "<repo>	oolsackup.cmd"'
+$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 10am
+Register-ScheduledTask -TaskName 'Veldrune weekly backup' -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
+```
+
+A backup holds rows, not the schema (that's `supabase/migrations/`) or the photos (Supabase Storage). To restore, apply the migrations to a fresh project, then insert the rows.
 
 ## Deploying
 

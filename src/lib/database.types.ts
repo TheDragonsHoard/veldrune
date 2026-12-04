@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_errors: {
+        Row: {
+          browser: string | null
+          count: number
+          fingerprint: string
+          first_seen: string
+          id: number
+          kind: string
+          last_seen: string
+          message: string
+          page: string | null
+          release: string | null
+          stack: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          browser?: string | null
+          count?: number
+          fingerprint: string
+          first_seen?: string
+          id?: never
+          kind: string
+          last_seen?: string
+          message: string
+          page?: string | null
+          release?: string | null
+          stack?: string | null
+        }
+        Update: {
+          browser?: string | null
+          count?: number
+          fingerprint?: string
+          first_seen?: string
+          id?: never
+          kind?: string
+          last_seen?: string
+          message?: string
+          page?: string | null
+          release?: string | null
+          stack?: string | null
+        }
+        Relationships: []
+      }
       budget_bill_shares: {
         Row: {
           bill_id: string
@@ -3968,6 +4011,17 @@ export type Database = {
         Args: { membership_id_input: string }
         Returns: undefined
       }
+      report_app_error: {
+        Args: {
+          browser_input?: string
+          kind_input: string
+          message_input: string
+          page_input?: string
+          release_input?: string
+          stack_input?: string
+        }
+        Returns: undefined
+      }
       request_connection: { Args: { target_handle: string }; Returns: string }
       respond_connection: {
         Args: { accept: boolean; connection_id: string }
@@ -4083,6 +4137,10 @@ export type Database = {
           status_input: string
           title_input: string
         }
+        Returns: string
+      }
+      scrub_error_text: {
+        Args: { input: string; max_length: number }
         Returns: string
       }
       search_messages: {

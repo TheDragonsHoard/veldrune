@@ -7,7 +7,12 @@ import { queryClient } from './lib/queryClient';
 import App from './App';
 import { ConfirmProvider } from './components/ui';
 import { AuthProvider } from './features/auth';
+import { ErrorBoundary } from './components/layout/ErrorBoundary';
+import { startErrorReporting } from './lib/errorReport';
 import './styles/index.css';
+
+// Veldrune's own error log (lib/errorReport.ts); production only
+startErrorReporting();
 
 const loadMotionFeatures = () => import('./lib/motionFeatures').then((module) => module.default);
 
@@ -43,7 +48,9 @@ createRoot(document.getElementById('root')!).render(
                     <BrowserRouter>
                         <AuthProvider>
                             <ConfirmProvider>
-                                <App />
+                                <ErrorBoundary>
+                                    <App />
+                                </ErrorBoundary>
                             </ConfirmProvider>
                         </AuthProvider>
                     </BrowserRouter>

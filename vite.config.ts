@@ -45,6 +45,10 @@ export function ocrFiles(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), ocrFiles()],
+  // The release named in error reports (lib/errorReport.ts): Vercel's commit, else 'local'
+  define: {
+    __APP_RELEASE__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local'),
+  },
   build: {
     rolldownOptions: {
       output: {

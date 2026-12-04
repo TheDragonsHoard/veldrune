@@ -107,6 +107,12 @@ begin
   exception when insufficient_privilege then
     insert into results (test, passed) values ('Member cannot write someone else''s health conditions', true);
   end;
+  begin
+    perform count(*) from app_errors;
+    insert into results (test, passed) values ('Member cannot read the error log', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Member cannot read the error log', true);
+  end;
   update households set name = 'Renamed by Ben' where id = hid;
   get diagnostics changed = row_count;
   insert into results (test, passed) values ('Member cannot rename the household directly', changed = 0);

@@ -60,6 +60,16 @@ function Finder({ householdId }: { householdId: string }) {
     const [notice, setNotice] = useState<string | null>(null);
     const reviewRef = useRef<HTMLDivElement>(null);
 
+    // A suggested library recipe opens here for review (?library=<id>, from suggest/)
+    const libraryId = params.get('library');
+    const loadLinked = useCallback(() => fetchLibraryMeal(libraryId ?? ''), [libraryId]);
+    const linked = useAsyncData(['library-meal', libraryId], loadLinked, undefined, { enabled: Boolean(libraryId), staleTime: Infinity, refetchOnWindowFocus: false });
+    const [shownLinked, setShownLinked] = useState<string | null>(null);
+    if (libraryId && linked.data && shownLinked !== libraryId) {
+        setShownLinked(libraryId);
+        setReview({ draft: draftFromLibrary(linked.data), from: 'the recipe library', key: `library:${libraryId}` });
+    }
+
     // Titles already in the book, so library results can say so
     const book = useRecipeRows(householdId);
     const bookTitles = useMemo(
@@ -119,6 +129,12 @@ function Finder({ householdId }: { householdId: string }) {
                 onChange={(key) => update({ tab: key === 'library' ? '' : 'web' })}
             >
                 {notice && <Alert tone="info">{notice}</Alert>}
+                {libraryId && linked.loading && !review && (
+                    <div className="center">
+                        <Spinner />
+                    </div>
+                )}
+                {libraryId && linked.error && <Alert tone="error">{linked.error}</Alert>}
 
                 {review && (
                     <div ref={reviewRef}>

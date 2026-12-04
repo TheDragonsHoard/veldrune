@@ -20,7 +20,7 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 1000;
 
 /** Keys not worth keeping: external searches and one-off previews. */
-const SKIP = new Set(['recipe-library', 'recipe-import', 'cook-plan', 'restock-plan', 'nutrition-foods', 'nutrition-search']);
+const SKIP = new Set(['recipe-library', 'recipe-import', 'cook-plan', 'restock-plan', 'nutrition-foods', 'nutrition-search', 'suggest-typical', 'library-ingredients', 'suggest-library', 'library-meal']);
 
 interface Saved {
     schema: number;

@@ -79,7 +79,7 @@ export function useDeals(householdId: string) {
 }
 
 /** Just the deals, for the "on sale" line on the shopping list. */
-export function useSaleTags(householdId: string) {
+export function useSaleTags(householdId: string, staleTime = 0) {
     const load = useCallback(async () => {
         const { data, error } = await supabase
             .from('deals')
@@ -88,7 +88,7 @@ export function useSaleTags(householdId: string) {
         if (error) throw error;
         return (data ?? []) as Deal[];
     }, [householdId]);
-    return useAsyncData(['deals', householdId, 'tags'], load).data;
+    return useAsyncData(['deals', householdId, 'tags'], load, undefined, { staleTime }).data;
 }
 
 export function refreshDeals(householdId: string): Promise<void> {

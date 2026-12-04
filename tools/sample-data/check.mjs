@@ -74,6 +74,42 @@ const SESSION = [
 
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
+/** A library recipe for TheMealDB stand-in below. */
+const LIBRARY_MEAL = {
+    idMeal: '90001',
+    strMeal: 'Chicken and Pepper Skillet',
+    strCategory: 'Chicken',
+    strArea: 'American',
+    strInstructions: 'Brown the chicken.\nAdd the peppers and onion.\nSimmer until done.',
+    strMealThumb: null,
+    strSource: null,
+    strIngredient1: 'Chicken Thighs',
+    strMeasure1: '1 lb',
+    strIngredient2: 'Red Pepper',
+    strMeasure2: '2',
+    strIngredient3: 'Onion',
+    strMeasure3: '1',
+    strIngredient4: 'Olive Oil',
+    strMeasure4: '2 tbsp',
+};
+
+/** Answers the recipe library (TheMealDB) with sample data, so checks don't depend on the internet. */
+async function standInLibrary(context) {
+    await context.route('https://www.themealdb.com/**', (route) => {
+        const url = new URL(route.request().url());
+        const name = url.pathname.split('/').pop();
+        const meals =
+            name === 'list.php'
+                ? ['Chicken Thighs', 'Red Pepper', 'Onion', 'Eggs', 'Lettuce'].map((strIngredient) => ({ strIngredient }))
+                : name === 'filter.php'
+                  ? [{ idMeal: LIBRARY_MEAL.idMeal, strMeal: LIBRARY_MEAL.strMeal, strMealThumb: null }]
+                  : name === 'lookup.php' || name === 'search.php'
+                    ? [LIBRARY_MEAL]
+                    : null;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ meals }) });
+    });
+}
+
 async function checkPages(context, base) {
     const failures = [];
     const page = await context.newPage();
@@ -162,6 +198,7 @@ async function main() {
 
     try {
         const context = await browser.newContext();
+        await standInLibrary(context);
 
         console.log(`\nPages (${PAGES.length} pages × ${WIDTHS.length} widths, sample data at ${base})`);
         const failures = await checkPages(context, base);
@@ -172,6 +209,7 @@ async function main() {
 
         // A fresh context, so the count starts from an empty cache like a new visit
         const counting = await browser.newContext();
+        await standInLibrary(counting);
         const counts = await countRequests(counting, base);
         const total = Object.values(counts).reduce((a, b) => a + b, 0);
         console.log(`\nRequests for a session (overview, then ${SESSION.map((s) => s[0]).join(', ')}, back to the overview after each)`);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { lookUpOnUsda } from './nutritionApi';
+import { lookUpOnUsda, useAutoLookup } from './nutritionApi';
 import { formatAmount, leadingNumber, nameKey, percentDV, type IngredientNutrition, type Nutrient, type RecipeNutrition } from './nutritionMath';
 import { UsdaDialog } from './UsdaDialog';
 
@@ -42,7 +42,7 @@ const PROBLEMS: Record<NonNullable<IngredientNutrition['problem']>, string> = {
     'not found': 'not in Veldrune\'s table',
     'no amount': 'no amount given',
     'unknown unit': 'that unit can\'t be weighed',
-    'left out': 'left out',
+    'left out': 'not on USDA, or left out',
 };
 
 /**
@@ -59,6 +59,8 @@ export function NutritionPanel({ householdId, nutrition, ownNames, swapped }: Pr
     const missing = nutrition.ingredients.filter((i) => i.problem === 'not found');
     const uncounted = nutrition.ingredients.filter((i) => i.problem !== null);
     const perServing = nutrition.servings !== null;
+    // Unknown ingredients are looked up on USDA by themselves; the button is for trying again
+    useAutoLookup(householdId, missing.map((i) => i.name));
 
     async function lookUp() {
         setBusy(true);
@@ -135,7 +137,7 @@ export function NutritionPanel({ householdId, nutrition, ownNames, swapped }: Pr
                     </p>
                     {missing.length > 0 && (
                         <Button size="sm" variant="secondary" loading={busy} onClick={() => void lookUp()}>
-                            Look up {missing.length} on USDA
+                            Look up {missing.length} again on USDA
                         </Button>
                     )}
                     {message && <Alert tone={message.tone}>{message.text}</Alert>}
@@ -177,7 +179,7 @@ function amountAndName(ing: IngredientNutrition): string {
 }
 
 function sourceText(ing: IngredientNutrition): string {
-    if (ing.problem === 'left out') return 'Not counted (left out)';
+    if (ing.problem === 'left out') return 'Not counted: not on USDA, or left out. Change to pick a food.';
     // The food it matched helps only when the unit is the trouble
     if (ing.problem) return `Not counted: ${PROBLEMS[ing.problem]}${ing.problem === 'unknown unit' && ing.food ? ` (${ing.food.label})` : ''}`;
     if (!ing.food) return 'Nothing to count';

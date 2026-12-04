@@ -144,6 +144,8 @@ const tables: Record<string, Row[]> = {
         { id: 'pa5', household_id: H, name: 'Arborio rice', quantity: 1.5, unit: 'lb', low_at: 1, location: 'pantry', expires_on: null, added_by: 'p2' },
         { id: 'pa7', household_id: H, name: 'Dog food', quantity: 6, unit: 'cup', low_at: 4, location: 'pantry', expires_on: null, added_by: 'p1' },
         { id: 'pa8', household_id: H, name: 'Puppy pads', quantity: 14, unit: 'each', low_at: 6, location: 'pantry', expires_on: null, added_by: 'p1' },
+        { id: 'pa9', household_id: H, name: 'Red bell peppers', quantity: 3, unit: 'each', low_at: null, location: 'fridge', expires_on: day(2), added_by: 'p2' },
+        { id: 'pa10', household_id: H, name: 'Chicken thighs', quantity: 2, unit: 'lb', low_at: null, location: 'freezer', expires_on: null, added_by: 'p1' },
         { id: 'pa6', household_id: H, name: 'Beef stock', quantity: 2, unit: 'quart', low_at: 2, location: 'pantry', expires_on: null, added_by: 'p1' },
     ],
     // Prices remembered when items were checked off, for the Spending tab
@@ -233,6 +235,7 @@ const tables: Record<string, Row[]> = {
     ],
     garden_plantings: [
         { id: 'gp1', household_id: H, bed_id: 'gb1', crop_key: 'garlic', variety: 'Music', method: 'direct_sown', planted_on: day(-35), quantity: '40 cloves', harvest_from: day(205), harvest_to: day(235), status: 'growing', harvested_on: null, notes: 'Mulched with straw', created_by: 'p1', created_at: iso(-35) },
+        { id: 'gp4', household_id: H, bed_id: 'gb2', crop_key: 'lettuce', variety: 'Buttercrunch', method: 'direct_sown', planted_on: day(-50), quantity: '1 row', harvest_from: day(-3), harvest_to: day(12), status: 'growing', harvested_on: null, notes: null, created_by: 'p2', created_at: iso(-50) },
         { id: 'gp2', household_id: H, bed_id: 'gb1', crop_key: 'kale', variety: 'Lacinato', method: 'transplanted', planted_on: day(-70), quantity: '6 plants', harvest_from: day(-20), harvest_to: day(-5), status: 'growing', harvested_on: null, notes: null, created_by: 'p2', created_at: iso(-70) },
         { id: 'gp3', household_id: H, bed_id: 'gb2', crop_key: 'lettuce', variety: null, method: 'direct_sown', planted_on: day(-80), quantity: null, harvest_from: day(-35), harvest_to: day(-20), status: 'harvested', harvested_on: day(-25), notes: null, created_by: 'p1', created_at: iso(-80) },
     ],
@@ -250,7 +253,7 @@ const tables: Record<string, Row[]> = {
         { household_id: H, meal: 'lunch', weekdays: [0, 6] },
     ],
     meal_plan: [
-        { id: 'mp1', household_id: H, day: day(0), meal: 'dinner', recipe_id: 'r3', title: 'Weeknight Chicken Fajitas', notes: 'Ana is cooking', created_by: 'p2', created_at: iso(-2) },
+        { id: 'mp1', household_id: H, day: day(0), meal: 'lunch', recipe_id: 'r3', title: 'Weeknight Chicken Fajitas', notes: 'Ana is cooking', created_by: 'p2', created_at: iso(-2) },
         { id: 'mp2', household_id: H, day: day(1), meal: 'dinner', recipe_id: 'r2', title: 'Mushroom Risotto', notes: null, created_by: 'p1', created_at: iso(-2) },
         { id: 'mp3', household_id: H, day: day(2), meal: 'dinner', recipe_id: null, title: 'Pizza night (takeout)', notes: null, created_by: 'p1', created_at: iso(-1) },
         { id: 'mp4', household_id: H, day: day(-1), meal: 'dinner', recipe_id: 'r1', title: 'Braised Short Ribs', notes: null, created_by: 'p1', created_at: iso(-3) },

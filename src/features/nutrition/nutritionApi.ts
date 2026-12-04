@@ -1,9 +1,9 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { emptyNutrition, NUTRIENTS, recipeNutrition, type Food, type Grams, type NamedFood, type Nutrition, type RecipeNutrition } from './nutritionMath';
+import { emptyNutrition, nameKey, NUTRIENTS, recipeNutrition, type Food, type Grams, type NamedFood, type Nutrition, type RecipeNutrition } from './nutritionMath';
 
 const NO_FOODS: NamedFood[] = [];
 const NO_MATCHES = new Map<string, Food | null>();
@@ -125,4 +125,29 @@ export function useRecipeServings(recipeIds: string[]): Map<string, number | nul
         return new Map((data ?? []).map((r) => [r.id, r.servings]));
     }, [key]);
     return useAsyncData(['recipe-servings', key], load, undefined, { enabled: key.length > 0 }).data;
+}
+
+// Names already sent this session (household:name), and whether a lookup is running
+const tried = new Set<string>();
+let lookingUp = false;
+
+/**
+ * Looks up ingredients the built-in table doesn't know on USDA by itself, up
+ * to 12 at a time and each name once a session (nutrition_phase43). Matches
+ * refresh nutrition_matches, which brings the next names, if any.
+ */
+export function useAutoLookup(householdId: string, names: string[]): void {
+    const key = [...new Set(names.map(nameKey))].sort().join('|');
+    useEffect(() => {
+        if (!key || lookingUp) return;
+        const fresh = key.split('|').filter((n) => !tried.has(`${householdId}:${n}`)).slice(0, 12);
+        if (fresh.length === 0) return;
+        lookingUp = true;
+        for (const n of fresh) tried.add(`${householdId}:${n}`);
+        lookUpOnUsda(householdId, fresh)
+            .catch(() => undefined)
+            .finally(() => {
+                lookingUp = false;
+            });
+    }, [householdId, key]);
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Card, Stack } from '../../components/ui';
 import type { PantryItem } from '../kitchen/kitchenApi';
@@ -7,11 +7,13 @@ import { LowAfterCooking } from '../kitchen/LowAfterCooking';
 import { MealDialog } from './MealDialog';
 import { MEAL_LABELS, MEALS, plannedFor, toIso, weekDays, weekStart } from './mealMath';
 import { useMeals } from './mealsApi';
+import { DinnerIdeas } from '../suggest/DinnerIdeas';
 
 /**
  * The overview's "Today's meals" (owner, Dec 2, 2026): what's planned today,
  * dinner included, with "We made this" on recipes so the pantry keeps up. With
- * no dinner planned, one tap plans it.
+ * no dinner planned, one tap plans it, and the best dinner ideas show
+ * (suggest/: suiting everyone, cheap, from the pantry, healthy).
  *
  * Reads the same week as the Meals page (['meals', id, sunday, saturday]), so
  * the two share one cached copy.
@@ -25,6 +27,7 @@ export function TodayMealsTile({ householdId }: { householdId: string }) {
 
     const todays = MEALS.flatMap((meal) => plannedFor(meals, today, meal).map((item) => ({ meal, item })));
     const hasDinner = todays.some((t) => t.meal === 'dinner');
+    const recent = useMemo(() => new Set(meals.flatMap((m) => (m.recipe_id ? [m.recipe_id] : []))), [meals]);
 
     return (
         <Card elevated>
@@ -82,6 +85,8 @@ export function TodayMealsTile({ householdId }: { householdId: string }) {
                         }}
                     />
                 )}
+
+                {!loading && !error && !hasDinner && <DinnerIdeas householdId={householdId} day={today} recent={recent} />}
 
                 <div className="today-meals__footer">
                     {!loading && !error && !hasDinner && (

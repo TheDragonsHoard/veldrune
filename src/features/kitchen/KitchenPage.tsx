@@ -24,11 +24,13 @@ import { useRecipes } from './useRecipes';
 import { useProfiles } from '../health/healthApi';
 import { recipeFit, type RecipeFit } from '../health/tailor';
 import { eatingFrom, useEating } from '../health/useEating';
-import { useNutritionData } from '../nutrition/nutritionApi';
+import { useAutoLookup, useNutritionData } from '../nutrition/nutritionApi';
 import { recipeNutrition, type Nutrition } from '../nutrition/nutritionMath';
+import { bookCandidates, useSuggestions } from '../suggest/suggestApi';
+import { SuggestionList } from '../suggest/SuggestionList';
 
 type StatusFilter = 'all' | 'to_try' | 'house';
-type SortKey = 'az' | 'newest' | 'quickest';
+type SortKey = 'az' | 'newest' | 'quickest' | 'value';
 type FitFilter = 'all' | 'ok' | 'swaps';
 
 const FIT_FILTERS: { key: FitFilter; label: string }[] = [
@@ -63,6 +65,7 @@ const SORTS: { key: SortKey; label: string }[] = [
     { key: 'az', label: 'A to Z' },
     { key: 'newest', label: 'Newest first' },
     { key: 'quickest', label: 'Quickest first' },
+    { key: 'value', label: 'Best value' },
 ];
 
 const COURSE_KEYS: string[] = [...GROUP_ORDER];
@@ -81,9 +84,12 @@ export function KitchenPage() {
     );
 }
 
-function sortRecipes(list: Recipe[], sort: SortKey): Recipe[] {
+function sortRecipes(list: Recipe[], sort: SortKey, costs: Map<string, number>): Recipe[] {
     const sorted = [...list];
-    if (sort === 'newest') {
+    if (sort === 'value') {
+        // Cost a serving of what isn't in the pantry (suggest/); unknown costs go last
+        sorted.sort((a, b) => (costs.get(a.id) ?? Infinity) - (costs.get(b.id) ?? Infinity) || a.title.localeCompare(b.title));
+    } else if (sort === 'newest') {
         sorted.sort((a, b) => b.created_at.localeCompare(a.created_at));
     } else if (sort === 'quickest') {
         // Recipes without a time go last
@@ -120,7 +126,7 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
     );
     const timeFilter = TIME_FILTERS.find((t) => t.key === params.get('time')) ?? null;
     const rawSort = params.get('sort');
-    const sort: SortKey = rawSort === 'newest' || rawSort === 'quickest' ? rawSort : 'az';
+    const sort: SortKey = rawSort === 'newest' || rawSort === 'quickest' || rawSort === 'value' ? rawSort : 'az';
     const rawFit = params.get('fits');
     const fitFilter: FitFilter = anyNeeds && (rawFit === 'ok' || rawFit === 'swaps') ? rawFit : 'all';
     const eatingParam = params.get('eating');
@@ -128,17 +134,34 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
 
     // Nutrition per serving for recipes that say how many they serve (nutrition_phase43)
     const nutritionData = useNutritionData(householdId);
-    const perServing = useMemo(() => {
+    const { perServing, unknown } = useMemo(() => {
         const map = new Map<string, Nutrition>();
-        if (!nutritionData) return map;
+        const names: string[] = [];
+        if (!nutritionData) return { perServing: map, unknown: names };
         for (const r of data.recipes) {
             const ingredients = data.ingredientsByRecipe.get(r.id) ?? [];
-            if (!r.servings || ingredients.length === 0) continue;
+            if (ingredients.length === 0) continue;
             const n = recipeNutrition(ingredients, r.servings, nutritionData.foods, nutritionData.matches);
-            if (n.counted > 0) map.set(r.id, n.perServing);
+            for (const i of n.ingredients) if (i.problem === 'not found') names.push(i.name);
+            if (r.servings && n.counted > 0) map.set(r.id, n.perServing);
         }
-        return map;
+        return { perServing: map, unknown: names };
     }, [nutritionData, data.recipes, data.ingredientsByRecipe]);
+    // Ingredients the built-in table doesn't know are looked up on USDA by themselves
+    useAutoLookup(householdId, unknown);
+
+    // Suggestions for who's eating (suggest/): the shelf, and costs for Best value
+    const candidates = useMemo(
+        () => (data.loading ? null : bookCandidates(data.recipes, data.ingredientsByRecipe, data.photoOf)),
+        [data.loading, data.recipes, data.ingredientsByRecipe, data.photoOf],
+    );
+    const eatingNow = useMemo(() => eatingFrom(profiles, eatingParam), [profiles, eatingParam]);
+    const suggestions = useSuggestions(householdId, { book: candidates, eating: eatingNow });
+    const costs = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const s of suggestions ?? []) if (s.candidate.source === 'book' && s.costPerServing !== null) map.set(s.candidate.id, s.costPerServing);
+        return map;
+    }, [suggestions]);
 
     // How each recipe sits with who's eating (diet_health_phase41; rules in health/)
     const fits = useMemo(() => {
@@ -200,8 +223,8 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
     }, [filtered]);
 
     const visible = useMemo(
-        () => sortRecipes(course === 'all' ? filtered : filtered.filter((r) => courseKey(r) === course), sort),
-        [filtered, course, sort],
+        () => sortRecipes(course === 'all' ? filtered : filtered.filter((r) => courseKey(r) === course), sort, costs),
+        [filtered, course, sort, costs],
     );
 
     // Chapters keep the book's course order; numerals follow the full book, so they don't shift as you filter
@@ -442,6 +465,18 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                             </span>
                         </div>
                     </section>
+
+                    {!filtersOn && course === 'all' && suggestions && suggestions.length > 0 && (
+                        <section className="book-suggest" aria-labelledby="book-suggest-title">
+                            <h3 className="section-title" id="book-suggest-title">
+                                Suggested for us
+                            </h3>
+                            <p className="muted book-suggest__note">
+                                Suits {anyNeeds && who.raw !== null ? 'who you are cooking for' : 'everyone'}, ranked by cost a serving, what's in the pantry, on sale or in the garden, and nutrition.
+                            </p>
+                            <SuggestionList householdId={householdId} suggestions={suggestions.slice(0, 4)} eating={who.raw} />
+                        </section>
+                    )}
 
                     <div className="book-layout">
                         <nav className="book-contents" aria-label="Chapters">

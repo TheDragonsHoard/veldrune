@@ -87,7 +87,7 @@ const NUT_MILKS = ['almond milk', 'oat milk', 'soy milk', 'rice milk', 'cashew m
 const NOT_DAIRY_BUTTERS = ['peanut butter', 'almond butter', 'cashew butter', 'apple butter', 'cocoa butter', 'sunflower butter', 'sunflower seed butter', 'nut butter', 'vegan butter', 'plant butter', 'seed butter', 'butternut', 'butter bean', 'butter lettuce'];
 
 const TAG_RULES: TagRule[] = [
-    { tag: 'meat', words: ['beef', 'steak', 'ground chuck', 'brisket', 'short rib', 'lamb', 'veal', 'venison', 'bison', 'goat meat', 'oxtail', 'beef broth', 'beef stock', 'meatball', 'liver', 'pepperoni', 'salami', 'hot dog'] },
+    { tag: 'meat', words: ['beef', 'steak', 'ribeye', 'rib eye', 'sirloin', 'filet mignon', 'flank', 'chuck', 'tri-tip', 'prime rib', 'pot roast', 'ground chuck', 'brisket', 'short rib', 'lamb', 'veal', 'venison', 'bison', 'goat meat', 'oxtail', 'beef broth', 'beef stock', 'meatball', 'liver', 'pepperoni', 'salami', 'hot dog'] },
     { tag: 'pork', words: ['pork', 'bacon', 'ham', 'prosciutto', 'pancetta', 'chorizo', 'pepperoni', 'salami', 'lard', 'guanciale', 'salt pork', 'fatback', 'ham hock', 'sausage'], except: ['chicken sausage', 'turkey sausage', 'vegan sausage', 'turkey bacon', 'hamburger bun', 'graham'] },
     { tag: 'meat', words: ['pork', 'bacon', 'ham', 'prosciutto', 'pancetta', 'chorizo', 'lard', 'sausage', 'ham hock'], except: ['vegan sausage', 'hamburger bun', 'graham'] },
     { tag: 'poultry', words: ['chicken', 'turkey', 'duck', 'quail', 'cornish hen', 'chicken broth', 'chicken stock'], except: ['chickpea'] },

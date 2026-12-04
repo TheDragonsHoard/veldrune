@@ -63,7 +63,7 @@ const NO_INGREDIENTS = new Map<string, RecipeIngredient[]>();
  * The ingredients of a few recipes (the week's planned meals), grouped by
  * recipe, for flagging them. Skipped when nobody has needs recorded.
  */
-export function useIngredientsOf(recipeIds: string[], enabled: boolean) {
+export function useIngredientsOf(recipeIds: string[], enabled: boolean, staleTime = 0) {
     const ids = [...new Set(recipeIds)].sort();
     const key = ids.join(',');
     const load = useCallback(async () => {
@@ -72,7 +72,7 @@ export function useIngredientsOf(recipeIds: string[], enabled: boolean) {
         for (const r of rows) map.set(r.recipe_id, [...(map.get(r.recipe_id) ?? []), r]);
         return map;
     }, [key]);
-    const query = useAsyncData(['recipe-ingredients', key], load, undefined, { enabled: enabled && ids.length > 0 });
+    const query = useAsyncData(['recipe-ingredients', key], load, undefined, { enabled: enabled && ids.length > 0, staleTime });
     return query.data ?? NO_INGREDIENTS;
 }
 

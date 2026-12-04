@@ -35,6 +35,7 @@ import { deleteMeal, refreshMeals, saveMealSlots, shopForRecipes, useMeals, useM
 import { useNutritionData, useRecipeServings } from '../nutrition/nutritionApi';
 import { formatAmount, percentDV, type Nutrition } from '../nutrition/nutritionMath';
 import { planNutrition, type PlanNutrition } from '../nutrition/planNutrition';
+import { SuggestMealDialog, SuggestWeekDialog } from '../suggest/SuggestDialogs';
 
 export function MealsPage() {
     return <HouseholdShell>{(household) => <MealsBoard householdId={household.id} />}</HouseholdShell>;
@@ -87,6 +88,12 @@ function MealsBoard({ householdId }: { householdId: string }) {
     }
 
     const toShop = recipesToShop(meals, today);
+    // Suggestions (suggest/): vary the week, and fill what's still empty from today on
+    const recent = useMemo(() => new Set(meals.flatMap((m) => (m.recipe_id ? [m.recipe_id] : []))), [meals]);
+    const emptySlots = useMemo(
+        () => days.filter((d) => d >= today).flatMap((d) => mealsForDay(d, slots, meals).filter((m) => plannedFor(meals, d, m).length === 0).map((meal) => ({ day: d, meal }))),
+        [days, today, slots, meals],
+    );
 
     return (
         <Stack gap="lg">
@@ -117,6 +124,7 @@ function MealsBoard({ householdId }: { householdId: string }) {
                             )}
                         </div>
                         <div className="row">
+                            <SuggestWeekDialog householdId={householdId} slots={emptySlots} recent={recent} />
                             <ShopWeekDialog householdId={householdId} recipeIds={toShop} stores={stores} />
                             <SlotsDialog householdId={householdId} slots={slots} />
                         </div>
@@ -143,6 +151,7 @@ function MealsBoard({ householdId }: { householdId: string }) {
                             profiles={anyNeeds ? profiles : []}
                             ingredients={ingredients}
                             plan={plan}
+                            recent={recent}
                             onRemove={(item) => void remove(item)}
                         />
                     ))}
@@ -163,6 +172,8 @@ interface DayCardProps {
     ingredients: Map<string, RecipeIngredient[]>;
     /** Nutrition for the week's planned recipes, once loaded. */
     plan: PlanNutrition | null;
+    /** Book recipes planned this week, for suggestions. */
+    recent: Set<string>;
     onRemove: (item: PlannedMeal) => void;
 }
 
@@ -171,7 +182,7 @@ function summaryOf(n: Nutrition): string {
     return `about ${formatAmount('kcal', n.kcal)} calories (${percentDV('kcal', n.kcal)}% of a day), ${formatAmount('protein', n.protein)} protein, ${formatAmount('sodium', n.sodium)} sodium`;
 }
 
-function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredients, plan, onRemove }: DayCardProps) {
+function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredients, plan, recent, onRemove }: DayCardProps) {
     const shown = mealsForDay(day, slots, meals);
     const extra = otherMeals(shown);
     const totals = plan?.byDay.get(day);
@@ -197,7 +208,10 @@ function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredient
                     <section key={meal} className="meals-slot" aria-label={`${MEAL_LABELS[meal]}, ${formatDay(day)}`}>
                         <div className="meals-slot__head">
                             <h4 className="meals-slot__label">{MEAL_LABELS[meal]}</h4>
-                            <MealDialog householdId={householdId} day={day} meal={meal} />
+                            <span className="meals-slot__buttons">
+                                {items.length === 0 && <SuggestMealDialog householdId={householdId} day={day} meal={meal} recent={recent} />}
+                                <MealDialog householdId={householdId} day={day} meal={meal} />
+                            </span>
                         </div>
                         {items.length === 0 ? (
                             <p className="muted meals-slot__empty">Nothing yet</p>

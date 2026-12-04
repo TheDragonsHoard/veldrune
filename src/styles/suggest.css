@@ -1,0 +1,146 @@
+/* Recipe suggestions (suggest/): the list, the book's shelf, the overview's
+   dinner ideas and the meal plan's week preview. */
+
+.suggestions {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.suggestion {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.suggestion__photo {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+}
+
+.suggestion__photo--empty {
+    display: block;
+    background: var(--color-surface-muted);
+}
+
+.suggestion__text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.suggestion__title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.suggestion__source {
+    justify-self: start;
+    margin-left: 0;
+}
+
+.suggestion__reasons {
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+}
+
+.suggestion__action {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* The recipe book's shelf */
+.book-suggest {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.book-suggest .suggestions {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+}
+
+.book-suggest__note {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+/* The overview's dinner ideas */
+.dinner-ideas {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.dinner-ideas__title {
+    margin: 0;
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+}
+
+/* Suggest and Add beside each meal */
+.meals-slot__buttons {
+    display: flex;
+    gap: var(--space-1);
+}
+
+/* Suggest the week */
+.week-plan {
+    display: grid;
+    gap: var(--space-2);
+    max-height: 26rem;
+    overflow-y: auto;
+}
+
+.week-plan__row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    align-items: start;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.week-plan__row input {
+    grid-row: span 2;
+    margin-top: 0.3rem;
+}
+
+.week-plan__when {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+}
+
+.week-plan__what {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.week-plan__what .muted {
+    font-size: var(--text-xs);
+}
+
+@media (max-width: 600px) {
+    .suggestion {
+        grid-template-columns: 3rem minmax(0, 1fr);
+    }
+
+    .suggestion__photo {
+        width: 3rem;
+        height: 3rem;
+    }
+
+    .suggestion__action {
+        grid-column: 2;
+        justify-content: flex-start;
+    }
+}

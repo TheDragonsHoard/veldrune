@@ -48,7 +48,9 @@ jobs:
         with:
           deno-version: 2.9.6
       - name: Deno check
-        run: deno check */index.ts
+        # The repo root has package.json, so Deno would expect node_modules (only this
+        # PC has one); the functions import npm: packages directly instead
+        run: deno check --node-modules-dir=none */index.ts
 
   pages:
     name: Page checks (phone, tablet, desktop)

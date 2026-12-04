@@ -26,6 +26,7 @@ import {
     type Store,
 } from './shoppingApi';
 import { useShopping } from './useShopping';
+import { VoiceAdd } from './voice/VoiceAdd';
 
 type Tab = 'list' | 'deals' | 'ad' | 'spending' | 'rewards';
 
@@ -138,6 +139,17 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                             <AddItemForm
                                 stores={stores}
                                 onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
+                            />
+                            <VoiceAdd
+                                stores={stores}
+                                onList={items.filter((i) => !i.checked_at).map((i) => i.name)}
+                                onAdd={async (spoken, storeId) => {
+                                    for (const s of spoken) {
+                                        await addShoppingItem({ householdId, name: s.name, quantity: s.quantity, notes: null, storeId });
+                                    }
+                                    setNotice(spoken.length === 1 ? `${spoken[0].name} added.` : `${spoken.length} items added.`);
+                                    if (navigator.onLine) await refresh();
+                                }}
                             />
                         </Stack>
                     </Card>

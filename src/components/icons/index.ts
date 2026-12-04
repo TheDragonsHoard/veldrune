@@ -36,4 +36,6 @@ export {
     Droplets as WaterIcon,
     Sprout as PlantIcon,
     CalendarDays as CalendarIcon,
+    Mic as MicIcon,
+    Square as StopIcon,
 } from 'lucide-react';

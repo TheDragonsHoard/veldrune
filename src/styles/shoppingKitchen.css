@@ -1142,3 +1142,21 @@
         color: var(--color-text-muted);
     }
 }
+
+/* Voice quick-add (shopping/voice) */
+.voice-listen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.voice-listen__status { overflow-wrap: anywhere; }
+
+.voice-items { display: grid; gap: var(--space-2); }
+
+.voice-add { justify-self: start; }
+
+@media (max-width: 600px) {
+    .voice-add { justify-self: stretch; }
+}

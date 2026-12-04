@@ -862,6 +862,11 @@ export type Database = {
       }
       deal_runs: {
         Row: {
+          ad_error: string | null
+          ad_items: number
+          ad_location_id: string | null
+          ad_run_at: string | null
+          ad_store_label: string | null
           household_id: string
           items_checked: number
           last_error: string | null
@@ -870,6 +875,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ad_error?: string | null
+          ad_items?: number
+          ad_location_id?: string | null
+          ad_run_at?: string | null
+          ad_store_label?: string | null
           household_id: string
           items_checked?: number
           last_error?: string | null
@@ -877,6 +887,11 @@ export type Database = {
           sources?: string[]
         }
         Update: {
+          ad_error?: string | null
+          ad_items?: number
+          ad_location_id?: string | null
+          ad_run_at?: string | null
+          ad_store_label?: string | null
           household_id?: string
           items_checked?: number
           last_error?: string | null
@@ -3431,6 +3446,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "units_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekly_ad_items: {
+        Row: {
+          brand: string | null
+          department: string
+          household_id: string
+          id: string
+          image_url: string | null
+          link: string | null
+          name: string
+          product_id: string
+          regular_cents: number
+          sale_cents: number
+          size: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brand?: string | null
+          department: string
+          household_id: string
+          id?: string
+          image_url?: string | null
+          link?: string | null
+          name: string
+          product_id: string
+          regular_cents: number
+          sale_cents: number
+          size?: string | null
+        }
+        Update: {
+          brand?: string | null
+          department?: string
+          household_id?: string
+          id?: string
+          image_url?: string | null
+          link?: string | null
+          name?: string
+          product_id?: string
+          regular_cents?: number
+          sale_cents?: number
+          size?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_ad_items_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"

@@ -14,17 +14,26 @@
       when there's money for it.
   Only item names, barcodes and the Kroger store number are sent out.
 
+  The weekly ad (weekly_ad_phase44.sql, Dec 3, 2026): Kroger's API has no
+  circular, so the ad is found by searching about 90 kinds of groceries at the
+  household's store (AD_SEARCHES in _shared/weeklyAd.ts) and keeping every
+  product with a sale price. It replaces the household's weekly_ad_items.
+  Households with the same store share one look in the daily job.
+
   Actions (POST JSON):
     { action: 'status' }                     signed in: is Kroger set up?
     { action: 'locations', zip }             signed in: Kroger stores near a ZIP code
     { action: 'check', householdId }         a member: look now (at most every 10 minutes)
+    { action: 'ad', householdId }            a member: fetch the weekly ad (at most hourly)
     { action: 'all' } + x-deals-secret       the daily pg_cron job (run_deal_check): every
-                                             household, then the daily digest
+                                             household, then the daily digest, then
+                                             each weekly ad older than 20 hours
   Deployed with --no-verify-jwt: 'all' checks DEALS_HOOK_SECRET, and the
   others check the caller's own sign-in below.
 */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { krogerDeal, openPricesDeal, bestDeal, searchTerm, type FoundDeal, type KrogerProduct, type OpenPrice } from '../_shared/dealsMatch.ts';
+import { AD_SEARCHES, mergeAd, type AdItem, type AdProduct } from '../_shared/weeklyAd.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -40,6 +49,9 @@ const TIMEOUT_MS = 8_000;
 const CHECK_EVERY_MS = 10 * 60_000;
 /** Lookups at once, to stay polite to both services. */
 const AT_ONCE = 4;
+/** How often a household can ask for a fresh weekly ad, and how old the daily job lets it get. */
+const AD_EVERY_MS = 60 * 60_000;
+const AD_DAILY_MS = 20 * 60 * 60_000;
 
 function json(body: unknown, status = 200): Response {
     return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -106,6 +118,96 @@ async function krogerLookup(itemName: string, locationId: string, storeLabel: st
     )) as { data?: KrogerProduct[] };
     const deals = (data.data ?? []).map((p) => krogerDeal(itemName, p, storeLabel)).filter((d): d is FoundDeal => d !== null);
     return bestDeal(deals);
+}
+
+/** One kind of grocery at the store: up to 50 products, with their prices there. */
+async function krogerAdSearch(term: string, locationId: string): Promise<AdProduct[]> {
+    const token = await getKrogerToken();
+    const data = (await getJson(
+        `${KROGER}/products?filter.term=${encodeURIComponent(term)}&filter.locationId=${encodeURIComponent(locationId)}&filter.limit=50`,
+        { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
+    )) as { data?: AdProduct[] };
+    return data.data ?? [];
+}
+
+interface FetchedAd {
+    items: AdItem[];
+    searched: number;
+    failed: number;
+    error: string | null;
+}
+
+/** Everything on sale at one Kroger store, found by searching each kind of grocery. */
+async function fetchAd(locationId: string): Promise<FetchedAd> {
+    const errors: string[] = [];
+    const found = await inBatches(AD_SEARCHES, async ({ term, department }) => {
+        try {
+            return { department, products: await krogerAdSearch(term, locationId) };
+        } catch (err) {
+            errors.push(err instanceof Error ? err.message : 'failed');
+            throw err;
+        }
+    });
+    const ok = found.filter((f): f is NonNullable<typeof f> => f !== null);
+    return {
+        items: mergeAd(ok),
+        searched: AD_SEARCHES.length,
+        failed: AD_SEARCHES.length - ok.length,
+        error: errors.length ? `Kroger: ${[...new Set(errors)].slice(0, 3).join('; ')}`.slice(0, 300) : null,
+    };
+}
+
+/**
+ * Fetches the weekly ad for a household's Kroger store and replaces its rows.
+ * `shared` holds looks already made in this run, by store, so households
+ * with the same store share one.
+ */
+async function refreshAd(admin: SupabaseClient, householdId: string, shared?: Map<string, Promise<FetchedAd>>) {
+    const { data: settings } = await admin
+        .from('deal_settings')
+        .select('kroger_location_id, kroger_store_label')
+        .eq('household_id', householdId)
+        .maybeSingle();
+    const locationId = settings?.kroger_location_id;
+    if (!krogerKeys() || !locationId) return { skipped: true };
+
+    let look = shared?.get(locationId);
+    if (!look) {
+        look = fetchAd(locationId);
+        shared?.set(locationId, look);
+    }
+    const ad = await look;
+
+    // When every search failed, keep the last ad rather than showing an empty one
+    if (ad.failed < ad.searched) {
+        const { error: deleteError } = await admin.from('weekly_ad_items').delete().eq('household_id', householdId);
+        if (deleteError) throw deleteError;
+        const rows = ad.items.map((i) => ({
+            household_id: householdId,
+            product_id: i.productId,
+            department: i.department,
+            name: i.name,
+            brand: i.brand,
+            size: i.size,
+            sale_cents: i.saleCents,
+            regular_cents: i.regularCents,
+            image_url: i.imageUrl,
+            link: i.link,
+        }));
+        for (let i = 0; i < rows.length; i += 500) {
+            const { error } = await admin.from('weekly_ad_items').insert(rows.slice(i, i + 500));
+            if (error) throw error;
+        }
+    }
+    const fresh = ad.failed < ad.searched;
+    await admin.from('deal_runs').upsert({
+        household_id: householdId,
+        ...(fresh
+            ? { ad_run_at: new Date().toISOString(), ad_location_id: locationId, ad_store_label: settings?.kroger_store_label ?? null, ad_items: ad.items.length }
+            : {}),
+        ad_error: ad.error,
+    });
+    return { items: ad.items.length, failed: ad.failed, error: ad.error };
 }
 
 // ---------- Open Prices ----------
@@ -236,7 +338,21 @@ Deno.serve(async (req) => {
                 summary.push({ failed: true });
             }
         }
-        return json({ households: summary.length, summary });
+        // Then the weekly ads, one look per store
+        const { data: runs } = await admin.from('deal_runs').select('household_id, ad_run_at');
+        const adAge = new Map((runs ?? []).map((r) => [r.household_id as string, r.ad_run_at ? new Date(r.ad_run_at as string).getTime() : 0]));
+        const shared = new Map<string, Promise<FetchedAd>>();
+        let ads = 0;
+        for (const { id } of households ?? []) {
+            if (Date.now() - (adAge.get(id) ?? 0) < AD_DAILY_MS) continue;
+            try {
+                const result = await refreshAd(admin, id, shared);
+                if (!('skipped' in result)) ads++;
+            } catch {
+                // One household's failure doesn't stop the rest
+            }
+        }
+        return json({ households: summary.length, summary, ads });
     }
 
     // Everything else is for someone signed in, acting as themselves
@@ -275,6 +391,28 @@ Deno.serve(async (req) => {
             return json(await checkHousehold(admin, body.householdId, (watched ?? []) as Watched[]));
         } catch (err) {
             return json({ error: err instanceof Error ? err.message : 'The deals check failed.' }, 500);
+        }
+    }
+
+    if (body.action === 'ad') {
+        if (typeof body.householdId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.householdId)) return json({ error: 'Bad request' }, 400);
+        // watched_items() refuses anyone who isn't a member, so this checks the caller
+        const { error } = await asCaller.rpc('watched_items', { household_id_input: body.householdId });
+        if (error) return json({ error: error.message }, 403);
+        if (!krogerKeys()) return json({ error: 'Kroger deals are not set up yet.' }, 400);
+        const [{ data: run }, { data: settings }] = await Promise.all([
+            admin.from('deal_runs').select('ad_run_at, ad_location_id').eq('household_id', body.householdId).maybeSingle(),
+            admin.from('deal_settings').select('kroger_location_id').eq('household_id', body.householdId).maybeSingle(),
+        ]);
+        if (!settings?.kroger_location_id) return json({ error: 'Choose a Kroger store on the Deals tab first.' }, 400);
+        const sameStore = run?.ad_location_id === settings.kroger_location_id;
+        if (sameStore && run?.ad_run_at && Date.now() - new Date(run.ad_run_at).getTime() < AD_EVERY_MS) {
+            return json({ fresh: true });
+        }
+        try {
+            return json(await refreshAd(admin, body.householdId));
+        } catch (err) {
+            return json({ error: err instanceof Error ? err.message : 'The weekly ad could not be fetched.' }, 500);
         }
     }
 

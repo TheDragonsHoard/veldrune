@@ -12,6 +12,7 @@ import { tickItem } from './offlineShopping';
 import { RestockDialog } from './RestockDialog';
 import { RewardsPanel } from './rewards/RewardsPanel';
 import { DealsPanel } from './deals/DealsPanel';
+import { WeeklyAdPanel } from './deals/WeeklyAdPanel';
 import { itemKey, percentOff, type Deal } from './deals/dealMath';
 import { useSaleTags } from './deals/dealsApi';
 import { SpendingPanel } from './SpendingPanel';
@@ -26,11 +27,12 @@ import {
 } from './shoppingApi';
 import { useShopping } from './useShopping';
 
-type Tab = 'list' | 'deals' | 'spending' | 'rewards';
+type Tab = 'list' | 'deals' | 'ad' | 'spending' | 'rewards';
 
 const SHOPPING_TABS: TabItem<Tab>[] = [
     { key: 'list', label: 'List' },
     { key: 'deals', label: 'Deals' },
+    { key: 'ad', label: 'Weekly ad' },
     { key: 'spending', label: 'Spending' },
     { key: 'rewards', label: 'Rewards' },
 ];
@@ -116,6 +118,8 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                 <SpendingPanel householdId={householdId} stores={stores} />
             ) : tab === 'deals' ? (
                 <DealsPanel householdId={householdId} stores={stores} />
+            ) : tab === 'ad' ? (
+                <WeeklyAdPanel householdId={householdId} stores={stores} />
             ) : tab === 'rewards' ? (
                 <RewardsPanel householdId={householdId} stores={stores} />
             ) : (

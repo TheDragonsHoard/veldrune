@@ -6,6 +6,8 @@
 export {
     Bell as BellIcon,
     Bookmark as BookmarkIcon,
+    CircleCheck as DoneIcon,
+    Circle as TodoIcon,
     ChevronLeft as ChevronLeftIcon,
     ChevronRight as ChevronRightIcon,
     ExternalLink as ExternalLinkIcon,

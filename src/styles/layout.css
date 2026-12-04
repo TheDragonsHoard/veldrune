@@ -197,3 +197,65 @@
     justify-content: center;
     gap: var(--space-3);
 }
+
+/* Privacy and Terms (features/legal), in LegalLayout */
+.legal-page {
+    width: min(100%, 44rem);
+}
+
+.legal h2 {
+    margin: var(--space-6) 0 var(--space-2);
+    font-size: var(--text-lg);
+}
+
+.legal p,
+.legal ul {
+    margin: 0 0 var(--space-3);
+    line-height: 1.6;
+}
+
+.legal ul {
+    padding-left: var(--space-5);
+}
+
+.legal li + li {
+    margin-top: var(--space-2);
+}
+
+.legal-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-5);
+    padding: 0 var(--space-4) var(--space-6);
+    font-size: var(--text-sm);
+}
+
+.auth-legal {
+    font-size: var(--text-sm);
+}
+
+/* The Account page (features/account) */
+.account-card {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.account-card h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+}
+
+.account-card p {
+    margin: 0;
+}
+
+.account-list {
+    margin: 0;
+    padding-left: var(--space-5);
+    line-height: 1.5;
+}
+
+.account-list li + li {
+    margin-top: var(--space-1);
+}

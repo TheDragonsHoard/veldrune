@@ -1,6 +1,6 @@
 import { lazy, useEffect, type ComponentType } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AppShell, AuthLayout } from './components/layout';
+import { AppShell, AuthLayout, LegalLayout } from './components/layout';
 import { RequireAuth } from './features/auth/RequireAuth';
 
 /*
@@ -36,6 +36,9 @@ const pageLoaders = {
     MealsPage: () => import('./features/meals/MealsPage'),
     GardenPage: () => import('./features/garden/GardenPage'),
     GardenCropPage: () => import('./features/garden/GardenCropPage'),
+    AccountPage: () => import('./features/account/AccountPage'),
+    PrivacyPage: () => import('./features/legal/PrivacyPage'),
+    TermsPage: () => import('./features/legal/TermsPage'),
 } satisfies Record<string, () => Promise<unknown>>;
 
 type PageName = keyof typeof pageLoaders;
@@ -71,6 +74,9 @@ const ManagePage = page('ManagePage');
 const MealsPage = page('MealsPage');
 const GardenPage = page('GardenPage');
 const GardenCropPage = page('GardenCropPage');
+const AccountPage = page('AccountPage');
+const PrivacyPage = page('PrivacyPage');
+const TermsPage = page('TermsPage');
 
 /**
  * After the first page is up, fetches the others in the background. It waits a few
@@ -110,6 +116,12 @@ export default function App() {
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
 
+            {/* Public: the privacy policy and terms, readable without signing in */}
+            <Route element={<LegalLayout />}>
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+            </Route>
+
             {/* Protected: requires a signed-in user */}
             <Route element={<RequireAuth />}>
                 <Route element={<AppShell />}>
@@ -132,6 +144,7 @@ export default function App() {
                     <Route path="/h/:householdId/garden" element={<GardenPage />} />
                     <Route path="/h/:householdId/garden/:cropKey" element={<GardenCropPage />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />
+                    <Route path="/account" element={<AccountPage />} />
                     {/* Where the "Save to Veldrune" bookmark button lands */}
                     <Route path="/save-recipe" element={<SaveRecipeRedirect />} />
                 </Route>

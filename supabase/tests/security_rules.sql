@@ -174,6 +174,42 @@ begin
   end;
   reset role;
 
+  -- =====================================================================
+  -- Downloading your data and closing your account
+  -- =====================================================================
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Data download holds your own things only',
+           jsonb_array_length(d->'rewards_cards') = 1 and d->'health' = 'null'::jsonb and d->'profile'->>'id' = ben::text
+      from export_my_data() d;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  begin
+    perform close_my_account();
+    insert into results (test, passed) values ('The only Host must hand over before deleting their account', false);
+  exception when others then
+    insert into results (test, passed) values ('The only Host must hand over before deleting their account', sqlerrm like '%only Host%');
+  end;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  perform close_my_account();
+  reset role;
+  insert into results (test, passed)
+    select 'Closing an account removes its own things and leaves the household',
+           not exists (select 1 from rewards_cards where id = card)
+       and not exists (select 1 from memberships where person_id = ben and (ends_on is null or ends_on >= current_date))
+       and (select display_name = 'Former member' and user_id is null from people where id = ben)
+       and exists (select 1 from households where id = hid);
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  perform close_my_account();
+  reset role;
+  insert into results (test, passed)
+    select 'Closing the last login in a household deletes the household',
+           not exists (select 1 from households where name = 'Outsider household');
+
   -- ---------- Report by raising, which also undoes everything above ----------
   -- One digit per test in order (1 held, 0 failed), then the names of any that failed:
   -- the API shortens long error messages, so the report stays compact.

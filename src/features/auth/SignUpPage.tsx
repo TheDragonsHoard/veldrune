@@ -134,6 +134,10 @@ export function SignUpPage() {
             <p className="muted center">
                 Already have an account? <Link to="/sign-in" className="link">Sign in</Link>
             </p>
+            <p className="muted center auth-legal">
+                Creating an account means you agree to the <Link to="/terms" className="link">Terms</Link> and have read
+                the <Link to="/privacy" className="link">Privacy</Link> page. Accounts are for people 13 and older.
+            </p>
         </AuthCard>
     );
 }

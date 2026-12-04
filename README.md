@@ -95,7 +95,7 @@ Row-level security is the real permission check; the app only hides or shows con
 npx supabase functions deploy <name>
 ```
 
-`google-calendar-callback`, `send-push`, `find-deals` and `garden-check` are deployed with `--no-verify-jwt`; each checks its own secret header or the caller's sign-in instead. The secrets each function needs are listed by name in CLAUDE.md. They're set with `npx supabase secrets set` and never written into the repo.
+`delete-account` deletes the signed-in person's account (Account page). `google-calendar-callback`, `send-push`, `find-deals` and `garden-check` are deployed with `--no-verify-jwt`; each checks its own secret header or the caller's sign-in instead. The secrets each function needs are listed by name in CLAUDE.md. They're set with `npx supabase secrets set` and never written into the repo.
 
 ## Backups
 

@@ -6,11 +6,17 @@ import { ShoppingTile } from '../shopping';
 import { ReceiptTile } from '../shopping/receipts/ReceiptTile';
 import { staggerContainer, staggerItem } from '../../lib/motion';
 import { HouseholdShell } from './HouseholdShell';
+import { SetupGuide } from './SetupGuide';
 
 export function HouseholdPage() {
     return (
         <HouseholdShell>
-            {(household) => <Overview householdId={household.id} />}
+            {(household) => (
+                <>
+                    <SetupGuide householdId={household.id} />
+                    <Overview householdId={household.id} />
+                </>
+            )}
         </HouseholdShell>
     );
 }

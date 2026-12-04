@@ -70,3 +70,70 @@
     gap: var(--space-5);
     align-items: start;
 }
+
+/* First-run setup on the overview (SetupGuide.tsx) */
+.setup-guide {
+    display: grid;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+}
+
+.setup-guide__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.setup-guide__head h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+}
+
+.setup-guide__head p {
+    margin: var(--space-1) 0 0;
+}
+
+.setup-guide__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--space-3) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.setup-step {
+    display: flex;
+    gap: var(--space-2);
+    align-items: flex-start;
+}
+
+.setup-step__mark {
+    flex: none;
+    color: var(--color-text-muted);
+    line-height: 1.4;
+}
+
+.setup-step--done .setup-step__mark {
+    color: var(--color-primary);
+}
+
+.setup-step__text {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.setup-step__title {
+    font-weight: 600;
+}
+
+.setup-step--done .setup-step__title {
+    color: var(--color-text-muted);
+    font-weight: 400;
+}
+
+.setup-step__how {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}

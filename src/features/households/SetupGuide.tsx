@@ -1,0 +1,110 @@
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { DoneIcon, TodoIcon } from '../../components/icons';
+import { Alert, Button, Card } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
+import { supabase } from '../../lib/supabase';
+import { useAsyncData } from '../../lib/useAsyncData';
+import { useAccess } from '../members';
+
+interface Progress {
+    dismissed: boolean;
+    people: boolean;
+    diets: boolean;
+    store: boolean;
+    garden: boolean;
+    calendar: boolean;
+    push: boolean;
+}
+
+type Step = { key: Exclude<keyof Progress, 'dismissed'>; title: string; how: string; to?: string };
+
+function steps(householdId: string): Step[] {
+    const base = `/h/${householdId}`;
+    return [
+        { key: 'people', title: 'Invite your household', how: 'Add people on Manage, with or without a login.', to: `${base}/manage` },
+        { key: 'diets', title: 'Add diets and allergies', how: 'On Manage, under Diet and health, so recipes are flagged for everyone.', to: `${base}/manage` },
+        { key: 'store', title: 'Pick your stores', how: 'Choose your Kroger store on Deals, or add a store to the shopping list.', to: `${base}/shopping?tab=deals` },
+        { key: 'calendar', title: 'Connect Google Calendar', how: 'Use Connect Google on the calendar below.' },
+        { key: 'push', title: 'Turn on phone notifications', how: 'Open the bell at the top and choose Turn on.' },
+        { key: 'garden', title: 'Set up the garden', how: 'Enter your ZIP code for frost dates and planting times.', to: `${base}/garden` },
+    ];
+}
+
+/**
+ * First-run setup (setup_phase47): a checklist on the overview for people with
+ * Household settings, until every step is done or they choose Hide.
+ */
+export function SetupGuide({ householdId }: { householdId: string }) {
+    const { can, loading: accessLoading } = useAccess(householdId);
+    const allowed = !accessLoading && can('manage_household');
+
+    const load = useCallback(async () => {
+        const { data, error } = await supabase.rpc('setup_progress', { hid: householdId });
+        if (error) throw error;
+        return data as unknown as Progress;
+    }, [householdId]);
+    const { data, refresh } = useAsyncData(['setup', householdId], load, undefined, {
+        enabled: allowed,
+        // Steps change rarely; a minute keeps moving between tabs from asking again each time
+        staleTime: 60_000,
+    });
+
+    const [hiding, setHiding] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    if (!allowed || !data || data.dismissed) return null;
+    const list = steps(householdId);
+    const done = list.filter((step) => data[step.key]).length;
+    if (done === list.length) return null;
+
+    async function hide() {
+        setHiding(true);
+        setError(null);
+        const { error: hideError } = await supabase.rpc('dismiss_setup', { hid: householdId });
+        if (hideError) {
+            setError(getErrorMessage(hideError));
+            setHiding(false);
+            return;
+        }
+        refresh();
+    }
+
+    return (
+        <Card className="setup-guide" aria-labelledby="setup-guide-title">
+            <div className="setup-guide__head">
+                <div>
+                    <h2 id="setup-guide-title">Get your household set up</h2>
+                    <p className="muted">
+                        {done} of {list.length} done. Each step is optional.
+                    </p>
+                </div>
+                <Button variant="ghost" size="sm" loading={hiding} onClick={hide}>
+                    Hide
+                </Button>
+            </div>
+            {error && <Alert tone="error">{error}</Alert>}
+            <ol className="setup-guide__steps">
+                {list.map((step) => {
+                    const isDone = data[step.key];
+                    return (
+                        <li key={step.key} className={isDone ? 'setup-step setup-step--done' : 'setup-step'}>
+                            <span className="setup-step__mark">{isDone ? <DoneIcon /> : <TodoIcon />}</span>
+                            <span className="setup-step__text">
+                                {step.to && !isDone ? (
+                                    <Link className="link setup-step__title" to={step.to}>
+                                        {step.title}
+                                    </Link>
+                                ) : (
+                                    <span className="setup-step__title">{step.title}</span>
+                                )}
+                                <span className="sr-only">{isDone ? ' (done)' : ' (to do)'}</span>
+                                {!isDone && <span className="setup-step__how">{step.how}</span>}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+        </Card>
+    );
+}

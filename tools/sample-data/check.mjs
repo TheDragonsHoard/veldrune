@@ -57,6 +57,9 @@ const PAGES = [
     ['Trends', '/h/h1/trends', '.chart__columns'],
     ['Trends items', '/h/h1/trends?tab=items', '.bar-list'],
     ['Manage', '/h/h1/manage', '.manage-grid'],
+    ['Account', '/account', '.account-card'],
+    ['Privacy', '/privacy', '.legal'],
+    ['Terms', '/terms', '.legal'],
     ['Save recipe link', '/save-recipe?url=https%3A%2F%2Fexample.com', '.find-tabs'],
 ];
 

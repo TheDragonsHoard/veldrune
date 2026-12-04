@@ -344,6 +344,9 @@ const tables: Record<string, Row[]> = {
 };
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // The overview's setup guide: half done, so the checks see it
+    setup_progress: () => ({ dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false }),
+    dismiss_setup: () => null,
     editable_profiles: () => [
         { person_id: 'p1', can_edit: true, has_login: true },
         { person_id: 'p2', can_edit: false, has_login: true },

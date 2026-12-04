@@ -9,7 +9,8 @@ export function SignInPage() {
     const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
-    const from = (location.state as { from?: string } | null)?.from ?? '/app';
+    const state = location.state as { from?: string; notice?: string } | null;
+    const from = state?.from ?? '/app';
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -45,6 +46,7 @@ export function SignInPage() {
 
     return (
         <AuthCard title="Welcome back" subtitle="Sign in to your household.">
+            {state?.notice && <Alert tone="success">{state.notice}</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
 
             <Button variant="secondary" fullWidth onClick={handleGoogle} loading={busy === 'google'}>
@@ -91,6 +93,9 @@ export function SignInPage() {
 
             <p className="muted center">
                 New here? <Link to="/sign-up" className="link">Create an account</Link>
+            </p>
+            <p className="muted center auth-legal">
+                <Link to="/privacy" className="link">Privacy</Link> · <Link to="/terms" className="link">Terms</Link>
             </p>
         </AuthCard>
     );

@@ -3220,6 +3220,40 @@ export type Database = {
           },
         ]
       }
+      setup_dismissals: {
+        Row: {
+          dismissed_at: string
+          household_id: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dismissed_at?: string
+          household_id: string
+          person_id: string
+        }
+        Update: {
+          dismissed_at?: string
+          household_id?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "setup_dismissals_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "setup_dismissals_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shopping_items: {
         Row: {
           added_by: string | null
@@ -3666,6 +3700,7 @@ export type Database = {
         Args: { list_id_input: string }
         Returns: number
       }
+      close_my_account: { Args: Record<PropertyKey, never>; Returns: Json }
       conversation_people: {
         Args: { cid: string }
         Returns: {
@@ -3722,6 +3757,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      dismiss_setup: { Args: { hid: string }; Returns: undefined }
       edit_message: {
         Args: { body_input: string; message_id_input: string }
         Returns: {
@@ -3783,6 +3819,7 @@ export type Database = {
         }
         Returns: number
       }
+      export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       find_person_by_handle: {
         Args: { code: string }
         Returns: {
@@ -4319,6 +4356,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      setup_progress: { Args: { hid: string }; Returns: Json }
       share_household: { Args: { a: string; b: string }; Returns: boolean }
       shares_household_with: { Args: { pid: string }; Returns: boolean }
       stock_pantry_from_scan: {

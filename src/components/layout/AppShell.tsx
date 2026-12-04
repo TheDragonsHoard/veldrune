@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../brand';
 import { MessageIcon } from '../icons';
 import { AnimatedOutlet } from '../motion';
@@ -62,7 +62,9 @@ export function AppShell() {
                         )}
                     </NavLink>
                     <NotificationBell />
-                    <span className="app-header__email app-header__wide muted">{user?.email}</span>
+                    <Link to="/account" className="app-header__email app-header__wide link" title="Your account">
+                        {user?.email}
+                    </Link>
                     <Button
                         variant="ghost"
                         size="sm"

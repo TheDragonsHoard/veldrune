@@ -270,6 +270,9 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                     <Link to={`/h/${householdId}/kitchen/find`} className="btn btn--secondary btn--sm">
                         Find recipes
                     </Link>
+                    <Link to={`/h/${householdId}/kitchen/now`} className="btn btn--secondary btn--sm">
+                        What can I make?
+                    </Link>
                 </div>
             </header>
 

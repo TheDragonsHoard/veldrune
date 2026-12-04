@@ -39,6 +39,7 @@ const ALL_PAGES = [
     ['Recipe book', '/h/h1/kitchen', '.plate'],
     ['Recipe', '/h/h1/kitchen/r1', '.folio__title'],
     ['Find recipes', '/h/h1/kitchen/find', '.find-tabs'],
+    ['What can I make', '/h/h1/kitchen/now', '.cook-now__filters'],
     ['Pantry', '/h/h1/pantry', '.pantry-item'],
     ['Meals', '/h/h1/meals', '.meals-item'],
     ['Chores', '/h/h1/chores', '.tabs'],

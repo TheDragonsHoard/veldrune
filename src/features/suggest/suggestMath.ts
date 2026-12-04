@@ -74,6 +74,8 @@ export interface Suggestion {
     expiring: string[];
     onSale: SaleItem[];
     fromGarden: string[];
+    /** Ingredients neither in the pantry nor ready in the garden (staples like salt and oil aren't listed). */
+    missing: string[];
     score: number;
     reasons: string[];
 }
@@ -148,6 +150,7 @@ export function suggest(candidate: Candidate, ctx: SuggestContext): Suggestion |
     const expiring: string[] = [];
     const onSale: SaleItem[] = [];
     const fromGarden: string[] = [];
+    const missing: string[] = [];
     let cost = 0;
     let toBuy = 0;
     let priced = 0;
@@ -184,6 +187,7 @@ export function suggest(candidate: Candidate, ctx: SuggestContext): Suggestion |
 
         // To buy: the portion the recipe uses, at the household's price, else a typical one
         toBuy += 1;
+        if (!staple) missing.push(ing.name);
         const sale = ctx.sales.find((s) => keys.includes(s.itemKey));
         if (sale) onSale.push(sale);
         if (!food) continue;
@@ -247,6 +251,7 @@ export function suggest(candidate: Candidate, ctx: SuggestContext): Suggestion |
         expiring,
         onSale,
         fromGarden,
+        missing,
         score: Math.round(score * 1000) / 1000,
         reasons,
     };
@@ -278,6 +283,25 @@ export function rankSuggestions(candidates: Candidate[], ctx: SuggestContext, me
         .map((c) => suggest(c, ctx))
         .filter((s): s is Suggestion => s !== null)
         .sort((a, b) => b.score - a.score || a.candidate.title.localeCompare(b.candidate.title));
+}
+
+/**
+ * What can be made right now: recipes missing at most maxMissing ingredients
+ * (presence in the pantry or garden; amounts are checked on the recipe page),
+ * with nothing missing first, then fewest missing, then whatever uses up
+ * expiring food, then the usual score. Recipes with no ingredients are left out.
+ */
+export function cookableNow(suggestions: Suggestion[], maxMissing: number): Suggestion[] {
+    return suggestions
+        .filter((s) => s.candidate.ingredients.length > 0 && s.missing.length <= maxMissing)
+        .sort(
+            (a, b) =>
+                a.missing.length - b.missing.length ||
+                b.expiring.length - a.expiring.length ||
+                b.fromPantry.length + b.fromGarden.length - (a.fromPantry.length + a.fromGarden.length) ||
+                b.score - a.score ||
+                a.candidate.title.localeCompare(b.candidate.title),
+        );
 }
 
 /**

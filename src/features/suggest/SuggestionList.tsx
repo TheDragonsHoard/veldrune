@@ -12,6 +12,8 @@ interface Props {
     busyKey?: string | null;
     /** Carried to the recipe page, so it opens for the same people. */
     eating?: string | null;
+    /** What can I make?: says what's missing and offers to add it to the shopping list. */
+    onShop?: (s: Suggestion) => void;
 }
 
 /** Where a library recipe is reviewed and saved before it can be planned. */
@@ -24,7 +26,7 @@ function libraryReviewLink(householdId: string, id: string): string {
  * from the pantry or garden, sales and nutrition. Library recipes open for
  * review and saving; book recipes open, or are planned straight away.
  */
-export function SuggestionList({ householdId, suggestions, onPlan, busyKey, eating }: Props) {
+export function SuggestionList({ householdId, suggestions, onPlan, busyKey, eating, onShop }: Props) {
     return (
         <ul className="list-reset suggestions">
             {suggestions.map((s) => {
@@ -42,10 +44,17 @@ export function SuggestionList({ householdId, suggestions, onPlan, busyKey, eati
                                 {c.title}
                             </Link>
                             {c.source === 'library' && <span className="pill suggestion__source">Recipe library</span>}
+                            {onShop && s.missing.length > 0 && (
+                                <span className="suggestion__missing">Missing {s.missing.map((m) => m.toLowerCase()).join(', ')}</span>
+                            )}
                             <span className={cn('suggestion__reasons', 'muted')}>{s.reasons.slice(0, 4).join(' · ') || 'Suits everyone eating'}</span>
                         </span>
                         <span className="suggestion__action">
-                            {c.source === 'book' && onPlan ? (
+                            {c.source === 'book' && onShop && s.missing.length > 0 ? (
+                                <Button size="sm" variant="secondary" loading={busyKey === c.key} disabled={Boolean(busyKey)} onClick={() => onShop(s)}>
+                                    Add {s.missing.length} to the list
+                                </Button>
+                            ) : c.source === 'book' && onPlan ? (
                                 <Button size="sm" variant="secondary" loading={busyKey === c.key} disabled={Boolean(busyKey)} onClick={() => onPlan(s)}>
                                     Plan it
                                 </Button>

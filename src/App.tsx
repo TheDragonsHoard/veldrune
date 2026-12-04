@@ -24,6 +24,7 @@ const pageLoaders = {
     ListsPage: () => import('./features/lists/ListsPage'),
     KitchenPage: () => import('./features/kitchen/KitchenPage'),
     FindRecipesPage: () => import('./features/kitchen/FindRecipesPage'),
+    CookNowPage: () => import('./features/suggest/CookNowPage'),
     RecipeReaderPage: () => import('./features/kitchen/RecipeReaderPage'),
     PantryPage: () => import('./features/kitchen/PantryPage'),
     SaveRecipeRedirect: () => import('./features/kitchen/SaveRecipeRedirect'),
@@ -63,6 +64,7 @@ const ShoppingPage = page('ShoppingPage');
 const ListsPage = page('ListsPage');
 const KitchenPage = page('KitchenPage');
 const FindRecipesPage = page('FindRecipesPage');
+const CookNowPage = page('CookNowPage');
 const RecipeReaderPage = page('RecipeReaderPage');
 const PantryPage = page('PantryPage');
 const SaveRecipeRedirect = page('SaveRecipeRedirect');
@@ -135,6 +137,7 @@ export default function App() {
                     <Route path="/h/:householdId/lists" element={<ListsPage />} />
                     <Route path="/h/:householdId/kitchen" element={<KitchenPage />} />
                     <Route path="/h/:householdId/kitchen/find" element={<FindRecipesPage />} />
+                    <Route path="/h/:householdId/kitchen/now" element={<CookNowPage />} />
                     <Route path="/h/:householdId/kitchen/:recipeId" element={<RecipeReaderPage />} />
                     <Route path="/h/:householdId/pantry" element={<PantryPage />} />
                     <Route path="/h/:householdId/chores" element={<ChoresPage />} />

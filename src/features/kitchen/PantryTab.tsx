@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
@@ -97,6 +98,9 @@ export function PantryTab({ householdId }: { householdId: string }) {
 
                     <div className="row">
                         <ScanToPantryDialog householdId={householdId} items={items} stores={stores} />
+                        <Link to={`/h/${householdId}/kitchen/now`} className="btn btn--secondary">
+                            What can I make?
+                        </Link>
                     </div>
 
                     <AddPantryForm

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOODS } from '../nutrition/foods';
-import { fillSlots, healthScore, rankSuggestions, suggest, type Candidate, type SuggestContext } from './suggestMath';
+import { cookableNow, fillSlots, healthScore, rankSuggestions, suggest, type Candidate, type SuggestContext } from './suggestMath';
 import { TYPICAL_CENTS_PER_100G } from './typicalPrices';
 
 const book = (id: string, title: string, ingredients: [string, string][], servings: number | null = 4, course: string | null = 'main_course'): Candidate => ({
@@ -146,5 +146,36 @@ describe('ranking', () => {
         ];
         const plan = fillSlots(slots, { breakfast: [], lunch: [], dinner: ranked, snack: [] }, new Set([beans.id]));
         expect(plan.map((p) => p.suggestion.candidate.id)).toEqual([steak.id, beans.id]);
+    });
+});
+
+describe('what can be made right now', () => {
+    const pantry = [
+        { name: 'Black beans', quantity: 3, expiresOn: null },
+        { name: 'Corn tortillas', quantity: 12, expiresOn: null },
+        { name: 'Yellow onion', quantity: 2, expiresOn: null },
+        { name: 'Potatoes', quantity: 5, expiresOn: '2026-12-05' },
+    ];
+
+    it('lists what is missing, leaving out staples like salt', () => {
+        const s = suggest(beans, ctx({ pantry: pantry.slice(1) }))!;
+        expect(s.missing).toEqual(['black beans']);
+        expect(suggest(beans, ctx({ pantry }))!.missing).toEqual([]);
+    });
+
+    it('puts ready recipes first, then fewest missing, and leaves out the rest', () => {
+        const pasta = book('r4', 'Pasta', [['spaghetti', '1 lb'], ['parmesan', '1 cup'], ['garlic', '3 cloves'], ['basil', '1 cup']]);
+        const all = rankSuggestions([steak, beans, pasta], ctx({ pantry }));
+        const now = cookableNow(all, 2);
+        expect(now.map((s) => s.candidate.title)).toEqual(['Black bean tacos', 'Steak frites']);
+        expect(now[1].missing).toEqual(['ribeye', 'butter']);
+        expect(cookableNow(all, 0).map((s) => s.candidate.title)).toEqual(['Black bean tacos']);
+    });
+
+    it('breaks ties by what uses up food about to expire', () => {
+        const hash = book('r5', 'Hash browns', [['potatoes', '2 lb'], ['butter', '2 tbsp']]);
+        const quesadilla = book('r6', 'Quesadillas', [['corn tortillas', '8'], ['cheddar', '2 cups']]);
+        const now = cookableNow(rankSuggestions([quesadilla, hash], ctx({ pantry })), 1);
+        expect(now.map((s) => s.candidate.title)).toEqual(['Hash browns', 'Quesadillas']);
     });
 });

@@ -11,6 +11,7 @@ import { cropByKey, cropTasks, GROUP_LABELS, survivesZone, TASK_LABELS, type Cro
 import { useLibrary, type AnimalSafety, type CropInfo, type Evidence } from './library';
 import { VarietiesSection } from './VarietiesSection';
 import { GardenHealthNote } from '../health/GardenHealthNote';
+import { CropClassification } from './taxonomy/CropClassification';
 
 const EVIDENCE_LABELS: Record<Evidence, string> = {
     good: 'Good evidence',
@@ -76,6 +77,7 @@ function CropPage({ householdId }: { householdId: string }) {
                 <KitchenCard householdId={householdId} info={info} />
                 <HealthCard info={info} />
                 <AnimalsCard info={info} />
+                <CropClassification householdId={householdId} botanical={info.botanical} />
             </div>
         </Stack>
     );

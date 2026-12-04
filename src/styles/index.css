@@ -33,6 +33,7 @@
 @import './health.css';
 @import './nutrition.css';
 @import './suggest.css';
+@import './houseplants.css';
 @import './dialogs.css';
 /* Loaded last: phone, tablet and touch adjustments for every page */
 @import './responsive.css';

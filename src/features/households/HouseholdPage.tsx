@@ -7,6 +7,7 @@ import { staggerContainer, staggerItem } from '../../lib/motion';
 import { HouseholdShell } from './HouseholdShell';
 import { SetupGuide } from './SetupGuide';
 import { TodayCard } from './TodayCard';
+import { CareToday } from '../garden/houseplants/CareToday';
 
 export function HouseholdPage() {
     return (
@@ -38,7 +39,9 @@ function Overview({ householdId }: { householdId: string }) {
             animate="animate"
         >
             <m.div className="household-tile" variants={staggerItem}>
-                <TodayCard householdId={householdId} />
+                <TodayCard householdId={householdId}>
+                    <CareToday householdId={householdId} compact />
+                </TodayCard>
             </m.div>
 
             <div className="household-stack">

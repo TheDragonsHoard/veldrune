@@ -52,6 +52,9 @@ const ALL_PAGES = [
     ['Our garden', '/h/h1/garden?tab=garden', '.garden-planting'],
     ['Garden library', '/h/h1/garden?tab=library', '.library-card'],
     ['Crop page', '/h/h1/garden/tomato', '.crop-card'],
+    ['Houseplants', '/h/h1/garden?tab=plants', '.plant-card'],
+    ['Houseplant', '/h/h1/garden/houseplants/hp1', '.taxon-ladder'],
+    ['Plant library', '/h/h1/garden/species/128931', '.taxon-ladder'],
     ['Allowance', '/h/h1/chores?tab=allowance', '.allowance-balance'],
     ['Home jobs', '/h/h1/chores?tab=home', '.home-job'],
     ['Meds', '/h/h1/meds', '.med-dose'],
@@ -145,6 +148,45 @@ async function standInWeather(context) {
     });
 }
 
+/** Answers iNaturalist and GBIF (the plant library) with a sample orchid, so checks don't use the internet. */
+const SAMPLE_TAXON = {
+    id: 128931,
+    name: 'Cattleya dowiana',
+    rank: 'species',
+    preferred_common_name: "Dow's Cattleya",
+    is_active: true,
+    default_photo: null,
+    taxon_photos: [],
+    wikipedia_url: null,
+    wikipedia_summary: 'Cattleya dowiana is a species of orchid native to Costa Rica and Colombia.',
+    ancestors: [
+        ['kingdom', 'Plantae', 47126],
+        ['phylum', 'Tracheophyta', 211194],
+        ['subphylum', 'Angiospermae', 47125],
+        ['class', 'Liliopsida', 47163],
+        ['order', 'Asparagales', 47218],
+        ['family', 'Orchidaceae', 47217],
+        ['subfamily', 'Epidendroideae', 636200],
+        ['tribe', 'Epidendreae', 636201],
+        ['subtribe', 'Laeliinae', 636202],
+        ['genus', 'Cattleya', 49345],
+    ].map(([rank, name, id]) => ({ id, rank, name })),
+    children: [{ id: 128932, name: 'Cattleya dowiana aurea', rank: 'variety', preferred_common_name: null, is_active: true }],
+};
+
+async function standInPlants(context) {
+    await context.route('https://api.inaturalist.org/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ total_results: 1, results: [SAMPLE_TAXON] }) }),
+    );
+    await context.route('https://api.gbif.org/**', (route) =>
+        route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({ usageKey: 2803434, scientificName: 'Cattleya dowiana Bateman & Rchb.f.', canonicalName: 'Cattleya dowiana', rank: 'SPECIES', status: 'ACCEPTED', matchType: 'EXACT' }),
+        }),
+    );
+}
+
 const retried = [];
 
 async function checkPages(context, base) {
@@ -214,6 +256,7 @@ async function checkAccessibility(browser, base) {
         const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 } });
         await standInLibrary(context);
         await standInWeather(context);
+        await standInPlants(context);
         const page = await context.newPage();
         for (const [name, url, selector] of PAGES) {
             await page.goto(base + url);
@@ -285,6 +328,7 @@ async function main() {
         const context = await browser.newContext();
         await standInLibrary(context);
         await standInWeather(context);
+        await standInPlants(context);
 
         console.log(`\nPages (${PAGES.length} pages × ${WIDTHS.length} widths, sample data at ${base})`);
         const failures = await checkPages(context, base);
@@ -307,6 +351,7 @@ async function main() {
             const counting = await browser.newContext();
             await standInLibrary(counting);
             await standInWeather(counting);
+            await standInPlants(counting);
             const counts = await countRequests(counting, base);
             const total = Object.values(counts).reduce((a, b) => a + b, 0);
             console.log(`\nRequests for a session (overview, then ${SESSION.map((s) => s[0]).join(', ')}, back to the overview after each)`);

@@ -75,6 +75,7 @@ export function PrivacyPage() {
                 <li>Kroger: item names and your chosen Kroger store number, for deals and the weekly ad.</li>
                 <li>The USDA plant hardiness zone map: your household's ZIP code. The National Weather Service: its map location, for frost warnings and the weather on the overview.</li>
                 <li>Wikidata: crop names, to find more varieties.</li>
+                <li>iNaturalist and GBIF: plant names you look up or add, and the names of the garden's crops, to find their full classification and photos.</li>
                 <li>A recipe website, when you ask Veldrune to import a recipe from its link.</li>
                 <li>Your phone's push service (Apple, Google or Mozilla), to deliver notifications you turned on. The message is encrypted.</li>
                 <li>Google Fonts, which supplies the lettering, sees your browser's address like any website would.</li>

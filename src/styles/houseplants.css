@@ -1,0 +1,309 @@
+/* Houseplants and the plant library (Garden > Houseplants, a plant's page, a species page) */
+
+/* ---------- The full classification ---------- */
+
+.taxon-ladder { display: grid; gap: var(--space-2); }
+
+.taxon-ladder__ranks { margin: 0; display: grid; gap: 2px; }
+
+.taxon-ladder__row {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: baseline;
+    padding-inline-start: calc(var(--depth, 0) * var(--space-2));
+    border-inline-start: 1px solid var(--color-border);
+}
+
+.taxon-ladder__row dt {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    padding-inline-start: var(--space-2);
+}
+
+.taxon-ladder__row dd { margin: 0; overflow-wrap: anywhere; }
+
+.taxon-ladder__row:last-child dd { font-weight: 600; }
+
+.taxon-ladder__author { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+
+.taxon-ladder__links {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    font-size: var(--text-sm);
+}
+
+.taxon-ladder__links .link { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+/* ---------- Searching iNaturalist ---------- */
+
+.taxon-search { display: grid; gap: var(--space-2); }
+
+.taxon-results { display: grid; gap: var(--space-1); max-height: 26rem; overflow-y: auto; }
+
+.taxon-result {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: center;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.taxon-result__photo {
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+    background: var(--color-surface-muted);
+}
+
+.taxon-result__photo--empty { display: block; }
+
+.taxon-result__text { display: grid; gap: 2px; min-width: 0; }
+
+.taxon-result__name { overflow-wrap: anywhere; }
+
+.taxon-result__meta { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+.taxon-result__action { justify-self: end; }
+
+.taxon-children {
+    display: grid;
+    gap: var(--space-1);
+    max-height: 24rem;
+    overflow-y: auto;
+    font-size: var(--text-sm);
+}
+
+.crop-taxon { display: grid; gap: var(--space-2); }
+
+.crop-taxon summary { cursor: pointer; }
+
+/* ---------- Our houseplants ---------- */
+
+.plant-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--space-3);
+}
+
+.plant-card {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    height: 100%;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.plant-card:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-sm); }
+
+.plant-card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.plant-card__photo {
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+    background: var(--color-surface-muted);
+}
+
+.plant-card__photo--empty { display: block; }
+
+.plant-card__text { display: grid; gap: 2px; min-width: 0; }
+
+.plant-card__name { font-weight: 600; overflow-wrap: anywhere; }
+
+.plant-card__botanical { font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+.plant-card__meta { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+/* ---------- Care due and routines ---------- */
+
+.care-list { display: grid; gap: var(--space-1); }
+
+.care-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.care-item:last-child { border-bottom: 0; }
+
+.care-item__text { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+
+.care-item__meta {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.care-item__meta:empty { display: none; }
+
+.care-item__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+
+/* ---------- The care guide ---------- */
+
+.care-guide { margin: 0; display: grid; gap: var(--space-2); }
+
+.care-guide > div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-2);
+}
+
+.care-guide dt { font-weight: 600; font-size: var(--text-sm); }
+
+.care-guide dd { margin: 0; }
+
+.guide-list { display: grid; gap: var(--space-3); }
+
+.guide-item {
+    display: grid;
+    gap: 2px;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.guide-item:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.guide-item__genera { font-size: var(--text-sm); }
+
+.guide-item__meta { font-size: var(--text-xs); }
+
+/* ---------- A plant's page ---------- */
+
+.plant-head {
+    display: grid;
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+}
+
+.plant-head > :only-child { grid-column: 1 / -1; }
+
+.plant-head__photo,
+.plant-picked__photo { margin: 0; display: grid; gap: var(--space-1); }
+
+.plant-head__photo img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+}
+
+.plant-head__photo figcaption,
+.plant-picked__photo figcaption {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.plant-facts {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+}
+
+.plant-facts dt { font-size: var(--text-xs); color: var(--color-text-muted); }
+
+.plant-facts dd { margin: 0; }
+
+.plant-notes { margin: 0; white-space: pre-line; }
+
+.plant-note-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    align-items: end;
+}
+
+.plant-note-form > :nth-child(3) { grid-column: 1 / -1; }
+
+.plant-note-form > button { justify-self: start; }
+
+/* ---------- Adding a plant ---------- */
+
+.plant-picked {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+}
+
+.plant-picked > :only-child { grid-column: 1 / -1; }
+
+.plant-picked__photo img {
+    width: 7rem;
+    height: 7rem;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+}
+
+.plant-picked__name { margin: 0; font-size: var(--text-lg); overflow-wrap: anywhere; }
+
+.plant-picked__ladder { margin-top: var(--space-2); }
+
+.plant-picked__ladder summary { cursor: pointer; font-size: var(--text-sm); }
+
+.plant-picked__ladder .taxon-ladder { margin-top: var(--space-2); }
+
+.plant-drafts { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+
+.plant-draft {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+    align-items: center;
+}
+
+.plant-draft__fields { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+
+.plant-draft__field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+}
+
+.plant-draft__field .input[type='number'] { width: 5rem; }
+
+.plant-draft__hint { grid-column: 2; font-size: var(--text-xs); }
+
+@media (max-width: 960px) {
+    .plant-head { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: var(--space-4); }
+}
+
+@media (max-width: 600px) {
+    .plant-head { grid-template-columns: minmax(0, 1fr); }
+    .plant-head__photo { max-width: 16rem; }
+    .plant-grid { grid-template-columns: minmax(0, 1fr); }
+    .taxon-ladder__row { grid-template-columns: 6rem minmax(0, 1fr); padding-inline-start: calc(var(--depth, 0) * var(--space-1)); }
+    .care-guide > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .plant-note-form { grid-template-columns: minmax(0, 1fr); }
+    .plant-picked { grid-template-columns: 5rem minmax(0, 1fr); }
+    .plant-picked__photo img { width: 5rem; height: 5rem; }
+    .plant-draft { grid-template-columns: minmax(0, 1fr); }
+    .plant-draft__hint { grid-column: 1; }
+    .taxon-result { grid-template-columns: 2.5rem minmax(0, 1fr); }
+    .taxon-result__photo { width: 2.5rem; height: 2.5rem; }
+    .taxon-result__action { grid-column: 1 / -1; justify-self: start; }
+}

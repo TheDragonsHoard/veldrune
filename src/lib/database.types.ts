@@ -1750,6 +1750,258 @@ export type Database = {
         }
         Relationships: []
       }
+      houseplant_care: {
+        Row: {
+          active: boolean
+          assigned_to: string | null
+          created_at: string
+          every_days: number
+          household_id: string
+          id: string
+          kind: string
+          label: string | null
+          next_due: string
+          notes: string | null
+          plant_id: string
+          winter_slower: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          assigned_to?: string | null
+          created_at?: string
+          every_days: number
+          household_id: string
+          id?: string
+          kind: string
+          label?: string | null
+          next_due: string
+          notes?: string | null
+          plant_id: string
+          winter_slower?: boolean
+        }
+        Update: {
+          active?: boolean
+          assigned_to?: string | null
+          created_at?: string
+          every_days?: number
+          household_id?: string
+          id?: string
+          kind?: string
+          label?: string | null
+          next_due?: string
+          notes?: string | null
+          plant_id?: string
+          winter_slower?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "houseplant_care_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplant_care_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplant_care_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "houseplants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      houseplant_log: {
+        Row: {
+          care_id: string | null
+          created_at: string
+          done_by: string | null
+          done_on: string
+          household_id: string
+          id: string
+          kind: string
+          note: string | null
+          plant_id: string
+          prev_due: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          care_id?: string | null
+          created_at?: string
+          done_by?: string | null
+          done_on: string
+          household_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          plant_id: string
+          prev_due?: string | null
+        }
+        Update: {
+          care_id?: string | null
+          created_at?: string
+          done_by?: string | null
+          done_on?: string
+          household_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          plant_id?: string
+          prev_due?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "houseplant_log_care_id_fkey"
+            columns: ["care_id"]
+            isOneToOne: false
+            referencedRelation: "houseplant_care"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplant_log_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplant_log_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplant_log_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "houseplants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      houseplant_reminders: {
+        Row: {
+          day: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          person_id: string
+        }
+        Update: {
+          day?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "houseplant_reminders_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      houseplants: {
+        Row: {
+          acquired_on: string | null
+          authorship: string | null
+          care_key: string | null
+          classification: NonNullable<Json>
+          common_name: string | null
+          created_at: string
+          created_by: string | null
+          cultivar: string | null
+          gbif_key: number | null
+          household_id: string
+          id: string
+          inat_id: number | null
+          light_spot: string | null
+          nickname: string | null
+          notes: string | null
+          photo_credit: string | null
+          photo_url: string | null
+          pot: string | null
+          rank: string | null
+          room: string | null
+          scientific_name: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          acquired_on?: string | null
+          authorship?: string | null
+          care_key?: string | null
+          classification?: NonNullable<Json>
+          common_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          cultivar?: string | null
+          gbif_key?: number | null
+          household_id: string
+          id?: string
+          inat_id?: number | null
+          light_spot?: string | null
+          nickname?: string | null
+          notes?: string | null
+          photo_credit?: string | null
+          photo_url?: string | null
+          pot?: string | null
+          rank?: string | null
+          room?: string | null
+          scientific_name: string
+          status?: string
+        }
+        Update: {
+          acquired_on?: string | null
+          authorship?: string | null
+          care_key?: string | null
+          classification?: NonNullable<Json>
+          common_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          cultivar?: string | null
+          gbif_key?: number | null
+          household_id?: string
+          id?: string
+          inat_id?: number | null
+          light_spot?: string | null
+          nickname?: string | null
+          notes?: string | null
+          photo_credit?: string | null
+          photo_url?: string | null
+          pot?: string | null
+          rank?: string | null
+          room?: string | null
+          scientific_name?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "houseplants_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "houseplants_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       list_items: {
         Row: {
           checked_at: string | null
@@ -4199,6 +4451,43 @@ export type Database = {
           },
         ]
       }
+      weekly_digests: {
+        Row: {
+          household_id: string
+          person_id: string
+          sent_at: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          person_id: string
+          sent_at?: string
+          week_start: string
+        }
+        Update: {
+          household_id?: string
+          person_id?: string
+          sent_at?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_digests_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "weekly_digests_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -4209,6 +4498,15 @@ export type Database = {
         Returns: string
       }
       add_default_pets: { Args: { hid: string }; Returns: undefined }
+      add_houseplant_note: {
+        Args: {
+          done_on_input: string
+          kind_input: string
+          note_input: string
+          plant_id_input: string
+        }
+        Returns: string
+      }
       add_made_photo: {
         Args: {
           caption_input: string
@@ -4509,6 +4807,16 @@ export type Database = {
       home_task_issue: { Args: { tid: string }; Returns: undefined }
       home_task_unfinish: { Args: { log_id: string }; Returns: undefined }
       household_time_zone: { Args: { hid: string }; Returns: string }
+      houseplant_interval: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["houseplant_care"]["Row"],
+            Database["public"]["Tables"]["houseplant_care"]["ComputedFields"]
+          >
+          from_day: string
+        }
+        Returns: number
+      }
       ingredient_key: { Args: { name_input: string }; Returns: string }
       ingredient_unit: {
         Args: { unit_input: string }
@@ -4550,6 +4858,14 @@ export type Database = {
           label_input?: string
           note_input: string
           pet_id_input: string
+        }
+        Returns: string
+      }
+      log_houseplant_care: {
+        Args: {
+          care_id_input: string
+          done_on_input: string
+          note_input: string
         }
         Returns: string
       }
@@ -4979,6 +5295,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      send_houseplant_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       send_medication_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -5015,6 +5335,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      send_weekly_digests: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       set_allowance_settings: {
         Args: {
@@ -5192,6 +5516,10 @@ export type Database = {
       }
       undo_cooking: { Args: { cook_id_input: string }; Returns: undefined }
       undo_home_task: { Args: { log_id_input: string }; Returns: undefined }
+      undo_houseplant_care: {
+        Args: { log_id_input: string }
+        Returns: undefined
+      }
       undo_medication_dose: {
         Args: { due_at_input: string; medication_id_input: string }
         Returns: undefined
@@ -5232,6 +5560,10 @@ export type Database = {
           item_name: string
           reason: string
         }[]
+      }
+      weekly_digest_text: {
+        Args: { from_day: string; hid: string; pid: string }
+        Returns: string
       }
     }
     Enums: {

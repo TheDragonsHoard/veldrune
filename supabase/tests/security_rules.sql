@@ -30,6 +30,8 @@ declare
   dm   constant uuid := '30000000-0000-4000-8000-00000000000a';
   hid uuid;
   job uuid;
+  plant uuid;
+  care uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   bits text;
@@ -257,6 +259,28 @@ begin
        and (select count(*) from home_task_log where task_id = job and cost_cents = 1299) = 1;
 
   -- =====================================================================
+  -- Houseplants: any member keeps them; care is logged through functions
+  -- =====================================================================
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into houseplants (household_id, scientific_name, classification, created_by)
+    values (hid, 'Cattleya dowiana', '[{"rank":"family","name":"Orchidaceae"}]', ben) returning id into plant;
+  insert into houseplant_care (household_id, plant_id, kind, every_days, next_due)
+    values (hid, plant, 'water', 7, today) returning id into care;
+  insert into results (test, passed) select 'Member can add a houseplant and its care', count(*) = 1 from houseplant_care where id = care;
+  perform log_houseplant_care(care, today, null);
+  insert into results (test, passed)
+    select 'Logging care moves the date on', next_due = today + 7 from houseplant_care where id = care;
+  perform undo_houseplant_care((select id from houseplant_log where care_id = care));
+  insert into results (test, passed)
+    select 'Undoing care puts the date back', next_due = today from houseplant_care where id = care;
+  begin
+    insert into houseplant_log (household_id, plant_id, kind, done_on) values (hid, plant, 'water', today);
+    insert into results (test, passed) values ('Member cannot write the care log directly', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Member cannot write the care log directly', true);
+  end;
+
+  -- =====================================================================
   -- Cal, from another household
   -- =====================================================================
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
@@ -270,6 +294,13 @@ begin
   insert into results (test, passed) select 'Outsider cannot see the household''s medicines', count(*) = 0 from medications where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s points', count(*) = 0 from points_ledger where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s home jobs', count(*) = 0 from home_tasks where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see the household''s houseplants', count(*) = 0 from houseplants where household_id = hid;
+  begin
+    perform log_houseplant_care(care, null, null);
+    insert into results (test, passed) values ('Outsider cannot log care for the household''s plants', false);
+  exception when others then
+    insert into results (test, passed) values ('Outsider cannot log care for the household''s plants', true);
+  end;
   begin
     perform complete_home_task(job, null, null, null);
     insert into results (test, passed) values ('Outsider cannot mark a home job done', false);
@@ -281,6 +312,22 @@ begin
     insert into results (test, passed) values ('Outsider cannot add to the shopping list', false);
   exception when insufficient_privilege then
     insert into results (test, passed) values ('Outsider cannot add to the shopping list', true);
+  end;
+  reset role;
+
+  -- =====================================================================
+  -- The weekly digest: built for the person, never readable by the app
+  -- =====================================================================
+  insert into one_off_chores (household_id, title, assigned_to, due_on) values (hid, 'Digest test chore', ben, today);
+  insert into results (test, passed)
+    select 'The weekly digest counts a person''s chores', coalesce(weekly_digest_text(hid, ben, today) like '1 chore for you%', false);
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform weekly_digest_text(hid, ana, today);
+    insert into results (test, passed) values ('Members cannot read someone else''s weekly digest', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Members cannot read someone else''s weekly digest', true);
   end;
   reset role;
 

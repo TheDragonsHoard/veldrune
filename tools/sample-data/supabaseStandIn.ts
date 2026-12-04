@@ -360,6 +360,24 @@ const tables: Record<string, Row[]> = {
         { id: 'hl2', household_id: H, task_id: 'ht2', done_on: day(-34), done_by: 'p1', note: null, cost_cents: null, created_at: iso(-34) },
         { id: 'hl3', household_id: H, task_id: 'ht3', done_on: day(-30), done_by: 'p1', note: 'Downspout by the porch was blocked', cost_cents: null, created_at: iso(-30) },
     ],
+    // Houseplants (houseplants_phase51)
+    houseplants: [
+        { id: 'hp1', household_id: H, nickname: 'Dowie', scientific_name: 'Cattleya dowiana', authorship: 'Bateman & Rchb.f.', rank: 'species', common_name: "Dow's Cattleya", cultivar: null, inat_id: 128931, gbif_key: 2803434, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Asparagales' }, { rank: 'family', name: 'Orchidaceae' }, { rank: 'subfamily', name: 'Epidendroideae' }, { rank: 'tribe', name: 'Epidendreae' }, { rank: 'subtribe', name: 'Laeliinae' }, { rank: 'genus', name: 'Cattleya' }, { rank: 'species', name: 'Cattleya dowiana' }], care_key: 'cattleya', room: 'Sunroom', light_spot: 'bright_indirect', pot: '5 in clay, bark', acquired_on: day(-400), photo_url: null, photo_credit: null, notes: 'Flowered last August.', status: 'growing', created_at: iso(-400) },
+        { id: 'hp2', household_id: H, nickname: null, scientific_name: 'Monstera deliciosa', authorship: 'Liebm.', rank: 'species', common_name: 'Swiss cheese plant', cultivar: 'Thai Constellation', inat_id: 50659, gbif_key: 2868323, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Alismatales' }, { rank: 'family', name: 'Araceae' }, { rank: 'subfamily', name: 'Monsteroideae' }, { rank: 'tribe', name: 'Monstereae' }, { rank: 'genus', name: 'Monstera' }, { rank: 'species', name: 'Monstera deliciosa' }], care_key: 'monstera', room: 'Living room', light_spot: 'medium', pot: '10 in plastic', acquired_on: day(-200), photo_url: null, photo_credit: null, notes: null, status: 'growing', created_at: iso(-200) },
+        { id: 'hp3', household_id: H, nickname: 'Kitchen pothos', scientific_name: 'Epipremnum aureum', authorship: '(Linden & André) G.S.Bunting', rank: 'species', common_name: 'Golden pothos', cultivar: null, inat_id: 167876, gbif_key: 2868328, classification: [{ rank: 'kingdom', name: 'Plantae' }, { rank: 'phylum', name: 'Tracheophyta' }, { rank: 'subphylum', name: 'Angiospermae' }, { rank: 'class', name: 'Liliopsida' }, { rank: 'order', name: 'Alismatales' }, { rank: 'family', name: 'Araceae' }, { rank: 'subfamily', name: 'Monsteroideae' }, { rank: 'tribe', name: 'Monstereae' }, { rank: 'genus', name: 'Epipremnum' }, { rank: 'species', name: 'Epipremnum aureum' }], care_key: 'pothos', room: 'Kitchen', light_spot: 'low', pot: null, acquired_on: null, photo_url: null, photo_credit: null, notes: null, status: 'growing', created_at: iso(-90) },
+    ],
+    houseplant_care: [
+        { id: 'hc1', household_id: H, plant_id: 'hp1', kind: 'water', label: null, every_days: 7, winter_slower: true, next_due: day(0), assigned_to: 'p2', notes: null, active: true },
+        { id: 'hc2', household_id: H, plant_id: 'hp1', kind: 'fertilize', label: null, every_days: 14, winter_slower: true, next_due: day(5), assigned_to: 'p2', notes: null, active: true },
+        { id: 'hc3', household_id: H, plant_id: 'hp2', kind: 'water', label: null, every_days: 9, winter_slower: true, next_due: day(-2), assigned_to: 'p1', notes: null, active: true },
+        { id: 'hc4', household_id: H, plant_id: 'hp2', kind: 'clean', label: null, every_days: 30, winter_slower: false, next_due: day(12), assigned_to: null, notes: null, active: true },
+        { id: 'hc5', household_id: H, plant_id: 'hp3', kind: 'water', label: null, every_days: 8, winter_slower: true, next_due: day(3), assigned_to: null, notes: null, active: true },
+    ],
+    houseplant_log: [
+        { id: 'hpl1', household_id: H, plant_id: 'hp1', care_id: 'hc1', kind: 'water', done_on: day(-7), done_by: 'p2', note: null, created_at: iso(-7) },
+        { id: 'hpl2', household_id: H, plant_id: 'hp1', care_id: null, kind: 'note', done_on: day(-20), done_by: 'p1', note: 'New root tip on the left side', created_at: iso(-20) },
+        { id: 'hpl3', household_id: H, plant_id: 'hp2', care_id: 'hc3', kind: 'water', done_on: day(-11), done_by: 'p1', note: null, created_at: iso(-11) },
+    ],
     notifications: [
         { id: 'n0', person_id: 'p1', household_id: H, kind: 'budget_due', title: 'Internet is due Friday', body: 'Your share is $37.50.', created_at: iso(0, 7), read_at: null, conversation_id: null, recipe_id: null },
         { id: 'n1', person_id: 'p1', household_id: H, title: '2 new messages in Household · McDavid-Hodder', body: 'Ana: Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), read_at: null, conversation_id: 'cv1', recipe_id: null },
@@ -502,8 +520,8 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
     or() { return this; }
     filter() { return this; }
     ilike(c: string, v: string) { const re = new RegExp(v.replace(/%/g, '.*'), 'i'); this.filters.push((r) => re.test(String(r[c] ?? ''))); return this; }
-    order(column: string, opts: { ascending?: boolean } = {}) { this.sorts.push({ column, ascending: opts.ascending !== false }); return this; }
-    limit(n: number) { this.max = n; return this; }
+    order(column: string, opts: { ascending?: boolean; referencedTable?: string } = {}) { if (!opts.referencedTable) this.sorts.push({ column, ascending: opts.ascending !== false }); return this; }
+    limit(n: number, opts: { referencedTable?: string } = {}) { if (!opts.referencedTable) this.max = n; return this; }
     range(from: number, to: number) { this.max = to - from + 1; return this; }
     single() { this.mode = 'single'; return this; }
     maybeSingle() { this.mode = 'maybe'; return this; }
@@ -524,6 +542,9 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
         if (this.max !== null) rows = rows.slice(0, this.max);
         if (this.embeds.includes('message_attachments')) {
             rows = rows.map((r) => ({ ...r, message_attachments: tables.message_attachments.filter((a) => a.message_id === r.id) }));
+        }
+        for (const child of ['houseplant_care', 'houseplant_log']) {
+            if (this.embeds.some((e) => e.startsWith(child))) rows = rows.map((r) => ({ ...r, [child]: tables[child].filter((c) => c.plant_id === r.id) }));
         }
         if (this.embeds.includes('pantry_usage')) {
             rows = rows.map((r) => ({ ...r, pantry_usage: tables.pantry_usage.filter((u) => u.cook_id === r.id) }));

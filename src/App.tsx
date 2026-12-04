@@ -38,6 +38,8 @@ const pageLoaders = {
     MealsPage: () => import('./features/meals/MealsPage'),
     GardenPage: () => import('./features/garden/GardenPage'),
     GardenCropPage: () => import('./features/garden/GardenCropPage'),
+    HouseplantPage: () => import('./features/garden/houseplants/HouseplantPage'),
+    SpeciesPage: () => import('./features/garden/houseplants/SpeciesPage'),
     MedsPage: () => import('./features/meds/MedsPage'),
     AccountPage: () => import('./features/account/AccountPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
@@ -79,6 +81,8 @@ const ManagePage = page('ManagePage');
 const MealsPage = page('MealsPage');
 const GardenPage = page('GardenPage');
 const GardenCropPage = page('GardenCropPage');
+const HouseplantPage = page('HouseplantPage');
+const SpeciesPage = page('SpeciesPage');
 const MedsPage = page('MedsPage');
 const AccountPage = page('AccountPage');
 const PrivacyPage = page('PrivacyPage');
@@ -150,6 +154,8 @@ export default function App() {
                     <Route path="/h/:householdId/manage" element={<ManagePage />} />
                     <Route path="/h/:householdId/meals" element={<MealsPage />} />
                     <Route path="/h/:householdId/garden" element={<GardenPage />} />
+                    <Route path="/h/:householdId/garden/houseplants/:plantId" element={<HouseplantPage />} />
+                    <Route path="/h/:householdId/garden/species/:taxon" element={<SpeciesPage />} />
                     <Route path="/h/:householdId/garden/:cropKey" element={<GardenCropPage />} />
                     <Route path="/h/:householdId/meds" element={<MedsPage />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />

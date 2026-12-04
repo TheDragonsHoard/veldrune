@@ -5,13 +5,14 @@ import { useAccess } from '../members';
 import { AllowanceTab } from './allowance/AllowanceTab';
 import { useAllowanceSettings } from './allowance/allowanceApi';
 import { ChoreListTab } from './ChoreListTab';
+import { HomeTab } from './home/HomeTab';
 import { ScheduleTab } from './ScheduleTab';
 import { ThisWeekTab } from './ThisWeekTab';
 import { useChoreBoard } from './useChoreBoard';
 
-type Tab = 'week' | 'schedule' | 'list' | 'allowance';
+type Tab = 'week' | 'schedule' | 'list' | 'home' | 'allowance';
 
-const TAB_KEYS: Tab[] = ['week', 'schedule', 'list', 'allowance'];
+const TAB_KEYS: Tab[] = ['week', 'schedule', 'list', 'home', 'allowance'];
 
 export function ChoresPage() {
     return (
@@ -38,6 +39,8 @@ function ChoresBoard({ householdId }: { householdId: string }) {
         { key: 'week', label: 'This week' },
         ...(canManage ? [{ key: 'schedule' as Tab, label: 'Schedule' }] : []),
         { key: 'list', label: 'Chore list' },
+        // Home maintenance (home_maintenance_phase50): monthly and yearly jobs
+        { key: 'home', label: 'Home' },
         ...(allowanceOn || isHost
             ? [{ key: 'allowance' as Tab, label: settings.rewards_on && !settings.money_on ? 'Rewards' : 'Allowance' }]
             : []),
@@ -73,6 +76,15 @@ function ChoresBoard({ householdId }: { householdId: string }) {
                 )}
                 {activeTab === 'list' && (
                     <ChoreListTab householdId={householdId} board={board} canManage={canManage} />
+                )}
+                {activeTab === 'home' && (
+                    <HomeTab
+                        householdId={householdId}
+                        members={board.members}
+                        myPersonId={board.myPersonId}
+                        canManage={canManage}
+                        showPoints={allowanceOn}
+                    />
                 )}
                 {activeTab === 'allowance' && (
                     <AllowanceTab householdId={householdId} settings={settings} isHost={isHost} myPersonId={board.myPersonId} />

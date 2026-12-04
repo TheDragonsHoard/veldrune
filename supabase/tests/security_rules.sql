@@ -29,6 +29,8 @@ declare
   card constant uuid := '20000000-0000-4000-8000-0000000000b1';
   dm   constant uuid := '30000000-0000-4000-8000-00000000000a';
   hid uuid;
+  job uuid;
+  today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   bits text;
   failed text;
@@ -221,6 +223,40 @@ begin
   insert into results (test, passed) select 'An approved reward spends the points', balance = 100 from points_balances(hid) where person_id = ben;
 
   -- =====================================================================
+  -- Home maintenance: managers set jobs up, anyone does them, chores stay in step
+  -- =====================================================================
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  job := save_home_task(hid, null, 'Test furnace filter', null, 'Heating and cooling', 3, 'done', today, 3, ben, 20, null, null, true);
+  insert into results (test, passed)
+    select 'A home job coming due becomes a chore for its person',
+           count(*) = 1 from one_off_chores where home_task_id = job and assigned_to = ben and status = 'open';
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform save_home_task(hid, null, 'Sneaky job', null, null, 12, 'done', today, 3, null, 0, null, null, true);
+    insert into results (test, passed) values ('Member cannot add home jobs', false);
+  exception when others then
+    insert into results (test, passed) values ('Member cannot add home jobs', sqlerrm like '%permission%');
+  end;
+  perform set_one_off_done((select id from one_off_chores where home_task_id = job), true);
+  insert into results (test, passed)
+    select 'Finishing the chore records the job and moves its date',
+           t.next_due = (today + interval '3 months')::date and t.open_chore_id is null
+       and (select count(*) from home_task_log where task_id = job) = 1
+      from home_tasks t where t.id = job;
+  perform set_one_off_done((select id from one_off_chores where home_task_id = job), false);
+  insert into results (test, passed)
+    select 'Reopening the chore puts the job back',
+           t.next_due = today and t.open_chore_id is not null
+       and (select count(*) from home_task_log where task_id = job) = 0
+      from home_tasks t where t.id = job;
+  perform complete_home_task(job, today, 'New filter', 1299);
+  insert into results (test, passed)
+    select 'Doing the job on the Home tab also finishes its chore',
+           (select status from one_off_chores where home_task_id = job) = 'done'
+       and (select count(*) from home_task_log where task_id = job and cost_cents = 1299) = 1;
+
+  -- =====================================================================
   -- Cal, from another household
   -- =====================================================================
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
@@ -233,6 +269,13 @@ begin
   insert into results (test, passed) select 'Outsider cannot read the direct conversation', count(*) = 0 from messages where conversation_id = dm;
   insert into results (test, passed) select 'Outsider cannot see the household''s medicines', count(*) = 0 from medications where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s points', count(*) = 0 from points_ledger where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see the household''s home jobs', count(*) = 0 from home_tasks where household_id = hid;
+  begin
+    perform complete_home_task(job, null, null, null);
+    insert into results (test, passed) values ('Outsider cannot mark a home job done', false);
+  exception when others then
+    insert into results (test, passed) values ('Outsider cannot mark a home job done', true);
+  end;
   begin
     insert into shopping_items (household_id, name, added_by) values (hid, 'Sneaky item', cal);
     insert into results (test, passed) values ('Outsider cannot add to the shopping list', false);

@@ -7,7 +7,7 @@ export const PUSH_KINDS = [
     { key: 'message_direct', label: 'Direct and group messages' },
     { key: 'message_household', label: 'Household channel messages' },
     { key: 'recipe_comment', label: 'Recipe comments' },
-    { key: 'chores', label: 'Chores given to you' },
+    { key: 'chores', label: 'Chores given to you, rewards and home jobs due' },
     { key: 'budget_due', label: 'Bill reminders' },
     { key: 'chores_done', label: 'Chores done (Hosts who asked for these)' },
     { key: 'deals', label: 'Daily deals on what you buy' },

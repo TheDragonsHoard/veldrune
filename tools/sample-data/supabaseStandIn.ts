@@ -292,7 +292,8 @@ const tables: Record<string, Row[]> = {
         { id: 'mp5', household_id: H, day: day(0), meal: 'breakfast', recipe_id: null, title: 'Pancakes', notes: null, created_by: 'p3', created_at: iso(-1) },
     ],
     one_off_chores: [
-        { id: 'oo1', household_id: H, title: 'Biscuit: Morning walk', notes: 'Leash is by the door', assigned_to: 'p3', due_on: day(0), status: 'open', created_by: 'p1', done_at: null, done_by: null, pet_routine_id: 'pr1', points: 0 },
+        { id: 'oo1', household_id: H, title: 'Biscuit: Morning walk', notes: 'Leash is by the door', assigned_to: 'p3', due_on: day(0), status: 'open', created_by: 'p1', done_at: null, done_by: null, pet_routine_id: 'pr1', points: 0, home_task_id: null },
+        { id: 'oo2', household_id: H, title: 'Replace the furnace or AC filter', notes: '20x25x1', assigned_to: 'p2', due_on: day(2), status: 'open', created_by: null, done_at: null, done_by: null, pet_routine_id: null, points: 50, home_task_id: 'ht1' },
     ],
     pets: [
         { id: 'pet1', household_id: H, name: 'Biscuit', species: 'dog', notes: 'Allergic to chicken.' },
@@ -347,6 +348,18 @@ const tables: Record<string, Row[]> = {
         { id: 'rq1', household_id: H, reward_title: 'Movie night pick', cost: 300, person_id: 'p3', status: 'requested', requested_by: 'p1', requested_at: iso(0, 10), decided_at: null },
     ],
     medication_caregivers: [{ person_id: 'p3', caregiver_id: 'p2' }],
+    // Home maintenance (home_maintenance_phase50)
+    home_tasks: [
+        { id: 'ht1', household_id: H, title: 'Replace the furnace or AC filter', notes: '20x25x1', category: 'Heating and cooling', every_months: 3, repeat_from: 'done', next_due: day(2), lead_days: 3, assigned_to: 'p2', points: 50, minutes: 10, library_key: 'hvac-filter', active: true, last_done_on: day(-88), open_chore_id: 'oo2' },
+        { id: 'ht2', household_id: H, title: 'Test the smoke and carbon monoxide alarms', notes: null, category: 'Safety', every_months: 1, repeat_from: 'done', next_due: day(-4), lead_days: 3, assigned_to: null, points: 0, minutes: 10, library_key: 'alarm-test', active: true, last_done_on: day(-34), open_chore_id: null },
+        { id: 'ht3', household_id: H, title: 'Clean the gutters', notes: 'Ladder is in the garage', category: 'Outside', every_months: 6, repeat_from: 'schedule', next_due: day(150), lead_days: 7, assigned_to: 'p1', points: 0, minutes: 90, library_key: 'gutters', active: true, last_done_on: day(-30), open_chore_id: null },
+        { id: 'ht4', household_id: H, title: 'Flush the water heater', notes: null, category: 'Plumbing', every_months: 12, repeat_from: 'done', next_due: day(20), lead_days: 3, assigned_to: 'p1', points: 0, minutes: 60, library_key: 'water-heater', active: true, last_done_on: null, open_chore_id: null },
+    ],
+    home_task_log: [
+        { id: 'hl1', household_id: H, task_id: 'ht1', done_on: day(-88), done_by: 'p2', note: 'Filtrete 1500', cost_cents: 1899, created_at: iso(-88) },
+        { id: 'hl2', household_id: H, task_id: 'ht2', done_on: day(-34), done_by: 'p1', note: null, cost_cents: null, created_at: iso(-34) },
+        { id: 'hl3', household_id: H, task_id: 'ht3', done_on: day(-30), done_by: 'p1', note: 'Downspout by the porch was blocked', cost_cents: null, created_at: iso(-30) },
+    ],
     notifications: [
         { id: 'n0', person_id: 'p1', household_id: H, kind: 'budget_due', title: 'Internet is due Friday', body: 'Your share is $37.50.', created_at: iso(0, 7), read_at: null, conversation_id: null, recipe_id: null },
         { id: 'n1', person_id: 'p1', household_id: H, title: '2 new messages in Household · McDavid-Hodder', body: 'Ana: Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), read_at: null, conversation_id: 'cv1', recipe_id: null },

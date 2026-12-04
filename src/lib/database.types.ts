@@ -1455,6 +1455,174 @@ export type Database = {
           },
         ]
       }
+      home_task_log: {
+        Row: {
+          cost_cents: number | null
+          created_at: string
+          done_by: string | null
+          done_on: string
+          household_id: string
+          id: string
+          note: string | null
+          one_off_chore_id: string | null
+          prev_due: string
+          prev_reminded: string | null
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_cents?: number | null
+          created_at?: string
+          done_by?: string | null
+          done_on: string
+          household_id: string
+          id?: string
+          note?: string | null
+          one_off_chore_id?: string | null
+          prev_due: string
+          prev_reminded?: string | null
+          task_id: string
+        }
+        Update: {
+          cost_cents?: number | null
+          created_at?: string
+          done_by?: string | null
+          done_on?: string
+          household_id?: string
+          id?: string
+          note?: string | null
+          one_off_chore_id?: string | null
+          prev_due?: string
+          prev_reminded?: string | null
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_task_log_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_task_log_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_task_log_one_off_chore_id_fkey"
+            columns: ["one_off_chore_id"]
+            isOneToOne: false
+            referencedRelation: "one_off_chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_task_log_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "home_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      home_tasks: {
+        Row: {
+          active: boolean
+          assigned_to: string | null
+          category: string
+          created_at: string
+          created_by: string | null
+          every_months: number
+          household_id: string
+          id: string
+          last_done_on: string | null
+          lead_days: number
+          library_key: string | null
+          minutes: number | null
+          next_due: string
+          notes: string | null
+          open_chore_id: string | null
+          points: number
+          reminded_for: string | null
+          repeat_from: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          assigned_to?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          every_months: number
+          household_id: string
+          id?: string
+          last_done_on?: string | null
+          lead_days?: number
+          library_key?: string | null
+          minutes?: number | null
+          next_due: string
+          notes?: string | null
+          open_chore_id?: string | null
+          points?: number
+          reminded_for?: string | null
+          repeat_from?: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          assigned_to?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          every_months?: number
+          household_id?: string
+          id?: string
+          last_done_on?: string | null
+          lead_days?: number
+          library_key?: string | null
+          minutes?: number | null
+          next_due?: string
+          notes?: string | null
+          open_chore_id?: string | null
+          points?: number
+          reminded_for?: string | null
+          repeat_from?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "home_tasks_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_tasks_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "home_tasks_open_chore_id_fkey"
+            columns: ["open_chore_id"]
+            isOneToOne: false
+            referencedRelation: "one_off_chores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_invitations: {
         Row: {
           created_at: string
@@ -2347,6 +2515,7 @@ export type Database = {
           done_at: string | null
           done_by: string | null
           due_on: string
+          home_task_id: string | null
           household_id: string
           id: string
           notes: string | null
@@ -2363,6 +2532,7 @@ export type Database = {
           done_at?: string | null
           done_by?: string | null
           due_on: string
+          home_task_id?: string | null
           household_id: string
           id?: string
           notes?: string | null
@@ -2378,6 +2548,7 @@ export type Database = {
           done_at?: string | null
           done_by?: string | null
           due_on?: string
+          home_task_id?: string | null
           household_id?: string
           id?: string
           notes?: string | null
@@ -2406,6 +2577,13 @@ export type Database = {
             columns: ["done_by"]
             isOneToOne: false
             referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "one_off_chores_home_task_id_fkey"
+            columns: ["home_task_id"]
+            isOneToOne: false
+            referencedRelation: "home_tasks"
             referencedColumns: ["id"]
           },
           {
@@ -4155,6 +4333,15 @@ export type Database = {
         Returns: number
       }
       close_my_account: { Args: Record<PropertyKey, never>; Returns: Json }
+      complete_home_task: {
+        Args: {
+          cost_cents_input: number
+          done_on_input: string
+          note_input: string
+          task_id_input: string
+        }
+        Returns: string
+      }
       conversation_people: {
         Args: { cid: string }
         Returns: {
@@ -4194,6 +4381,7 @@ export type Database = {
         Returns: undefined
       }
       delete_chore_definition: { Args: { def_id: string }; Returns: undefined }
+      delete_home_task: { Args: { task_id_input: string }; Returns: undefined }
       delete_made_photo: { Args: { photo_id_input: string }; Returns: string }
       delete_medication: {
         Args: { medication_id_input: string }
@@ -4296,6 +4484,30 @@ export type Database = {
         Returns: string
       }
       has_permission: { Args: { hid: string; perm: string }; Returns: boolean }
+      home_local_today: { Args: { hid: string }; Returns: string }
+      home_next_due: {
+        Args: {
+          done_day: string
+          t: Omit<
+            Database["public"]["Tables"]["home_tasks"]["Row"],
+            Database["public"]["Tables"]["home_tasks"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      home_task_finish: {
+        Args: {
+          by_person: string
+          chore_id: string
+          cost_input: number
+          done_day: string
+          note_input: string
+          tid: string
+        }
+        Returns: string
+      }
+      home_task_issue: { Args: { tid: string }; Returns: undefined }
+      home_task_unfinish: { Args: { log_id: string }; Returns: undefined }
       household_time_zone: { Args: { hid: string }; Returns: string }
       ingredient_key: { Args: { name_input: string }; Returns: string }
       ingredient_unit: {
@@ -4626,6 +4838,25 @@ export type Database = {
         }
         Returns: string
       }
+      save_home_task: {
+        Args: {
+          active_input: boolean
+          assigned_to_input: string
+          category_input: string
+          every_months_input: number
+          hid: string
+          lead_days_input: number
+          library_key_input: string
+          minutes_input: number
+          next_due_input: string
+          notes_input: string
+          points_input: number
+          repeat_from_input: string
+          task_id_input: string
+          title_input: string
+        }
+        Returns: string
+      }
       save_medication: {
         Args: {
           active_input: boolean
@@ -4743,6 +4974,10 @@ export type Database = {
       send_budget_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      send_home_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       send_medication_reminders: {
         Args: Record<PropertyKey, never>
@@ -4956,6 +5191,7 @@ export type Database = {
         Returns: boolean
       }
       undo_cooking: { Args: { cook_id_input: string }; Returns: undefined }
+      undo_home_task: { Args: { log_id_input: string }; Returns: undefined }
       undo_medication_dose: {
         Args: { due_at_input: string; medication_id_input: string }
         Returns: undefined

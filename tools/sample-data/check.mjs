@@ -51,6 +51,7 @@ const ALL_PAGES = [
     ['Garden library', '/h/h1/garden?tab=library', '.library-card'],
     ['Crop page', '/h/h1/garden/tomato', '.crop-card'],
     ['Allowance', '/h/h1/chores?tab=allowance', '.allowance-balance'],
+    ['Home jobs', '/h/h1/chores?tab=home', '.home-job'],
     ['Meds', '/h/h1/meds', '.med-dose'],
     ['Medicines', '/h/h1/meds?tab=list', '.med-card'],
     ['Caregivers', '/h/h1/meds?tab=care', '.med-care'],

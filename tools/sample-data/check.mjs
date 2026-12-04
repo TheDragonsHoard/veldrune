@@ -246,7 +246,6 @@ async function checkPages(context, base) {
 /** The WCAG rules axe-core checks: 2.0 and 2.1, levels A and AA. */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
-/** Every page in light and dark mode; problems grouped by rule, with where each was found. */
 /**
  * Waits until nothing on the page is still animating. Cards fade in (motion), and a
  * scan taken mid-fade reads the text as too faint: on a slow machine such as GitHub's,
@@ -260,6 +259,21 @@ async function settled(page) {
     await page.waitForTimeout(150);
 }
 
+/**
+ * Scans the page, then measures contrast once more after a pause when contrast is the
+ * only thing wrong: a card whose data arrived late can still be fading, and faded text
+ * reads as too faint. A real contrast problem fails both scans; an animation frame
+ * passes the second.
+ */
+async function scanAccessibility(page) {
+    const first = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    if (!first.violations.some((v) => v.id === 'color-contrast')) return first;
+    await page.waitForTimeout(600);
+    await settled(page);
+    return new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+}
+
+/** Every page in light and dark mode; problems grouped by rule, with where each was found. */
 async function checkAccessibility(browser, base) {
     const byRule = new Map();
     for (const scheme of ['light', 'dark']) {
@@ -272,7 +286,7 @@ async function checkAccessibility(browser, base) {
             await page.goto(base + url);
             await page.waitForSelector(selector, { state: 'attached', timeout: 15000 }).catch(() => null);
             await settled(page);
-            const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+            const { violations } = await scanAccessibility(page);
             for (const v of violations) {
                 const entry = byRule.get(v.id) ?? { help: v.help, impact: v.impact, where: [] };
                 for (const node of v.nodes.slice(0, 3)) entry.where.push(`${name} (${scheme}): ${node.target.join(' ')}`);

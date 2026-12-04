@@ -57,6 +57,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 ## Conventions
 
 - Style everything through tokens in tokens.css. Do not hardcode values. Text must pass WCAG AA (4.5:1, or 3:1 at 24px and up): gold text uses --color-gold-text (--color-gold-muted is for borders only), and text is never dimmed with opacity, since a row at 0.7 opacity cannot reach AA on any colour; show done or paused rows with color: var(--color-text-muted) instead (see .chore-row--done). In the dark theme --color-primary is gold, so use it for accent text rather than --color-forest.
+- Every page's first Tab stop is "Skip to content" (.skip-link in layout.css, AppShell), which focuses #main; keep both when changing the shell. Both tsconfigs set "strict" explicitly (TypeScript 6 already enforces it).
 - Responsive: only two screen widths, phone @media (max-width: 600px) and tablet @media (max-width: 960px). Touch sizing uses @media (pointer: coarse) with --tap-min (44px). Text is at least --text-xs (13px); --text-badge (11px) is for count badges and tiny pills only. Fields use 16px text on touchscreens so iPhones don't zoom.
 - Use the shared UI components rather than raw elements.
 - Confirmations: `const confirm = useConfirm()` from components/ui, then `if (!(await confirm('Delete this photo?'))) return;`. Never window.confirm. The first question becomes the title, the rest the description; the button takes the question's first word (Delete, Remove, ...) and destructive words get the danger style.

@@ -37,6 +37,10 @@ export function AppShell() {
 
     return (
         <div className="app-shell">
+            {/* First Tab stop: past the header and the section bar (WCAG 2.4.1) */}
+            <a className="skip-link" href="#main">
+                Skip to content
+            </a>
             <header className="app-header">
                 <Wordmark className="app-header__brand" />
                 <div className="app-header__actions">
@@ -77,7 +81,7 @@ export function AppShell() {
                     <HeaderMenu email={user?.email} signingOut={signingOut} onSignOut={handleSignOut} />
                 </div>
             </header>
-            <main className="container">
+            <main id="main" tabIndex={-1} className="container">
                 <OfflineBar />
                 <PendingInvitationsCard />
                 <AnimatedOutlet />

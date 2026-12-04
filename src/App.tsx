@@ -36,6 +36,7 @@ const pageLoaders = {
     MealsPage: () => import('./features/meals/MealsPage'),
     GardenPage: () => import('./features/garden/GardenPage'),
     GardenCropPage: () => import('./features/garden/GardenCropPage'),
+    MedsPage: () => import('./features/meds/MedsPage'),
     AccountPage: () => import('./features/account/AccountPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
     TermsPage: () => import('./features/legal/TermsPage'),
@@ -74,6 +75,7 @@ const ManagePage = page('ManagePage');
 const MealsPage = page('MealsPage');
 const GardenPage = page('GardenPage');
 const GardenCropPage = page('GardenCropPage');
+const MedsPage = page('MedsPage');
 const AccountPage = page('AccountPage');
 const PrivacyPage = page('PrivacyPage');
 const TermsPage = page('TermsPage');
@@ -143,6 +145,7 @@ export default function App() {
                     <Route path="/h/:householdId/meals" element={<MealsPage />} />
                     <Route path="/h/:householdId/garden" element={<GardenPage />} />
                     <Route path="/h/:householdId/garden/:cropKey" element={<GardenCropPage />} />
+                    <Route path="/h/:householdId/meds" element={<MedsPage />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />
                     <Route path="/account" element={<AccountPage />} />
                     {/* Where the "Save to Veldrune" bookmark button lands */}

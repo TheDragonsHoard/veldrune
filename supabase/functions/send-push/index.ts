@@ -55,6 +55,7 @@ function linkFor(n: NotificationRow): string {
     if (n.kind === 'chores_done' && n.household_id) return `/h/${n.household_id}/chores`;
     if (n.kind === 'deals' && n.household_id) return `/h/${n.household_id}/shopping?tab=deals`;
     if (n.kind.startsWith('garden_') && n.household_id) return `/h/${n.household_id}/garden`;
+    if (n.kind.startsWith('med_') && n.household_id) return `/h/${n.household_id}/meds`;
     return n.household_id ? `/h/${n.household_id}` : '/app';
 }
 

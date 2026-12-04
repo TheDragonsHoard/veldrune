@@ -1737,6 +1737,196 @@ export type Database = {
           },
         ]
       }
+      medication_caregivers: {
+        Row: {
+          added_at: string
+          caregiver_id: string
+          person_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          caregiver_id: string
+          person_id: string
+        }
+        Update: {
+          added_at?: string
+          caregiver_id?: string
+          person_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medication_caregivers_caregiver_id_fkey"
+            columns: ["caregiver_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medication_caregivers_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      medication_doses: {
+        Row: {
+          due_at: string
+          id: string
+          logged_at: string
+          logged_by: string | null
+          medication_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          due_at: string
+          id?: string
+          logged_at?: string
+          logged_by?: string | null
+          medication_id: string
+          status: string
+        }
+        Update: {
+          due_at?: string
+          id?: string
+          logged_at?: string
+          logged_by?: string | null
+          medication_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medication_doses_logged_by_fkey"
+            columns: ["logged_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medication_doses_medication_id_fkey"
+            columns: ["medication_id"]
+            isOneToOne: false
+            referencedRelation: "medications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      medication_reminders: {
+        Row: {
+          due_at: string
+          kind: string
+          medication_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          due_at: string
+          kind: string
+          medication_id: string
+          sent_at?: string
+        }
+        Update: {
+          due_at?: string
+          kind?: string
+          medication_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medication_reminders_medication_id_fkey"
+            columns: ["medication_id"]
+            isOneToOne: false
+            referencedRelation: "medications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      medications: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          days: number[] | null
+          dose: string | null
+          ends_on: string | null
+          household_id: string
+          id: string
+          instructions: string | null
+          name: string
+          person_id: string
+          refill_at: number | null
+          refill_warned: boolean
+          starts_on: string
+          supply: number | null
+          times: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          days?: number[] | null
+          dose?: string | null
+          ends_on?: string | null
+          household_id: string
+          id?: string
+          instructions?: string | null
+          name: string
+          person_id: string
+          refill_at?: number | null
+          refill_warned?: boolean
+          starts_on?: string
+          supply?: number | null
+          times?: string[]
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          days?: number[] | null
+          dose?: string | null
+          ends_on?: string | null
+          household_id?: string
+          id?: string
+          instructions?: string | null
+          name?: string
+          person_id?: string
+          refill_at?: number | null
+          refill_warned?: boolean
+          starts_on?: string
+          supply?: number | null
+          times?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "medications_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medications_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "medications_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       memberships: {
         Row: {
           ends_on: string | null
@@ -3677,6 +3867,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      can_see_meds: { Args: { pid: string }; Returns: boolean }
       can_see_scoped: {
         Args: {
           hid: string
@@ -3737,6 +3928,10 @@ export type Database = {
       }
       delete_chore_definition: { Args: { def_id: string }; Returns: undefined }
       delete_made_photo: { Args: { photo_id_input: string }; Returns: string }
+      delete_medication: {
+        Args: { medication_id_input: string }
+        Returns: undefined
+      }
       delete_one_off_chore: { Args: { chore_id: string }; Returns: undefined }
       delete_pet_routine: {
         Args: { routine_id_input: string }
@@ -3832,6 +4027,7 @@ export type Database = {
         Returns: string
       }
       has_permission: { Args: { hid: string; perm: string }; Returns: boolean }
+      household_time_zone: { Args: { hid: string }; Returns: string }
       ingredient_key: { Args: { name_input: string }; Returns: string }
       ingredient_unit: {
         Args: { unit_input: string }
@@ -3876,6 +4072,14 @@ export type Database = {
         }
         Returns: string
       }
+      log_medication_dose: {
+        Args: {
+          due_at_input: string
+          medication_id_input: string
+          status_input: string
+        }
+        Returns: undefined
+      }
       log_pet_care: {
         Args: {
           day_input: string
@@ -3895,6 +4099,27 @@ export type Database = {
         Returns: undefined
       }
       may_message: { Args: { a: string; b: string }; Returns: boolean }
+      medication_day: {
+        Args: { day: string; hid: string }
+        Returns: {
+          due_at: string
+          logged_at: string
+          logged_by: string
+          medication_id: string
+          scheduled: boolean
+          status: string
+        }[]
+      }
+      medication_people: {
+        Args: { hid: string }
+        Returns: {
+          can_choose_caregivers: boolean
+          can_see: boolean
+          display_name: string
+          has_login: boolean
+          person_id: string
+        }[]
+      }
       my_calendar_status: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3937,6 +4162,18 @@ export type Database = {
       }
       notify_household_deals: {
         Args: { household_id_input: string }
+        Returns: number
+      }
+      notify_medication: {
+        Args: {
+          body_input: string
+          kind_input: string
+          m: Omit<
+            Database["public"]["Tables"]["medications"]["Row"],
+            Database["public"]["Tables"]["medications"]["ComputedFields"]
+          >
+          title_input: string
+        }
         Returns: number
       }
       nutrition_values_ok: {
@@ -4106,6 +4343,24 @@ export type Database = {
         }
         Returns: string
       }
+      save_medication: {
+        Args: {
+          active_input: boolean
+          days_input: number[]
+          dose_input: string
+          ends_on_input: string
+          household_id_input: string
+          instructions_input: string
+          medication_id_input: string
+          name_input: string
+          person_id_input: string
+          refill_at_input: number
+          starts_on_input: string
+          supply_input: number
+          times_input: string[]
+        }
+        Returns: string
+      }
       save_pet: {
         Args: {
           hid: string
@@ -4192,6 +4447,10 @@ export type Database = {
       }
       seed_default_roles: { Args: { hid: string }; Returns: string }
       send_budget_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      send_medication_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
@@ -4292,6 +4551,10 @@ export type Database = {
         Args: { hid: string; shares_input: Json }
         Returns: undefined
       }
+      set_medication_caregivers: {
+        Args: { caregiver_ids: string[]; person_id_input: string }
+        Returns: undefined
+      }
       set_member_role: {
         Args: { membership_id_input: string; new_role_id: string }
         Returns: undefined
@@ -4383,6 +4646,10 @@ export type Database = {
         Returns: boolean
       }
       undo_cooking: { Args: { cook_id_input: string }; Returns: undefined }
+      undo_medication_dose: {
+        Args: { due_at_input: string; medication_id_input: string }
+        Returns: undefined
+      }
       undo_pet_log: { Args: { log_id_input: string }; Returns: undefined }
       update_proposed_assignment: {
         Args: { assign_id: string; due_input: string; person_input: string }

@@ -327,6 +327,12 @@ const tables: Record<string, Row[]> = {
         { id: 'ms4', conversation_id: 'cv2', sender_id: 'p2', body: 'Dinner at 6?', created_at: iso(-1, 16), edited_at: null, ...NO_EXTRAS },
     ],
     message_attachments: [],
+    medications: [
+        { id: 'md1', household_id: H, person_id: 'p1', name: 'Lisinopril', dose: '10 mg', instructions: 'With water', times: ['08:00:00'], days: null, starts_on: day(-30), ends_on: null, supply: 6, refill_at: 7, active: true },
+        { id: 'md2', household_id: H, person_id: 'p3', name: 'Amoxicillin', dose: '5 ml', instructions: 'With food', times: ['08:00:00', '20:00:00'], days: null, starts_on: day(-2), ends_on: day(7), supply: null, refill_at: null, active: true },
+        { id: 'md3', household_id: H, person_id: 'p1', name: 'Ibuprofen', dose: '200 mg', instructions: null, times: [], days: null, starts_on: day(-30), ends_on: null, supply: 40, refill_at: 10, active: true },
+    ],
+    medication_caregivers: [{ person_id: 'p3', caregiver_id: 'p2' }],
     notifications: [
         { id: 'n0', person_id: 'p1', household_id: H, kind: 'budget_due', title: 'Internet is due Friday', body: 'Your share is $37.50.', created_at: iso(0, 7), read_at: null, conversation_id: null, recipe_id: null },
         { id: 'n1', person_id: 'p1', household_id: H, title: '2 new messages in Household · McDavid-Hodder', body: 'Ana: Thank you! Also we are out of milk.', created_at: iso(0, 15, 7), read_at: null, conversation_id: 'cv1', recipe_id: null },
@@ -347,6 +353,16 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // The overview's setup guide: half done, so the checks see it
     setup_progress: () => ({ dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false }),
     dismiss_setup: () => null,
+    medication_people: () => [
+        { person_id: 'p1', display_name: 'Philip', has_login: true, can_see: true, can_choose_caregivers: true },
+        { person_id: 'p2', display_name: 'Ana', has_login: true, can_see: false, can_choose_caregivers: false },
+        { person_id: 'p3', display_name: 'Sam', has_login: false, can_see: true, can_choose_caregivers: true },
+    ],
+    medication_day: () => [
+        { medication_id: 'md1', due_at: iso(0, 8), scheduled: true, status: 'taken', logged_at: iso(0, 8, 5), logged_by: 'p1' },
+        { medication_id: 'md2', due_at: iso(0, 8), scheduled: true, status: null, logged_at: null, logged_by: null },
+        { medication_id: 'md2', due_at: iso(0, 20), scheduled: true, status: null, logged_at: null, logged_by: null },
+    ],
     editable_profiles: () => [
         { person_id: 'p1', can_edit: true, has_login: true },
         { person_id: 'p2', can_edit: false, has_login: true },

@@ -73,6 +73,7 @@ begin
   insert into conversations (id, kind, created_by) values (dm, 'direct', ana);
   insert into conversation_members (conversation_id, person_id) values (dm, ana), (dm, mia);
   insert into messages (conversation_id, sender_id, body) values (dm, ana, 'Just between Ana and Mia');
+  insert into medications (household_id, person_id, name, times) values (hid, ana, 'Ana test medicine', array['08:00'::time]), (hid, kit, 'Kit test medicine', array['08:00'::time]);
 
   -- =====================================================================
   -- Ben, an ordinary Member
@@ -154,6 +155,28 @@ begin
   insert into results (test, passed) select 'Manager sees a managed child''s health conditions', count(*) = 1 from person_health where person_id = kit;
   insert into results (test, passed) select 'Manager cannot see someone else''s private list', count(*) = 0 from lists where name = 'Ana''s private list';
   insert into results (test, passed) select 'A conversation member reads its messages', count(*) = 1 from messages where conversation_id = dm;
+  insert into results (test, passed) select 'Manager sees a managed child''s medicines', count(*) = 1 from medications where name = 'Kit test medicine';
+  insert into results (test, passed) select 'Manager cannot see another adult''s medicines', count(*) = 0 from medications where name = 'Ana test medicine';
+  begin
+    perform set_medication_caregivers(ana, array[mia]);
+    insert into results (test, passed) values ('Only the person chooses their own caregivers', false);
+  exception when others then
+    insert into results (test, passed) values ('Only the person chooses their own caregivers', true);
+  end;
+
+  -- Ana makes Ben her caregiver
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform set_medication_caregivers(ana, array[ben]);
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed) select 'A chosen caregiver sees the person''s medicines', count(*) = 1 from medications where name = 'Ana test medicine';
+  insert into results (test, passed) select 'A caregiver cannot see a managed child''s medicines unless chosen', count(*) = 0 from medications where name = 'Kit test medicine';
+  begin
+    insert into medication_doses (medication_id, due_at, status) select id, now(), 'taken' from medications where name = 'Ana test medicine';
+    insert into results (test, passed) values ('Doses are only marked through the function', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Doses are only marked through the function', true);
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
 
   -- =====================================================================
   -- Cal, from another household
@@ -166,6 +189,7 @@ begin
   insert into results (test, passed) select 'Outsider cannot see a shared rewards card', count(*) = 0 from rewards_cards where id = card;
   insert into results (test, passed) select 'Outsider cannot see shared health conditions', count(*) = 0 from person_health where person_id = ana;
   insert into results (test, passed) select 'Outsider cannot read the direct conversation', count(*) = 0 from messages where conversation_id = dm;
+  insert into results (test, passed) select 'Outsider cannot see the household''s medicines', count(*) = 0 from medications where household_id = hid;
   begin
     insert into shopping_items (household_id, name, added_by) values (hid, 'Sneaky item', cal);
     insert into results (test, passed) values ('Outsider cannot add to the shopping list', false);

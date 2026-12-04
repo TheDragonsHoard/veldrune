@@ -49,12 +49,12 @@ export function AppShell() {
                         className={({ isActive }) =>
                             cn('app-header__link', isActive && 'app-header__link--active')
                         }
-                        aria-label={unreadMessages > 0 ? `Messages, ${unreadMessages} unread` : 'Messages'}
+                        aria-label={unreadMessages > 0 ? `Messages ${unreadMessages} unread` : 'Messages'}
                     >
                         <span className="app-header__icon">
                             <MessageIcon />
                         </span>
-                        <span className="app-header__label">Messages</span>
+                        <span className="app-header__label">Messages</span>{' '}
                         {unreadMessages > 0 && (
                             <span className="unread-badge" aria-hidden="true">
                                 {unreadMessages > 99 ? '99+' : unreadMessages}

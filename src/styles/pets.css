@@ -15,7 +15,7 @@
     font-size: var(--text-sm);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .pet-group {
@@ -83,7 +83,7 @@
 }
 
 .routine-row--done {
-    opacity: 0.75;
+    color: var(--color-text-muted);
     border-left-color: var(--color-primary);
 }
 
@@ -134,7 +134,7 @@
 }
 
 .routine-manage__row--off {
-    opacity: 0.6;
+    color: var(--color-text-muted);
 }
 
 .routine-manage__info {

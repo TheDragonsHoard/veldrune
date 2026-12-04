@@ -1,7 +1,7 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { verifyState } from '../_shared/state.ts';
 
-type AdminClient = ReturnType<typeof createClient>;
+type AdminClient = SupabaseClient;
 type Outcome = 'connected' | 'error' | 'denied';
 
 function redirectToApp(outcome: Outcome): Response {

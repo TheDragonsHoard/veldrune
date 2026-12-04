@@ -56,7 +56,6 @@
 .list-tab__private {
     font-size: var(--text-sm);
     font-style: italic;
-    opacity: 0.8;
 }
 
 /* ---------- New list form ---------- */

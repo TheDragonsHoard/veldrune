@@ -137,7 +137,7 @@ export function MessageBubble(props: Props) {
                                     type="button"
                                     className={cn('reaction', minePressed && 'reaction--mine')}
                                     aria-pressed={minePressed}
-                                    aria-label={`${emoji} from ${who}. ${minePressed ? 'Take yours back' : 'Add yours'}`}
+                                    aria-label={`${emoji} ${people.length} from ${who}. ${minePressed ? 'Take yours back' : 'Add yours'}`}
                                     title={who}
                                     onClick={() => props.onReact(emoji)}
                                 >

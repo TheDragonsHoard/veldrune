@@ -72,7 +72,7 @@
 }
 
 .budget-bill--paused {
-    opacity: 0.7;
+    color: var(--color-text-muted);
 }
 
 /* Name on the left, amount on the right, on every screen */
@@ -108,7 +108,7 @@
 
 .budget-charge__gap {
     font-size: var(--text-sm);
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .budget-charge__note,
@@ -128,7 +128,7 @@
 }
 
 .budget-pill--part {
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .budget-pill--overdue {

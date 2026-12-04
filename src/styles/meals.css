@@ -79,7 +79,7 @@
     font-size: var(--text-sm);
     letter-spacing: var(--tracking-code);
     text-transform: uppercase;
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .meals-slot__empty {
@@ -241,7 +241,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-code);
     text-transform: uppercase;
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .today-meal__text {

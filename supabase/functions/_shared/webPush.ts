@@ -36,7 +36,10 @@ export interface PushResult {
 
 const encoder = new TextEncoder();
 
-export function base64UrlDecode(text: string): Uint8Array {
+/** Bytes backed by a plain ArrayBuffer, which is what Web Crypto and fetch accept. */
+type Bytes = Uint8Array<ArrayBuffer>;
+
+export function base64UrlDecode(text: string): Bytes {
     const base64 = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
@@ -50,7 +53,7 @@ export function base64UrlEncode(bytes: Uint8Array): string {
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function concat(...parts: Uint8Array[]): Uint8Array {
+function concat(...parts: Uint8Array[]): Bytes {
     const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
     let at = 0;
     for (const p of parts) {
@@ -60,14 +63,14 @@ function concat(...parts: Uint8Array[]): Uint8Array {
     return out;
 }
 
-async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, length: number): Promise<Uint8Array> {
+async function hkdf(salt: Bytes, ikm: Bytes, info: Bytes, length: number): Promise<Bytes> {
     const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
     const bits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, length * 8);
     return new Uint8Array(bits);
 }
 
 /** Encrypts a payload for one subscription: the aes128gcm body of RFC 8291. */
-export async function encryptPayload(sub: PushSubscriptionKeys, payload: Uint8Array): Promise<Uint8Array> {
+export async function encryptPayload(sub: PushSubscriptionKeys, payload: Uint8Array): Promise<Bytes> {
     const uaPublic = base64UrlDecode(sub.p256dh);
     const authSecret = base64UrlDecode(sub.auth);
 

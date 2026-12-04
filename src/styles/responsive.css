@@ -62,7 +62,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .header-menu__email {

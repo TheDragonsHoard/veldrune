@@ -149,7 +149,7 @@
 
 .diet-flag--limit,
 .diet-flag--watch {
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .swap-tag {

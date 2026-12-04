@@ -307,7 +307,7 @@
     margin-bottom: 2px;
     font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .bubble__text {
@@ -477,7 +477,7 @@
     font-size: var(--text-xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .shared-card__title {

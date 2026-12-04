@@ -137,7 +137,7 @@
 
 .deal-offer__price strong {
     font-size: var(--text-lg);
-    color: var(--color-forest);
+    color: var(--color-primary);
 }
 
 .deal-offer__off {
@@ -188,7 +188,7 @@
 }
 
 .deals-cheapest__best {
-    color: var(--color-forest);
+    color: var(--color-primary);
     font-weight: 600;
 }
 

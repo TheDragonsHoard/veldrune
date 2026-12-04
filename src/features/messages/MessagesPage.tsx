@@ -160,7 +160,7 @@ export function MessagesPage() {
                                                     item.id === conversationId && 'inbox-item--active',
                                                     unread > 0 && 'inbox-item--unread',
                                                 )}
-                                                aria-label={unread > 0 ? `${item.label}, ${unread} unread` : undefined}
+                                                aria-label={unread > 0 ? `${item.label} ${unread} unread` : undefined}
                                             >
                                                 <span className="inbox-item__top">
                                                     <span className="inbox-item__label">{item.label}</span>

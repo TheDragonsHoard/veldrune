@@ -8,14 +8,17 @@
 
   1. Pages: every page at phone, tablet and desktop width shows its main content,
      logs no errors, and doesn't scroll sideways.
-  2. Requests: clicks through a typical session (overview, then each section and back)
+  2. Accessibility: every page at desktop width, in light and dark mode, scanned
+     with axe-core for WCAG 2.1 A and AA problems (contrast, labels, names, roles).
+  3. Requests: clicks through a typical session (overview, then each section and back)
      and counts the database requests, so a change that adds requests shows up.
 
-  Exits with code 1 if any page check fails. First time only: npx playwright install chromium
+  Exits with code 1 if any page or accessibility check fails. First time only: npx playwright install chromium
 */
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import { build, createServer, preview } from 'vite';
 
@@ -147,6 +150,32 @@ async function checkPages(context, base) {
     return failures;
 }
 
+/** The WCAG rules axe-core checks: 2.0 and 2.1, levels A and AA. */
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+/** Every page in light and dark mode; problems grouped by rule, with where each was found. */
+async function checkAccessibility(browser, base) {
+    const byRule = new Map();
+    for (const scheme of ['light', 'dark']) {
+        const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 } });
+        await standInLibrary(context);
+        const page = await context.newPage();
+        for (const [name, url, selector] of PAGES) {
+            await page.goto(base + url);
+            await page.waitForSelector(selector, { state: 'attached', timeout: 15000 }).catch(() => null);
+            await page.waitForTimeout(300);
+            const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+            for (const v of violations) {
+                const entry = byRule.get(v.id) ?? { help: v.help, impact: v.impact, where: [] };
+                for (const node of v.nodes.slice(0, 3)) entry.where.push(`${name} (${scheme}): ${node.target.join(' ')}`);
+                byRule.set(v.id, entry);
+            }
+        }
+        await context.close();
+    }
+    return byRule;
+}
+
 async function countRequests(context, base) {
     const page = await context.newPage();
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -208,6 +237,15 @@ async function main() {
             for (const p of f.problems) console.log(`      ${p}`);
         }
 
+        console.log(`\nAccessibility (${PAGES.length} pages, light and dark, WCAG 2.1 A and AA)`);
+        const a11y = await checkAccessibility(browser, base);
+        if (a11y.size === 0) console.log('  no problems found');
+        for (const [id, v] of a11y) {
+            console.log(`\n  ✗ ${id} (${v.impact}): ${v.help}`);
+            for (const w of v.where.slice(0, 8)) console.log(`      ${w}`);
+            if (v.where.length > 8) console.log(`      and ${v.where.length - 8} more`);
+        }
+
         // A fresh context, so the count starts from an empty cache like a new visit
         const counting = await browser.newContext();
         await standInLibrary(counting);
@@ -220,8 +258,9 @@ async function main() {
         if (sorted.length > 12) console.log(`         and ${sorted.length - 12} more, each smaller`);
 
         if (SHOTS) console.log(`\nScreenshots: ${SHOTS}`);
-        console.log(failures.length ? `\n${failures.length} page check(s) failed.\n` : '\nAll page checks passed.\n');
-        process.exitCode = failures.length ? 1 : 0;
+        const failed = failures.length + a11y.size;
+        console.log(failed ? `\n${failures.length} page check(s) and ${a11y.size} accessibility rule(s) failed.\n` : '\nAll page checks passed.\n');
+        process.exitCode = failed ? 1 : 0;
     } finally {
         await browser.close();
         await stopServer();

@@ -57,7 +57,7 @@
     font-size: var(--text-badge);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--color-gold-muted);
+    color: var(--color-gold-text);
 }
 
 .calendar__day {
@@ -87,7 +87,7 @@
 }
 
 .calendar__day--outside {
-    opacity: 0.45;
+    color: var(--color-text-muted);
 }
 
 .calendar__day--today .calendar__num {

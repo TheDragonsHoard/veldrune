@@ -14,13 +14,15 @@
     --color-gold: #b8914f;
     --color-gold-bright: #d4ae6b;
     --color-gold-muted: #8a6d3b;
+    /* Gold that carries text (eyebrows, labels, badges): dark enough to read on any light surface */
+    --color-gold-text: #785c30;
 
     /* Semantic: light theme */
     --color-bg: var(--color-parchment);
     --color-surface: #fbf8ef;
     --color-surface-muted: var(--color-parchment-deep);
     --color-text: var(--color-forest-ink);
-    --color-text-muted: #5b6b5f;
+    --color-text-muted: #556459;
     --color-border: #d6cba9;
     --color-border-strong: var(--color-gold);
 
@@ -136,6 +138,7 @@
         --color-on-primary: var(--color-forest-ink);
         --color-accent: var(--color-gold-bright);
         --color-focus: var(--color-gold-bright);
+        --color-gold-text: var(--color-gold-bright);
         --color-scrim: rgb(0 0 0 / 0.85);
 
         --color-danger: #e7a093;

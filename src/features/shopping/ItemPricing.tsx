@@ -43,7 +43,7 @@ export function PriceButton({ item, onSaved }: PriceButtonProps) {
                 )}
                 aria-label={
                     item.price_cents === null
-                        ? `Add a price for ${item.name}`
+                        ? `Add price for ${item.name}`
                         : `${estimate ? 'Estimated price' : 'Price'} for ${item.name}: ${formatCents(item.price_cents)}. Change it`
                 }
             >

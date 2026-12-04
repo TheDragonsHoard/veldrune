@@ -70,7 +70,7 @@ export function NotificationBell() {
             <div className="bell">
                 <Popover.Trigger
                     className="bell__button"
-                    aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
+                    aria-label={`Notifications${unread ? ` ${unread} unread` : ''}`}
                 >
                     <BellIcon />
                     {unread > 0 && <span className="bell__badge">{unread}</span>}

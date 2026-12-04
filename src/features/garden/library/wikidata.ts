@@ -1,12 +1,16 @@
 import { useCallback } from 'react';
 import { useAsyncData } from '../../../lib/useAsyncData';
+import { readWikidataAnswer, taxonName, type WikidataVariety } from './wikidataRead';
+
+export { readWikidataAnswer, taxonName, wikidataLink, type WikidataVariety } from './wikidataRead';
 
 /**
  * More variety names from Wikidata (free, open data, no key; the browser asks
  * query.wikidata.org directly). Only the crop's botanical name and Wikidata's
  * own class ids are sent. Wikidata is strongest for apples, grapes, plums,
  * pears, potatoes and cherries, and thin for most vegetables, so this is a
- * way to find names, not a source of growing detail.
+ * way to find names, not a source of growing detail. Reading the answers is
+ * in wikidataRead.ts, which tests load without the app.
  */
 
 /** Wikidata classes for crops it groups that way, besides the plant's own species. */
@@ -20,37 +24,6 @@ const WIKIDATA_CLASSES: Record<string, string[]> = {
     cherry: ['Q49621791', 'Q49661826'],
     strawberry: ['Q133300398'],
 };
-
-/** "Brassica oleracea var. italica" from "Brassica oleracea var. italica"; the first species of a list; no group notes. */
-export function taxonName(botanical: string): string {
-    return botanical
-        .split(',')[0]
-        .replace(/\(.*?\)/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
-export interface WikidataVariety {
-    id: string;
-    name: string;
-    description: string | null;
-}
-
-/** Turns the query service's answer into names, dropping items with no English name. */
-export function readWikidataAnswer(answer: {
-    results?: { bindings?: { item?: { value: string }; itemLabel?: { value: string }; desc?: { value: string } }[] };
-}): WikidataVariety[] {
-    const seen = new Set<string>();
-    const out: WikidataVariety[] = [];
-    for (const b of answer.results?.bindings ?? []) {
-        const id = b.item?.value.split('/').pop() ?? '';
-        const name = b.itemLabel?.value.trim() ?? '';
-        if (!/^Q\d+$/.test(id) || !name || /^Q\d+$/.test(name) || seen.has(id)) continue;
-        seen.add(id);
-        out.push({ id, name, description: b.desc?.value ?? null });
-    }
-    return out.sort((a, b) => a.name.localeCompare(b.name));
-}
 
 function buildQuery(cropKey: string, botanical: string): string {
     const classes = WIKIDATA_CLASSES[cropKey] ?? [];
@@ -76,8 +49,4 @@ export async function searchWikidata(cropKey: string, botanical: string): Promis
 export function useWikidataVarieties(cropKey: string, botanical: string) {
     const load = useCallback(() => searchWikidata(cropKey, botanical), [cropKey, botanical]);
     return useAsyncData(['wikidata-varieties', cropKey], load, undefined, { staleTime: 24 * 60 * 60_000, refetchOnWindowFocus: false });
-}
-
-export function wikidataLink(id: string): string {
-    return `https://www.wikidata.org/wiki/${id}`;
 }

@@ -9,7 +9,7 @@ import { HERB_VARIETIES } from './varieties/herbs';
 
 /** Every curated family; add each new file here. */
 const ALL = { ...NIGHTSHADE_VARIETIES, ...GREENS_VARIETIES, ...ROOTS_VARIETIES, ...VINE_VARIETIES, ...FRUIT_VARIETIES, ...HERB_VARIETIES };
-import { readWikidataAnswer, taxonName } from './wikidata';
+import { readWikidataAnswer, taxonName } from './wikidataRead';
 
 describe('curated varieties', () => {
     it('only list crops the guide knows, with no repeated names', () => {
@@ -38,7 +38,7 @@ describe('coverage', () => {
 
 describe('the family index', () => {
     it('loads every curated crop from the file that has it', async () => {
-        const { loadVarieties } = await import('./varieties');
+        const { loadVarieties } = await import('./varieties/load');
         for (const [cropKey, list] of Object.entries(ALL)) {
             expect((await loadVarieties(cropKey)).length, cropKey).toBe(list.length);
         }

@@ -27,7 +27,7 @@ const args = new Set(process.argv.slice(2));
 const SHOTS = args.has('--shots') ? path.join(here, 'shots') : null;
 
 /** Each page, and an element that only appears once its content has loaded. */
-const PAGES = [
+const ALL_PAGES = [
     ['Dashboard', '/app', '.app-header'],
     ['Overview', '/h/h1', '.calendar'],
     ['Shopping', '/h/h1/shopping', '.shop-item'],
@@ -66,6 +66,10 @@ const PAGES = [
     ['Terms', '/terms', '.legal'],
     ['Save recipe link', '/save-recipe?url=https%3A%2F%2Fexample.com', '.find-tabs'],
 ];
+
+// --only=Rewards,Meds checks just those pages (by name, any case), and skips the request count
+const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).toLowerCase().split(',');
+const PAGES = ONLY ? ALL_PAGES.filter(([name]) => ONLY.includes(name.toLowerCase())) : ALL_PAGES;
 
 const WIDTHS = [
     ['phone', 390, 844],
@@ -121,6 +125,8 @@ async function standInLibrary(context) {
     });
 }
 
+const retried = [];
+
 async function checkPages(context, base) {
     const failures = [];
     const page = await context.newPage();
@@ -136,9 +142,17 @@ async function checkPages(context, base) {
         for (const [name, url, selector] of PAGES) {
             errors = [];
             await page.goto(base + url);
-            const shown = await page
-                .waitForSelector(selector, { state: 'attached', timeout: 15000 })
-                .then(() => true, () => false);
+            const appears = () =>
+                page.waitForSelector(selector, { state: 'attached', timeout: 15000 }).then(() => true, () => false);
+            let shown = await appears();
+            // One reload before calling it a failure: on a busy machine a page now and then
+            // misses its first load (seen once in 37 x 3 on Dec 3, 2026). Retries are printed.
+            if (!shown) {
+                errors = [];
+                await page.reload();
+                shown = await appears();
+                if (shown) retried.push(`${name} (${width})`);
+            }
             await page.waitForTimeout(300);
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
@@ -161,6 +175,19 @@ async function checkPages(context, base) {
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 /** Every page in light and dark mode; problems grouped by rule, with where each was found. */
+/**
+ * Waits until nothing on the page is still animating. Cards fade in (motion), and a
+ * scan taken mid-fade reads the text as too faint: on a slow machine such as GitHub's,
+ * a fixed pause wasn't enough. Gives up after 5 seconds and scans anyway.
+ */
+async function settled(page) {
+    await page.waitForTimeout(150);
+    await page
+        .waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'), null, { timeout: 5000, polling: 100 })
+        .catch(() => null);
+    await page.waitForTimeout(150);
+}
+
 async function checkAccessibility(browser, base) {
     const byRule = new Map();
     for (const scheme of ['light', 'dark']) {
@@ -170,7 +197,7 @@ async function checkAccessibility(browser, base) {
         for (const [name, url, selector] of PAGES) {
             await page.goto(base + url);
             await page.waitForSelector(selector, { state: 'attached', timeout: 15000 }).catch(() => null);
-            await page.waitForTimeout(300);
+            await settled(page);
             const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
             for (const v of violations) {
                 const entry = byRule.get(v.id) ?? { help: v.help, impact: v.impact, where: [] };
@@ -253,17 +280,20 @@ async function main() {
             if (v.where.length > 8) console.log(`      and ${v.where.length - 8} more`);
         }
 
-        // A fresh context, so the count starts from an empty cache like a new visit
-        const counting = await browser.newContext();
-        await standInLibrary(counting);
-        const counts = await countRequests(counting, base);
-        const total = Object.values(counts).reduce((a, b) => a + b, 0);
-        console.log(`\nRequests for a session (overview, then ${SESSION.map((s) => s[0]).join(', ')}, back to the overview after each)`);
-        console.log(`  total ${total}`);
-        const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-        for (const [name, n] of sorted.slice(0, 12)) console.log(`  ${String(n).padStart(5)}  ${name}`);
-        if (sorted.length > 12) console.log(`         and ${sorted.length - 12} more, each smaller`);
+        if (!ONLY) {
+            // A fresh context, so the count starts from an empty cache like a new visit
+            const counting = await browser.newContext();
+            await standInLibrary(counting);
+            const counts = await countRequests(counting, base);
+            const total = Object.values(counts).reduce((a, b) => a + b, 0);
+            console.log(`\nRequests for a session (overview, then ${SESSION.map((s) => s[0]).join(', ')}, back to the overview after each)`);
+            console.log(`  total ${total}`);
+            const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+            for (const [name, n] of sorted.slice(0, 12)) console.log(`  ${String(n).padStart(5)}  ${name}`);
+            if (sorted.length > 12) console.log(`         and ${sorted.length - 12} more, each smaller`);
+        }
 
+        if (retried.length) console.log(`\nShowed only after a reload: ${retried.join(', ')}`);
         if (SHOTS) console.log(`\nScreenshots: ${SHOTS}`);
         const failed = failures.length + a11y.size;
         console.log(failed ? `\n${failures.length} page check(s) and ${a11y.size} accessibility rule(s) failed.\n` : '\nAll page checks passed.\n');

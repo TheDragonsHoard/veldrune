@@ -1,75 +1,25 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Input, Spinner, Stack } from '../../components/ui';
-import { cn } from '../../lib/cn';
-import { HouseholdShell } from '../households';
-import { useAccess } from '../members';
-import {
-    CUISINES,
-    CUISINE_LABELS,
-    DIETS,
-    DIET_LABELS,
-    TIME_FILTERS,
-    isCuisine,
-    isDiet,
-    type Diet,
-} from './categories';
-import { GROUP_ORDER, groupLabel } from './courses';
-import { saveRecipe, totalMinutes, type Recipe } from './kitchenApi';
-import { RecipeCard } from './RecipeCard';
-import { RecipeForm } from './RecipeForm';
-import { applyPhotoChange } from './recipePhotosApi';
-import { courseKey, matchesQuery } from './recipeUtils';
-import { useRecipes } from './useRecipes';
+import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
 import { useProfiles } from '../health/healthApi';
 import { recipeFit, type RecipeFit } from '../health/tailor';
 import { eatingFrom, useEating } from '../health/useEating';
+import { HouseholdShell } from '../households';
+import { useAccess } from '../members';
 import { useAutoLookup, useNutritionData } from '../nutrition/nutritionApi';
 import { recipeNutrition, type Nutrition } from '../nutrition/nutritionMath';
 import { bookCandidates, useSuggestions } from '../suggest/suggestApi';
 import { SuggestionList } from '../suggest/SuggestionList';
-
-type StatusFilter = 'all' | 'to_try' | 'house';
-type SortKey = 'az' | 'newest' | 'quickest' | 'value';
-type FitFilter = 'all' | 'ok' | 'swaps';
-
-const FIT_FILTERS: { key: FitFilter; label: string }[] = [
-    { key: 'all', label: 'Every recipe' },
-    { key: 'ok', label: 'Fits as written' },
-    { key: 'swaps', label: 'Fits, or with swaps' },
-];
-
-const FIT_OK: Record<FitFilter, RecipeFit[]> = {
-    all: ['fits', 'caution', 'swaps', 'conflict'],
-    ok: ['fits', 'caution'],
-    swaps: ['fits', 'caution', 'swaps'],
-};
-
-// Nutrition per serving (nutrition_phase43); recipes without a serving count are left out while one is on
-const NUTRITION_FILTERS: { key: string; label: string; test: (n: Nutrition) => boolean }[] = [
-    { key: 'under400', label: 'Under 400 calories', test: (n) => n.kcal < 400 },
-    { key: 'under600', label: 'Under 600 calories', test: (n) => n.kcal < 600 },
-    { key: 'protein', label: '20 g protein or more', test: (n) => n.protein >= 20 },
-    { key: 'fiber', label: '5 g fiber or more', test: (n) => n.fiber >= 5 },
-    { key: 'sodium', label: 'Under 600 mg sodium', test: (n) => n.sodium < 600 },
-    { key: 'satfat', label: 'Under 5 g saturated fat', test: (n) => n.satFat < 5 },
-];
-
-const STATUS_TABS: { key: StatusFilter; label: string }[] = [
-    { key: 'all', label: 'Everything' },
-    { key: 'house', label: 'House recipes' },
-    { key: 'to_try', label: 'To try' },
-];
-
-const SORTS: { key: SortKey; label: string }[] = [
-    { key: 'az', label: 'A to Z' },
-    { key: 'newest', label: 'Newest first' },
-    { key: 'quickest', label: 'Quickest first' },
-    { key: 'value', label: 'Best value' },
-];
-
-const COURSE_KEYS: string[] = [...GROUP_ORDER];
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+import { BookChapters } from './book/BookChapters';
+import { BookFilters } from './book/BookFilters';
+import { COURSE_KEYS, FIT_OK, NUTRITION_FILTERS, ROMAN, sortRecipes, type FitFilter, type SortKey, type StatusFilter } from './book/bookOptions';
+import { TIME_FILTERS, isCuisine, isDiet, type Diet } from './categories';
+import { GROUP_ORDER, groupLabel } from './courses';
+import { saveRecipe, totalMinutes } from './kitchenApi';
+import { RecipeForm } from './RecipeForm';
+import { applyPhotoChange } from './recipePhotosApi';
+import { courseKey, matchesQuery } from './recipeUtils';
+import { useRecipes } from './useRecipes';
 
 interface Notice {
     tone: 'success' | 'error';
@@ -82,22 +32,6 @@ export function KitchenPage() {
             {(household) => <RecipeBook householdId={household.id} householdName={household.name} />}
         </HouseholdShell>
     );
-}
-
-function sortRecipes(list: Recipe[], sort: SortKey, costs: Map<string, number>): Recipe[] {
-    const sorted = [...list];
-    if (sort === 'value') {
-        // Cost a serving of what isn't in the pantry (suggest/); unknown costs go last
-        sorted.sort((a, b) => (costs.get(a.id) ?? Infinity) - (costs.get(b.id) ?? Infinity) || a.title.localeCompare(b.title));
-    } else if (sort === 'newest') {
-        sorted.sort((a, b) => b.created_at.localeCompare(a.created_at));
-    } else if (sort === 'quickest') {
-        // Recipes without a time go last
-        sorted.sort((a, b) => (totalMinutes(a) ?? Infinity) - (totalMinutes(b) ?? Infinity));
-    } else {
-        sorted.sort((a, b) => a.title.localeCompare(b.title));
-    }
-    return sorted;
 }
 
 function RecipeBook({ householdId, householdName }: { householdId: string; householdName: string }) {
@@ -310,164 +244,25 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                 </Card>
             ) : (
                 <>
-                    <section className="book-filters" aria-label="Find a recipe">
-                        <div className="book-filters__search">
-                            <label className="sr-only" htmlFor="bookSearch">
-                                Search the book
-                            </label>
-                            <Input
-                                id="bookSearch"
-                                type="search"
-                                placeholder="Search by dish, ingredient, cuisine…"
-                                value={query}
-                                onChange={(e) => update({ q: e.target.value })}
-                            />
-                        </div>
-
-                        <div className="book-filters__row">
-                            <label className="book-filters__select">
-                                <span>Cuisine</span>
-                                <select
-                                    className="input input--compact"
-                                    value={cuisine}
-                                    onChange={(e) => update({ cuisine: e.target.value })}
-                                >
-                                    <option value="">Any cuisine</option>
-                                    {CUISINES.map((c) => (
-                                        <option key={c} value={c}>
-                                            {CUISINE_LABELS[c]}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-
-                            <label className="book-filters__select">
-                                <span>Time</span>
-                                <select
-                                    className="input input--compact"
-                                    value={timeFilter?.key ?? ''}
-                                    onChange={(e) => update({ time: e.target.value })}
-                                >
-                                    <option value="">Any time</option>
-                                    {TIME_FILTERS.map((t) => (
-                                        <option key={t.key} value={t.key}>
-                                            {t.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-
-                            <label className="book-filters__select">
-                                <span>Nutrition</span>
-                                <select
-                                    className="input input--compact"
-                                    value={nutritionFilter?.key ?? ''}
-                                    onChange={(e) => update({ nutrition: e.target.value })}
-                                >
-                                    <option value="">Any, per serving</option>
-                                    {NUTRITION_FILTERS.map((f) => (
-                                        <option key={f.key} value={f.key}>
-                                            {f.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-
-                            <label className="book-filters__select">
-                                <span>Order</span>
-                                <select
-                                    className="input input--compact"
-                                    value={sort}
-                                    onChange={(e) => update({ sort: e.target.value })}
-                                >
-                                    {SORTS.map((s) => (
-                                        <option key={s.key} value={s.key}>
-                                            {s.label}
-                                        </option>
-                                    ))}
-                                </select>
-                            </label>
-
-                            {anyNeeds && (
-                                <>
-                                    <label className="book-filters__select">
-                                        <span>Cooking for</span>
-                                        <select
-                                            className="input input--compact"
-                                            value={who.raw === null ? '' : who.eating.length === 1 ? who.eating[0].personId : 'some'}
-                                            onChange={(e) => who.setIds(e.target.value ? [e.target.value] : null)}
-                                        >
-                                            <option value="">Everyone</option>
-                                            {profiles.map((p) => (
-                                                <option key={p.personId} value={p.personId}>
-                                                    {p.isSelf ? 'Just me' : p.name}
-                                                </option>
-                                            ))}
-                                            {who.raw !== null && who.eating.length !== 1 && (
-                                                <option value="some" disabled>
-                                                    {who.eating.length} people
-                                                </option>
-                                            )}
-                                        </select>
-                                    </label>
-                                    <label className="book-filters__select">
-                                        <span>Show</span>
-                                        <select
-                                            className="input input--compact"
-                                            value={fitFilter}
-                                            onChange={(e) => update({ fits: e.target.value })}
-                                        >
-                                            {FIT_FILTERS.map((f) => (
-                                                <option key={f.key} value={f.key}>
-                                                    {f.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                </>
-                            )}
-
-                            <div className="book-filters__status" role="group" aria-label="Recipe type">
-                                {STATUS_TABS.map((tab) => (
-                                    <button
-                                        key={tab.key}
-                                        type="button"
-                                        aria-pressed={status === tab.key}
-                                        className={cn('book-toggle', status === tab.key && 'book-toggle--on')}
-                                        onClick={() => update({ status: tab.key })}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="book-filters__diets" role="group" aria-label="Dietary">
-                            {DIETS.map((diet) => {
-                                const on = diets.includes(diet);
-                                return (
-                                    <button
-                                        key={diet}
-                                        type="button"
-                                        aria-pressed={on}
-                                        className={cn('diet-chip', on && 'diet-chip--on')}
-                                        onClick={() => toggleDiet(diet)}
-                                    >
-                                        {DIET_LABELS[diet]}
-                                    </button>
-                                );
-                            })}
-
-                            <span className="book-filters__result" aria-live="polite">
-                                {visible.length} of {data.recipes.length}
-                                {filtersOn && (
-                                    <button type="button" className="book-filters__clear" onClick={clearFilters}>
-                                        Clear all
-                                    </button>
-                                )}
-                            </span>
-                        </div>
-                    </section>
+                    <BookFilters
+                        query={query}
+                        cuisine={cuisine}
+                        timeKey={timeFilter?.key ?? ''}
+                        nutritionKey={nutritionFilter?.key ?? ''}
+                        sort={sort}
+                        status={status}
+                        diets={diets}
+                        anyNeeds={anyNeeds}
+                        profiles={profiles}
+                        who={who}
+                        fitFilter={fitFilter}
+                        shown={visible.length}
+                        total={data.recipes.length}
+                        filtersOn={filtersOn}
+                        onUpdate={update}
+                        onToggleDiet={toggleDiet}
+                        onClear={clearFilters}
+                    />
 
                     {!filtersOn && course === 'all' && suggestions && suggestions.length > 0 && (
                         <section className="book-suggest" aria-labelledby="book-suggest-title">
@@ -481,79 +276,20 @@ function RecipeBook({ householdId, householdName }: { householdId: string; house
                         </section>
                     )}
 
-                    <div className="book-layout">
-                        <nav className="book-contents" aria-label="Chapters">
-                            <p className="book-contents__title">Contents</p>
-                            <button
-                                type="button"
-                                className={cn('book-contents__item', course === 'all' && 'book-contents__item--active')}
-                                aria-pressed={course === 'all'}
-                                onClick={() => update({ course: 'all' })}
-                            >
-                                <span className="book-contents__label">The whole book</span>
-                                <span className="book-contents__leader" aria-hidden="true" />
-                                <span className="book-contents__count">{filtered.length}</span>
-                            </button>
-                            {chapters.map((chapter) => (
-                                <button
-                                    key={chapter.key}
-                                    type="button"
-                                    className={cn(
-                                        'book-contents__item',
-                                        course === chapter.key && 'book-contents__item--active',
-                                    )}
-                                    aria-pressed={course === chapter.key}
-                                    disabled={(countsByCourse.get(chapter.key) ?? 0) === 0 && course !== chapter.key}
-                                    onClick={() => update({ course: chapter.key })}
-                                >
-                                    <span className="book-contents__numeral">{chapter.numeral}</span>
-                                    <span className="book-contents__label">{chapter.label}</span>
-                                    <span className="book-contents__leader" aria-hidden="true" />
-                                    <span className="book-contents__count">{countsByCourse.get(chapter.key) ?? 0}</span>
-                                </button>
-                            ))}
-                        </nav>
-
-                        <div className="book-pages">
-                            {visible.length === 0 ? (
-                                <div className="book-empty">
-                                    <p className="book-empty__line">Nothing on these pages.</p>
-                                    <p className="muted">
-                                        No recipes match.{' '}
-                                        <button type="button" className="book-filters__clear" onClick={clearFilters}>
-                                            Clear the filters
-                                        </button>
-                                    </p>
-                                </div>
-                            ) : (
-                                chapters
-                                    .filter((chapter) => chapter.items.length > 0)
-                                    .map((chapter) => (
-                                        <section key={chapter.key} className="chapter" aria-label={chapter.label}>
-                                            <header className="chapter__head">
-                                                <span className="chapter__numeral">Chapter {chapter.numeral}</span>
-                                                <h3 className="chapter__title">{chapter.label}</h3>
-                                            </header>
-                                            <div className="plate-grid">
-                                                {chapter.items.map((recipe) => (
-                                                    <RecipeCard
-                                                        key={recipe.id}
-                                                        householdId={householdId}
-                                                        recipe={recipe}
-                                                        photoUrl={data.photoOf(recipe)}
-                                                        commentCount={data.commentCounts.get(recipe.id) ?? 0}
-                                                        madeCount={data.madeCounts.get(recipe.id) ?? 0}
-                                                        fit={fits.get(recipe.id)}
-                                                        kcal={perServing.get(recipe.id)?.kcal}
-                                                        eating={who.raw}
-                                                    />
-                                                ))}
-                                            </div>
-                                        </section>
-                                    ))
-                            )}
-                        </div>
-                    </div>
+                    <BookChapters
+                        householdId={householdId}
+                        chapters={chapters}
+                        course={course}
+                        countsByCourse={countsByCourse}
+                        filteredCount={filtered.length}
+                        shownCount={visible.length}
+                        onCourse={(key) => update({ course: key })}
+                        onClear={clearFilters}
+                        data={data}
+                        fits={fits}
+                        perServing={perServing}
+                        eating={who.raw}
+                    />
                 </>
             )}
         </Stack>

@@ -1,45 +1,32 @@
 import { useState } from 'react';
-import { ExternalLinkIcon } from '../../components/icons';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Alert, Button, Spinner, Stack, useConfirm } from '../../components/ui';
-import { summarizeShopping } from './shoppingSummary';
 import { getErrorMessage } from '../../lib/auth';
-import { cn } from '../../lib/cn';
+import { useProfiles } from '../health/healthApi';
+import { applySwaps, swapSteps, type SwapOption } from '../health/swaps';
+import { problemsFor } from '../health/tailor';
+import { TailorPanel } from '../health/TailorPanel';
+import { useEating } from '../health/useEating';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
-import { DIET_LABELS, formatMinutes } from './categories';
-import {
-    addRecipeToShopping,
-    deleteRecipe,
-    saveRecipe,
-    setRecipeStatus,
-    totalMinutes,
-    updateRecipe,
-    type NewRecipe,
-} from './kitchenApi';
-import { CookDialog } from './CookDialog';
-import type { PantryItem } from './kitchenApi';
-import { LowAfterCooking } from './LowAfterCooking';
-import { MadeItGallery } from './MadeItGallery';
-import { RecipeDiscussion } from './RecipeDiscussion';
-import { RecipeForm } from './RecipeForm';
-import { applyPhotoChange, type PhotoChange } from './recipePhotosApi';
-import { courseLabelOf, cuisineLabelOf, monogramOf, stepsOf } from './recipeUtils';
-import { formatAmount } from './cookingApi';
-import { usePantryStock, type IngredientStock } from './usePantryStock';
-import { useRecipes } from './useRecipes';
-import { useProfiles } from '../health/healthApi';
-import { SaveVersionDialog } from '../health/SaveVersionDialog';
-import { SwapDialog } from '../health/SwapDialog';
-import { TailorPanel } from '../health/TailorPanel';
-import { ingredientFlags, problemsFor } from '../health/tailor';
-import { worst } from '../health/rules';
-import { applySwaps, swapQuantity, swapSteps, type SwapOption } from '../health/swaps';
-import { useEating } from '../health/useEating';
 import { ShareDialog } from '../messages/ShareDialog';
 import { NutritionPanel } from '../nutrition/NutritionPanel';
 import { useNutritionData } from '../nutrition/nutritionApi';
 import { recipeNutrition } from '../nutrition/nutritionMath';
+import { CookDialog } from './CookDialog';
+import { addRecipeToShopping, deleteRecipe, saveRecipe, setRecipeStatus, updateRecipe, type NewRecipe, type PantryItem } from './kitchenApi';
+import { LowAfterCooking } from './LowAfterCooking';
+import { MadeItGallery } from './MadeItGallery';
+import { FolioHeader } from './recipe/FolioHeader';
+import { IngredientsSection } from './recipe/IngredientsSection';
+import { MethodSection, VariationsSection } from './recipe/MethodSection';
+import { RecipeDiscussion } from './RecipeDiscussion';
+import { RecipeForm } from './RecipeForm';
+import { applyPhotoChange, type PhotoChange } from './recipePhotosApi';
+import { stepsOf } from './recipeUtils';
+import { summarizeShopping } from './shoppingSummary';
+import { usePantryStock } from './usePantryStock';
+import { useRecipes } from './useRecipes';
 
 interface Notice {
     tone: 'success' | 'error';
@@ -56,37 +43,6 @@ export function RecipeReaderPage() {
             {(household) => <Reader key={recipeId} householdId={household.id} recipeId={recipeId} />}
         </HouseholdShell>
     );
-}
-
-/** The tag beside an ingredient: what the pantry has of it. */
-function stockTag(stock: IngredientStock | undefined): { text: string; tone: string } | null {
-    if (!stock) return null;
-    switch (stock.status) {
-        case 'enough':
-        case 'have':
-            return { text: 'In the pantry', tone: 'ok' };
-        case 'short': {
-            const unit = stock.have_unit ? ` ${stock.have_unit}` : '';
-            return { text: `Only ${formatAmount(stock.have_amount ?? 0)}${unit} in the pantry`, tone: 'short' };
-        }
-        case 'out':
-            return { text: 'Out', tone: 'out' };
-        default:
-            return { text: 'Not in the pantry', tone: 'none' };
-    }
-}
-
-/** "5 of 8 in the pantry · 1 short · 2 to buy" */
-function stockSummary(stock: Map<number, IngredientStock>): string | null {
-    if (stock.size === 0) return null;
-    const all = [...stock.values()];
-    const onHand = all.filter((s) => s.status === 'enough' || s.status === 'have').length;
-    const short = all.filter((s) => s.status === 'short').length;
-    const toBuy = all.filter((s) => s.status === 'out' || s.status === 'missing').length;
-    const parts = [`${onHand} of ${all.length} in the pantry`];
-    if (short) parts.push(`${short} short`);
-    if (toBuy) parts.push(`${toBuy} to buy`);
-    return parts.join(' · ');
 }
 
 function photoErrorText(err: unknown): string {
@@ -147,7 +103,6 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     const canDelete = recipe.created_by === data.myPersonId || canManage;
     const original = recipe.based_on_id ? data.recipes.find((r) => r.id === recipe.based_on_id) : undefined;
     const variations = data.recipes.filter((r) => r.based_on_id === recipe.id);
-    const cuisine = cuisineLabelOf(recipe);
     const addedBy = recipe.created_by ? data.names.get(recipe.created_by) : undefined;
 
     const base = ingredients.map((i) => ({ name: i.name, quantity: i.quantity ?? '' }));
@@ -194,13 +149,6 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
 
     const versionTitle =
         who.everyone || who.eating.length === 0 ? `${recipe.title} (adapted)` : `${recipe.title} for ${who.eating.map((p) => p.name).join(' and ')}`;
-
-    const times = [
-        { label: 'Prep', value: formatMinutes(recipe.prep_minutes) },
-        { label: 'Cook', value: formatMinutes(recipe.cook_minutes) },
-        { label: 'Total', value: formatMinutes(totalMinutes(recipe)) },
-        { label: 'Serves', value: recipe.servings ? String(recipe.servings) : null },
-    ].filter((t) => t.value);
 
     function toggleTick(index: number) {
         setTicked((prev) => (prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]));
@@ -283,69 +231,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
             </Link>
 
             <article className="folio">
-                <header className="folio__hero">
-                    <div className="folio__image">
-                        {photoUrl ? (
-                            <img src={photoUrl} alt={recipe.title} />
-                        ) : (
-                            <span className="folio__monogram" aria-hidden="true">
-                                {monogramOf(recipe.title)}
-                            </span>
-                        )}
-                    </div>
-
-                    <div className="folio__titling">
-                        <p className="folio__kicker">
-                            {courseLabelOf(recipe)}
-                            {cuisine && <> · {cuisine}</>}
-                            {recipe.status === 'house' && <span className="folio__seal">House recipe</span>}
-                        </p>
-                        <h2 className="folio__title">{recipe.title}</h2>
-                        {recipe.description && <p className="folio__description">{recipe.description}</p>}
-
-                        {times.length > 0 && (
-                            <dl className="folio__times">
-                                {times.map((t) => (
-                                    <div key={t.label}>
-                                        <dt>{t.label}</dt>
-                                        <dd>{t.value}</dd>
-                                    </div>
-                                ))}
-                            </dl>
-                        )}
-
-                        {recipe.diets.length > 0 && (
-                            <p className="folio__diets">
-                                {recipe.diets.map((d) => (
-                                    <span key={d} className="diet-mark">
-                                        {DIET_LABELS[d]}
-                                    </span>
-                                ))}
-                            </p>
-                        )}
-
-                        <p className="folio__provenance">
-                            {addedBy && <span>Added by {addedBy}</span>}
-                            {recipe.based_on_id && (
-                                <span>
-                                    Adapted from{' '}
-                                    {original ? (
-                                        <Link to={`${bookLink}/${original.id}`} className="link">
-                                            {original.title}
-                                        </Link>
-                                    ) : (
-                                        'a recipe no longer in the book'
-                                    )}
-                                </span>
-                            )}
-                            {recipe.source_url && (
-                                <a className="link" href={recipe.source_url} target="_blank" rel="noopener noreferrer">
-                                    Original source <ExternalLinkIcon />
-                                </a>
-                            )}
-                        </p>
-                    </div>
-                </header>
+                <FolioHeader recipe={recipe} photoUrl={photoUrl} bookLink={bookLink} original={original} addedBy={addedBy} />
 
                 {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
                 {lowAfterCook.length > 0 && (
@@ -428,120 +314,28 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                         )}
 
                         <div className="folio__body">
-                            <section className="folio__ingredients" aria-label="Ingredients">
-                                <div className="folio__section-head">
-                                    <h3 className="section-title">Ingredients</h3>
-                                    {stockSummary(pantry.stock) && (
-                                        <span className="folio__stock-summary">{stockSummary(pantry.stock)}</span>
-                                    )}
-                                    {ticked.length > 0 && (
-                                        <button type="button" className="text-button" onClick={() => setTicked([])}>
-                                            Clear ticks
-                                        </button>
-                                    )}
-                                </div>
+                            <IngredientsSection
+                                ingredients={ingredients}
+                                stock={pantry.stock}
+                                ticked={ticked}
+                                onToggleTick={toggleTick}
+                                onClearTicks={() => setTicked([])}
+                                swaps={swaps}
+                                onSwap={chooseSwap}
+                                onUndoSwaps={() => setSwaps(new Map())}
+                                versionTitle={versionTitle}
+                                onSaveVersion={handleSaveVersion}
+                                eating={who.eating}
+                                problems={problems}
+                                myPersonId={data.myPersonId}
+                                stores={data.stores}
+                                storeId={storeId}
+                                onStoreChange={setStoreId}
+                                addingMissing={busy === 'list'}
+                                onAddMissing={handleAddMissing}
+                            />
 
-                                {swaps.size > 0 && (
-                                    <div className="swap-preview" role="status">
-                                        <span>
-                                            Previewing {swaps.size} swap{swaps.size === 1 ? '' : 's'}. Nothing is saved yet.
-                                        </span>
-                                        <div className="swap-preview__actions">
-                                            <SaveVersionDialog count={swaps.size} defaultTitle={versionTitle} onSave={handleSaveVersion} />
-                                            <Button size="sm" variant="ghost" onClick={() => setSwaps(new Map())}>
-                                                Undo swaps
-                                            </Button>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {ingredients.length === 0 ? (
-                                    <p className="muted">No ingredients listed.</p>
-                                ) : (
-                                    <ul className="list-reset folio__ingredient-list">
-                                        {ingredients.map((ing, index) => {
-                                            const done = ticked.includes(index);
-                                            const swap = swaps.get(index);
-                                            const name = swap && !swap.omit ? swap.name : ing.name;
-                                            const quantity = swap && !swap.omit ? swapQuantity(swap, ing.quantity ?? '') : ing.quantity;
-                                            const tag = swap ? null : stockTag(pantry.stock.get(ing.position));
-                                            const flags = swap?.omit ? [] : ingredientFlags(who.eating, name);
-                                            const level = worst(flags);
-                                            return (
-                                                <li key={`${ing.name}-${index}`} className={cn('folio__ingredient', done && 'is-ticked', swap?.omit && 'is-omitted')}>
-                                                    <label>
-                                                        <input type="checkbox" checked={done} onChange={() => toggleTick(index)} />
-                                                        <span className="folio__ingredient-name">
-                                                            {swap?.omit ? <s>{ing.name}</s> : name}
-                                                            {swap && (
-                                                                <span className="swap-tag">{swap.omit ? 'Left out' : `Instead of ${ing.name.toLowerCase()}`}</span>
-                                                            )}
-                                                            {tag && (
-                                                                <span className={cn('stock-tag', `stock-tag--${tag.tone}`)}>
-                                                                    {tag.text}
-                                                                </span>
-                                                            )}
-                                                            {level && (
-                                                                <span className={cn('diet-flag', `diet-flag--${level}`)}>
-                                                                    {[...new Set(flags.map((f) => (f.personId === data.myPersonId ? 'You' : f.name)))].join(', ')} ·{' '}
-                                                                    {[...new Set(flags.map((f) => f.why.toLowerCase()))].join('; ')}
-                                                                </span>
-                                                            )}
-                                                        </span>
-                                                        {quantity && !swap?.omit && <span className="folio__ingredient-qty">{quantity}</span>}
-                                                    </label>
-                                                    <SwapDialog
-                                                        ingredient={{ name: ing.name, quantity: ing.quantity ?? '' }}
-                                                        chosen={swap}
-                                                        problems={problems}
-                                                        flags={swap ? [] : flags}
-                                                        onChoose={(option) => chooseSwap(index, option)}
-                                                    />
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                )}
-
-                                <div className="folio__shop">
-                                    <label className="book-filters__select">
-                                        <span>Shop at</span>
-                                        <select
-                                            className="input input--compact"
-                                            value={storeId}
-                                            onChange={(e) => setStoreId(e.target.value)}
-                                        >
-                                            <option value="">No store</option>
-                                            {data.stores.map((store) => (
-                                                <option key={store.id} value={store.id}>
-                                                    {store.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                    <Button variant="secondary" size="sm" loading={busy === 'list'} onClick={handleAddMissing}>
-                                        Add missing items to list
-                                    </Button>
-                                </div>
-                            </section>
-
-                            <section className="folio__method" aria-label="Method">
-                                <h3 className="section-title">Method</h3>
-                                {shownSteps.length === 0 ? (
-                                    <p className="muted">No steps written yet.</p>
-                                ) : (
-                                    <ol className="list-reset folio__steps">
-                                        {shownSteps.map((step, index) => (
-                                            <li key={index} className={cn(index < swapStepCount && 'folio__step--swap')}>
-                                                <span className="folio__step-number" aria-hidden="true">
-                                                    {index + 1}
-                                                </span>
-                                                <p>{step}</p>
-                                            </li>
-                                        ))}
-                                    </ol>
-                                )}
-                            </section>
+                            <MethodSection steps={shownSteps} swapStepCount={swapStepCount} />
                         </div>
 
                         {nutrition && nutritionData && (
@@ -553,25 +347,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
                             />
                         )}
 
-                        {variations.length > 0 && (
-                            <section className="folio__variations" aria-label="Variations">
-                                <h3 className="section-title">Variations</h3>
-                                <ul className="list-reset folio__variation-list">
-                                    {variations.map((v) => (
-                                        <li key={v.id}>
-                                            <Link to={`${bookLink}/${v.id}`} className="folio__variation">
-                                                <span className="folio__variation-title">{v.title}</span>
-                                                <span className="muted">
-                                                    {v.created_by && data.names.get(v.created_by)
-                                                        ? `by ${data.names.get(v.created_by)}`
-                                                        : ''}
-                                                </span>
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-                        )}
+                        <VariationsSection variations={variations} bookLink={bookLink} names={data.names} />
                     </>
                 )}
 

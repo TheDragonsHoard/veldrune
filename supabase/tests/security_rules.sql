@@ -179,6 +179,48 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
 
   -- =====================================================================
+  -- Points and rewards
+  -- =====================================================================
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform set_allowance_settings(hid, true, true);
+  perform add_points(hid, ben, 500, 'bonus', 'Test bonus');
+  perform add_points(hid, mia, 300, 'bonus', 'Test bonus');
+  perform save_reward(null, hid, 'Test movie night', null, 400, true);
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed) select 'Member sees their own points', count(*) = 1 from points_ledger where person_id = ben;
+  insert into results (test, passed) select 'Member cannot see another member''s points', count(*) = 0 from points_ledger where person_id = mia;
+  begin
+    perform add_points(hid, ben, 1000, 'bonus', 'Sneaky');
+    insert into results (test, passed) values ('Member cannot give themselves points', false);
+  exception when others then
+    insert into results (test, passed) values ('Member cannot give themselves points', true);
+  end;
+  begin
+    insert into points_ledger (household_id, person_id, amount, kind) values (hid, ben, 1000, 'bonus');
+    insert into results (test, passed) values ('Member cannot write points directly', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Member cannot write points directly', true);
+  end;
+  perform request_reward((select id from rewards where title = 'Test movie night'), ben);
+  begin
+    perform request_reward((select id from rewards where title = 'Test movie night'), ben);
+    insert into results (test, passed) values ('Points held by a request can''t be asked for twice', false);
+  exception when others then
+    insert into results (test, passed) values ('Points held by a request can''t be asked for twice', true);
+  end;
+  begin
+    perform decide_reward((select id from reward_requests where person_id = ben), true);
+    insert into results (test, passed) values ('Member cannot approve their own reward', false);
+  exception when others then
+    insert into results (test, passed) values ('Member cannot approve their own reward', true);
+  end;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform decide_reward((select id from reward_requests where person_id = ben), true);
+  insert into results (test, passed) select 'An approved reward spends the points', balance = 100 from points_balances(hid) where person_id = ben;
+
+  -- =====================================================================
   -- Cal, from another household
   -- =====================================================================
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
@@ -190,6 +232,7 @@ begin
   insert into results (test, passed) select 'Outsider cannot see shared health conditions', count(*) = 0 from person_health where person_id = ana;
   insert into results (test, passed) select 'Outsider cannot read the direct conversation', count(*) = 0 from messages where conversation_id = dm;
   insert into results (test, passed) select 'Outsider cannot see the household''s medicines', count(*) = 0 from medications where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see the household''s points', count(*) = 0 from points_ledger where household_id = hid;
   begin
     insert into shopping_items (household_id, name, added_by) values (hid, 'Sneaky item', cal);
     insert into results (test, passed) values ('Outsider cannot add to the shopping list', false);

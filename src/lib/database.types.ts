@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      allowance_settings: {
+        Row: {
+          household_id: string
+          money_on: boolean
+          rewards_on: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          money_on?: boolean
+          rewards_on?: boolean
+          updated_at?: string
+        }
+        Update: {
+          household_id?: string
+          money_on?: boolean
+          rewards_on?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "allowance_settings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_errors: {
         Row: {
           browser: string | null
@@ -559,6 +589,7 @@ export type Database = {
           id: string
           minutes: number | null
           month_day: number | null
+          points: number
           source_library_id: string | null
           title: string
           weekdays: number[] | null
@@ -574,6 +605,7 @@ export type Database = {
           id?: string
           minutes?: number | null
           month_day?: number | null
+          points?: number
           source_library_id?: string | null
           title: string
           weekdays?: number[] | null
@@ -588,6 +620,7 @@ export type Database = {
           id?: string
           minutes?: number | null
           month_day?: number | null
+          points?: number
           source_library_id?: string | null
           title?: string
           weekdays?: number[] | null
@@ -2318,6 +2351,7 @@ export type Database = {
           id: string
           notes: string | null
           pet_routine_id: string | null
+          points: number
           status: string
           title: string
         }
@@ -2333,6 +2367,7 @@ export type Database = {
           id?: string
           notes?: string | null
           pet_routine_id?: string | null
+          points?: number
           status?: string
           title: string
         }
@@ -2347,6 +2382,7 @@ export type Database = {
           id?: string
           notes?: string | null
           pet_routine_id?: string | null
+          points?: number
           status?: string
           title?: string
         }
@@ -2928,6 +2964,92 @@ export type Database = {
           },
         ]
       }
+      points_ledger: {
+        Row: {
+          amount: number
+          chore_assignment_id: string | null
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          kind: string
+          note: string | null
+          one_off_chore_id: string | null
+          person_id: string
+          reward_request_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          chore_assignment_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          one_off_chore_id?: string | null
+          person_id: string
+          reward_request_id?: string | null
+        }
+        Update: {
+          amount?: number
+          chore_assignment_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          one_off_chore_id?: string | null
+          person_id?: string
+          reward_request_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "points_ledger_chore_assignment_id_fkey"
+            columns: ["chore_assignment_id"]
+            isOneToOne: true
+            referencedRelation: "chore_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "points_ledger_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "points_ledger_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "points_ledger_one_off_chore_id_fkey"
+            columns: ["one_off_chore_id"]
+            isOneToOne: true
+            referencedRelation: "one_off_chores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "points_ledger_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "points_ledger_reward_request_id_fkey"
+            columns: ["reward_request_id"]
+            isOneToOne: true
+            referencedRelation: "reward_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_preferences: {
         Row: {
           muted: string[]
@@ -3326,6 +3448,134 @@ export type Database = {
           },
           {
             foreignKeyName: "recipes_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reward_requests: {
+        Row: {
+          cost: number
+          decided_at: string | null
+          decided_by: string | null
+          household_id: string
+          id: string
+          person_id: string
+          requested_at: string
+          requested_by: string | null
+          reward_id: string | null
+          reward_title: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost: number
+          decided_at?: string | null
+          decided_by?: string | null
+          household_id: string
+          id?: string
+          person_id: string
+          requested_at?: string
+          requested_by?: string | null
+          reward_id?: string | null
+          reward_title: string
+          status?: string
+        }
+        Update: {
+          cost?: number
+          decided_at?: string | null
+          decided_by?: string | null
+          household_id?: string
+          id?: string
+          person_id?: string
+          requested_at?: string
+          requested_by?: string | null
+          reward_id?: string | null
+          reward_title?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_requests_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_requests_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_requests_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rewards: {
+        Row: {
+          active: boolean
+          cost: number
+          created_at: string
+          created_by: string | null
+          description: string | null
+          household_id: string
+          id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          cost: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          household_id: string
+          id?: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          cost?: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          household_id?: string
+          id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rewards_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rewards_household_id_fkey"
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
@@ -3803,6 +4053,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      add_points: {
+        Args: {
+          amount_input: number
+          hid: string
+          kind_input: string
+          note_input: string
+          person_id_input: string
+        }
+        Returns: undefined
+      }
       add_recipe_comment: {
         Args: { body_input: string; recipe_id_input: string }
         Returns: {
@@ -3830,12 +4090,14 @@ export type Database = {
           partly_stocked: number
         }[]
       }
+      allowance_is_on: { Args: { hid: string }; Returns: boolean }
       approve_schedule: { Args: { sched_id: string }; Returns: number }
       are_connected: { Args: { a: string; b: string }; Returns: boolean }
       attachment_conversation_id: {
         Args: { object_name: string }
         Returns: string
       }
+      balance_of: { Args: { hid: string; pid: string }; Returns: number }
       budget_balances: {
         Args: { hid: string; tz_input: string }
         Returns: {
@@ -3868,6 +4130,7 @@ export type Database = {
         Returns: boolean
       }
       can_see_meds: { Args: { pid: string }; Returns: boolean }
+      can_see_points: { Args: { hid: string; pid: string }; Returns: boolean }
       can_see_scoped: {
         Args: {
           hid: string
@@ -3918,6 +4181,10 @@ export type Database = {
         Returns: string
       }
       current_person_id: { Args: Record<PropertyKey, never>; Returns: string }
+      decide_reward: {
+        Args: { approve: boolean; request_id_input: string }
+        Returns: undefined
+      }
       delete_budget_bill: {
         Args: { bill_id_input: string }
         Returns: undefined
@@ -3937,6 +4204,7 @@ export type Database = {
         Args: { routine_id_input: string }
         Returns: undefined
       }
+      delete_points_entry: { Args: { entry_id: string }; Returns: undefined }
       delete_push_subscription: {
         Args: { endpoint_input: string }
         Returns: undefined
@@ -3946,6 +4214,7 @@ export type Database = {
         Args: { comment_id_input: string }
         Returns: undefined
       }
+      delete_reward: { Args: { reward_id_input: string }; Returns: undefined }
       delete_role: { Args: { role_id_input: string }; Returns: undefined }
       discard_proposal: { Args: { sched_id: string }; Returns: undefined }
       disconnect_calendar: {
@@ -4222,6 +4491,16 @@ export type Database = {
           suggested_amount: number
         }[]
       }
+      points_balances: {
+        Args: { hid: string }
+        Returns: {
+          balance: number
+          display_name: string
+          earned_this_week: number
+          pending: number
+          person_id: string
+        }[]
+      }
       prepare_budget_month: {
         Args: { hid: string; month_input: string; tz_input: string }
         Returns: undefined
@@ -4297,6 +4576,10 @@ export type Database = {
         Returns: undefined
       }
       request_connection: { Args: { target_handle: string }; Returns: string }
+      request_reward: {
+        Args: { person_id_input: string; reward_id_input: string }
+        Returns: string
+      }
       respond_connection: {
         Args: { accept: boolean; connection_id: string }
         Returns: undefined
@@ -4431,6 +4714,17 @@ export type Database = {
         }
         Returns: string
       }
+      save_reward: {
+        Args: {
+          active_input: boolean
+          cost_input: number
+          description_input: string
+          hid: string
+          reward_id_input: string
+          title_input: string
+        }
+        Returns: string
+      }
       scrub_error_text: {
         Args: { input: string; max_length: number }
         Returns: string
@@ -4487,6 +4781,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_allowance_settings: {
+        Args: {
+          hid: string
+          money_on_input: boolean
+          rewards_on_input: boolean
+        }
+        Returns: undefined
+      }
       set_bill_share: {
         Args: {
           bill_id_input: string
@@ -4516,6 +4818,10 @@ export type Database = {
       }
       set_chore_done: {
         Args: { assign_id: string; done_input: boolean }
+        Returns: undefined
+      }
+      set_chore_points: {
+        Args: { definition_id_input: string; points_input: number }
         Returns: undefined
       }
       set_chore_view_settings: {
@@ -4587,6 +4893,10 @@ export type Database = {
       }
       set_one_off_done: {
         Args: { assign_id: string; done_input: boolean }
+        Returns: undefined
+      }
+      set_one_off_points: {
+        Args: { one_off_id_input: string; points_input: number }
         Returns: undefined
       }
       set_person_diet: {

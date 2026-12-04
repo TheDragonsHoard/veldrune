@@ -27,6 +27,8 @@ export function notificationLink(item: AppNotification): string | null {
     if (item.kind === 'deals' && item.household_id) return `/h/${item.household_id}/shopping?tab=deals`;
     // Frost warnings and garden jobs (garden_phase39.sql)
     if (item.kind?.startsWith('garden_') && item.household_id) return `/h/${item.household_id}/garden`;
+    // Reward requests and answers (allowance_phase49.sql)
+    if (item.kind?.startsWith('reward_') && item.household_id) return `/h/${item.household_id}/chores?tab=allowance`;
     // Medicines due, not marked, or running low (meds_phase48.sql)
     if (item.kind?.startsWith('med_') && item.household_id) return `/h/${item.household_id}/meds`;
     return null;

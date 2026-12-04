@@ -208,9 +208,9 @@ const tables: Record<string, Row[]> = {
         { id: 'cl3', name: 'Vacuum living areas', category: 'Cleaning', frequency: 'weekly', weekdays: [6], month_day: null, minutes: 30 },
     ],
     chore_definitions: [
-        { id: 'cd1', household_id: H, title: 'Wash dishes', description: null, frequency: 'daily', weekdays: null, month_day: null, minutes: 15, active: true, source_library_id: 'cl1' },
-        { id: 'cd2', household_id: H, title: 'Take out trash', description: 'Bins to the curb', frequency: 'weekly', weekdays: [2, 5], month_day: null, minutes: 5, active: true, source_library_id: 'cl2' },
-        { id: 'cd3', household_id: H, title: 'Vacuum living areas', description: null, frequency: 'weekly', weekdays: [6], month_day: null, minutes: 30, active: true, source_library_id: 'cl3' },
+        { id: 'cd1', household_id: H, title: 'Wash dishes', description: null, frequency: 'daily', weekdays: null, month_day: null, minutes: 15, active: true, source_library_id: 'cl1', points: 50 },
+        { id: 'cd2', household_id: H, title: 'Take out trash', description: 'Bins to the curb', frequency: 'weekly', weekdays: [2, 5], month_day: null, minutes: 5, active: true, source_library_id: 'cl2', points: 25 },
+        { id: 'cd3', household_id: H, title: 'Vacuum living areas', description: null, frequency: 'weekly', weekdays: [6], month_day: null, minutes: 30, active: true, source_library_id: 'cl3', points: 100 },
     ],
     chore_schedules: [
         { id: 'cs1', household_id: H, status: 'approved', period_start: day(-2), period_end: day(12), created_at: iso(-3) },
@@ -292,7 +292,7 @@ const tables: Record<string, Row[]> = {
         { id: 'mp5', household_id: H, day: day(0), meal: 'breakfast', recipe_id: null, title: 'Pancakes', notes: null, created_by: 'p3', created_at: iso(-1) },
     ],
     one_off_chores: [
-        { id: 'oo1', household_id: H, title: 'Biscuit: Morning walk', notes: 'Leash is by the door', assigned_to: 'p3', due_on: day(0), status: 'open', created_by: 'p1', done_at: null, done_by: null, pet_routine_id: 'pr1' },
+        { id: 'oo1', household_id: H, title: 'Biscuit: Morning walk', notes: 'Leash is by the door', assigned_to: 'p3', due_on: day(0), status: 'open', created_by: 'p1', done_at: null, done_by: null, pet_routine_id: 'pr1', points: 0 },
     ],
     pets: [
         { id: 'pet1', household_id: H, name: 'Biscuit', species: 'dog', notes: 'Allergic to chicken.' },
@@ -332,6 +332,20 @@ const tables: Record<string, Row[]> = {
         { id: 'md2', household_id: H, person_id: 'p3', name: 'Amoxicillin', dose: '5 ml', instructions: 'With food', times: ['08:00:00', '20:00:00'], days: null, starts_on: day(-2), ends_on: day(7), supply: null, refill_at: null, active: true },
         { id: 'md3', household_id: H, person_id: 'p1', name: 'Ibuprofen', dose: '200 mg', instructions: null, times: [], days: null, starts_on: day(-30), ends_on: null, supply: 40, refill_at: 10, active: true },
     ],
+    allowance_settings: [{ household_id: H, money_on: true, rewards_on: true }],
+    points_ledger: [
+        { id: 'pl1', household_id: H, person_id: 'p3', amount: 50, kind: 'chore', note: 'Wash dishes', created_at: iso(0, 9) },
+        { id: 'pl2', household_id: H, person_id: 'p3', amount: 100, kind: 'chore', note: 'Vacuum living areas', created_at: iso(-1, 17) },
+        { id: 'pl3', household_id: H, person_id: 'p2', amount: 200, kind: 'bonus', note: 'Helped with the garage', created_at: iso(-2, 15) },
+        { id: 'pl4', household_id: H, person_id: 'p3', amount: -500, kind: 'payout', note: 'Cash, Friday', created_at: iso(-3, 18) },
+    ],
+    rewards: [
+        { id: 'rw1', household_id: H, title: 'Movie night pick', description: 'Choose the family movie', cost: 300, active: true },
+        { id: 'rw2', household_id: H, title: 'Later bedtime', description: '30 minutes, on a weekend', cost: 500, active: true },
+    ],
+    reward_requests: [
+        { id: 'rq1', household_id: H, reward_title: 'Movie night pick', cost: 300, person_id: 'p3', status: 'requested', requested_by: 'p1', requested_at: iso(0, 10), decided_at: null },
+    ],
     medication_caregivers: [{ person_id: 'p3', caregiver_id: 'p2' }],
     notifications: [
         { id: 'n0', person_id: 'p1', household_id: H, kind: 'budget_due', title: 'Internet is due Friday', body: 'Your share is $37.50.', created_at: iso(0, 7), read_at: null, conversation_id: null, recipe_id: null },
@@ -353,6 +367,11 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // The overview's setup guide: half done, so the checks see it
     setup_progress: () => ({ dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false }),
     dismiss_setup: () => null,
+    points_balances: () => [
+        { person_id: 'p1', display_name: 'Philip', balance: 0, earned_this_week: 0, pending: 0 },
+        { person_id: 'p2', display_name: 'Ana', balance: 850, earned_this_week: 200, pending: 0 },
+        { person_id: 'p3', display_name: 'Sam', balance: 650, earned_this_week: 150, pending: 300 },
+    ],
     medication_people: () => [
         { person_id: 'p1', display_name: 'Philip', has_login: true, can_see: true, can_choose_caregivers: true },
         { person_id: 'p2', display_name: 'Ana', has_login: true, can_see: false, can_choose_caregivers: false },

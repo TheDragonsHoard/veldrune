@@ -38,7 +38,7 @@ export async function pushEventToCalendar(
     event: VeldruneEvent,
     existingGoogleId: string | null,
 ): Promise<void> {
-    const googleId = await upsertGoogleEvent(
+    const google = await upsertGoogleEvent(
         accessToken,
         conn.google_calendar_id,
         existingGoogleId,
@@ -49,8 +49,9 @@ export async function pushEventToCalendar(
         {
             event_id: event.id,
             person_id: conn.person_id,
-            google_event_id: googleId,
-            remote_updated_at: new Date().toISOString(),
+            google_event_id: google.id,
+            // Google's time for this version; a pull applies only changes made after it
+            remote_updated_at: google.updated ?? new Date().toISOString(),
         },
         { onConflict: 'event_id,person_id' },
     );

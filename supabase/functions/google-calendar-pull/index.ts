@@ -115,13 +115,30 @@ Deno.serve(async (req) => {
 
         const { data: links, error: linksError } = await admin
             .from('sync_links')
-            .select('event_id, google_event_id')
+            .select('event_id, google_event_id, remote_updated_at')
             .eq('person_id', person.id);
         if (linksError) throw linksError;
 
         const linkByGoogleId = new Map(
             (links ?? []).map((l) => [l.google_event_id as string, l.event_id as string]),
         );
+        const seenAt = new Map((links ?? []).map((l) => [l.google_event_id as string, (l.remote_updated_at as string | null) ?? null]));
+
+        /** Changed in Google since Veldrune last wrote or read it (a few seconds' grace for clocks). */
+        const changedInGoogle = (ge: { id: string; updated?: string }) => {
+            const last = seenAt.get(ge.id);
+            if (!ge.updated || !last) return true;
+            return Date.parse(ge.updated) > Date.parse(last) + 5_000;
+        };
+        const remember = async (eventId: string, updated: string | undefined) => {
+            if (!updated) return;
+            const { error } = await admin
+                .from('sync_links')
+                .update({ remote_updated_at: updated })
+                .eq('event_id', eventId)
+                .eq('person_id', person.id);
+            if (error) throw error;
+        };
 
         const result = { created: 0, updated: 0, removed: 0, pushed: 0 };
 
@@ -148,16 +165,22 @@ Deno.serve(async (req) => {
                 continue;
             }
 
-            // Events Veldrune pushed to this calendar already exist here
-            if (ge.extendedProperties?.private?.veldruneEventId) continue;
+            const pushedHere = Boolean(ge.extendedProperties?.private?.veldruneEventId);
+            // Pushed from Veldrune by another connection, or before links were kept: leave it
+            if (pushedHere && !existingId) continue;
+            // Unchanged since Veldrune last saw it
+            if (existingId && !changedInGoogle(ge)) continue;
 
             const range = toRange(ge);
             if (!range) continue;
             const title = ge.summary?.trim() || '(No title)';
 
-            // Already imported: keep it current
+            // Already here: take Google's changes. That covers events imported from Google
+            // and (Dec 4, 2026) household events Veldrune pushed and someone then edited in
+            // Google: a new title, time or day comes back. Veldrune doesn't edit events
+            // after creating them, so Google's version is always the latest.
             if (existingId) {
-                const { error } = await admin
+                const { data: changed, error } = await admin
                     .from('events')
                     .update({
                         title,
@@ -166,9 +189,12 @@ Deno.serve(async (req) => {
                         all_day: range.all_day,
                     })
                     .eq('id', existingId)
-                    .eq('source', 'google');
+                    .eq('household_id', conn.household_id)
+                    .or(pushedHere ? 'and(source.eq.veldrune,scope.eq.household)' : 'source.eq.google')
+                    .select('id');
                 if (error) throw error;
-                result.updated++;
+                await remember(existingId, ge.updated);
+                result.updated += changed?.length ?? 0;
                 continue;
             }
 

@@ -60,8 +60,13 @@ export async function upsertGoogleEvent(
     calendarId: string,
     existingId: string | null,
     event: VeldruneEvent,
-): Promise<string> {
+): Promise<{ id: string; updated: string | null }> {
     const base = `${CALENDAR_API}/${encodeURIComponent(calendarId)}/events`;
+    // Google's own "last changed" time, so a later pull can tell an edit made in Google
+    const read = async (res: Response) => {
+        const body = (await res.json()) as { id: string; updated?: string };
+        return { id: body.id, updated: body.updated ?? null };
+    };
     const headers = {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
@@ -74,7 +79,7 @@ export async function upsertGoogleEvent(
             headers,
             body,
         });
-        if (res.ok) return ((await res.json()) as { id: string }).id;
+        if (res.ok) return read(res);
 
         // 404 or 410 means the event was deleted in Google. Recreate it below.
         if (res.status !== 404 && res.status !== 410) throw await googleFailure(res);
@@ -82,7 +87,7 @@ export async function upsertGoogleEvent(
 
     const res = await fetch(base, { method: 'POST', headers, body });
     if (!res.ok) throw await googleFailure(res);
-    return ((await res.json()) as { id: string }).id;
+    return read(res);
 }
 
 /** Deletes a Google event. An event that's already gone counts as deleted. */

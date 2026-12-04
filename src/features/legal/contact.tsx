@@ -4,7 +4,7 @@
  */
 const CONTACT_EMAIL: string = import.meta.env.VITE_CONTACT_EMAIL ?? '';
 
-const UPDATED = 'December 3, 2026';
+const UPDATED = 'December 4, 2026';
 
 /** When these pages last changed. Update it with any change that matters. */
 export function Updated() {

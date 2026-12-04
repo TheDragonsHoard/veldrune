@@ -18,7 +18,7 @@ import { Card, Spinner, Stack } from '../../components/ui';
 import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarUtils';
 import { useEvents } from '../calendar/useEvents';
 import { useAccess } from '../members/useAccess';
-import { useForecast, useWeatherPlace } from '../weather/weatherApi';
+import { useForecast, usePersonalWeatherSpot } from '../weather/weatherApi';
 import { fahrenheit, todayWeather, weatherKind, type WeatherKind, type WeatherPeriod } from '../weather/weatherMath';
 
 const ICONS: Record<WeatherKind, ReactNode> = {
@@ -95,26 +95,41 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
 }
 
 function TodayWeatherLine({ householdId, today }: { householdId: string; today: string }) {
-    const place = useWeatherPlace(householdId);
+    const spot = usePersonalWeatherSpot(householdId);
     const access = useAccess(householdId);
-    const lat = place.data?.lat ?? null;
-    const lon = place.data?.lon ?? null;
-    const { periods, loading, error } = useForecast(lat, lon);
+    const { lat, lon } = spot;
+    const { periods, place, loading, error } = useForecast(lat, lon);
+    const change = (
+        <Link className="link" to="/account?tab=weather">
+            {spot.source === 'household' && !spot.fallback ? 'Use where you are' : 'Change'}
+        </Link>
+    );
 
-    if (place.loading && !place.data) return null;
+    if (spot.loading) return null;
     if (lat === null || lon === null) {
         return (
             <p className="muted today-weather today-weather--empty">
+                {spot.fallback ? `${spot.fallback} ` : ''}
                 {access.can('manage_household') ? (
                     <>
-                        Add your ZIP code in{' '}
-                        <Link className="link" to={`/h/${householdId}/garden`}>
-                            Garden
+                        Add the household's ZIP code in{' '}
+                        <Link className="link" to="/account?tab=household">
+                            your profile
                         </Link>{' '}
-                        to see the weather here.
+                        to see the weather here, or{' '}
+                        <Link className="link" to="/account?tab=weather">
+                            choose your own
+                        </Link>
+                        .
                     </>
                 ) : (
-                    'The weather shows here once the Host adds the household\'s ZIP code in Garden.'
+                    <>
+                        The weather shows here once the Host adds the household's ZIP code, or{' '}
+                        <Link className="link" to="/account?tab=weather">
+                            choose your own location
+                        </Link>
+                        .
+                    </>
                 )}
             </p>
         );
@@ -125,6 +140,7 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
     const { day, night, chance } = todayWeather(periods, today);
     if (!day && !night) return null;
     const main = day ?? night!;
+    const where = spot.source === 'device' ? 'where you are' : spot.source === 'zip' ? 'your ZIP' : 'home';
     return (
         <section className="today-weather" aria-label="Weather today">
             <span className="today-weather__icon" aria-hidden="true">
@@ -138,6 +154,10 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
                 <span className="today-weather__words">
                     {main.shortForecast}
                     {day && night && night.shortForecast && night.shortForecast !== day.shortForecast ? `, then ${night.shortForecast.toLowerCase()} tonight` : ''}
+                </span>
+                <span className="today-weather__place muted">
+                    {place ? `${place} (${where})` : `Weather at ${where}`}
+                    {spot.fallback && ` · ${spot.fallback}`} · {change}
                 </span>
                 <span className="today-weather__more muted">
                     {chance !== null && chance > 0 && (

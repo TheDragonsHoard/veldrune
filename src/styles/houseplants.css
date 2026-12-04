@@ -288,6 +288,43 @@
 
 .plant-draft__hint { grid-column: 2; font-size: var(--text-xs); }
 
+/* ---------- Plant weather: advice from the forecast ---------- */
+
+.plant-weather {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.plant-weather__tip {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--color-border-strong);
+    background: var(--color-surface-muted);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.plant-weather__tip--warn {
+    border-left-color: var(--color-danger);
+    background: var(--color-danger-bg);
+}
+
+.plant-weather--compact .plant-weather__tip {
+    display: block;
+}
+
+.plant-weather__title {
+    font-size: var(--text-md);
+}
+
+.plant-weather__plants,
+.plant-weather__place {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
 @media (max-width: 960px) {
     .plant-head { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: var(--space-4); }
 }

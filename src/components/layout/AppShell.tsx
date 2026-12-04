@@ -62,7 +62,7 @@ export function AppShell() {
                         )}
                     </NavLink>
                     <NotificationBell />
-                    <Link to="/account" className="app-header__email app-header__wide link" title="Your account">
+                    <Link to="/account" className="app-header__email app-header__wide link" title="Your profile">
                         {user?.email}
                     </Link>
                     <Button

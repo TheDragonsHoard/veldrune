@@ -170,6 +170,7 @@
 .today-weather__main { display: grid; gap: var(--space-1); min-width: 0; }
 .today-weather__temps { display: flex; flex-wrap: wrap; gap: var(--space-3); font-weight: 600; font-size: var(--text-lg); }
 .today-weather__words { overflow-wrap: anywhere; }
+.today-weather__place { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .today-weather__more { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
 
 .today-section { display: grid; gap: var(--space-2); }

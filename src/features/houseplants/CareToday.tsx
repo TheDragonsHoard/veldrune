@@ -4,6 +4,7 @@ import { Alert, Button, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { logCare, usePlantPeople, useHouseplants } from './houseplantApi';
 import { careLabel, dueToday, plantName } from './houseplantMath';
+import { PlantWeatherTips } from './PlantWeatherTips';
 
 function localDay(): string {
     const d = new Date();
@@ -56,6 +57,7 @@ export function CareToday({ householdId, compact = false }: Props) {
                     </Link>
                 )}
             </div>
+            {compact && <PlantWeatherTips householdId={householdId} compact />}
             {loading && plants.length === 0 ? (
                 <Spinner />
             ) : due.length === 0 ? (

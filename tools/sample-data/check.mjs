@@ -67,7 +67,12 @@ const ALL_PAGES = [
     ['Trends', '/h/h1/trends', '.chart__columns'],
     ['Trends items', '/h/h1/trends?tab=items', '.bar-list'],
     ['Manage', '/h/h1/manage', '.manage-grid'],
-    ['Account', '/account', '.account-card'],
+    ['Profile', '/account', '#profileName'],
+    ['Profile health', '/account?tab=health', '.diet-checks'],
+    ['Profile weather', '/account?tab=weather', '.profile-choices'],
+    ['Profile notifications', '/account?tab=notifications', '.push-kinds__list'],
+    ['Profile household', '/account?tab=household', '.profile-setting'],
+    ['Account', '/account?tab=account', '#confirm-delete'],
     ['Privacy', '/privacy', '.legal'],
     ['Terms', '/terms', '.legal'],
     ['Save recipe link', '/save-recipe?url=https%3A%2F%2Fexample.com', '.find-tabs'],
@@ -136,13 +141,16 @@ async function standInWeather(context) {
     await context.route('https://api.weather.gov/**', (route) => {
         const url = new URL(route.request().url());
         if (url.pathname.startsWith('/points/')) {
-            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ properties: { forecast: 'https://api.weather.gov/gridpoints/OHX/50,57/forecast' } }) });
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ properties: { forecast: 'https://api.weather.gov/gridpoints/OHX/50,57/forecast', relativeLocation: { properties: { city: 'Nashville', state: 'TN' } } } }) });
         }
         const d = new Date();
         const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         const periods = [
             { name: 'Today', startTime: `${day}T06:00:00-06:00`, isDaytime: true, temperature: 54, temperatureUnit: 'F', windSpeed: '5 to 10 mph', windDirection: 'SW', shortForecast: 'Partly Sunny', detailedForecast: 'Partly sunny, with a high near 54.', probabilityOfPrecipitation: { value: 20 } },
             { name: 'Tonight', startTime: `${day}T18:00:00-06:00`, isDaytime: false, temperature: 33, temperatureUnit: 'F', windSpeed: '5 mph', windDirection: 'NW', shortForecast: 'Mostly Clear', detailedForecast: 'Mostly clear, with a low around 33.', probabilityOfPrecipitation: { value: 10 } },
+            // A hard freeze tomorrow night, so the houseplant advice shows
+            { name: 'Saturday', startTime: `${day}T06:00:00-06:00`, isDaytime: true, temperature: 38, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'N', shortForecast: 'Cloudy', probabilityOfPrecipitation: { value: 20 } },
+            { name: 'Saturday Night', startTime: `${day}T18:00:00-06:00`, isDaytime: false, temperature: 19, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'N', shortForecast: 'Clear', probabilityOfPrecipitation: { value: 0 } },
         ];
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ properties: { periods } }) });
     });

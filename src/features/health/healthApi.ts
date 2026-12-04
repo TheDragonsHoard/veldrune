@@ -3,6 +3,7 @@ import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchRecipeIngredients, type RecipeIngredient } from '../kitchen/kitchenApi';
+import { fetchMyPersonId } from '../calendar/calendarApi';
 import { listHouseholdMembers } from '../members/memberApi';
 import type { Profile } from './rules';
 
@@ -78,6 +79,55 @@ export function useIngredientsOf(recipeIds: string[], enabled: boolean, staleTim
 
 export function refreshProfiles(householdId: string): Promise<void> {
     return queryClient.invalidateQueries({ queryKey: ['profiles', householdId] });
+}
+
+/** After changing someone's diet or health: every household's copy, and your own profile. */
+export async function refreshAllProfiles(): Promise<void> {
+    await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['profiles'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-profile'] }),
+    ]);
+}
+
+async function fetchMyProfile(): Promise<MemberProfile> {
+    const me = await fetchMyPersonId();
+    const [person, diets, health] = await Promise.all([
+        supabase.from('people').select('display_name').eq('id', me).maybeSingle(),
+        supabase.from('person_diets').select('diets, allergies, avoid').eq('person_id', me).maybeSingle(),
+        supabase.from('person_health').select('conditions, shared').eq('person_id', me).maybeSingle(),
+    ]);
+    for (const r of [person, diets, health]) if (r.error) throw r.error;
+    return {
+        personId: me,
+        name: person.data?.display_name ?? '',
+        isSelf: true,
+        canEdit: true,
+        hasLogin: true,
+        diets: diets.data?.diets ?? [],
+        allergies: diets.data?.allergies ?? [],
+        avoid: diets.data?.avoid ?? [],
+        conditions: health.data?.conditions ?? [],
+        healthShared: health.data?.shared ?? false,
+        healthVisible: true,
+    };
+}
+
+/** The signed-in person's own name, diets and health (the profile page). */
+export function useMyProfile() {
+    return useAsyncData(['my-profile'], fetchMyProfile);
+}
+
+/** Changes the signed-in person's name everywhere it shows. */
+export async function saveMyName(name: string): Promise<void> {
+    const clean = name.trim().replace(/\s+/g, ' ');
+    if (!clean) throw new Error('Enter your name.');
+    if (clean.length > 80) throw new Error('Keep your name under 80 characters.');
+    const me = await fetchMyPersonId();
+    const { data, error } = await supabase.from('people').update({ display_name: clean }).eq('id', me).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error("Your name couldn't be changed.");
+    // Names show on nearly every page: refresh everything
+    await queryClient.invalidateQueries();
 }
 
 export async function saveDiet(personId: string, input: { diets: string[]; allergies: string[]; avoid: string[] }): Promise<void> {

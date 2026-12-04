@@ -362,6 +362,26 @@ begin
   -- =====================================================================
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  -- Where your weather comes from: yours alone
+  insert into person_weather (user_id, mode, zip, lat, lon) values ('00000000-0000-4000-8000-00000000000b', 'zip', '37201', 36.16, -86.78);
+  insert into results (test, passed)
+    select 'Data download includes your weather location', export_my_data() -> 'weather_location' ->> 'zip' = '37201';
+  begin
+    insert into person_weather (user_id, mode) values ('00000000-0000-4000-8000-00000000000a', 'device');
+    insert into results (test, passed) values ('Nobody can set someone else''s weather location', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody can set someone else''s weather location', true);
+  end;
+  begin
+    perform export_my_data_base();
+    insert into results (test, passed) values ('The old data download is not callable', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('The old data download is not callable', true);
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Nobody else can see your weather location', count(*) = 0 from person_weather where user_id = '00000000-0000-4000-8000-00000000000b';
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'Data download holds your own things only',
            jsonb_array_length(d->'rewards_cards') = 1 and d->'health' = 'null'::jsonb and d->'profile'->>'id' = ben::text

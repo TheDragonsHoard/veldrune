@@ -226,6 +226,8 @@ const tables: Record<string, Row[]> = {
         { id: 'ca6', household_id: H, schedule_id: 'cs1', definition_id: 'cd3', person_id: 'p1', due_on: day(3), status: 'scheduled', done_at: null, done_by: null },
     ],
     chore_view_settings: [],
+    // Where each person's weather comes from (plant_weather_profile_phase54): none saved, so home
+    person_weather: [],
     garden_settings: [{ household_id: H, zip: '37203', zone: '7a', lat: 36.15, lon: -86.79, last_frost: '04-13', first_frost: '10-25', frost_estimated: true, updated_at: iso(-10) }],
     garden_crops: ['tomato', 'pepper', 'lettuce', 'garlic', 'onion', 'kale', 'green-beans'].map((crop_key) => ({ household_id: H, crop_key, added_by: 'p1', created_at: iso(-10) })),
     garden_varieties: [

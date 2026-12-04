@@ -51,7 +51,7 @@ export function HeaderMenu({ email, signingOut, onSignOut }: HeaderMenuProps) {
                     <HouseholdSwitcher onNavigate={() => setOpen(false)} />
                     {email && <p className="header-menu__email muted">Signed in as {email}</p>}
                     <Link to="/account" className="link">
-                        Your account
+                        Your profile
                     </Link>
                     <Button variant="secondary" size="sm" loading={signingOut} onClick={onSignOut}>
                         Sign out

@@ -69,8 +69,9 @@ export function PushSetting() {
  * What buzzes the phone (push_prefs_phase37.sql), for all of this person's
  * devices. The bell keeps showing everything.
  */
-function PushKinds() {
-    const [open, setOpen] = useState(false);
+export function PushKinds({ alwaysOpen = false }: { alwaysOpen?: boolean }) {
+    const [opened, setOpen] = useState(false);
+    const open = alwaysOpen || opened;
     const { muted, setData, refresh } = usePushMuted();
     const [error, setError] = useState<string | null>(null);
 
@@ -89,9 +90,11 @@ function PushKinds() {
 
     return (
         <div className="push-kinds">
-            <button type="button" className="push-kinds__toggle link" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-                {open ? 'Hide choices' : 'Choose what buzzes your phone'}
-            </button>
+            {!alwaysOpen && (
+                <button type="button" className="push-kinds__toggle link" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+                    {open ? 'Hide choices' : 'Choose what buzzes your phone'}
+                </button>
+            )}
             {open && (
                 <fieldset className="push-kinds__list">
                     <legend className="sr-only">Send to my phone</legend>

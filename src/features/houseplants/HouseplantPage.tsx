@@ -10,6 +10,7 @@ import { botanicalName, rankLabel } from '../garden/taxonomy/plantTaxa';
 import { TaxonLadder } from '../garden/taxonomy/TaxonLadder';
 import { CareGuideCard } from './CareGuideCard';
 import { PlantPhotos } from './PlantPhotos';
+import { PlantWeatherTips } from './PlantWeatherTips';
 import { removePlantFiles, usePlantPhotoLinks } from './plantPhotosApi';
 import {
     addPlantNote,
@@ -86,6 +87,11 @@ function PlantPage({ householdId }: { householdId: string }) {
             <PlantPhotos householdId={householdId} plant={plant} photos={photos} links={links} />
             <div className="crop-grid">
                 <RoutinesCard householdId={householdId} plant={plant} routines={routines} />
+                {plant.status === 'growing' && (
+                    <Card elevated className="crop-card">
+                        <PlantWeatherTips householdId={householdId} plantId={plant.id} />
+                    </Card>
+                )}
                 <ClassificationCard householdId={householdId} plant={plant} />
                 <HistoryCard householdId={householdId} plant={plant} history={history} routines={routines} />
                 {guide ? (

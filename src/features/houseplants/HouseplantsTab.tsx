@@ -5,6 +5,7 @@ import { botanicalName } from '../garden/taxonomy/plantTaxa';
 import { TaxonSearch } from '../garden/taxonomy/TaxonSearch';
 import { AddHouseplantDialog } from './AddHouseplantDialog';
 import { CareToday } from './CareToday';
+import { PlantWeatherTips } from './PlantWeatherTips';
 import { coverPaths, useHouseplants, type Houseplant } from './houseplantApi';
 import { CARE_GUIDES, GROUPS, LIGHT_LABELS } from './houseplantCare';
 import { careLabel, dueText, plantName } from './houseplantMath';
@@ -78,6 +79,7 @@ export function HouseplantsTab({ householdId }: { householdId: string }) {
                     {notice && <Alert tone="success">{notice}</Alert>}
                     {error && <Alert tone="error">{error}</Alert>}
                     <CareToday householdId={householdId} />
+                    {plants.some((p) => p.status === 'growing') && <PlantWeatherTips householdId={householdId} />}
                 </Stack>
             </Card>
 

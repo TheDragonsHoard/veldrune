@@ -10,6 +10,10 @@
     - Jobs: anything in the crop guide (_shared/gardenGuide.ts) for the
       household's crops whose window opens in the coming week gets one
       reminder, all of them in a single notification ('garden_task').
+    - Houseplants (plant_weather_profile_phase54): from the same forecast, a
+      hard freeze, the first cool night of autumn and a heat wave, each once
+      ('garden_plant'; _shared/plantWeather.ts), for households with growing
+      houseplants.
   notify_garden() records what was sent, so nothing repeats.
   Only the garden's coordinates are sent out, to the Weather Service.
   Deployed with --no-verify-jwt; the secret is the check.
@@ -25,6 +29,7 @@ import {
     type ForecastPeriod,
     type TaskKind,
 } from '../_shared/gardenGuide.ts';
+import { plantAlerts } from '../_shared/plantWeather.ts';
 
 const USER_AGENT = 'Veldrune/1.0 (household app)';
 const TIMEOUT_MS = 10_000;
@@ -80,28 +85,43 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 500);
 
     const today = new Date().toISOString().slice(0, 10);
-    const summary: { frost: number; tasks: number; failed?: string }[] = [];
+    const summary: { frost: number; tasks: number; plants: number; failed?: string }[] = [];
 
     for (const garden of gardens ?? []) {
         const hid = garden.household_id as string;
-        const result = { frost: 0, tasks: 0 } as { frost: number; tasks: number; failed?: string };
+        const result = { frost: 0, tasks: 0, plants: 0 } as { frost: number; tasks: number; plants: number; failed?: string };
         try {
-            const [{ data: cropRows }, { data: growing }] = await Promise.all([
+            const [{ data: cropRows }, { data: growing }, { data: houseplants }] = await Promise.all([
                 admin.from('garden_crops').select('crop_key').eq('household_id', hid),
                 admin.from('garden_plantings').select('crop_key').eq('household_id', hid).eq('status', 'growing'),
+                admin.from('houseplants').select('nickname, common_name, scientific_name').eq('household_id', hid).eq('status', 'growing').order('created_at'),
             ]);
             const crops = (cropRows ?? []).map((r) => cropByKey(r.crop_key as string)).filter((c): c is Crop => !!c);
             const growingCrops = (growing ?? []).map((r) => cropByKey(r.crop_key as string)).filter((c): c is Crop => !!c);
-            // Nothing chosen and nothing planted: nothing to warn about or remind
-            if (crops.length === 0 && growingCrops.length === 0) {
+            const plantNames = (houseplants ?? []).map((p) => (p.nickname ?? p.common_name ?? p.scientific_name) as string);
+            // Nothing chosen, nothing planted and no houseplants: nothing to warn about or remind
+            if (crops.length === 0 && growingCrops.length === 0 && plantNames.length === 0) {
                 summary.push(result);
                 continue;
             }
+            const periods = garden.lat != null && garden.lon != null ? await forecast(Number(garden.lat), Number(garden.lon)) : [];
+
+            // Houseplants: only the big warnings
+            for (const alert of plantNames.length ? plantAlerts(periods, today, plantNames) : []) {
+                const sent = await admin.rpc('notify_garden', {
+                    household_id_input: hid,
+                    kind_input: 'plant',
+                    alert_key_input: alert.key,
+                    title_input: alert.title,
+                    body_input: alert.body,
+                });
+                result.plants += sent.data ? 1 : 0;
+            }
 
             // Frost in the next day and a half
-            if (garden.lat != null && garden.lon != null) {
+            if (periods.length && (crops.length || growingCrops.length)) {
                 const soon = addDays(today, 1);
-                const nights = frostNights(await forecast(Number(garden.lat), Number(garden.lon))).filter((n) => n.date <= soon);
+                const nights = frostNights(periods).filter((n) => n.date <= soon);
                 const tender = [...new Set([...growingCrops, ...crops].filter((c) => c.tender).map((c) => c.name.toLowerCase()))];
                 for (const night of nights) {
                     const sent = await admin.rpc('notify_garden', {

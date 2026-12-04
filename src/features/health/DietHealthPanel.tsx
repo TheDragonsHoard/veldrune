@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { refreshProfiles, saveDiet, saveHealth, useProfiles, type MemberProfile } from './healthApi';
+import { refreshAllProfiles, saveDiet, saveHealth, useProfiles, type MemberProfile } from './healthApi';
 import { ALLERGY_OPTIONS, CONDITION_OPTIONS, DIET_OPTIONS } from './rules';
 
 const label = (options: readonly { key: string; label: string }[], key: string) => options.find((o) => o.key === key)?.label ?? key;
@@ -39,7 +39,7 @@ export function DietHealthPanel({ householdId }: { householdId: string }) {
                                         {p.name}
                                         {p.isSelf ? ' (you)' : ''}
                                     </strong>
-                                    {p.canEdit && <ProfileDialog householdId={householdId} profile={p} />}
+                                    {p.canEdit && <ProfileDialog profile={p} />}
                                 </div>
                                 <Summary profile={p} />
                             </li>
@@ -55,7 +55,7 @@ export function DietHealthPanel({ householdId }: { householdId: string }) {
     );
 }
 
-function Summary({ profile: p }: { profile: MemberProfile }) {
+export function Summary({ profile: p }: { profile: MemberProfile }) {
     const parts = [
         ...p.diets.map((d) => label(DIET_OPTIONS, d)),
         ...p.allergies.map((a) => `Allergic to ${label(ALLERGY_OPTIONS, a).toLowerCase()}`),
@@ -84,7 +84,7 @@ function Summary({ profile: p }: { profile: MemberProfile }) {
     );
 }
 
-function ProfileDialog({ householdId, profile }: { householdId: string; profile: MemberProfile }) {
+function ProfileDialog({ profile }: { profile: MemberProfile }) {
     const [open, setOpen] = useState(false);
     return (
         <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -98,7 +98,7 @@ function ProfileDialog({ householdId, profile }: { householdId: string; profile:
                 <Dialog.Content className="dialog scan-dialog">
                     <Dialog.Title className="dialog__title">{profile.isSelf ? 'Your diet and health' : `${profile.name}'s diet and health`}</Dialog.Title>
                     <Dialog.Description className="dialog__description">Tick what applies. Leave anything blank you'd rather not say.</Dialog.Description>
-                    {open && <ProfileForm householdId={householdId} profile={profile} onDone={() => setOpen(false)} />}
+                    {open && <ProfileForm profile={profile} onDone={() => setOpen(false)} />}
                 </Dialog.Content>
             </Dialog.Portal>
         </Dialog.Root>
@@ -125,7 +125,8 @@ function Checks({ legend, options, value, onChange }: { legend: string; options:
     );
 }
 
-function ProfileForm({ householdId, profile, onDone }: { householdId: string; profile: MemberProfile; onDone: () => void }) {
+/** Diets, allergies, things to avoid and health conditions for one person; in a dialog, or inline on the profile page. */
+export function ProfileForm({ profile, onDone, inline = false }: { profile: MemberProfile; onDone: () => void; inline?: boolean }) {
     const [diets, setDiets] = useState(profile.diets);
     const [allergies, setAllergies] = useState(profile.allergies);
     const [avoid, setAvoid] = useState(profile.avoid.join(', '));
@@ -144,7 +145,8 @@ function ProfileForm({ householdId, profile, onDone }: { householdId: string; pr
                 avoid: avoid.split(',').map((a) => a.trim()).filter(Boolean),
             });
             await saveHealth(profile.personId, { conditions, shared });
-            await refreshProfiles(householdId);
+            await refreshAllProfiles();
+            setBusy(false);
             onDone();
         } catch (err) {
             setError(getErrorMessage(err));
@@ -168,10 +170,12 @@ function ProfileForm({ householdId, profile, onDone }: { householdId: string; pr
                 </span>
             </label>
             {error && <Alert tone="error">{error}</Alert>}
-            <div className="dialog__actions">
-                <Dialog.Close asChild>
-                    <Button variant="secondary">Cancel</Button>
-                </Dialog.Close>
+            <div className={inline ? 'row' : 'dialog__actions'}>
+                {!inline && (
+                    <Dialog.Close asChild>
+                        <Button variant="secondary">Cancel</Button>
+                    </Dialog.Close>
+                )}
                 <Button loading={busy} onClick={() => void save()}>
                     Save
                 </Button>

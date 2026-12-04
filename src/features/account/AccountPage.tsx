@@ -1,15 +1,184 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAuth } from '../auth';
+import { ProfileForm, Summary } from '../health/DietHealthPanel';
+import { saveMyName, useMyProfile } from '../health/healthApi';
+import { PushKinds, PushSetting } from '../notifications/PushSetting';
 import { deleteMyAccount, downloadMyData } from './accountApi';
+import { HouseholdSettings } from './HouseholdSettings';
+import { WeatherSettings } from './WeatherSettings';
 
 const CONFIRM_WORD = 'DELETE';
 
-/** Your account: download your data, delete your account, and the privacy and terms pages. */
+type TabKey = 'you' | 'weather' | 'health' | 'notifications' | 'household' | 'account';
+const TABS: { key: TabKey; label: string }[] = [
+    { key: 'you', label: 'You' },
+    { key: 'health', label: 'Diet and health' },
+    { key: 'weather', label: 'Weather' },
+    { key: 'notifications', label: 'Notifications' },
+    { key: 'household', label: 'Household' },
+    { key: 'account', label: 'Account' },
+];
+
+/**
+ * Your profile (/account; Dec 4, 2026): everything about you that shapes the
+ * rest of Veldrune, in one place. Your name; your diets, allergies and health
+ * (which tailor recipes, the meal plan and the garden); where your weather
+ * comes from; what buzzes your phone; each household's location (for Hosts);
+ * and downloading your data or deleting your account. Tabs live in ?tab=.
+ */
 export function AccountPage() {
     const { user } = useAuth();
+    const [params, setParams] = useSearchParams();
+    const raw = params.get('tab');
+    const tab: TabKey = TABS.some((t) => t.key === raw) ? (raw as TabKey) : 'you';
+
+    function setTab(key: TabKey) {
+        const next = new URLSearchParams(params);
+        if (key === 'you') next.delete('tab');
+        else next.set('tab', key);
+        setParams(next, { replace: true });
+    }
+
+    return (
+        <Stack gap="lg">
+            <header className="page-heading">
+                <p className="eyebrow">Profile</p>
+                <h1>Your profile</h1>
+                {user?.email && <p className="muted">Signed in as {user.email}</p>}
+            </header>
+
+            <Tabs label="Profile sections" items={TABS} value={tab} onChange={setTab}>
+                {tab === 'you' && <YouSection />}
+                {tab === 'health' && <HealthSection />}
+                {tab === 'weather' && (
+                    <Card className="account-card">
+                        <h2>Weather</h2>
+                        <WeatherSettings />
+                    </Card>
+                )}
+                {tab === 'notifications' && <NotificationsSection />}
+                {tab === 'household' && <HouseholdSettings />}
+                {tab === 'account' && <AccountSection />}
+            </Tabs>
+
+            <p className="muted">
+                <Link className="link" to="/privacy">
+                    Privacy
+                </Link>{' '}
+                ·{' '}
+                <Link className="link" to="/terms">
+                    Terms
+                </Link>
+            </p>
+        </Stack>
+    );
+}
+
+function YouSection() {
+    const profile = useMyProfile();
+    if (profile.loading && !profile.data) return <Spinner />;
+    if (profile.error) return <Alert tone="error">{profile.error}</Alert>;
+    return <NameForm key={profile.data!.name} saved={profile.data!.name} />;
+}
+
+function NameForm({ saved }: { saved: string }) {
+    const [name, setName] = useState(saved);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
+
+    async function submit(e: FormEvent) {
+        e.preventDefault();
+        setBusy(true);
+        setError(null);
+        setNotice(null);
+        try {
+            await saveMyName(name);
+            setNotice('Saved. Your households see the new name.');
+        } catch (err) {
+            setError(getErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <Card className="account-card">
+            <h2>Your name</h2>
+            <p className="muted">How you appear to your households: on chores, messages, the calendar and everything you add.</p>
+            <form onSubmit={(e) => void submit(e)}>
+                <Stack gap="md">
+                    <FormField label="Name" htmlFor="profileName">
+                        <Input id="profileName" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} required />
+                    </FormField>
+                    {error && <Alert tone="error">{error}</Alert>}
+                    {notice && <Alert tone="success">{notice}</Alert>}
+                    <div>
+                        <Button type="submit" loading={busy} disabled={name.trim() === saved}>
+                            Save
+                        </Button>
+                    </div>
+                </Stack>
+            </form>
+            <p className="muted">
+                Also here: your{' '}
+                <Link className="link" to="/account?tab=health">
+                    diet and health
+                </Link>
+                ,{' '}
+                <Link className="link" to="/account?tab=weather">
+                    where your weather comes from
+                </Link>
+                , and{' '}
+                <Link className="link" to="/account?tab=notifications">
+                    what buzzes your phone
+                </Link>
+                .
+            </p>
+        </Card>
+    );
+}
+
+function HealthSection() {
+    const profile = useMyProfile();
+    const [notice, setNotice] = useState<string | null>(null);
+    if (profile.loading && !profile.data) return <Spinner />;
+    if (profile.error) return <Alert tone="error">{profile.error}</Alert>;
+    const p = profile.data!;
+    return (
+        <Card className="account-card">
+            <h2>Diet and health</h2>
+            <p className="muted">
+                Diets and allergies are shared with your households so whoever cooks can plan. Health conditions stay private unless you share them.
+                They tailor recipes, the meal plan, suggestions and the garden for you, in every household.
+            </p>
+            <Summary profile={p} />
+            {notice && <Alert tone="success">{notice}</Alert>}
+            <ProfileForm key={JSON.stringify(p)} profile={p} inline onDone={() => setNotice('Saved.')} />
+            <p className="muted diet-disclaimer">
+                Veldrune reads ingredient names, so it can miss what only a label shows. For allergies and medical diets, check labels, and follow your
+                doctor or dietitian. People without a login (children, say) are set up under Manage in each household.
+            </p>
+        </Card>
+    );
+}
+
+function NotificationsSection() {
+    return (
+        <Card className="account-card">
+            <h2>Notifications</h2>
+            <p className="muted">Everything lands in the bell. Phone notifications reach this device even with Veldrune closed.</p>
+            <PushSetting />
+            <h3>What buzzes your phone</h3>
+            <PushKinds alwaysOpen />
+        </Card>
+    );
+}
+
+function AccountSection() {
     const navigate = useNavigate();
     const [downloading, setDownloading] = useState(false);
     const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -44,18 +213,12 @@ export function AccountPage() {
     }
 
     return (
-        <Stack gap="xl">
-            <header className="page-heading">
-                <p className="eyebrow">Account</p>
-                <h1>Your account</h1>
-                {user?.email && <p className="muted">Signed in as {user.email}</p>}
-            </header>
-
+        <Stack gap="lg">
             <Card className="account-card">
                 <h2>Download your data</h2>
                 <p className="muted">
-                    A file with everything Veldrune holds about you: your profile, households, diets and health, rewards
-                    cards, messages you sent, and what you added. Google and phone notification keys are left out.
+                    A file with everything Veldrune holds about you: your profile, households, diets and health, weather location, rewards cards,
+                    messages you sent, and what you added. Google and phone notification keys are left out.
                 </p>
                 {downloadError && <Alert tone="error">{downloadError}</Alert>}
                 <div>
@@ -69,7 +232,7 @@ export function AccountPage() {
                 <h2>Delete your account</h2>
                 <p className="muted">This can't be undone. Download your data first if you'd like a copy.</p>
                 <ul className="account-list">
-                    <li>Your diets, health, rewards cards, private lists, notifications, devices and Google link are removed.</li>
+                    <li>Your diets, health, weather location, rewards cards, private lists, notifications, devices and Google link are removed.</li>
                     <li>
                         What you added to a household others still use (recipes, list items, messages) stays, shown as
                         from "Former member".
@@ -101,16 +264,6 @@ export function AccountPage() {
                     </Stack>
                 </form>
             </Card>
-
-            <p className="muted">
-                <Link className="link" to="/privacy">
-                    Privacy
-                </Link>{' '}
-                ·{' '}
-                <Link className="link" to="/terms">
-                    Terms
-                </Link>
-            </p>
         </Stack>
     );
 }

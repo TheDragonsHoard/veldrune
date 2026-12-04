@@ -235,7 +235,43 @@
     font-size: var(--text-sm);
 }
 
-/* The Account page (features/account) */
+/* Your profile (features/account) */
+.profile-choices {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.profile-choices .share-option {
+    align-items: flex-start;
+}
+
+.profile-choices__hint {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.profile-setting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.profile-setting h3 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-md);
+}
+
+.profile-links {
+    display: grid;
+    gap: var(--space-1);
+}
+
 .account-card {
     display: grid;
     gap: var(--space-3);

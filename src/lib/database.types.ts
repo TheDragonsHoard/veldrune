@@ -3258,6 +3258,34 @@ export type Database = {
           },
         ]
       }
+      person_weather: {
+        Row: {
+          lat: number | null
+          lon: number | null
+          mode: string
+          updated_at: string
+          user_id: string
+          zip: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          lat?: number | null
+          lon?: number | null
+          mode?: string
+          updated_at?: string
+          user_id: string
+          zip?: string | null
+        }
+        Update: {
+          lat?: number | null
+          lon?: number | null
+          mode?: string
+          updated_at?: string
+          user_id?: string
+          zip?: string | null
+        }
+        Relationships: []
+      }
       pet_logs: {
         Row: {
           done_at: string
@@ -4836,6 +4864,7 @@ export type Database = {
         Returns: number
       }
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      export_my_data_base: { Args: Record<PropertyKey, never>; Returns: Json }
       find_person_by_handle: {
         Args: { code: string }
         Returns: {

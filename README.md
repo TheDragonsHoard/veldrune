@@ -49,6 +49,7 @@ serves the whole app at http://localhost:5199 on sample data, with no sign-in. C
 | `npm run build` | Type check and production build into `dist/` |
 | `npm test` | Unit tests (Vitest), in America/Chicago time |
 | `npm run lint` | ESLint; kept at zero problems |
+| `npm run test:security` | The row-level security tests against the linked Supabase project (`supabase/tests/security_rules.sql`); every change they make is undone |
 | `npm run check:pages` | Every page at phone, tablet and desktop width in a real browser: content shows, no errors, no sideways scroll, an axe-core accessibility scan in light and dark mode, and a count of database requests. `-- --build` checks the production build, `-- --shots` saves screenshots. First time: `npx playwright install chromium` |
 
 GitHub Actions (`.github/workflows/checks.yml`) runs the type check, lint, tests, build, `deno check` on the Edge Functions, and the page checks on every push and pull request.
@@ -62,7 +63,8 @@ src/
   lib/             Supabase client and generated types, data loading, offline cache
   styles/          tokens.css and one stylesheet per area
 supabase/
-  *.sql            migrations, applied in the order listed in CLAUDE.md
+  migrations/      migrations, named by version, applied in order
+  tests/           the row-level security tests
   functions/       Edge Functions; _shared/ holds code used by several, some of it also read by the app
 tools/
   sample-data/     the sample-data stand-in and the page checker (development only)
@@ -72,11 +74,15 @@ tools/
 
 ## Database changes
 
-Migrations are SQL files in `supabase/`, run against the project in order and followed by their check queries. After each one, regenerate the types and type check:
+Migrations live in `supabase/migrations/`, and the hosted project records which have run.
 
 ```bash
+npx supabase migration new <name>                 # then write the SQL in the new file
+npx supabase db push --remote --dry-run --yes     # see what would run
+npx supabase db push --remote --yes               # apply it
 npx supabase gen types typescript --remote --schema public > src/lib/database.types.ts
 npx tsc -b
+npm run test:security
 ```
 
 Row-level security is the real permission check; the app only hides or shows controls.

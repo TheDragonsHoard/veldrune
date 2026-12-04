@@ -1,0 +1,180 @@
+-- =====================================================================
+-- Veldrune: tests for the row-level security rules.
+-- Run with:  npm run test:security   (tools/security-tests.mjs)
+--
+-- Row-level security is the real permission check, so these prove the
+-- rules that protect private things hold: health conditions, private
+-- lists, rewards cards, direct messages, the household's own data, and the
+-- tables only Veldrune's functions may write.
+--
+-- Nothing is ever kept: the whole test is one block that ENDS BY RAISING an
+-- error carrying the results, and an error undoes every change the block
+-- made (the test people, household and rows), even if a step fails midway.
+-- People act through the 'authenticated' role with their own sign-in
+-- claims, exactly as the app does; setup runs as the database owner.
+--
+-- Cast:  Ana   the Host, who creates the household
+--        Ben   a Member
+--        Mia   a Manager (has Members permission)
+--        Kit   a child with no login, managed by others
+--        Cal   an outsider in a household of their own
+-- =====================================================================
+do $test$
+declare
+  ana  constant uuid := '10000000-0000-4000-8000-00000000000a';
+  ben  constant uuid := '10000000-0000-4000-8000-00000000000b';
+  mia  constant uuid := '10000000-0000-4000-8000-00000000000d';
+  cal  constant uuid := '10000000-0000-4000-8000-00000000000c';
+  kit  constant uuid := '10000000-0000-4000-8000-0000000000ff';
+  card constant uuid := '20000000-0000-4000-8000-0000000000b1';
+  dm   constant uuid := '30000000-0000-4000-8000-00000000000a';
+  hid uuid;
+  changed integer;
+  bits text;
+  failed text;
+begin
+  create temp table results (n serial, test text, passed boolean);
+  grant all on results to authenticated;
+  grant usage on sequence results_n_seq to authenticated;
+
+  -- ---------- Test people ----------
+  insert into auth.users (id, email, aud, role) values
+    ('00000000-0000-4000-8000-00000000000a', 'ana@test.invalid', 'authenticated', 'authenticated'),
+    ('00000000-0000-4000-8000-00000000000b', 'ben@test.invalid', 'authenticated', 'authenticated'),
+    ('00000000-0000-4000-8000-00000000000d', 'mia@test.invalid', 'authenticated', 'authenticated'),
+    ('00000000-0000-4000-8000-00000000000c', 'cal@test.invalid', 'authenticated', 'authenticated');
+  insert into people (id, display_name, user_id) values
+    (ana, 'Test Ana', '00000000-0000-4000-8000-00000000000a'),
+    (ben, 'Test Ben', '00000000-0000-4000-8000-00000000000b'),
+    (mia, 'Test Mia', '00000000-0000-4000-8000-00000000000d'),
+    (cal, 'Test Cal', '00000000-0000-4000-8000-00000000000c'),
+    (kit, 'Test Kit', null);
+
+  -- ---------- Ana and Cal each create a household, as the app does ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  hid := create_household('Security test household');
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  perform create_household('Outsider household');
+  reset role;
+
+  -- Ben (Member), Mia (Manager) and Kit (Member, no login) join Ana's household
+  insert into memberships (household_id, person_id, role_id)
+  select hid, p.person_id, r.id
+  from (values (ben, 'member'), (mia, 'manager'), (kit, 'member')) as p(person_id, role_key)
+  join household_roles r on r.household_id = hid and r.system_key = p.role_key;
+
+  -- ---------- Things to protect, made by their owners ----------
+  insert into shopping_items (household_id, name, added_by) values (hid, 'Test milk', ana);
+  insert into lists (household_id, scope, scope_ref, name, created_by) values (hid, 'person', ana, 'Ana''s private list', ana);
+  insert into lists (household_id, scope, name, created_by) values (hid, 'household', 'Shared list', ana);
+  insert into person_health (person_id, conditions, shared) values (ana, array['diabetes'], false), (kit, array['celiac'], false);
+  insert into rewards_cards (id, household_id, owner_id, program_name, member_number, shared) values (card, hid, ben, 'Ben''s card', '1234567890', false);
+  insert into conversations (id, kind, created_by) values (dm, 'direct', ana);
+  insert into conversation_members (conversation_id, person_id) values (dm, ana), (dm, mia);
+  insert into messages (conversation_id, sender_id, body) values (dm, ana, 'Just between Ana and Mia');
+
+  -- =====================================================================
+  -- Ben, an ordinary Member
+  -- =====================================================================
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+
+  insert into results (test, passed) select 'Member sees the household''s shopping list', count(*) = 1 from shopping_items where name = 'Test milk';
+  insert into results (test, passed) select 'Member sees shared lists', count(*) = 1 from lists where name = 'Shared list';
+  insert into results (test, passed) select 'Member cannot see someone else''s private list', count(*) = 0 from lists where name = 'Ana''s private list';
+  insert into results (test, passed) select 'Member cannot see another person''s private health conditions', count(*) = 0 from person_health where person_id = ana;
+  insert into results (test, passed) select 'Member cannot see a managed child''s health conditions', count(*) = 0 from person_health where person_id = kit;
+  insert into results (test, passed) select 'Member cannot read a direct conversation they are not in', count(*) = 0 from messages where conversation_id = dm;
+  insert into results (test, passed) select 'Member sees their own rewards card', count(*) = 1 from rewards_cards where id = card;
+
+  -- Tables only Veldrune's functions write
+  begin
+    insert into deals (household_id, item_key, item_name, reason, source, product_name, sale_cents) values (hid, 'x', 'x', 'list', 'kroger', 'x', 100);
+    insert into results (test, passed) values ('Member cannot write deals directly', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Member cannot write deals directly', true);
+  end;
+  begin
+    insert into weekly_ad_items (household_id, product_id, department, name, sale_cents, regular_cents) values (hid, 'x', 'Produce', 'x', 100, 200);
+    insert into results (test, passed) values ('Member cannot write the weekly ad directly', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Member cannot write the weekly ad directly', true);
+  end;
+  begin
+    insert into person_health (person_id, conditions, shared) values (mia, array['gout'], true);
+    insert into results (test, passed) values ('Member cannot write someone else''s health conditions', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Member cannot write someone else''s health conditions', true);
+  end;
+  update households set name = 'Renamed by Ben' where id = hid;
+  get diagnostics changed = row_count;
+  insert into results (test, passed) values ('Member cannot rename the household directly', changed = 0);
+
+  -- Ben shares his card
+  update rewards_cards set shared = true where id = card;
+  get diagnostics changed = row_count;
+  insert into results (test, passed) values ('Owner can share their own rewards card', changed = 1);
+  reset role;
+
+  -- =====================================================================
+  -- Ana, the Host
+  -- =====================================================================
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+
+  insert into results (test, passed) select 'Host sees a rewards card once its owner shares it', count(*) = 1 from rewards_cards where id = card;
+  update rewards_cards set points = '999' where id = card;
+  get diagnostics changed = row_count;
+  insert into results (test, passed) values ('Host cannot change someone else''s rewards card', changed = 0);
+  insert into results (test, passed) select 'Host sees their own private list', count(*) = 1 from lists where name = 'Ana''s private list';
+
+  -- Ana shares her health conditions with the household
+  perform set_person_health(ana, array['diabetes'], true);
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed) select 'Member sees health conditions once they are shared', count(*) = 1 from person_health where person_id = ana;
+  begin
+    perform set_person_health(ana, array['gout'], true);
+    insert into results (test, passed) values ('Member cannot change another person''s health conditions', false);
+  exception when others then
+    insert into results (test, passed) values ('Member cannot change another person''s health conditions', true);
+  end;
+
+  -- =====================================================================
+  -- Mia, a Manager with Members permission
+  -- =====================================================================
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed) select 'Manager sees a managed child''s health conditions', count(*) = 1 from person_health where person_id = kit;
+  insert into results (test, passed) select 'Manager cannot see someone else''s private list', count(*) = 0 from lists where name = 'Ana''s private list';
+  insert into results (test, passed) select 'A conversation member reads its messages', count(*) = 1 from messages where conversation_id = dm;
+
+  -- =====================================================================
+  -- Cal, from another household
+  -- =====================================================================
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed) select 'Outsider cannot see the household', count(*) = 0 from households where id = hid;
+  insert into results (test, passed) select 'Outsider cannot see its members', count(*) = 0 from memberships where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see its shopping list', count(*) = 0 from shopping_items where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see its lists', count(*) = 0 from lists where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see a shared rewards card', count(*) = 0 from rewards_cards where id = card;
+  insert into results (test, passed) select 'Outsider cannot see shared health conditions', count(*) = 0 from person_health where person_id = ana;
+  insert into results (test, passed) select 'Outsider cannot read the direct conversation', count(*) = 0 from messages where conversation_id = dm;
+  begin
+    insert into shopping_items (household_id, name, added_by) values (hid, 'Sneaky item', cal);
+    insert into results (test, passed) values ('Outsider cannot add to the shopping list', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Outsider cannot add to the shopping list', true);
+  end;
+  reset role;
+
+  -- ---------- Report by raising, which also undoes everything above ----------
+  -- One digit per test in order (1 held, 0 failed), then the names of any that failed:
+  -- the API shortens long error messages, so the report stays compact.
+  select string_agg(case when passed then '1' else '0' end, '' order by n),
+         coalesce(string_agg(case when not passed then test end, ' | ' order by n), '')
+    into bits, failed
+    from results;
+  raise exception 'SECURITY_RESULTS % FAILED %', bits, failed;
+end
+$test$;

@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "dev:sample": "vite --config tools/sample-data/vite.config.ts",
     "check:pages": "node tools/sample-data/check.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:security": "node tools/security-tests.mjs"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.2.1",

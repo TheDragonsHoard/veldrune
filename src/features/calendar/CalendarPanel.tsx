@@ -76,7 +76,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const [selectedDate, setSelectedDate] = useState(() => today);
     const selectedKey = dayKey(selectedDate);
 
-    // A shared event card opens /h/:id?event=: show the day it's on
+    // A shared event card opens /h/:id/calendar?event=: show the day it's on
     const eventParam = searchParams.get('event');
     const [shownEvent, setShownEvent] = useState<string | null>(null);
     if (eventParam && eventParam !== shownEvent) {

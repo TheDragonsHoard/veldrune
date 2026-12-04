@@ -1,0 +1,158 @@
+import { useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import {
+    CloudIcon,
+    FogIcon,
+    IceIcon,
+    MoonIcon,
+    PartlyIcon,
+    PartlyNightIcon,
+    RainIcon,
+    SnowIcon,
+    StormIcon,
+    SunIcon,
+    UmbrellaIcon,
+    WindIcon,
+} from '../../components/icons';
+import { Card, Spinner, Stack } from '../../components/ui';
+import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarUtils';
+import { useEvents } from '../calendar/useEvents';
+import { useAccess } from '../members/useAccess';
+import { useForecast, useWeatherPlace } from '../weather/weatherApi';
+import { fahrenheit, todayWeather, weatherKind, type WeatherKind, type WeatherPeriod } from '../weather/weatherMath';
+
+const ICONS: Record<WeatherKind, ReactNode> = {
+    storm: <StormIcon />,
+    snow: <SnowIcon />,
+    ice: <IceIcon />,
+    rain: <RainIcon />,
+    fog: <FogIcon />,
+    wind: <WindIcon />,
+    cloud: <CloudIcon />,
+    partly: <PartlyIcon />,
+    clear: <SunIcon />,
+};
+
+function weatherIcon(p: WeatherPeriod): ReactNode {
+    const kind = weatherKind(p.shortForecast);
+    if (!p.isDaytime && kind === 'clear') return <MoonIcon />;
+    if (!p.isDaytime && kind === 'partly') return <PartlyNightIcon />;
+    return ICONS[kind];
+}
+
+/**
+ * The overview's Today card (owner, Dec 4, 2026): today's date, the weather
+ * for today and tonight, today's events, and whatever else the day holds
+ * (houseplant care), passed in as children. The full calendar is its own tab.
+ */
+export function TodayCard({ householdId, children }: { householdId: string; children?: ReactNode }) {
+    const now = useMemo(() => new Date(), []);
+    const today = dayKey(now);
+    const { events, loading } = useEvents(householdId);
+    const todays = useMemo(() => groupEventsByDay(events).get(today) ?? [], [events, today]);
+
+    return (
+        <Card elevated className="today-card">
+            <Stack gap="md">
+                <header className="today-card__header">
+                    <p className="eyebrow">Today</p>
+                    <h2 className="today-card__date">{now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
+                </header>
+
+                <TodayWeatherLine householdId={householdId} today={today} />
+
+                <section className="today-section" aria-labelledby="today-events">
+                    <div className="today-section__head">
+                        <h3 id="today-events" className="today-section__title">
+                            On the calendar
+                        </h3>
+                        <Link to={`/h/${householdId}/calendar`} className="link today-section__more">
+                            Open the calendar
+                        </Link>
+                    </div>
+                    {loading && events.length === 0 ? (
+                        <Spinner />
+                    ) : todays.length === 0 ? (
+                        <p className="muted">Nothing on the calendar today.</p>
+                    ) : (
+                        <ul className="list-reset today-events">
+                            {todays.map((event) => (
+                                <li key={event.id} className="today-event">
+                                    <span className="today-event__time">{formatEventTime(event)}</span>
+                                    <Link to={`/h/${householdId}/calendar?event=${event.id}`} className="link today-event__title">
+                                        {event.title}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+
+                {children}
+            </Stack>
+        </Card>
+    );
+}
+
+function TodayWeatherLine({ householdId, today }: { householdId: string; today: string }) {
+    const place = useWeatherPlace(householdId);
+    const access = useAccess(householdId);
+    const lat = place.data?.lat ?? null;
+    const lon = place.data?.lon ?? null;
+    const { periods, loading, error } = useForecast(lat, lon);
+
+    if (place.loading && !place.data) return null;
+    if (lat === null || lon === null) {
+        return (
+            <p className="muted today-weather today-weather--empty">
+                {access.can('manage_household') ? (
+                    <>
+                        Add your ZIP code in{' '}
+                        <Link className="link" to={`/h/${householdId}/garden`}>
+                            Garden
+                        </Link>{' '}
+                        to see the weather here.
+                    </>
+                ) : (
+                    'The weather shows here once the Host adds the household\'s ZIP code in Garden.'
+                )}
+            </p>
+        );
+    }
+    if (loading && periods.length === 0) return <Spinner />;
+    if (error) return <p className="muted today-weather">The forecast isn't available right now.</p>;
+
+    const { day, night, chance } = todayWeather(periods, today);
+    if (!day && !night) return null;
+    const main = day ?? night!;
+    return (
+        <section className="today-weather" aria-label="Weather today">
+            <span className="today-weather__icon" aria-hidden="true">
+                {weatherIcon(main)}
+            </span>
+            <span className="today-weather__main">
+                <span className="today-weather__temps">
+                    {day && <span>High {fahrenheit(day)}°</span>}
+                    {night && <span>Low {fahrenheit(night)}°</span>}
+                </span>
+                <span className="today-weather__words">
+                    {main.shortForecast}
+                    {day && night && night.shortForecast && night.shortForecast !== day.shortForecast ? `, then ${night.shortForecast.toLowerCase()} tonight` : ''}
+                </span>
+                <span className="today-weather__more muted">
+                    {chance !== null && chance > 0 && (
+                        <span>
+                            <UmbrellaIcon /> {chance}% chance of rain or snow
+                        </span>
+                    )}
+                    {main.windSpeed && (
+                        <span>
+                            Wind {main.windDirection ? `${main.windDirection} ` : ''}
+                            {main.windSpeed}
+                        </span>
+                    )}
+                </span>
+            </span>
+        </section>
+    );
+}

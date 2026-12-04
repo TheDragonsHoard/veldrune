@@ -29,7 +29,8 @@ const SHOTS = args.has('--shots') ? path.join(here, 'shots') : null;
 /** Each page, and an element that only appears once its content has loaded. */
 const ALL_PAGES = [
     ['Dashboard', '/app', '.app-header'],
-    ['Overview', '/h/h1', '.calendar'],
+    ['Overview', '/h/h1', '.today-card'],
+    ['Calendar', '/h/h1/calendar', '.calendar'],
     ['Shopping', '/h/h1/shopping', '.shop-item'],
     ['Spending', '/h/h1/shopping?tab=spending', '.spend-hero'],
     ['Deals', '/h/h1/shopping?tab=deals', '.deal-card'],
@@ -127,6 +128,23 @@ async function standInLibrary(context) {
     });
 }
 
+/** Answers the National Weather Service with a sample forecast for today and tonight. */
+async function standInWeather(context) {
+    await context.route('https://api.weather.gov/**', (route) => {
+        const url = new URL(route.request().url());
+        if (url.pathname.startsWith('/points/')) {
+            return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ properties: { forecast: 'https://api.weather.gov/gridpoints/OHX/50,57/forecast' } }) });
+        }
+        const d = new Date();
+        const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const periods = [
+            { name: 'Today', startTime: `${day}T06:00:00-06:00`, isDaytime: true, temperature: 54, temperatureUnit: 'F', windSpeed: '5 to 10 mph', windDirection: 'SW', shortForecast: 'Partly Sunny', detailedForecast: 'Partly sunny, with a high near 54.', probabilityOfPrecipitation: { value: 20 } },
+            { name: 'Tonight', startTime: `${day}T18:00:00-06:00`, isDaytime: false, temperature: 33, temperatureUnit: 'F', windSpeed: '5 mph', windDirection: 'NW', shortForecast: 'Mostly Clear', detailedForecast: 'Mostly clear, with a low around 33.', probabilityOfPrecipitation: { value: 10 } },
+        ];
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ properties: { periods } }) });
+    });
+}
+
 const retried = [];
 
 async function checkPages(context, base) {
@@ -195,6 +213,7 @@ async function checkAccessibility(browser, base) {
     for (const scheme of ['light', 'dark']) {
         const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 } });
         await standInLibrary(context);
+        await standInWeather(context);
         const page = await context.newPage();
         for (const [name, url, selector] of PAGES) {
             await page.goto(base + url);
@@ -216,7 +235,7 @@ async function countRequests(context, base) {
     const page = await context.newPage();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${base}/h/h1`);
-    await page.waitForSelector('.calendar', { timeout: 30000 });
+    await page.waitForSelector('.today-card', { timeout: 30000 });
     await page.waitForTimeout(1000);
 
     const nav = async (name, selector) => {
@@ -226,7 +245,7 @@ async function countRequests(context, base) {
     };
     for (const [name, selector] of SESSION) {
         await nav(name, selector);
-        await nav('Overview', '.calendar');
+        await nav('Overview', '.today-card');
     }
 
     const counts = await page.evaluate(() => JSON.parse(document.documentElement.dataset.sampleRequests || '{}'));
@@ -265,6 +284,7 @@ async function main() {
     try {
         const context = await browser.newContext();
         await standInLibrary(context);
+        await standInWeather(context);
 
         console.log(`\nPages (${PAGES.length} pages × ${WIDTHS.length} widths, sample data at ${base})`);
         const failures = await checkPages(context, base);
@@ -286,6 +306,7 @@ async function main() {
             // A fresh context, so the count starts from an empty cache like a new visit
             const counting = await browser.newContext();
             await standInLibrary(counting);
+            await standInWeather(counting);
             const counts = await countRequests(counting, base);
             const total = Object.values(counts).reduce((a, b) => a + b, 0);
             console.log(`\nRequests for a session (overview, then ${SESSION.map((s) => s[0]).join(', ')}, back to the overview after each)`);

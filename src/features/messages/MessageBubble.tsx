@@ -15,7 +15,7 @@ function sharedLink(m: Message): string | null {
     const h = `/h/${m.shared_household_id}`;
     if (m.shared_kind === 'recipe') return `${h}/kitchen/${m.shared_id}`;
     if (m.shared_kind === 'list') return `${h}/lists?list=${m.shared_id}`;
-    if (m.shared_kind === 'event') return `${h}?event=${m.shared_id}`;
+    if (m.shared_kind === 'event') return `${h}/calendar?event=${m.shared_id}`;
     return null;
 }
 

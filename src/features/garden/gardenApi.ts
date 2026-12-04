@@ -4,7 +4,7 @@ import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
-import type { ForecastPeriod, PlantingMethod } from './guide';
+import type { PlantingMethod } from './guide';
 
 /** Where the garden is (garden_phase39.sql). Frost dates are MM-DD. */
 export interface GardenSettings {
@@ -96,7 +96,9 @@ export function useGarden(householdId: string) {
     return useAsyncData(['garden', householdId], load);
 }
 
-export function refreshGarden(householdId: string): Promise<void> {
+export async function refreshGarden(householdId: string): Promise<void> {
+    // The weather on the overview uses the garden's place
+    void queryClient.invalidateQueries({ queryKey: ['weather-place', householdId] });
     return queryClient.invalidateQueries({ queryKey: ['garden', householdId] });
 }
 
@@ -237,28 +239,9 @@ export async function deleteVariety(varietyId: string): Promise<void> {
 
 // ---------- The forecast ----------
 
-/**
- * The next week of the National Weather Service forecast for the garden (free,
- * no key; the browser can ask it directly). Only the coordinates are sent.
- */
-async function fetchForecast(lat: number, lon: number): Promise<ForecastPeriod[]> {
-    const point = await fetch(`https://api.weather.gov/points/${lat.toFixed(4)},${lon.toFixed(4)}`, { signal: AbortSignal.timeout(10_000) });
-    if (!point.ok) throw new Error("The Weather Service couldn't be reached.");
-    const url = ((await point.json()) as { properties?: { forecast?: string } }).properties?.forecast;
-    if (!url) return [];
-    const forecast = await fetch(url, { signal: AbortSignal.timeout(10_000) });
-    if (!forecast.ok) throw new Error("The forecast isn't available right now.");
-    return ((await forecast.json()) as { properties?: { periods?: ForecastPeriod[] } }).properties?.periods ?? [];
-}
-
-const NO_PERIODS: ForecastPeriod[] = [];
-
-export function useForecast(lat: number | null, lon: number | null) {
-    const load = useCallback(() => (lat === null || lon === null ? Promise.resolve(NO_PERIODS) : fetchForecast(lat, lon)), [lat, lon]);
-    // The Weather Service updates hourly; no need to ask more often
-    const query = useAsyncData(['garden-forecast', lat, lon], load, undefined, { staleTime: 60 * 60_000, refetchOnWindowFocus: false });
-    return { periods: query.data ?? NO_PERIODS, loading: query.loading, error: query.error };
-}
+// The National Weather Service forecast lives in features/weather, shared with
+// the overview's Today card (one cached copy, ['weather', lat, lon])
+export { useForecast } from '../weather/weatherApi';
 
 // ---------- For crop pages ----------
 

@@ -19,6 +19,7 @@ const pageLoaders = {
     ResetPasswordPage: () => import('./features/auth/ResetPasswordPage'),
     DashboardPage: () => import('./features/dashboard/DashboardPage'),
     HouseholdPage: () => import('./features/households/HouseholdPage'),
+    CalendarPage: () => import('./features/calendar/CalendarPage'),
     NewHouseholdPage: () => import('./features/households/NewHouseholdPage'),
     ShoppingPage: () => import('./features/shopping/ShoppingPage'),
     ListsPage: () => import('./features/lists/ListsPage'),
@@ -59,6 +60,7 @@ const ForgotPasswordPage = page('ForgotPasswordPage');
 const ResetPasswordPage = page('ResetPasswordPage');
 const DashboardPage = page('DashboardPage');
 const HouseholdPage = page('HouseholdPage');
+const CalendarPage = page('CalendarPage');
 const NewHouseholdPage = page('NewHouseholdPage');
 const ShoppingPage = page('ShoppingPage');
 const ListsPage = page('ListsPage');
@@ -133,6 +135,7 @@ export default function App() {
                     <Route path="/messages" element={<MessagesPage />} />
                     <Route path="/messages/:conversationId" element={<MessagesPage />} />
                     <Route path="/h/:householdId" element={<HouseholdPage />} />
+                    <Route path="/h/:householdId/calendar" element={<CalendarPage />} />
                     <Route path="/h/:householdId/shopping" element={<ShoppingPage />} />
                     <Route path="/h/:householdId/lists" element={<ListsPage />} />
                     <Route path="/h/:householdId/kitchen" element={<KitchenPage />} />

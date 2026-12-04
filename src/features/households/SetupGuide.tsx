@@ -25,7 +25,7 @@ function steps(householdId: string): Step[] {
         { key: 'people', title: 'Invite your household', how: 'Add people on Manage, with or without a login.', to: `${base}/manage` },
         { key: 'diets', title: 'Add diets and allergies', how: 'On Manage, under Diet and health, so recipes are flagged for everyone.', to: `${base}/manage` },
         { key: 'store', title: 'Pick your stores', how: 'Choose your Kroger store on Deals, or add a store to the shopping list.', to: `${base}/shopping?tab=deals` },
-        { key: 'calendar', title: 'Connect Google Calendar', how: 'Use Connect Google on the calendar below.' },
+        { key: 'calendar', title: 'Connect Google Calendar', how: 'Use Connect Google on the Calendar tab.' },
         { key: 'push', title: 'Turn on phone notifications', how: 'Open the bell at the top and choose Turn on.' },
         { key: 'garden', title: 'Set up the garden', how: 'Enter your ZIP code for frost dates and planting times.', to: `${base}/garden` },
     ];

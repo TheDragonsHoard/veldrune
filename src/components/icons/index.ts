@@ -19,4 +19,21 @@ export {
     Settings2 as SettingsIcon,
     Share2 as ShareIcon,
     X as CloseIcon,
+    // Weather on the overview's Today card
+    CloudLightning as StormIcon,
+    CloudSnow as SnowIcon,
+    Snowflake as IceIcon,
+    CloudRain as RainIcon,
+    CloudFog as FogIcon,
+    Wind as WindIcon,
+    Cloud as CloudIcon,
+    CloudSun as PartlyIcon,
+    CloudMoon as PartlyNightIcon,
+    Sun as SunIcon,
+    Moon as MoonIcon,
+    Umbrella as UmbrellaIcon,
+    // Houseplants
+    Droplets as WaterIcon,
+    Sprout as PlantIcon,
+    CalendarDays as CalendarIcon,
 } from 'lucide-react';

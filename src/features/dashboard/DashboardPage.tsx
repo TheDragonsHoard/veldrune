@@ -31,7 +31,8 @@ export function DashboardPage() {
     if (target) {
         return (
             <Navigate
-                to={{ pathname: `/h/${target.id}`, search: location.search }}
+                // The Google Calendar connection comes back with ?calendar=: open the Calendar tab
+                to={{ pathname: new URLSearchParams(location.search).has('calendar') ? `/h/${target.id}/calendar` : `/h/${target.id}`, search: location.search }}
                 replace
             />
         );

@@ -73,7 +73,7 @@ export function PrivacyPage() {
                 <li>TheMealDB: ingredient names and searches, for the recipe library.</li>
                 <li>USDA FoodData Central: ingredient names, for nutrition.</li>
                 <li>Kroger: item names and your chosen Kroger store number, for deals and the weekly ad.</li>
-                <li>The USDA plant hardiness zone map: your household's ZIP code. The National Weather Service: its map location, for frost warnings.</li>
+                <li>The USDA plant hardiness zone map: your household's ZIP code. The National Weather Service: its map location, for frost warnings and the weather on the overview.</li>
                 <li>Wikidata: crop names, to find more varieties.</li>
                 <li>A recipe website, when you ask Veldrune to import a recipe from its link.</li>
                 <li>Your phone's push service (Apple, Google or Mozilla), to deliver notifications you turned on. The message is encrypted.</li>

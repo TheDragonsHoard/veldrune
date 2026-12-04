@@ -7,7 +7,7 @@ import { staggerContainer, staggerItem } from '../../lib/motion';
 import { HouseholdShell } from './HouseholdShell';
 import { SetupGuide } from './SetupGuide';
 import { TodayCard } from './TodayCard';
-import { CareToday } from '../garden/houseplants/CareToday';
+import { CareToday } from '../houseplants/CareToday';
 
 export function HouseholdPage() {
     return (

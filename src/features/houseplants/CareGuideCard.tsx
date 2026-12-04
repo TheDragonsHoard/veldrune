@@ -1,5 +1,5 @@
-import { Alert, Card, Stack } from '../../../components/ui';
-import type { HouseholdPet } from '../gardenApi';
+import { Alert, Card, Stack } from '../../components/ui';
+import type { HouseholdPet } from '../garden/gardenApi';
 import { LIGHT_LABELS, type CareGuide } from './houseplantCare';
 import { describeEveryDays } from './houseplantMath';
 

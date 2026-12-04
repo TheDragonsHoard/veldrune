@@ -1,5 +1,5 @@
 import { lazy, useEffect, type ComponentType } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AppShell, AuthLayout, LegalLayout } from './components/layout';
 import { RequireAuth } from './features/auth/RequireAuth';
 
@@ -38,8 +38,9 @@ const pageLoaders = {
     MealsPage: () => import('./features/meals/MealsPage'),
     GardenPage: () => import('./features/garden/GardenPage'),
     GardenCropPage: () => import('./features/garden/GardenCropPage'),
-    HouseplantPage: () => import('./features/garden/houseplants/HouseplantPage'),
-    SpeciesPage: () => import('./features/garden/houseplants/SpeciesPage'),
+    HouseplantsPage: () => import('./features/houseplants/HouseplantsPage'),
+    HouseplantPage: () => import('./features/houseplants/HouseplantPage'),
+    SpeciesPage: () => import('./features/houseplants/SpeciesPage'),
     MedsPage: () => import('./features/meds/MedsPage'),
     AccountPage: () => import('./features/account/AccountPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
@@ -81,6 +82,17 @@ const ManagePage = page('ManagePage');
 const MealsPage = page('MealsPage');
 const GardenPage = page('GardenPage');
 const GardenCropPage = page('GardenCropPage');
+const HouseplantsPage = page('HouseplantsPage');
+
+/**
+ * Houseplants lived under Garden for a day (garden/houseplants/:id, garden/species/:taxon);
+ * notifications and bookmarks from then land on the Houseplants tab's pages.
+ */
+function OldHouseplantLink({ to }: { to: 'plant' | 'library' }) {
+    const { householdId = '', plantId = '', taxon = '' } = useParams();
+    const path = to === 'plant' ? `/h/${householdId}/plants/${plantId}` : `/h/${householdId}/plants/library/${encodeURIComponent(taxon)}`;
+    return <Navigate to={path} replace />;
+}
 const HouseplantPage = page('HouseplantPage');
 const SpeciesPage = page('SpeciesPage');
 const MedsPage = page('MedsPage');
@@ -154,8 +166,11 @@ export default function App() {
                     <Route path="/h/:householdId/manage" element={<ManagePage />} />
                     <Route path="/h/:householdId/meals" element={<MealsPage />} />
                     <Route path="/h/:householdId/garden" element={<GardenPage />} />
-                    <Route path="/h/:householdId/garden/houseplants/:plantId" element={<HouseplantPage />} />
-                    <Route path="/h/:householdId/garden/species/:taxon" element={<SpeciesPage />} />
+                    <Route path="/h/:householdId/plants" element={<HouseplantsPage />} />
+                    <Route path="/h/:householdId/plants/library/:taxon" element={<SpeciesPage />} />
+                    <Route path="/h/:householdId/plants/:plantId" element={<HouseplantPage />} />
+                    <Route path="/h/:householdId/garden/houseplants/:plantId" element={<OldHouseplantLink to="plant" />} />
+                    <Route path="/h/:householdId/garden/species/:taxon" element={<OldHouseplantLink to="library" />} />
                     <Route path="/h/:householdId/garden/:cropKey" element={<GardenCropPage />} />
                     <Route path="/h/:householdId/meds" element={<MedsPage />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />

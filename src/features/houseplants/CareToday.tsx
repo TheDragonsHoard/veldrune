@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Spinner } from '../../../components/ui';
-import { getErrorMessage } from '../../../lib/auth';
+import { Alert, Button, Spinner } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
 import { logCare, usePlantPeople, useHouseplants } from './houseplantApi';
 import { careLabel, dueToday, plantName } from './houseplantMath';
 
@@ -51,7 +51,7 @@ export function CareToday({ householdId, compact = false }: Props) {
                     {compact ? 'Houseplant care' : 'Needs care today'}
                 </h3>
                 {compact && (
-                    <Link to={`/h/${householdId}/garden?tab=plants`} className="link today-section__more">
+                    <Link to={`/h/${householdId}/plants`} className="link today-section__more">
                         All houseplants
                     </Link>
                 )}
@@ -66,7 +66,7 @@ export function CareToday({ householdId, compact = false }: Props) {
                         <li key={routine.id} className="care-item">
                             <span className="care-item__text">
                                 <strong>{careLabel(routine)}</strong>{' '}
-                                <Link to={`/h/${householdId}/garden/houseplants/${plant.id}`} className="link">
+                                <Link to={`/h/${householdId}/plants/${plant.id}`} className="link">
                                     {plantName(plant)}
                                 </Link>
                                 <span className="care-item__meta">

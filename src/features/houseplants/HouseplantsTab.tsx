@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Spinner, Stack } from '../../../components/ui';
-import { botanicalName } from '../taxonomy/plantTaxa';
-import { TaxonSearch } from '../taxonomy/TaxonSearch';
+import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
+import { botanicalName } from '../garden/taxonomy/plantTaxa';
+import { TaxonSearch } from '../garden/taxonomy/TaxonSearch';
 import { AddHouseplantDialog } from './AddHouseplantDialog';
 import { CareToday } from './CareToday';
 import { useHouseplants, type Houseplant } from './houseplantApi';
@@ -64,7 +64,7 @@ export function HouseplantsTab({ householdId }: { householdId: string }) {
                             householdId={householdId}
                             onAdded={(name, id) => {
                                 setNotice(`${name} added.`);
-                                navigate(`/h/${householdId}/garden/houseplants/${id}`);
+                                navigate(`/h/${householdId}/plants/${id}`);
                             }}
                         />
                     </div>
@@ -104,7 +104,7 @@ export function HouseplantsTab({ householdId }: { householdId: string }) {
                         <ul className="list-reset plant-grid">
                             {shown.map((p) => (
                                 <li key={p.id}>
-                                    <Link to={`/h/${householdId}/garden/houseplants/${p.id}`} className="plant-card">
+                                    <Link to={`/h/${householdId}/plants/${p.id}`} className="plant-card">
                                         {p.photo_url ? <img src={p.photo_url} alt="" className="plant-card__photo" loading="lazy" /> : <span className="plant-card__photo plant-card__photo--empty" aria-hidden="true" />}
                                         <span className="plant-card__text">
                                             <span className="plant-card__name">{plantName(p)}</span>
@@ -151,7 +151,7 @@ function HouseplantLibrary({ householdId }: { householdId: string }) {
                     id="libraryPlantSearch"
                     label="Look up a plant"
                     action={(t) => (
-                        <Link to={`/h/${householdId}/garden/species/${t.inatId}`} className="btn btn--ghost btn--sm" aria-label={`Open ${t.name}`}>
+                        <Link to={`/h/${householdId}/plants/library/${t.inatId}`} className="btn btn--ghost btn--sm" aria-label={`Open ${t.name}`}>
                             Open
                         </Link>
                     )}
@@ -184,7 +184,7 @@ function HouseplantLibrary({ householdId }: { householdId: string }) {
                                     {g.genera.map((name, i) => (
                                         <span key={name}>
                                             {i > 0 && ', '}
-                                            <Link to={`/h/${householdId}/garden/species/${encodeURIComponent(name)}`} className="link">
+                                            <Link to={`/h/${householdId}/plants/library/${encodeURIComponent(name)}`} className="link">
                                                 <i>{name}</i>
                                             </Link>
                                         </span>

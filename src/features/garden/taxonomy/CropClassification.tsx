@@ -50,7 +50,7 @@ function OneName({ householdId, name, several }: { householdId: string; name: st
             ) : (
                 ladder
             )}
-            <Link to={`/h/${householdId}/garden/species/${t.inatId}`} className="link">
+            <Link to={`/h/${householdId}/plants/library/${t.inatId}`} className="link">
                 {t.children.length > 0 ? 'Subspecies, varieties and photos' : 'Photos and more'} for {title}
             </Link>
         </div>

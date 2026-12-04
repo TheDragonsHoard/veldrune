@@ -28,7 +28,7 @@ export function notificationLink(item: AppNotification): string | null {
     // The Sunday summary of the week ahead (weekly_digest_phase52.sql)
     if (item.kind === 'weekly_digest' && item.household_id) return `/h/${item.household_id}`;
     // Houseplant care due (houseplants_phase51.sql)
-    if (item.kind === 'plant_care' && item.household_id) return `/h/${item.household_id}/garden?tab=plants`;
+    if (item.kind === 'plant_care' && item.household_id) return `/h/${item.household_id}/plants`;
     // Frost warnings and garden jobs (garden_phase39.sql)
     if (item.kind?.startsWith('garden_') && item.household_id) return `/h/${item.household_id}/garden`;
     // Reward requests and answers (allowance_phase49.sql)

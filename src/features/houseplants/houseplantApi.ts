@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
-import { queryClient } from '../../../lib/queryClient';
-import { sqlNull } from '../../../lib/sql';
-import { supabase } from '../../../lib/supabase';
-import { useAsyncData } from '../../../lib/useAsyncData';
-import { fetchMyPersonId } from '../../calendar/calendarApi';
-import { listHouseholdMembers } from '../../members/memberApi';
-import type { TaxonRankName } from '../taxonomy/plantTaxa';
+import { queryClient } from '../../lib/queryClient';
+import { sqlNull } from '../../lib/sql';
+import { supabase } from '../../lib/supabase';
+import { useAsyncData } from '../../lib/useAsyncData';
+import { fetchMyPersonId } from '../calendar/calendarApi';
+import { listHouseholdMembers } from '../members/memberApi';
+import type { TaxonRankName } from '../garden/taxonomy/plantTaxa';
 import type { CareKind, Light, RoutineDraft } from './houseplantCare';
 import type { CareRoutine } from './houseplantMath';
 

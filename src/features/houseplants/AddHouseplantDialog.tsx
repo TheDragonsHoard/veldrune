@@ -1,11 +1,11 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Spinner, Stack } from '../../../components/ui';
-import { getErrorMessage } from '../../../lib/auth';
-import { botanicalName, fullClassification, type Taxon } from '../taxonomy/plantTaxa';
-import { useGbifName, useTaxon } from '../taxonomy/plantTaxaApi';
-import { TaxonLadder } from '../taxonomy/TaxonLadder';
-import { TaxonSearch } from '../taxonomy/TaxonSearch';
+import { Alert, Button, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
+import { botanicalName, fullClassification, type Taxon } from '../garden/taxonomy/plantTaxa';
+import { useGbifName, useTaxon } from '../garden/taxonomy/plantTaxaApi';
+import { TaxonLadder } from '../garden/taxonomy/TaxonLadder';
+import { TaxonSearch } from '../garden/taxonomy/TaxonSearch';
 import { addHouseplant, usePlantPeople } from './houseplantApi';
 import { guideFor, LIGHT_LABELS, startingRoutines, type Light, type RoutineDraft } from './houseplantCare';
 import { addDays, CARE_LABELS, describeEveryDays } from './houseplantMath';

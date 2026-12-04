@@ -55,7 +55,7 @@ function linkFor(n: NotificationRow): string {
     if (n.kind === 'chores_done' && n.household_id) return `/h/${n.household_id}/chores`;
     if (n.kind === 'deals' && n.household_id) return `/h/${n.household_id}/shopping?tab=deals`;
     if (n.kind === 'weekly_digest' && n.household_id) return `/h/${n.household_id}`;
-    if (n.kind === 'plant_care' && n.household_id) return `/h/${n.household_id}/garden?tab=plants`;
+    if (n.kind === 'plant_care' && n.household_id) return `/h/${n.household_id}/plants`;
     if (n.kind.startsWith('garden_') && n.household_id) return `/h/${n.household_id}/garden`;
     if (n.kind.startsWith('reward_') && n.household_id) return `/h/${n.household_id}/chores?tab=allowance`;
     if (n.kind === 'home_due' && n.household_id) return `/h/${n.household_id}/chores?tab=home`;

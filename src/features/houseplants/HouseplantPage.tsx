@@ -1,13 +1,13 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeftIcon } from '../../../components/icons';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../../components/ui';
-import { getErrorMessage } from '../../../lib/auth';
-import { HouseholdShell } from '../../households/HouseholdShell';
-import { useHouseholdPets } from '../gardenApi';
-import { botanicalName, rankLabel } from '../taxonomy/plantTaxa';
-import { TaxonLadder } from '../taxonomy/TaxonLadder';
+import { ChevronLeftIcon } from '../../components/icons';
+import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
+import { HouseholdShell } from '../households/HouseholdShell';
+import { useHouseholdPets } from '../garden/gardenApi';
+import { botanicalName, rankLabel } from '../garden/taxonomy/plantTaxa';
+import { TaxonLadder } from '../garden/taxonomy/TaxonLadder';
 import { CareGuideCard } from './CareGuideCard';
 import {
     addPlantNote,
@@ -39,7 +39,7 @@ export function HouseplantPage() {
 }
 
 /**
- * One houseplant (/h/:id/garden/houseplants/:plantId): what exactly it is, its
+ * One houseplant (/h/:id/plants/:plantId): what exactly it is, its
  * care routines with Done and the history, the care guide, and its details.
  */
 function PlantPage({ householdId }: { householdId: string }) {
@@ -49,7 +49,7 @@ function PlantPage({ householdId }: { householdId: string }) {
     const plant = plants.find((p) => p.id === plantId);
 
     const back = (
-        <Link to={`/h/${householdId}/garden?tab=plants`} className="link garden-back">
+        <Link to={`/h/${householdId}/plants`} className="link garden-back">
             <ChevronLeftIcon /> Houseplants
         </Link>
     );
@@ -123,7 +123,7 @@ function PlantHeader({ householdId, plant }: { householdId: string; plant: House
         setBusy(true);
         try {
             await deleteHouseplant(householdId, plant.id);
-            navigate(`/h/${householdId}/garden?tab=plants`, { replace: true });
+            navigate(`/h/${householdId}/plants`, { replace: true });
         } catch (err) {
             setError(getErrorMessage(err));
             setBusy(false);
@@ -652,7 +652,7 @@ function ClassificationCard({ householdId, plant }: { householdId: string; plant
                     <p className="muted">Added by name only, so its classification isn't recorded.</p>
                 )}
                 <Link
-                    to={`/h/${householdId}/garden/species/${plant.inat_id ?? encodeURIComponent(plant.scientific_name)}`}
+                    to={`/h/${householdId}/plants/library/${plant.inat_id ?? encodeURIComponent(plant.scientific_name)}`}
                     className="link"
                 >
                     More about <i>{written}</i> in the library

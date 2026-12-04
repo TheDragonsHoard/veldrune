@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeftIcon, ExternalLinkIcon } from '../../../components/icons';
-import { Alert, Card, Spinner, Stack } from '../../../components/ui';
-import { HouseholdShell } from '../../households/HouseholdShell';
-import { useHouseholdPets } from '../gardenApi';
-import { botanicalName, fullClassification, italicRank, rankLabel, type Taxon } from '../taxonomy/plantTaxa';
-import { useTaxon, useTaxonByName } from '../taxonomy/plantTaxaApi';
-import { TaxonLadder } from '../taxonomy/TaxonLadder';
+import { ChevronLeftIcon, ExternalLinkIcon } from '../../components/icons';
+import { Alert, Card, Spinner, Stack } from '../../components/ui';
+import { HouseholdShell } from '../households/HouseholdShell';
+import { useHouseholdPets } from '../garden/gardenApi';
+import { botanicalName, fullClassification, italicRank, rankLabel, type Taxon } from '../garden/taxonomy/plantTaxa';
+import { useTaxon, useTaxonByName } from '../garden/taxonomy/plantTaxaApi';
+import { TaxonLadder } from '../garden/taxonomy/TaxonLadder';
 import { AddHouseplantDialog } from './AddHouseplantDialog';
 import { CareGuideCard } from './CareGuideCard';
 import { useHouseplants } from './houseplantApi';
@@ -18,7 +18,7 @@ export function SpeciesPage() {
 }
 
 /**
- * A plant in the library (/h/:id/garden/species/:taxon, an iNaturalist id or
+ * A plant in the library (/h/:id/plants/library/:taxon, an iNaturalist id or
  * a name): its photo, full classification, what's under it (species,
  * subspecies, varieties), care from the guide, and Add to our houseplants.
  */
@@ -30,7 +30,7 @@ function Species({ householdId }: { householdId: string }) {
     const q = id ? byId : byName;
 
     const back = (
-        <Link to={`/h/${householdId}/garden?tab=plants`} className="link garden-back">
+        <Link to={`/h/${householdId}/plants`} className="link garden-back">
             <ChevronLeftIcon /> Houseplants
         </Link>
     );
@@ -104,7 +104,7 @@ function SpeciesBody({ householdId, taxon }: { householdId: string; taxon: Taxon
                                 triggerLabel="Add to our houseplants"
                                 onAdded={(name, newId) => {
                                     setNotice(`${name} added.`);
-                                    navigate(`/h/${householdId}/garden/houseplants/${newId}`);
+                                    navigate(`/h/${householdId}/plants/${newId}`);
                                 }}
                             />
                         </div>
@@ -115,7 +115,7 @@ function SpeciesBody({ householdId, taxon }: { householdId: string; taxon: Taxon
                                 {ours.map((p, i) => (
                                     <span key={p.id}>
                                         {i > 0 && ', '}
-                                        <Link to={`/h/${householdId}/garden/houseplants/${p.id}`} className="link">
+                                        <Link to={`/h/${householdId}/plants/${p.id}`} className="link">
                                             {plantName(p)}
                                         </Link>
                                     </span>
@@ -143,7 +143,7 @@ function SpeciesBody({ householdId, taxon }: { householdId: string; taxon: Taxon
                             <ul className="list-reset taxon-children">
                                 {children.map((c) => (
                                     <li key={c.inatId}>
-                                        <Link to={`/h/${householdId}/garden/species/${c.inatId}`} className="link">
+                                        <Link to={`/h/${householdId}/plants/library/${c.inatId}`} className="link">
                                             {italicRank(c.rank) ? <i>{botanicalName(c.name, c.rank)}</i> : c.name}
                                         </Link>{' '}
                                         <span className="muted">

@@ -77,6 +77,7 @@ export function PrivacyPage() {
                 <li>Wikidata: crop names, to find more varieties.</li>
                 <li>Your browser's speech recognition, when you use Say it on the shopping list: what you say. Chrome and Edge send the recording to Google or Microsoft to turn it into text; Safari may do it on your device. Veldrune only receives the words.</li>
                 <li>iNaturalist and GBIF: plant names you look up or add, and the names of the garden's crops, to find their full classification and photos.</li>
+                <li>The U.S. National Library of Medicine (Clinical Tables and MedlinePlus): the words you type when you look up a health condition, and the chosen condition's medical code, for its name and a plain-language summary. Not who you are, and nothing else about you.</li>
                 <li>A recipe website, when you ask Veldrune to import a recipe from its link.</li>
                 <li>Your phone's push service (Apple, Google or Mozilla), to deliver notifications you turned on. The message is encrypted.</li>
                 <li>Google Fonts, which supplies the lettering, sees your browser's address like any website would.</li>

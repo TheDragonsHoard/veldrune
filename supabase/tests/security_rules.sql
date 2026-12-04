@@ -144,6 +144,17 @@ begin
 
   -- Ana shares her health conditions with the household
   perform set_person_health(ana, array['diabetes'], true);
+  -- A looked-up condition with her own food rules; leaving it out keeps it
+  perform set_person_health(ana, array['diabetes'], true, '[{"name":"Gaucher disease","code":"E75.22","rules":[{"tag":"alcohol","severity":"avoid"}]}]'::jsonb);
+  perform set_person_health(ana, array['diabetes'], true);
+  insert into results (test, passed) select 'A looked-up condition is saved, and kept when not sent', count(*) = 1 from person_health
+    where person_id = ana and custom -> 0 ->> 'name' = 'Gaucher disease';
+  begin
+    perform set_person_health(ana, array['diabetes'], true, '[{"name":"x","rules":[{"tag":"alcohol","severity":"ban"}]}]'::jsonb);
+    insert into results (test, passed) values ('A looked-up condition with a rule that isn''t avoid, limit or watch is refused', false);
+  exception when others then
+    insert into results (test, passed) values ('A looked-up condition with a rule that isn''t avoid, limit or watch is refused', true);
+  end;
 
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   insert into results (test, passed) select 'Member sees health conditions once they are shared', count(*) = 1 from person_health where person_id = ana;
@@ -152,6 +163,12 @@ begin
     insert into results (test, passed) values ('Member cannot change another person''s health conditions', false);
   exception when others then
     insert into results (test, passed) values ('Member cannot change another person''s health conditions', true);
+  end;
+  begin
+    perform set_person_health(ana, array['diabetes'], true, '[]'::jsonb);
+    insert into results (test, passed) values ('Member cannot clear another person''s looked-up conditions', false);
+  exception when others then
+    insert into results (test, passed) values ('Member cannot clear another person''s looked-up conditions', true);
   end;
 
   -- =====================================================================

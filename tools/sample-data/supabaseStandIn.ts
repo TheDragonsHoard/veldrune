@@ -127,8 +127,8 @@ const tables: Record<string, Row[]> = {
         { person_id: 'p3', diets: ['vegetarian'], allergies: [], avoid: [] },
     ],
     person_health: [
-        { person_id: 'p1', conditions: ['high_blood_pressure'], shared: false },
-        { person_id: 'p2', conditions: ['ibs'], shared: true },
+        { person_id: 'p1', conditions: ['high_blood_pressure'], shared: false, custom: [{ name: 'Gaucher disease', code: 'E75.22', rules: [{ tag: 'alcohol', severity: 'avoid' }] }] },
+        { person_id: 'p2', conditions: ['ibs'], shared: true, custom: [] },
     ],
     recipe_comments: [
         { id: 'c1', recipe_id: 'r1', household_id: H, person_id: 'p2', body: 'Added a strip of orange peel to the braise. Do it.', created_at: iso(-2), edited_at: null },

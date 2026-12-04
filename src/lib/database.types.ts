@@ -3231,6 +3231,7 @@ export type Database = {
       person_health: {
         Row: {
           conditions: string[]
+          custom: NonNullable<Json>
           person_id: string
           shared: boolean
           updated_at: string
@@ -3238,12 +3239,14 @@ export type Database = {
         ComputedFields: never
         Insert: {
           conditions?: string[]
+          custom?: NonNullable<Json>
           person_id: string
           shared?: boolean
           updated_at?: string
         }
         Update: {
           conditions?: string[]
+          custom?: NonNullable<Json>
           person_id?: string
           shared?: boolean
           updated_at?: string
@@ -4877,6 +4880,7 @@ export type Database = {
         Returns: string
       }
       has_permission: { Args: { hid: string; perm: string }; Returns: boolean }
+      health_custom_ok: { Args: { custom: Json }; Returns: boolean }
       home_local_today: { Args: { hid: string }; Returns: string }
       home_next_due: {
         Args: {
@@ -5565,6 +5569,7 @@ export type Database = {
       set_person_health: {
         Args: {
           conditions_input: string[]
+          custom_input?: Json
           person_id_input: string
           shared_input: boolean
         }

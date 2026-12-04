@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
 import { queryClient } from '../../lib/queryClient';
+import type { Json } from '../../lib/database.types';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchRecipeIngredients, type RecipeIngredient } from '../kitchen/kitchenApi';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { listHouseholdMembers } from '../members/memberApi';
-import type { Profile } from './rules';
+import type { CustomCondition, Profile } from './rules';
 
 /** One household member's profile as the viewer may see it (diet_health_phase41.sql). */
 export interface MemberProfile extends Profile {
@@ -25,7 +26,7 @@ export async function fetchProfiles(householdId: string): Promise<MemberProfile[
     const [diets, health, editable] = await Promise.all([
         supabase.from('person_diets').select('person_id, diets, allergies, avoid').in('person_id', ids),
         // Row-level security returns only conditions the viewer may see
-        supabase.from('person_health').select('person_id, conditions, shared').in('person_id', ids),
+        supabase.from('person_health').select('person_id, conditions, shared, custom').in('person_id', ids),
         supabase.rpc('editable_profiles', { household_id_input: householdId }),
     ]);
     for (const r of [diets, health, editable]) if (r.error) throw r.error;
@@ -43,6 +44,7 @@ export async function fetchProfiles(householdId: string): Promise<MemberProfile[
             allergies: d?.allergies ?? [],
             avoid: d?.avoid ?? [],
             conditions: h?.conditions ?? [],
+            custom: (h?.custom ?? []) as unknown as CustomCondition[],
             healthShared: h?.shared ?? false,
             healthVisible: !!h || m.is_self || (e?.can_edit ?? false),
         };
@@ -94,7 +96,7 @@ async function fetchMyProfile(): Promise<MemberProfile> {
     const [person, diets, health] = await Promise.all([
         supabase.from('people').select('display_name').eq('id', me).maybeSingle(),
         supabase.from('person_diets').select('diets, allergies, avoid').eq('person_id', me).maybeSingle(),
-        supabase.from('person_health').select('conditions, shared').eq('person_id', me).maybeSingle(),
+        supabase.from('person_health').select('conditions, shared, custom').eq('person_id', me).maybeSingle(),
     ]);
     for (const r of [person, diets, health]) if (r.error) throw r.error;
     return {
@@ -107,6 +109,7 @@ async function fetchMyProfile(): Promise<MemberProfile> {
         allergies: diets.data?.allergies ?? [],
         avoid: diets.data?.avoid ?? [],
         conditions: health.data?.conditions ?? [],
+        custom: (health.data?.custom ?? []) as unknown as CustomCondition[],
         healthShared: health.data?.shared ?? false,
         healthVisible: true,
     };
@@ -140,11 +143,12 @@ export async function saveDiet(personId: string, input: { diets: string[]; aller
     if (error) throw error;
 }
 
-export async function saveHealth(personId: string, input: { conditions: string[]; shared: boolean }): Promise<void> {
+export async function saveHealth(personId: string, input: { conditions: string[]; shared: boolean; custom: CustomCondition[] }): Promise<void> {
     const { error } = await supabase.rpc('set_person_health', {
         person_id_input: personId,
         conditions_input: input.conditions,
         shared_input: input.shared,
+        custom_input: input.custom as unknown as Json,
     });
     if (error) throw error;
 }

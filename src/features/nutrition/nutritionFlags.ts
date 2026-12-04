@@ -25,6 +25,9 @@ interface Limit {
 const DIET_LIMITS: Record<string, Limit[]> = {
     low_sodium: [{ nutrient: 'sodium', over: 600, severity: 'limit', who: 'Low-sodium' }],
     low_carb: [{ nutrient: 'carbs', over: 20, severity: 'limit', who: 'Low-carb', net: true }],
+    keto: [{ nutrient: 'carbs', over: 10, severity: 'limit', who: 'Keto', net: true }],
+    dash: [{ nutrient: 'sodium', over: 600, severity: 'limit', who: 'DASH' }],
+    low_fat: [{ nutrient: 'satFat', over: 5, severity: 'limit', who: 'Low-fat' }],
 };
 
 const CONDITION_LIMITS: Record<string, Limit[]> = {
@@ -36,6 +39,13 @@ const CONDITION_LIMITS: Record<string, Limit[]> = {
     kidney_stones: [{ nutrient: 'sodium', over: 800, severity: 'watch', who: 'Kidney stones' }],
     diabetes: [{ nutrient: 'carbs', over: 60, severity: 'watch', who: 'Diabetes' }],
     high_cholesterol: [{ nutrient: 'satFat', over: 6, severity: 'limit', who: 'High cholesterol' }],
+    heart_disease: [
+        { nutrient: 'sodium', over: 600, severity: 'limit', who: 'Heart disease' },
+        { nutrient: 'satFat', over: 6, severity: 'limit', who: 'Heart disease' },
+    ],
+    heart_failure: [{ nutrient: 'sodium', over: 600, severity: 'limit', who: 'Heart failure' }],
+    liver_disease: [{ nutrient: 'sodium', over: 600, severity: 'limit', who: 'Liver disease' }],
+    pcos: [{ nutrient: 'carbs', over: 60, severity: 'watch', who: 'PCOS' }],
 };
 
 const WORDS: Partial<Record<Nutrient, string>> = { sodium: 'sodium', carbs: 'carbohydrate', satFat: 'saturated fat', potassium: 'potassium' };

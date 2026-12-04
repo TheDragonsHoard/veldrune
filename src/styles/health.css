@@ -49,6 +49,164 @@
     margin-top: var(--space-1);
 }
 
+.diet-checks__group + .diet-checks__group {
+    margin-top: var(--space-3);
+}
+
+.diet-checks__heading {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.diet-checks__hint {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+.diet-checks .share-option {
+    align-items: flex-start;
+}
+
+.diet-checks .share-option input {
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+}
+
+/* Look up any condition (ConditionSearch) */
+.condition-lookup {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.condition-results,
+.custom-conditions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.condition-results {
+    max-height: 20rem;
+    overflow-y: auto;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.condition-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.condition-result__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.condition-result__text .muted {
+    font-size: var(--text-xs);
+}
+
+.condition-lookup__notice {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.custom-condition {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+}
+
+.custom-condition p {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.custom-condition__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.custom-condition__head > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.custom-condition__head > button,
+.condition-result > button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.custom-condition__rules {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.custom-condition__rule {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.custom-condition__remove {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: var(--text-xs);
+    color: var(--color-danger);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.custom-condition__add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
+}
+
+.custom-condition__about summary {
+    cursor: pointer;
+    font-size: var(--text-sm);
+    color: var(--color-primary);
+}
+
+.custom-condition__topic {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+@media (pointer: coarse) {
+    .custom-condition__remove {
+        min-height: var(--tap-min);
+        padding: 0 var(--space-2);
+    }
+}
+
 /* Who's eating (TailorPanel) */
 .tailor {
     display: flex;

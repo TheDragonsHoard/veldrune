@@ -2,8 +2,9 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { ConditionSearch } from './ConditionSearch';
 import { refreshAllProfiles, saveDiet, saveHealth, useProfiles, type MemberProfile } from './healthApi';
-import { ALLERGY_OPTIONS, CONDITION_OPTIONS, DIET_OPTIONS } from './rules';
+import { ALLERGY_OPTIONS, CONDITION_OPTIONS, DIET_OPTIONS, type CustomCondition, type NeedOption } from './rules';
 
 const label = (options: readonly { key: string; label: string }[], key: string) => options.find((o) => o.key === key)?.label ?? key;
 
@@ -11,7 +12,8 @@ const label = (options: readonly { key: string; label: string }[], key: string) 
  * Manage > Diet and health (owner, Dec 3, 2026): each person's diets and
  * allergies, which the household sees so whoever cooks can plan, and health
  * conditions, private unless the person shares them. Recipes, meal plans and
- * the garden are tailored to them.
+ * the garden are tailored to them. Since Dec 4, 2026 the lists are fuller, and
+ * any condition can be looked up (ConditionSearch).
  */
 export function DietHealthPanel({ householdId }: { householdId: string }) {
     const { profiles, loading, error } = useProfiles(householdId);
@@ -61,6 +63,7 @@ export function Summary({ profile: p }: { profile: MemberProfile }) {
         ...p.allergies.map((a) => `Allergic to ${label(ALLERGY_OPTIONS, a).toLowerCase()}`),
         ...p.avoid.map((a) => `Avoids ${a}`),
     ];
+    const health = [...p.conditions.map((c) => label(CONDITION_OPTIONS, c)), ...(p.custom ?? []).map((c) => c.name)];
     return (
         <div className="diet-person__summary">
             {parts.length ? (
@@ -74,9 +77,9 @@ export function Summary({ profile: p }: { profile: MemberProfile }) {
             ) : (
                 <span className="muted">No diet or allergies recorded.</span>
             )}
-            {p.healthVisible && p.conditions.length > 0 && (
+            {p.healthVisible && health.length > 0 && (
                 <span className="muted diet-person__health">
-                    Health: {p.conditions.map((c) => label(CONDITION_OPTIONS, c)).join(', ')}
+                    Health: {health.join(', ')}
                     {p.isSelf ? (p.healthShared ? ' (shared with the household)' : ' (private: only you see this)') : p.healthShared ? '' : ' (you manage this person)'}
                 </span>
             )}
@@ -105,22 +108,34 @@ function ProfileDialog({ profile }: { profile: MemberProfile }) {
     );
 }
 
-function Checks({ legend, options, value, onChange }: { legend: string; options: readonly { key: string; label: string }[]; value: string[]; onChange: (next: string[]) => void }) {
+/** Checkboxes in groups ("Faith and culture", "Digestion"...), each with its short explanation. */
+function Checks({ legend, options, value, onChange }: { legend: string; options: readonly NeedOption[]; value: string[]; onChange: (next: string[]) => void }) {
+    const groups = [...new Set(options.map((o) => o.group))];
     return (
         <fieldset className="diet-checks">
             <legend className="field__label">{legend}</legend>
-            <div className="diet-checks__grid">
-                {options.map((o) => (
-                    <label key={o.key} className="share-option">
-                        <input
-                            type="checkbox"
-                            checked={value.includes(o.key)}
-                            onChange={(e) => onChange(e.target.checked ? [...value, o.key] : value.filter((v) => v !== o.key))}
-                        />
-                        <span>{o.label}</span>
-                    </label>
-                ))}
-            </div>
+            {groups.map((group) => (
+                <div key={group} className="diet-checks__group" role="group" aria-label={`${legend}: ${group}`}>
+                    <p className="diet-checks__heading">{group}</p>
+                    <div className="diet-checks__grid">
+                        {options
+                            .filter((o) => o.group === group)
+                            .map((o) => (
+                                <label key={o.key} className="share-option">
+                                    <input
+                                        type="checkbox"
+                                        checked={value.includes(o.key)}
+                                        onChange={(e) => onChange(e.target.checked ? [...value, o.key] : value.filter((v) => v !== o.key))}
+                                    />
+                                    <span>
+                                        {o.label}
+                                        {o.hint && <span className="diet-checks__hint">{o.hint}</span>}
+                                    </span>
+                                </label>
+                            ))}
+                    </div>
+                </div>
+            ))}
         </fieldset>
     );
 }
@@ -131,6 +146,7 @@ export function ProfileForm({ profile, onDone, inline = false }: { profile: Memb
     const [allergies, setAllergies] = useState(profile.allergies);
     const [avoid, setAvoid] = useState(profile.avoid.join(', '));
     const [conditions, setConditions] = useState(profile.conditions);
+    const [custom, setCustom] = useState<CustomCondition[]>(profile.custom ?? []);
     const [shared, setShared] = useState(profile.healthShared);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -142,9 +158,12 @@ export function ProfileForm({ profile, onDone, inline = false }: { profile: Memb
             await saveDiet(profile.personId, {
                 diets,
                 allergies,
-                avoid: avoid.split(',').map((a) => a.trim()).filter(Boolean),
+                avoid: avoid
+                    .split(',')
+                    .map((a) => a.trim())
+                    .filter(Boolean),
             });
-            await saveHealth(profile.personId, { conditions, shared });
+            await saveHealth(profile.personId, { conditions, shared, custom });
             await refreshAllProfiles();
             setBusy(false);
             onDone();
@@ -158,10 +177,16 @@ export function ProfileForm({ profile, onDone, inline = false }: { profile: Memb
         <Stack gap="md">
             <Checks legend="Diet" options={DIET_OPTIONS} value={diets} onChange={setDiets} />
             <Checks legend="Allergies" options={ALLERGY_OPTIONS} value={allergies} onChange={setAllergies} />
-            <FormField label="Anything else to avoid" htmlFor="dietAvoid" hint="Separate with commas: cilantro, mushrooms">
-                <Input id="dietAvoid" value={avoid} onChange={(e) => setAvoid(e.target.value)} />
+            <FormField label="Anything else to avoid" htmlFor={`dietAvoid-${profile.personId}`} hint="Separate with commas: cilantro, mushrooms, kiwi">
+                <Input id={`dietAvoid-${profile.personId}`} value={avoid} onChange={(e) => setAvoid(e.target.value)} />
             </FormField>
-            <Checks legend="Health conditions" options={CONDITION_OPTIONS} value={conditions} onChange={setConditions} />
+            <Checks legend="Health conditions and medicines" options={CONDITION_OPTIONS} value={conditions} onChange={setConditions} />
+            <ConditionSearch
+                personId={profile.personId}
+                custom={custom}
+                onTick={(keys) => setConditions((now) => [...new Set([...now, ...keys])])}
+                onCustom={setCustom}
+            />
             <label className="share-option">
                 <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
                 <span>

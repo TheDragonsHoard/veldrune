@@ -24,6 +24,19 @@ describe('matchesItem', () => {
         expect(matchesItem('2 cups milk', 'Kroger 2% Reduced Fat Milk')).toBe(true);
         expect(matchesItem('3 cloves garlic', 'Fresh Garlic Bulb')).toBe(true);
     });
+
+    it('wants the product to be that food, not something that mentions it', () => {
+        expect(matchesItem('bananas', 'Dole Bananas')).toBe(true);
+        expect(matchesItem('bananas', 'Naked Boosted Smoothie Strawberry Banana Machine')).toBe(false);
+        expect(matchesItem('bananas', 'Banana Bread')).toBe(false);
+        expect(matchesItem('bananas', 'Bolthouse Farms BH Protein Plus Dutch Chocolate Banana')).toBe(false);
+        expect(matchesItem('bananas', 'Kroger Banana 1 lb')).toBe(true);
+        expect(matchesItem('bread', 'Oroweat Oatnut Whole Grain Bread')).toBe(true);
+        expect(matchesItem('coffee', 'Peet\'s Ground Coffee')).toBe(true);
+        expect(matchesItem('toilet paper', 'Charmin Ultra Soft Toilet Paper 6 Mega XL Rolls')).toBe(true);
+        expect(matchesItem('coffee', "Peet's Coffee, Big Bang, Medium Roast Ground Coffee - 10.5oz Bag")).toBe(true);
+        expect(matchesItem('eggs', 'Kroger Grade A Large Eggs 12 ct')).toBe(true);
+    });
 });
 
 describe('krogerDeal', () => {
@@ -49,6 +62,9 @@ describe('krogerDeal', () => {
         expect(krogerDeal('Eggs', { ...eggs, items: [{ size: '12 ct', price: { regular: 3.79, promo: 0 } }] }, null)).toBeNull();
         expect(krogerDeal('Eggs', { ...eggs, items: [{ price: { regular: 3.79, promo: 3.79 } }] }, null)).toBeNull();
         expect(krogerDeal('Bacon', eggs, null)).toBeNull();
+        expect(
+            krogerDeal('Bananas', { description: 'Naked Boosted Smoothie Strawberry Banana Machine', items: [{ price: { regular: 3.79, promo: 1.89 } }] }, null),
+        ).toBeNull();
         expect(krogerDeal('Eggs', { description: 'Kroger Large Eggs' }, null)).toBeNull();
     });
 });

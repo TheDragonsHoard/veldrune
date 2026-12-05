@@ -59,12 +59,53 @@ export function searchTerm(itemName: string): string | null {
     return term.length >= 3 ? term : null;
 }
 
-/** Every word of the watched item appears in the product's name: "eggs" matches "Kroger Grade A Large Eggs". */
+/**
+ * Words that come after the thing itself: "Toilet Paper 6 Mega XL Rolls" is paper,
+ * and "Fresh Garlic Bulb" is garlic. They say how much or what shape, not what.
+ */
+const AFTER_THE_THING = new Set([
+    ...HOW_MUCH,
+    'ct', 'pk', 'ea', 'each', 'dozen', 'lb', 'lbs', 'oz', 'fl', 'ml', 'kg', 'gal', 'qt', 'pt',
+    'package', 'packages', 'carton', 'cartons', 'tub', 'tubs', 'tray', 'trays', 'pouch', 'pouches',
+    'sleeve', 'sleeves', 'container', 'containers', 'roll', 'loaf', 'loaves', 'bulb', 'bulbs',
+    'xl', 'xxl', 'mega', 'jumbo', 'mini', 'super', 'ultra', 'big', 'family', 'value', 'size', 'bonus',
+]);
+
+/** The product's own head noun: the last word left once amounts and packaging are set aside. */
+function headWord(productName: string): string | null {
+    const kept = words(productName).filter((w) => !AFTER_THE_THING.has(w) && !/^\d+[a-z]{0,3}%?$/.test(w));
+    return kept.at(-1) ?? null;
+}
+
+/**
+ * Forms a food comes in: a banana smoothie or a chocolate banana drink is made
+ * from bananas rather than being one, so a name carrying one of these (unless the
+ * watched item itself is that form) is a different product.
+ */
+const OTHER_FORMS = new Set([
+    'smoothie', 'shake', 'drink', 'beverage', 'juice', 'soda', 'tea', 'chocolate', 'candy', 'bar',
+    'cookie', 'cake', 'muffin', 'bread', 'cereal', 'granola', 'yogurt', 'ice', 'cream', 'sauce',
+    'soup', 'syrup', 'jam', 'jelly', 'preserve', 'snack', 'chip', 'cracker', 'pie', 'pudding',
+    'dressing', 'marinade', 'seasoning', 'mix', 'powder', 'meal', 'entree', 'salad', 'stew',
+    'sandwich', 'pizza', 'taco', 'burrito', 'casserole', 'flavor', 'flavored', 'machine', 'maker',
+    'bowl', 'kit', 'candle', 'soap', 'shampoo', 'detergent', 'treat', 'topping', 'filling',
+]);
+
+/**
+ * The product is the watched item: every word of the item appears in its name, the
+ * name's own head noun is one of those words, and it isn't a different form of it.
+ * So "Bananas" matches "Dole Bananas" but not "Strawberry Banana Smoothie", "Dutch
+ * Chocolate Banana" or "Banana Bread", which are other products that mention it.
+ */
 export function matchesItem(itemName: string, productName: string): boolean {
     const wanted = words(searchTerm(itemName) ?? '');
     if (wanted.length === 0) return false;
-    const have = new Set(words(productName));
-    return wanted.every((w) => have.has(w));
+    const have = words(productName);
+    if (!wanted.every((w) => new Set(have).has(w))) return false;
+    const head = headWord(productName);
+    if (head === null || !wanted.includes(head)) return false;
+    const wantedSet = new Set(wanted);
+    return !have.some((w) => OTHER_FORMS.has(w) && !wantedSet.has(w));
 }
 
 export function toCents(dollars: unknown): number | null {

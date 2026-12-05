@@ -90,6 +90,8 @@ begin
   insert into health_journal (household_id, person_id, kind, occurred_on, title, created_by) values
     (hid, ana, 'episode', today, 'Ana test seizure', ana),
     (hid, kit, 'question', today, 'Kit test question', ana);
+  insert into events (household_id, scope, title, starts_at, created_by, health_person_id)
+    values (hid, 'household', 'Ana test appointment', now() + interval '2 days', ana, ana);
 
   -- =====================================================================
   -- Ben, an ordinary Member
@@ -448,6 +450,15 @@ begin
   insert into one_off_chores (household_id, title, assigned_to, due_on) values (hid, 'Digest test chore', ben, today);
   insert into results (test, passed)
     select 'The weekly digest counts a person''s chores', coalesce(weekly_digest_text(hid, ben, today) like '1 chore for you%', false);
+  insert into results (test, passed)
+    select 'The weekly digest names a person''s own health visit',
+           coalesce(weekly_digest_text(hid, ana, today) ilike '%health visit:%Ana test appointment%', false);
+  insert into results (test, passed)
+    select 'A caregiver''s weekly digest names the visit they look after',
+           coalesce(weekly_digest_text(hid, ben, today) ilike '%health visit:%Ana test appointment%', false);
+  insert into results (test, passed)
+    select 'The weekly digest leaves out a visit that isn''t yours',
+           coalesce(weekly_digest_text(hid, mia, today), '') not like '%Ana test appointment%';
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   begin

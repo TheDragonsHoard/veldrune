@@ -418,6 +418,8 @@ function AppointmentsSection({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [done, setDone] = useState<string | null>(null);
+    const [saving, setSaving] = useState<string | null>(null);
+    const [listError, setListError] = useState<string | null>(null);
     // Captured once so rendering stays pure
     const [now] = useState(() => Date.now());
 
@@ -478,6 +480,29 @@ function AppointmentsSection({
     const upcoming = appointments
         .filter((appointment) => new Date(appointment.starts_at).getTime() >= now - 60 * 60 * 1000)
         .slice(0, 6);
+
+    /** Attach a journal entry to an appointment already on the calendar, or detach it. */
+    async function setLink(entry: HealthEntry, eventId: string | null) {
+        setSaving(entry.id);
+        setListError(null);
+        try {
+            await saveHealthEntry({
+                householdId,
+                personId,
+                id: entry.id,
+                kind: entry.kind,
+                day: entry.occurred_on,
+                title: entry.title,
+                details: entry.details ?? '',
+                eventId,
+            });
+            onAdded();
+        } catch (err) {
+            setListError(getErrorMessage(err));
+        } finally {
+            setSaving(null);
+        }
+    }
 
     return (
         <section className="health-journal__appointments">
@@ -559,18 +584,47 @@ function AppointmentsSection({
             {upcoming.length > 0 && (
                 <div>
                     <h4>Coming up</h4>
+                    {listError && <Alert tone="error">{listError}</Alert>}
                     <ul className="list-reset health-journal__list">
                         {upcoming.map((appointment) => {
-                            const count = entries.filter((entry) => entry.event_id === appointment.id).length;
+                            const linked = entries.filter((entry) => entry.event_id === appointment.id);
                             return (
                                 <li key={appointment.id} className="health-journal__entry">
-                                    <span className="routine-row__title">
-                                        {appointment.title}
-                                        <span className="muted"> · {timeLabel(appointment.starts_at)}</span>
-                                    </span>
-                                    <span className="muted">
-                                        {count > 0 ? `${count} ${count === 1 ? 'entry' : 'entries'}` : ''}
-                                    </span>
+                                    <details className="health-journal__appointment">
+                                        <summary>
+                                            <span className="routine-row__title">
+                                                {appointment.title}
+                                                <span className="muted"> · {timeLabel(appointment.starts_at)}</span>
+                                            </span>
+                                            <span className="muted">
+                                                {linked.length > 0
+                                                    ? `${linked.length} ${linked.length === 1 ? 'entry' : 'entries'}`
+                                                    : 'No entries'}
+                                            </span>
+                                        </summary>
+                                        <fieldset className="health-journal__pick">
+                                            <legend>Journal entries for this appointment</legend>
+                                            {entries.slice(0, 40).map((entry) => (
+                                                <label key={entry.id} className="share-option">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={entry.event_id === appointment.id}
+                                                        disabled={saving === entry.id}
+                                                        onChange={(e) =>
+                                                            void setLink(
+                                                                entry,
+                                                                e.target.checked ? appointment.id : null,
+                                                            )
+                                                        }
+                                                    />
+                                                    <span>
+                                                        {entry.title}
+                                                        <span className="muted"> · {dayLabel(entry.occurred_on)}</span>
+                                                    </span>
+                                                </label>
+                                            ))}
+                                        </fieldset>
+                                    </details>
                                 </li>
                             );
                         })}

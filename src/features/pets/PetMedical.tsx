@@ -25,6 +25,8 @@ interface PetMedicalProps {
     canManage: boolean;
 }
 
+type Editing = { kind: 'condition'; id: string } | { kind: 'medication'; id: string } | null;
+
 /**
  * One pet's medical information (pet_medical_phase58): the conditions and
  * medicines the owner, chosen caregivers and managers can see, and the owner's
@@ -43,6 +45,7 @@ export function PetMedicalSection({
     const confirm = useConfirm();
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [editing, setEditing] = useState<Editing>(null);
     const mine = caregivers.filter((c) => c.pet_id === pet.id);
     const canEdit = canManage || (pet.owner_id !== null && pet.owner_id === myPersonId);
     const visible = canEdit || mine.some((c) => c.person_id === myPersonId);
@@ -87,32 +90,62 @@ export function PetMedicalSection({
                         <p className="muted">None recorded.</p>
                     ) : (
                         <ul className="list-reset routine-list">
-                            {conditions.map((condition) => (
-                                <li key={condition.id} className="routine-row">
-                                    <div className="routine-row__body">
-                                        <span className="routine-row__title">{condition.name}</span>
-                                        {condition.notes && <span className="muted routine-row__detail">{condition.notes}</span>}
-                                    </div>
-                                    {canEdit && (
-                                        <div className="routine-row__actions">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                loading={busy === `condition-${condition.id}`}
-                                                onClick={() => void removeCondition(condition)}
-                                            >
-                                                Remove
-                                            </Button>
+                            {conditions.map((condition) =>
+                                editing?.kind === 'condition' && editing.id === condition.id ? (
+                                    <li key={condition.id} className="routine-row">
+                                        <ConditionForm
+                                            inline
+                                            title="Edit condition"
+                                            submitLabel="Save condition"
+                                            initialName={condition.name}
+                                            initialNotes={condition.notes ?? ''}
+                                            busy={busy === `condition-${condition.id}`}
+                                            onSave={(name, notes) =>
+                                                run(`condition-${condition.id}`, async () => {
+                                                    await savePetCondition(householdId, pet.id, condition.id, name, notes);
+                                                    setEditing(null);
+                                                })
+                                            }
+                                        />
+                                    </li>
+                                ) : (
+                                    <li key={condition.id} className="routine-row">
+                                        <div className="routine-row__body">
+                                            <span className="routine-row__title">{condition.name}</span>
+                                            {condition.notes && (
+                                                <span className="muted routine-row__detail">{condition.notes}</span>
+                                            )}
                                         </div>
-                                    )}
-                                </li>
-                            ))}
+                                        {canEdit && (
+                                            <div className="routine-row__actions">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setEditing({ kind: 'condition', id: condition.id })}
+                                                >
+                                                    Edit
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    loading={busy === `condition-${condition.id}`}
+                                                    onClick={() => void removeCondition(condition)}
+                                                >
+                                                    Remove
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </li>
+                                ),
+                            )}
                         </ul>
                     )}
                     {canEdit && (
                         <ConditionForm
+                            title="Add a condition"
+                            submitLabel="Add condition"
                             busy={busy === 'new-condition'}
-                            onAdd={(name, notes) =>
+                            onSave={(name, notes) =>
                                 run('new-condition', () => savePetCondition(householdId, pet.id, null, name, notes))
                             }
                         />
@@ -125,40 +158,80 @@ export function PetMedicalSection({
                         <p className="muted">None recorded.</p>
                     ) : (
                         <ul className="list-reset routine-list">
-                            {medications.map((medication) => (
-                                <li key={medication.id} className="routine-row">
-                                    <div className="routine-row__body">
-                                        <span className="routine-row__title">
-                                            {medication.name}
-                                            {medication.dose && <span className="muted"> · {medication.dose}</span>}
-                                        </span>
-                                        {medication.schedule && (
-                                            <span className="muted routine-row__detail">{medication.schedule}</span>
-                                        )}
-                                        {medication.instructions && (
-                                            <span className="muted routine-row__detail">{medication.instructions}</span>
-                                        )}
-                                    </div>
-                                    {canEdit && (
-                                        <div className="routine-row__actions">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                loading={busy === `medication-${medication.id}`}
-                                                onClick={() => void removeMedication(medication)}
-                                            >
-                                                Remove
-                                            </Button>
+                            {medications.map((medication) =>
+                                editing?.kind === 'medication' && editing.id === medication.id ? (
+                                    <li key={medication.id} className="routine-row">
+                                        <MedicationForm
+                                            inline
+                                            title="Edit medicine"
+                                            submitLabel="Save medicine"
+                                            initialName={medication.name}
+                                            initialDose={medication.dose ?? ''}
+                                            initialSchedule={medication.schedule ?? ''}
+                                            initialInstructions={medication.instructions ?? ''}
+                                            busy={busy === `medication-${medication.id}`}
+                                            onSave={(name, dose, schedule, instructions) =>
+                                                run(`medication-${medication.id}`, async () => {
+                                                    await savePetMedication(
+                                                        householdId,
+                                                        pet.id,
+                                                        medication.id,
+                                                        name,
+                                                        dose,
+                                                        instructions,
+                                                        schedule,
+                                                    );
+                                                    setEditing(null);
+                                                })
+                                            }
+                                        />
+                                    </li>
+                                ) : (
+                                    <li key={medication.id} className="routine-row">
+                                        <div className="routine-row__body">
+                                            <span className="routine-row__title">
+                                                {medication.name}
+                                                {medication.dose && <span className="muted"> · {medication.dose}</span>}
+                                            </span>
+                                            {medication.schedule && (
+                                                <span className="muted routine-row__detail">{medication.schedule}</span>
+                                            )}
+                                            {medication.instructions && (
+                                                <span className="muted routine-row__detail">
+                                                    {medication.instructions}
+                                                </span>
+                                            )}
                                         </div>
-                                    )}
-                                </li>
-                            ))}
+                                        {canEdit && (
+                                            <div className="routine-row__actions">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => setEditing({ kind: 'medication', id: medication.id })}
+                                                >
+                                                    Edit
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    loading={busy === `medication-${medication.id}`}
+                                                    onClick={() => void removeMedication(medication)}
+                                                >
+                                                    Remove
+                                                </Button>
+                                            </div>
+                                        )}
+                                    </li>
+                                ),
+                            )}
                         </ul>
                     )}
                     {canEdit && (
                         <MedicationForm
+                            title="Add a medicine"
+                            submitLabel="Add medicine"
                             busy={busy === 'new-medication'}
-                            onAdd={(name, dose, schedule, instructions) =>
+                            onSave={(name, dose, schedule, instructions) =>
                                 run('new-medication', () =>
                                     savePetMedication(householdId, pet.id, null, name, dose, instructions, schedule),
                                 )
@@ -181,118 +254,154 @@ export function PetMedicalSection({
     );
 }
 
-function ConditionForm({ busy, onAdd }: { busy: boolean; onAdd: (name: string, notes: string) => Promise<void> }) {
-    const [name, setName] = useState('');
-    const [notes, setNotes] = useState('');
+function ConditionForm({
+    title,
+    submitLabel,
+    initialName = '',
+    initialNotes = '',
+    inline = false,
+    busy,
+    onSave,
+}: {
+    title: string;
+    submitLabel: string;
+    initialName?: string;
+    initialNotes?: string;
+    inline?: boolean;
+    busy: boolean;
+    onSave: (name: string, notes: string) => Promise<void>;
+}) {
+    const [name, setName] = useState(initialName);
+    const [notes, setNotes] = useState(initialNotes);
 
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (!name.trim()) return;
-        await onAdd(name.trim(), notes.trim());
-        setName('');
-        setNotes('');
+        await onSave(name.trim(), notes.trim());
     }
+
+    const form = (
+        <form onSubmit={(e) => void submit(e)}>
+            <div className="chore-form__grid">
+                <FormField label="Condition" htmlFor="petConditionName">
+                    <Input
+                        id="petConditionName"
+                        maxLength={120}
+                        placeholder="Arthritis"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                    />
+                </FormField>
+                <FormField label="Notes" htmlFor="petConditionNotes" hint="Optional">
+                    <Input
+                        id="petConditionNotes"
+                        maxLength={500}
+                        placeholder="Stiff in the mornings"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                    />
+                </FormField>
+            </div>
+            <Button type="submit" variant="secondary" size="sm" loading={busy} disabled={!name.trim()}>
+                {submitLabel}
+            </Button>
+        </form>
+    );
+
+    if (inline) return form;
 
     return (
         <details className="pet-medical__add">
-            <summary>Add a condition</summary>
-            <form onSubmit={(e) => void submit(e)}>
-                <div className="chore-form__grid">
-                    <FormField label="Condition" htmlFor="petConditionName">
-                        <Input
-                            id="petConditionName"
-                            maxLength={120}
-                            placeholder="Arthritis"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                        />
-                    </FormField>
-                    <FormField label="Notes" htmlFor="petConditionNotes" hint="Optional">
-                        <Input
-                            id="petConditionNotes"
-                            maxLength={500}
-                            placeholder="Stiff in the mornings"
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
-                        />
-                    </FormField>
-                </div>
-                <Button type="submit" variant="secondary" size="sm" loading={busy} disabled={!name.trim()}>
-                    Add condition
-                </Button>
-            </form>
+            <summary>{title}</summary>
+            {form}
         </details>
     );
 }
 
 function MedicationForm({
+    title,
+    submitLabel,
+    initialName = '',
+    initialDose = '',
+    initialSchedule = '',
+    initialInstructions = '',
+    inline = false,
     busy,
-    onAdd,
+    onSave,
 }: {
+    title: string;
+    submitLabel: string;
+    initialName?: string;
+    initialDose?: string;
+    initialSchedule?: string;
+    initialInstructions?: string;
+    inline?: boolean;
     busy: boolean;
-    onAdd: (name: string, dose: string, schedule: string, instructions: string) => Promise<void>;
+    onSave: (name: string, dose: string, schedule: string, instructions: string) => Promise<void>;
 }) {
-    const [name, setName] = useState('');
-    const [dose, setDose] = useState('');
-    const [schedule, setSchedule] = useState('');
-    const [instructions, setInstructions] = useState('');
+    const [name, setName] = useState(initialName);
+    const [dose, setDose] = useState(initialDose);
+    const [schedule, setSchedule] = useState(initialSchedule);
+    const [instructions, setInstructions] = useState(initialInstructions);
 
     async function submit(event: FormEvent) {
         event.preventDefault();
         if (!name.trim()) return;
-        await onAdd(name.trim(), dose.trim(), schedule.trim(), instructions.trim());
-        setName('');
-        setDose('');
-        setSchedule('');
-        setInstructions('');
+        await onSave(name.trim(), dose.trim(), schedule.trim(), instructions.trim());
     }
+
+    const form = (
+        <form onSubmit={(e) => void submit(e)}>
+            <div className="chore-form__grid">
+                <FormField label="Medicine" htmlFor="petMedName">
+                    <Input
+                        id="petMedName"
+                        maxLength={120}
+                        placeholder="Carprofen"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                    />
+                </FormField>
+                <FormField label="Dose" htmlFor="petMedDose" hint="As the label or your vet says">
+                    <Input
+                        id="petMedDose"
+                        maxLength={120}
+                        placeholder="25 mg"
+                        value={dose}
+                        onChange={(e) => setDose(e.target.value)}
+                    />
+                </FormField>
+                <FormField label="When" htmlFor="petMedSchedule" hint="Optional">
+                    <Input
+                        id="petMedSchedule"
+                        maxLength={200}
+                        placeholder="Every morning with food"
+                        value={schedule}
+                        onChange={(e) => setSchedule(e.target.value)}
+                    />
+                </FormField>
+                <FormField label="Instructions" htmlFor="petMedInstructions" hint="Optional">
+                    <Input
+                        id="petMedInstructions"
+                        maxLength={500}
+                        placeholder="Give with a meal; watch for stomach upset"
+                        value={instructions}
+                        onChange={(e) => setInstructions(e.target.value)}
+                    />
+                </FormField>
+            </div>
+            <Button type="submit" variant="secondary" size="sm" loading={busy} disabled={!name.trim()}>
+                {submitLabel}
+            </Button>
+        </form>
+    );
+
+    if (inline) return form;
 
     return (
         <details className="pet-medical__add">
-            <summary>Add a medicine</summary>
-            <form onSubmit={(e) => void submit(e)}>
-                <div className="chore-form__grid">
-                    <FormField label="Medicine" htmlFor="petMedName">
-                        <Input
-                            id="petMedName"
-                            maxLength={120}
-                            placeholder="Carprofen"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                        />
-                    </FormField>
-                    <FormField label="Dose" htmlFor="petMedDose" hint="As the label or your vet says">
-                        <Input
-                            id="petMedDose"
-                            maxLength={120}
-                            placeholder="25 mg"
-                            value={dose}
-                            onChange={(e) => setDose(e.target.value)}
-                        />
-                    </FormField>
-                    <FormField label="When" htmlFor="petMedSchedule" hint="Optional">
-                        <Input
-                            id="petMedSchedule"
-                            maxLength={200}
-                            placeholder="Every morning with food"
-                            value={schedule}
-                            onChange={(e) => setSchedule(e.target.value)}
-                        />
-                    </FormField>
-                    <FormField label="Instructions" htmlFor="petMedInstructions" hint="Optional">
-                        <Input
-                            id="petMedInstructions"
-                            maxLength={500}
-                            placeholder="Give with a meal; watch for stomach upset"
-                            value={instructions}
-                            onChange={(e) => setInstructions(e.target.value)}
-                        />
-                    </FormField>
-                </div>
-                <Button type="submit" variant="secondary" size="sm" loading={busy} disabled={!name.trim()}>
-                    Add medicine
-                </Button>
-            </form>
+            <summary>{title}</summary>
+            {form}
         </details>
     );
 }

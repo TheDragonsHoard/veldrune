@@ -34,6 +34,7 @@ declare
   care uuid;
   plant2 uuid;
   photo uuid;
+  pet uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   bits text;
@@ -80,6 +81,12 @@ begin
   insert into conversation_members (conversation_id, person_id) values (dm, ana), (dm, mia);
   insert into messages (conversation_id, sender_id, body) values (dm, ana, 'Just between Ana and Mia');
   insert into medications (household_id, person_id, name, times) values (hid, ana, 'Ana test medicine', array['08:00'::time]), (hid, kit, 'Kit test medicine', array['08:00'::time]);
+  insert into pets (household_id, name, species, owner_id) values (hid, 'Test Biscuit', 'dog', ana) returning id into pet;
+  insert into pet_conditions (household_id, pet_id, name, notes) values (hid, pet, 'Test arthritis', 'Stiff in the mornings');
+  insert into pet_medications (household_id, pet_id, name, dose) values (hid, pet, 'Test carprofen', '25 mg');
+  insert into health_journal (household_id, person_id, kind, occurred_on, title, created_by) values
+    (hid, ana, 'episode', today, 'Ana test seizure', ana),
+    (hid, kit, 'question', today, 'Kit test question', ana);
 
   -- =====================================================================
   -- Ben, an ordinary Member
@@ -94,6 +101,8 @@ begin
   insert into results (test, passed) select 'Member cannot see a managed child''s health conditions', count(*) = 0 from person_health where person_id = kit;
   insert into results (test, passed) select 'Member cannot read a direct conversation they are not in', count(*) = 0 from messages where conversation_id = dm;
   insert into results (test, passed) select 'Member sees their own rewards card', count(*) = 1 from rewards_cards where id = card;
+  insert into results (test, passed) select 'Member cannot see a pet''s health information unless they look after it', count(*) = 0 from pet_conditions where pet_id = pet;
+  insert into results (test, passed) select 'Member cannot see another person''s journal', count(*) = 0 from health_journal where person_id = ana;
 
   -- Tables only Veldrune's functions write
   begin
@@ -180,6 +189,9 @@ begin
   insert into results (test, passed) select 'A conversation member reads its messages', count(*) = 1 from messages where conversation_id = dm;
   insert into results (test, passed) select 'Manager sees a managed child''s medicines', count(*) = 1 from medications where name = 'Kit test medicine';
   insert into results (test, passed) select 'Manager cannot see another adult''s medicines', count(*) = 0 from medications where name = 'Ana test medicine';
+  insert into results (test, passed) select 'Manager sees a pet''s health information', count(*) = 1 from pet_conditions where pet_id = pet;
+  insert into results (test, passed) select 'Manager sees a managed child''s journal', count(*) = 1 from health_journal where person_id = kit;
+  insert into results (test, passed) select 'Manager cannot see another adult''s journal', count(*) = 0 from health_journal where person_id = ana;
   begin
     perform set_medication_caregivers(ana, array[mia]);
     insert into results (test, passed) values ('Only the person chooses their own caregivers', false);
@@ -190,9 +202,31 @@ begin
   -- Ana makes Ben her caregiver
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   perform set_medication_caregivers(ana, array[ben]);
+  perform set_pet_caregivers(pet, array[ben]);
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   insert into results (test, passed) select 'A chosen caregiver sees the person''s medicines', count(*) = 1 from medications where name = 'Ana test medicine';
   insert into results (test, passed) select 'A caregiver cannot see a managed child''s medicines unless chosen', count(*) = 0 from medications where name = 'Kit test medicine';
+  insert into results (test, passed) select 'A chosen caregiver sees the person''s health journal', count(*) = 1 from health_journal where person_id = ana;
+  update health_journal set title = 'Changed by Ben' where person_id = ana;
+  get diagnostics changed = row_count;
+  insert into results (test, passed) values ('A caregiver cannot change the journal directly', changed = 0);
+  insert into results (test, passed) select 'Journal people lists yourself and anyone whose caregiver you are', count(*) = 2 from health_journal_people(hid);
+  insert into results (test, passed) select 'A pet caregiver sees its health information', count(*) = 1 from pet_conditions where pet_id = pet;
+  update pet_medications set name = 'Changed by Ben' where pet_id = pet;
+  get diagnostics changed = row_count;
+  insert into results (test, passed) values ('A pet caregiver cannot change its health information', changed = 0);
+  begin
+    perform save_pet_condition(hid, pet, null, 'Sneaky', null);
+    insert into results (test, passed) values ('Only the pet''s owner or a manager changes its health information', false);
+  exception when others then
+    insert into results (test, passed) values ('Only the pet''s owner or a manager changes its health information', true);
+  end;
+  begin
+    perform set_pet_caregivers(pet, array[mia]);
+    insert into results (test, passed) values ('Only the pet''s owner or a manager chooses its caregivers', false);
+  exception when others then
+    insert into results (test, passed) values ('Only the pet''s owner or a manager chooses its caregivers', true);
+  end;
   begin
     insert into medication_doses (medication_id, due_at, status) select id, now(), 'taken' from medications where name = 'Ana test medicine';
     insert into results (test, passed) values ('Doses are only marked through the function', false);
@@ -335,6 +369,14 @@ begin
   insert into results (test, passed) select 'Outsider cannot see the household''s home jobs', count(*) = 0 from home_tasks where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s houseplants', count(*) = 0 from houseplants where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s plant photos', count(*) = 0 from houseplant_photos where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see a pet''s health information', count(*) = 0 from pet_conditions where household_id = hid;
+  insert into results (test, passed) select 'Outsider cannot see a health journal', count(*) = 0 from health_journal where household_id = hid;
+  begin
+    perform save_health_journal_entry(hid, cal, null, 'episode', today, 'Sneaky', null, null);
+    insert into results (test, passed) values ('Outsider cannot add to a health journal', false);
+  exception when others then
+    insert into results (test, passed) values ('Outsider cannot add to a health journal', true);
+  end;
   delete from houseplant_photos where id = photo;
   get diagnostics changed = row_count;
   insert into results (test, passed) values ('Outsider cannot delete a plant photo', changed = 0);

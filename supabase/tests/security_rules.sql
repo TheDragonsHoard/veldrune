@@ -103,6 +103,18 @@ begin
   insert into results (test, passed) select 'Member sees their own rewards card', count(*) = 1 from rewards_cards where id = card;
   insert into results (test, passed) select 'Member cannot see a pet''s health information unless they look after it', count(*) = 0 from pet_conditions where pet_id = pet;
   insert into results (test, passed) select 'Member cannot see another person''s journal', count(*) = 0 from health_journal where person_id = ana;
+  begin
+    perform count(*) from health_appointment_reminders;
+    insert into results (test, passed) values ('The appointment reminder log is read only by the job', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('The appointment reminder log is read only by the job', true);
+  end;
+  begin
+    perform send_health_reminders();
+    insert into results (test, passed) values ('Nobody can run the appointment reminders by hand', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Nobody can run the appointment reminders by hand', true);
+  end;
 
   -- Tables only Veldrune's functions write
   begin

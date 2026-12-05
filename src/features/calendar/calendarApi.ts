@@ -20,6 +20,8 @@ export interface NewEvent {
     title: string;
     startsAt: string;
     endsAt: string | null;
+    /** Set by an appointment added from the health journal: who it is for. */
+    healthPersonId?: string | null;
 }
 
 /** Outcome of removing an event from one person's Google calendar. */
@@ -129,6 +131,7 @@ export async function createAppointment(input: NewEvent): Promise<string> {
             title: input.title,
             starts_at: input.startsAt,
             ends_at: input.endsAt,
+            health_person_id: input.healthPersonId ?? null,
             created_by: personId,
         })
         .select('id')
@@ -140,6 +143,20 @@ export async function createAppointment(input: NewEvent): Promise<string> {
         // Kept for the next calendar sync, as createEvent does.
     }
     return data.id;
+}
+
+/** Changes the title or time of an event you made, and tells Google. */
+export async function updateAppointment(id: string, input: { title: string; startsAt: string }): Promise<PushResult> {
+    const { error } = await supabase
+        .from('events')
+        .update({ title: input.title, starts_at: input.startsAt })
+        .eq('id', id);
+    if (error) throw error;
+    try {
+        return await sendEventToGoogle(id);
+    } catch {
+        return { status: 'error' };
+    }
 }
 
 async function readFunctionError(error: unknown): Promise<string> {

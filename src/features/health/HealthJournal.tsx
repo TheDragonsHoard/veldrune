@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Button, FormField, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { createAppointment, fetchMyPersonId } from '../calendar/calendarApi';
+import { createAppointment, deleteEvent, fetchMyPersonId, updateAppointment } from '../calendar/calendarApi';
 import {
     deleteHealthEntry,
     refreshAppointments,
@@ -420,6 +420,12 @@ function AppointmentsSection({
     const [done, setDone] = useState<string | null>(null);
     const [saving, setSaving] = useState<string | null>(null);
     const [listError, setListError] = useState<string | null>(null);
+    const confirm = useConfirm();
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editTitle, setEditTitle] = useState('');
+    const [editDay, setEditDay] = useState(todayLocal());
+    const [editTime, setEditTime] = useState('09:00');
+    const [working, setWorking] = useState<string | null>(null);
     // Captured once so rendering stays pure
     const [now] = useState(() => Date.now());
 
@@ -443,6 +449,7 @@ function AppointmentsSection({
                 title: fullTitle,
                 startsAt: new Date(`${day}T${time}:00`).toISOString(),
                 endsAt: null,
+                healthPersonId: personId,
             });
             let linked = 0;
             for (const entryId of picked) {
@@ -480,6 +487,48 @@ function AppointmentsSection({
     const upcoming = appointments
         .filter((appointment) => new Date(appointment.starts_at).getTime() >= now - 60 * 60 * 1000)
         .slice(0, 6);
+
+    function beginEdit(appointment: HealthAppointment) {
+        const at = new Date(appointment.starts_at);
+        const pad = (n: number) => String(n).padStart(2, '0');
+        setEditingId(appointment.id);
+        setEditTitle(appointment.title);
+        setEditDay(`${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`);
+        setEditTime(`${pad(at.getHours())}:${pad(at.getMinutes())}`);
+    }
+
+    async function saveEdit(id: string) {
+        if (!editTitle.trim()) return;
+        setWorking(id);
+        setListError(null);
+        try {
+            await updateAppointment(id, {
+                title: editTitle.trim(),
+                startsAt: new Date(`${editDay}T${editTime}:00`).toISOString(),
+            });
+            setEditingId(null);
+            onAdded();
+        } catch (err) {
+            setListError(getErrorMessage(err));
+        } finally {
+            setWorking(null);
+        }
+    }
+
+    async function cancelAppointment(appointment: HealthAppointment) {
+        if (!(await confirm(`Cancel "${appointment.title}"? It is removed from the household calendar and Google.`)))
+            return;
+        setWorking(appointment.id);
+        setListError(null);
+        try {
+            await deleteEvent(appointment.id);
+            onAdded();
+        } catch (err) {
+            setListError(getErrorMessage(err));
+        } finally {
+            setWorking(null);
+        }
+    }
 
     /** Attach a journal entry to an appointment already on the calendar, or detach it. */
     async function setLink(entry: HealthEntry, eventId: string | null) {
@@ -624,6 +673,66 @@ function AppointmentsSection({
                                                 </label>
                                             ))}
                                         </fieldset>
+                                        {editingId === appointment.id ? (
+                                            <div className="health-journal__form">
+                                                <div className="chore-form__grid">
+                                                    <FormField
+                                                        label="Appointment"
+                                                        htmlFor={`apptEditTitle-${appointment.id}`}
+                                                    >
+                                                        <Input
+                                                            id={`apptEditTitle-${appointment.id}`}
+                                                            maxLength={160}
+                                                            value={editTitle}
+                                                            onChange={(e) => setEditTitle(e.target.value)}
+                                                        />
+                                                    </FormField>
+                                                    <FormField label="Day" htmlFor={`apptEditDay-${appointment.id}`}>
+                                                        <Input
+                                                            id={`apptEditDay-${appointment.id}`}
+                                                            type="date"
+                                                            value={editDay}
+                                                            onChange={(e) => setEditDay(e.target.value)}
+                                                        />
+                                                    </FormField>
+                                                    <FormField label="Time" htmlFor={`apptEditTime-${appointment.id}`}>
+                                                        <Input
+                                                            id={`apptEditTime-${appointment.id}`}
+                                                            type="time"
+                                                            value={editTime}
+                                                            onChange={(e) => setEditTime(e.target.value)}
+                                                        />
+                                                    </FormField>
+                                                </div>
+                                                <div className="routine-row__actions">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="secondary"
+                                                        loading={working === appointment.id}
+                                                        onClick={() => void saveEdit(appointment.id)}
+                                                    >
+                                                        Save
+                                                    </Button>
+                                                    <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
+                                                        Cancel edit
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <div className="routine-row__actions">
+                                                <Button size="sm" variant="ghost" onClick={() => beginEdit(appointment)}>
+                                                    Edit
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    loading={working === appointment.id}
+                                                    onClick={() => void cancelAppointment(appointment)}
+                                                >
+                                                    Cancel appointment
+                                                </Button>
+                                            </div>
+                                        )}
                                     </details>
                                 </li>
                             );

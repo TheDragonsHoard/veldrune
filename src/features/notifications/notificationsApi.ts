@@ -37,6 +37,9 @@ export function notificationLink(item: AppNotification): string | null {
     if (item.kind === 'home_due' && item.household_id) return `/h/${item.household_id}/chores?tab=home`;
     // Medicines due, not marked, or running low (meds_phase48.sql)
     if (item.kind?.startsWith('med_') && item.household_id) return `/h/${item.household_id}/meds`;
+    // A health appointment within the day (health_appointment_reminders_phase60.sql)
+    if (item.kind === 'health_appointment' && item.household_id)
+        return `/h/${item.household_id}/health?tab=journal`;
     return null;
 }
 

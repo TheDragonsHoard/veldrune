@@ -61,7 +61,7 @@ const tables: Record<string, Row[]> = {
         { id: 'p3', user_id: null, display_name: 'Sam', handle: 'vr-9c0d1e2f' },
     ],
     events: [
-        { id: 'e1', household_id: H, title: 'Dentist: Sam', starts_at: iso(0, 9), ends_at: iso(0, 10), all_day: false, created_by: 'p1', source: 'veldrune' },
+        { id: 'e1', household_id: H, title: 'Dentist: Sam', starts_at: iso(0, 9), ends_at: iso(0, 10), all_day: false, created_by: 'p1', source: 'veldrune', health_person_id: 'p1' },
         { id: 'e2', household_id: H, title: 'Soccer practice', starts_at: iso(0, 17, 30), ends_at: iso(0, 19), all_day: false, created_by: 'p2', source: 'google' },
         { id: 'e3', household_id: H, title: 'Grandma visits', starts_at: `${day(2)}T00:00:00+00:00`, ends_at: `${day(5)}T00:00:00+00:00`, all_day: true, created_by: 'p1', source: 'google' },
         { id: 'e4', household_id: H, title: 'Parent-teacher conference with a long title', starts_at: iso(6, 15), ends_at: iso(6, 16), all_day: false, created_by: 'p2', source: 'veldrune' },

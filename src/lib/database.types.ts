@@ -1214,6 +1214,7 @@ export type Database = {
           created_at: string
           created_by: string
           ends_at: string | null
+          health_person_id: string | null
           household_id: string
           id: string
           scope: Database["public"]["Enums"]["scope_type"]
@@ -1228,6 +1229,7 @@ export type Database = {
           created_at?: string
           created_by: string
           ends_at?: string | null
+          health_person_id?: string | null
           household_id: string
           id?: string
           scope?: Database["public"]["Enums"]["scope_type"]
@@ -1241,6 +1243,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           ends_at?: string | null
+          health_person_id?: string | null
           household_id?: string
           id?: string
           scope?: Database["public"]["Enums"]["scope_type"]
@@ -1253,6 +1256,13 @@ export type Database = {
           {
             foreignKeyName: "events_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_health_person_id_fkey"
+            columns: ["health_person_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
@@ -1539,6 +1549,40 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_appointment_reminders: {
+        Row: {
+          event_id: string
+          person_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          person_id: string
+          sent_at?: string
+        }
+        Update: {
+          event_id?: string
+          person_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_appointment_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_appointment_reminders_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
             referencedColumns: ["id"]
           },
         ]
@@ -5777,6 +5821,10 @@ export type Database = {
       }
       seed_default_roles: { Args: { hid: string }; Returns: string }
       send_budget_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      send_health_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
       }

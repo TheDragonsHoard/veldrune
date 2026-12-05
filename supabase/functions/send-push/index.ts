@@ -60,6 +60,7 @@ function linkFor(n: NotificationRow): string {
     if (n.kind.startsWith('reward_') && n.household_id) return `/h/${n.household_id}/chores?tab=allowance`;
     if (n.kind === 'home_due' && n.household_id) return `/h/${n.household_id}/chores?tab=home`;
     if (n.kind.startsWith('med_') && n.household_id) return `/h/${n.household_id}/meds`;
+    if (n.kind === 'health_appointment' && n.household_id) return `/h/${n.household_id}/health?tab=journal`;
     return n.household_id ? `/h/${n.household_id}` : '/app';
 }
 

@@ -13,6 +13,7 @@ export const PUSH_KINDS = [
     { key: 'deals', label: 'Daily deals on what you buy' },
     { key: 'garden', label: 'Garden: frost warnings, jobs due and houseplant care' },
     { key: 'meds', label: 'Medicines: due, not marked, refills' },
+    { key: 'appointments', label: 'Health appointments, the day before' },
     { key: 'digest', label: 'Sunday summary of the week ahead' },
 ] as const;
 

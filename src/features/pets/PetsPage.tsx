@@ -4,6 +4,7 @@ import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { PetsBoard } from './PetsBoard';
 import { PetsManager } from './PetsManager';
+import { petsForViewer } from './petAccess';
 import { RoutinesManager } from './RoutinesManager';
 import { usePets } from './usePets';
 import { usePetMedical } from './petMedicalApi';
@@ -29,9 +30,8 @@ function PetsView({ householdId }: { householdId: string }) {
     const data = usePets(householdId);
     const medical = usePetMedical(householdId);
     const canManage = access.can('manage_content');
-    // A pet's owner keeps its details up to date, so they get the Pets tab too
-    const ownsPet =
-        data.myPersonId !== null && data.pets.some((pet) => pet.owner_id === data.myPersonId);
+    // A pet's owner keeps its details up to date and can add another, so they get the Pets tab too
+    const ownsPet = petsForViewer(data.pets, data.myPersonId, canManage).length > 0;
     const showTabs = canManage || ownsPet;
     const tabs = canManage ? PET_TABS : PET_TABS.filter((tab) => tab.key !== 'routines');
 

@@ -37,6 +37,7 @@ declare
   pet uuid;
   pet2 uuid;
   pet2_routine uuid;
+  new_pet uuid;
   med_ana uuid;
   med_kit uuid;
   book uuid;
@@ -631,6 +632,22 @@ begin
     select 'A pet''s owner edits its details without Everyone''s items',
            name = 'Test Bunny (owner edit)' and owner_id = ben
       from pets where id = pet2;
+  begin
+    perform save_pet(hid, pet, 'Not mine', 'dog', null, null);
+    insert into results (test, passed) values ('A member who does not own a pet cannot edit it', false);
+  exception when others then
+    insert into results (test, passed) values ('A member who does not own a pet cannot edit it', true);
+  end;
+  begin
+    perform save_pet(hid, pet2, 'Test Bunny', 'other', null, mia);
+    insert into results (test, passed) values ('An owner cannot choose who their pet belongs to', false);
+  exception when others then
+    insert into results (test, passed) values ('An owner cannot choose who their pet belongs to', true);
+  end;
+  new_pet := save_pet(hid, null, 'Test Ben''s cat', 'cat', 'Added by its owner', null);
+  insert into results (test, passed)
+    select 'A pet''s owner adds another of their own', owner_id = ben
+      from pets where id = new_pet;
   begin
     perform delete_pet(pet2);
     insert into results (test, passed) values ('A member without Everyone''s items cannot remove a pet', false);

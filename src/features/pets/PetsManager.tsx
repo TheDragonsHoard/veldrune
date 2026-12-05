@@ -7,6 +7,7 @@ import {
     setupDefaultPets,
     type Pet,
 } from './petsApi';
+import { canAddPet, petsForViewer } from './petAccess';
 import type { PetsData } from './usePets';
 import { PetForm } from './PetForm';
 
@@ -64,9 +65,8 @@ export function PetsManager({
     }
 
     // An owner sees only their own pets here; a manager sees them all
-    const pets = canManage
-        ? data.pets
-        : data.pets.filter((pet) => pet.owner_id === data.myPersonId);
+    const pets = petsForViewer(data.pets, data.myPersonId, canManage);
+    const canAdd = canAddPet(data.pets, data.myPersonId, canManage);
 
     function ownerName(pet: Pet): string {
         if (!pet.owner_id) return 'Owner not set';
@@ -160,7 +160,7 @@ export function PetsManager({
                         }}
                         onCancel={() => setEditingPet(null)}
                     />
-                ) : canManage ? (
+                ) : canAdd ? (
                     <div>
                         <Button variant="secondary" size="sm" onClick={() => setEditingPet('new')}>
                             Add a pet

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { queryClient } from '../../lib/queryClient';
-import { sqlNull } from '../../lib/sql';
+import { asRows, jsonArg, sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -82,7 +82,7 @@ async function fetchHouseplants(householdId: string) {
         .order('created_at', { referencedTable: 'houseplant_log', ascending: false })
         .limit(100, { referencedTable: 'houseplant_log' });
     if (error) throw error;
-    const rows = (data ?? []) as unknown as (Houseplant & { houseplant_care: CareRoutine[]; houseplant_log: CareLogEntry[]; houseplant_photos: PlantPhoto[] })[];
+    const rows = asRows<Houseplant & { houseplant_care: CareRoutine[]; houseplant_log: CareLogEntry[]; houseplant_photos: PlantPhoto[] }>(data);
     return {
         plants: rows.map((r) => {
             const plant: Partial<typeof r> = { ...r };
@@ -171,7 +171,7 @@ export async function addHouseplant(
             cultivar: blank(input.cultivar),
             inat_id: input.inatId,
             gbif_key: input.gbifKey,
-            classification: input.classification as unknown as never,
+            classification: jsonArg(input.classification),
             care_key: input.careKey,
             room: blank(input.room),
             light_spot: input.lightSpot,

@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
+import { asRows } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import type { TrendBill, TrendCook, TrendPurchase, TrendUse } from './trendsMath';
+import { localDay } from '../../lib/dates';
 
 /** How far back trends look. */
 export const TREND_MONTHS = 12;
@@ -27,7 +29,7 @@ export async function fetchTrendData(householdId: string): Promise<TrendData> {
     const since = windowStart();
     const sinceDay = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, '0')}-01`;
     const today = new Date();
-    const todayDay = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const todayDay = localDay(today);
 
     const [prices, charges, cooks] = await Promise.all([
         supabase
@@ -66,7 +68,7 @@ export async function fetchTrendData(householdId: string): Promise<TrendData> {
     });
 
     type CookRow = TrendCook & { pantry_usage: { item_name: string }[] };
-    const cookRows = (cooks.data ?? []) as unknown as CookRow[];
+    const cookRows = asRows<CookRow>(cooks.data);
     return {
         purchases,
         bills: (charges.data ?? []) as TrendBill[],

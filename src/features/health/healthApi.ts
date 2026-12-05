@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { queryClient } from '../../lib/queryClient';
-import type { Json } from '../../lib/database.types';
+import { asRows, jsonArg } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchRecipeIngredients, type RecipeIngredient } from '../kitchen/kitchenApi';
@@ -44,7 +44,7 @@ export async function fetchProfiles(householdId: string): Promise<MemberProfile[
             allergies: d?.allergies ?? [],
             avoid: d?.avoid ?? [],
             conditions: h?.conditions ?? [],
-            custom: (h?.custom ?? []) as unknown as CustomCondition[],
+            custom: asRows<CustomCondition>(h?.custom),
             healthShared: h?.shared ?? false,
             healthVisible: !!h || m.is_self || (e?.can_edit ?? false),
         };
@@ -109,7 +109,7 @@ async function fetchMyProfile(): Promise<MemberProfile> {
         allergies: diets.data?.allergies ?? [],
         avoid: diets.data?.avoid ?? [],
         conditions: health.data?.conditions ?? [],
-        custom: (health.data?.custom ?? []) as unknown as CustomCondition[],
+        custom: asRows<CustomCondition>(health.data?.custom),
         healthShared: health.data?.shared ?? false,
         healthVisible: true,
     };
@@ -148,7 +148,7 @@ export async function saveHealth(personId: string, input: { conditions: string[]
         person_id_input: personId,
         conditions_input: input.conditions,
         shared_input: input.shared,
-        custom_input: input.custom as unknown as Json,
+        custom_input: jsonArg(input.custom),
     });
     if (error) throw error;
 }

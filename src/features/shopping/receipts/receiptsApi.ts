@@ -1,6 +1,5 @@
-import type { Json } from '../../../lib/database.types';
 import { queryClient } from '../../../lib/queryClient';
-import { sqlNull } from '../../../lib/sql';
+import { asRows, jsonArg, sqlNull } from '../../../lib/sql';
 import { supabase } from '../../../lib/supabase';
 import { timeZone } from '../../budget/budgetApi';
 
@@ -51,7 +50,7 @@ export async function fetchReceipts(householdId: string): Promise<SavedReceipt[]
         .order('created_at', { ascending: false })
         .limit(20);
     if (error) throw error;
-    return (data ?? []) as unknown as SavedReceipt[];
+    return asRows<SavedReceipt>(data);
 }
 
 /** A receipt changes spending, the budget's groceries and price history. */
@@ -74,12 +73,12 @@ export async function saveReceipt(householdId: string, input: ReceiptInput): Pro
         tax_input: input.taxCents,
         total_input: input.totalCents,
         source_input: input.source,
-        items_input: input.items.map((i) => ({
+        items_input: jsonArg(input.items.map((i) => ({
             name: i.name,
             quantity: i.quantity,
             price_cents: i.priceCents,
             coupon_cents: i.couponCents,
-        })) as unknown as Json,
+        }))),
         tz_input: timeZone(),
     });
     if (error) throw error;

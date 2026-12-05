@@ -1,4 +1,4 @@
-import type { Json } from '../../lib/database.types';
+import { jsonArg } from '../../lib/sql';
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 
@@ -49,7 +49,7 @@ export async function restockFromShopping(householdId: string, entries: RestockE
     const { data, error } = await supabase.rpc('restock_from_shopping', {
         hid: householdId,
         // Sent as jsonb; the function reads each field by name
-        entries: entries as unknown as Json,
+        entries: jsonArg(entries),
     });
     if (error) throw error;
     await Promise.all([

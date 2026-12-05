@@ -1,5 +1,4 @@
-import type { Json } from '../../lib/database.types';
-import { sqlNull } from '../../lib/sql';
+import { jsonArg, sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { fetchAttachments, removeFiles, uploadFiles, type Attachment } from './attachmentsApi';
@@ -274,7 +273,7 @@ export async function sendMessage(
         conversation_input: conversationId,
         body_input: body,
         // Sent as jsonb; send_message reads path, name, type and size from each item
-        files_input: uploaded as unknown as Json,
+        files_input: jsonArg(uploaded),
         reply_to_input: sqlNull(extra.replyToId ?? null),
         share_kind_input: sqlNull(extra.share?.kind ?? null),
         share_id_input: sqlNull(extra.share?.id ?? null),

@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { sqlNull } from '../../lib/sql';
+import { asRows, sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import type { Cuisine, Diet } from './categories';
@@ -201,7 +201,7 @@ export async function fetchRecipes(householdId: string): Promise<Recipe[]> {
         .eq('household_id', householdId)
         .order('title');
     if (error) throw error;
-    return (data ?? []) as unknown as Recipe[];
+    return asRows<Recipe>(data);
 }
 
 export async function fetchRecipeIngredients(recipeIds: string[]): Promise<RecipeIngredient[]> {

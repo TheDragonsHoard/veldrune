@@ -1,3 +1,4 @@
+import { asRow, asRows } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { normalize, type Message } from './messagesApi';
 
@@ -20,7 +21,7 @@ export async function toggleReaction(messageId: string, emoji: string): Promise<
 export async function setPinned(messageId: string, pinned: boolean): Promise<Message> {
     const { data, error } = await supabase.rpc('set_message_pinned', { message_id_input: messageId, pinned_input: pinned });
     if (error) throw error;
-    return normalize(data as unknown as Message);
+    return normalize(asRow<Message>(data));
 }
 
 /** A conversation's pinned messages, newest pin first (they may be older than the loaded page). */
@@ -32,14 +33,14 @@ export async function fetchPinned(conversationId: string): Promise<Message[]> {
         .not('pinned_at', 'is', null)
         .order('pinned_at', { ascending: false });
     if (error) throw error;
-    return ((data ?? []) as unknown as Message[]).map(normalize);
+    return asRows<Message>(data).map(normalize);
 }
 
 /** One message, for a quoted reply whose original isn't on the loaded page. */
 export async function fetchMessage(messageId: string): Promise<Message | null> {
     const { data, error } = await supabase.from('messages').select(COLUMNS).eq('id', messageId).maybeSingle();
     if (error) throw error;
-    return data ? normalize(data as unknown as Message) : null;
+    return data ? normalize(asRow<Message>(data)) : null;
 }
 
 // ---------- Read receipts ----------

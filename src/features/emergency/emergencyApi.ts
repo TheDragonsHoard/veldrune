@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { Json } from '../../lib/database.types';
+import { asRows, jsonArg } from '../../lib/sql';
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -48,7 +48,7 @@ async function fetchCards(householdId: string): Promise<EmergencyPerson[]> {
         avoid: row.avoid ?? [],
         conditions: row.conditions ?? [],
         custom_conditions: row.custom_conditions ?? [],
-        medicines: Array.isArray(row.medicines) ? (row.medicines as unknown as CardMedicine[]) : null,
+        medicines: Array.isArray(row.medicines) ? asRows<CardMedicine>(row.medicines) : null,
     }));
 }
 
@@ -62,7 +62,7 @@ export function useEmergencyCards(householdId: string | null) {
 export async function saveEmergencyCard(personId: string, card: EmergencyCard): Promise<void> {
     const payload: EmergencyCard = { ...card };
     delete payload.updated_at;
-    const { error } = await supabase.rpc('save_emergency_card', { person_id_input: personId, card_input: payload as unknown as Json });
+    const { error } = await supabase.rpc('save_emergency_card', { person_id_input: personId, card_input: jsonArg(payload) });
     if (error) throw error;
     await queryClient.invalidateQueries({ queryKey: ['emergency'] });
 }

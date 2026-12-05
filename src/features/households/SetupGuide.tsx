@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { DoneIcon, TodoIcon } from '../../components/icons';
 import { Alert, Button, Card } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { jsonObject } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { useAccess } from '../members';
@@ -42,7 +43,16 @@ export function SetupGuide({ householdId }: { householdId: string }) {
     const load = useCallback(async () => {
         const { data, error } = await supabase.rpc('setup_progress', { hid: householdId });
         if (error) throw error;
-        return data as unknown as Progress;
+        const row = jsonObject(data);
+        return {
+            dismissed: row.dismissed === true,
+            people: row.people === true,
+            diets: row.diets === true,
+            store: row.store === true,
+            garden: row.garden === true,
+            calendar: row.calendar === true,
+            push: row.push === true,
+        };
     }, [householdId]);
     const { data, refresh } = useAsyncData(['setup', householdId], load, undefined, {
         enabled: allowed,

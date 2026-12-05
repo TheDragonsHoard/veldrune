@@ -1,6 +1,5 @@
-import type { Json } from '../../lib/database.types';
 import { queryClient } from '../../lib/queryClient';
-import { sqlNull } from '../../lib/sql';
+import { asRows, jsonArg, sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import type { BillCategory, BudgetCharge, ChargeShare, Frequency } from './budgetMath';
 
@@ -94,7 +93,7 @@ export async function fetchMonth(householdId: string, month: string): Promise<Bu
     if (error) throw error;
 
     type Row = Omit<BudgetCharge, 'shares'> & { budget_charge_shares: ChargeShare[] };
-    return ((data ?? []) as unknown as Row[]).map(({ budget_charge_shares, ...rest }) => ({
+    return asRows<Row>(data).map(({ budget_charge_shares, ...rest }) => ({
         ...rest,
         shares: budget_charge_shares,
     }));
@@ -132,7 +131,7 @@ export async function fetchSetup(householdId: string): Promise<BudgetSetup> {
             reminder_days: 3,
             time_zone: timeZone(),
         },
-        bills: ((bills.data ?? []) as unknown as BillRow[]).map(({ budget_bill_shares, ...rest }) => ({
+        bills: asRows<BillRow>(bills.data).map(({ budget_bill_shares, ...rest }) => ({
             ...rest,
             shares: budget_bill_shares,
         })),
@@ -200,7 +199,7 @@ export async function saveBill(householdId: string, input: BillInput): Promise<s
         due_on_input: sqlNull(input.dueOn),
         notes_input: input.notes,
         active_input: input.active,
-        shares_input: input.shares as unknown as Json,
+        shares_input: jsonArg(input.shares),
     });
     if (error) throw error;
     await refreshBudget(householdId);
@@ -278,7 +277,7 @@ export async function saveSettings(householdId: string, settings: BudgetSettings
 export async function saveGroceryShares(householdId: string, shares: GroceryShare[]): Promise<void> {
     const { error } = await supabase.rpc('set_grocery_shares', {
         hid: householdId,
-        shares_input: shares as unknown as Json,
+        shares_input: jsonArg(shares),
     });
     if (error) throw error;
     await refreshBudget(householdId);

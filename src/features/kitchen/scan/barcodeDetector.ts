@@ -38,7 +38,7 @@ const detectors: Partial<Record<ScanKind, Promise<Detector>>> = {};
 
 async function create(kind: ScanKind): Promise<Detector> {
     const formats = FORMATS[kind];
-    const Native = (window as unknown as { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
+    const Native = (window as Window & { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
     if (Native) {
         const supported = await Native.getSupportedFormats().catch(() => [] as string[]);
         const needed = kind === 'card' ? ['code_128', 'qr_code'] : ['ean_13', 'upc_a'];

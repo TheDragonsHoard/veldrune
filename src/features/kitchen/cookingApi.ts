@@ -1,4 +1,5 @@
 import { queryClient } from '../../lib/queryClient';
+import { asRows } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { addShoppingItem, fetchShoppingItems } from '../shopping/shoppingApi';
 import { fetchPantry, type PantryItem } from './kitchenApi';
@@ -159,5 +160,5 @@ export async function fetchRecentCooks(householdId: string): Promise<PantryCook[
         .order('cooked_at', { ascending: false })
         .limit(20);
     if (error) throw error;
-    return (data ?? []) as unknown as PantryCook[];
+    return asRows<PantryCook>(data);
 }

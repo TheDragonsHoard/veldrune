@@ -73,6 +73,24 @@ export function useHealthJournal(householdId: string, personId: string | null) {
     };
 }
 
+export interface HealthPerson {
+    person_id: string;
+    display_name: string;
+    is_me: boolean;
+}
+
+/** Whose journals the viewer may open: their own, and anyone who named them a caregiver. */
+export async function fetchHealthJournalPeople(householdId: string): Promise<HealthPerson[]> {
+    const { data, error } = await supabase.rpc('health_journal_people', { hid: householdId });
+    if (error) throw error;
+    return (data ?? []) as HealthPerson[];
+}
+
+export function useHealthJournalPeople(householdId: string) {
+    const query = useAsyncData(['health-journal-people', householdId], () => fetchHealthJournalPeople(householdId));
+    return { people: query.data ?? [], loading: query.loading, error: query.error };
+}
+
 export async function refreshHealthJournal(householdId: string, personId: string): Promise<void> {
     await queryClient.invalidateQueries({ queryKey: ['health-journal', householdId, personId] });
 }

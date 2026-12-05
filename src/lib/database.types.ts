@@ -5223,6 +5223,14 @@ export type Database = {
       }
       has_permission: { Args: { hid: string; perm: string }; Returns: boolean }
       health_custom_ok: { Args: { custom: Json }; Returns: boolean }
+      health_journal_people: {
+        Args: { hid: string }
+        Returns: {
+          display_name: string
+          is_me: boolean
+          person_id: string
+        }[]
+      }
       home_local_today: { Args: { hid: string }; Returns: string }
       home_next_due: {
         Args: {

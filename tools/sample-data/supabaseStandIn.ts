@@ -420,6 +420,11 @@ const tables: Record<string, Row[]> = {
 };
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // The health journal's whose-journal picker: Philip's, and Ana's as his caregiver
+    health_journal_people: () => [
+        { person_id: 'p1', display_name: 'Philip', is_me: true },
+        { person_id: 'p2', display_name: 'Ana', is_me: false },
+    ],
     // The overview's setup guide: half done, so the checks see it
     setup_progress: () => ({ dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false }),
     dismiss_setup: () => null,

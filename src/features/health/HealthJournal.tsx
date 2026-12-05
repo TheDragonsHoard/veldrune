@@ -12,6 +12,7 @@ import {
     saveHealthEntry,
     setHealthEntryResolved,
     useHealthJournal,
+    useHealthJournalPeople,
     type HealthEntry,
     type HealthEntryKind,
 } from './healthJournalApi';
@@ -43,7 +44,12 @@ function dayLabel(day: string): string {
 export function HealthJournal({ householdId }: { householdId: string }) {
     const confirm = useConfirm();
     const person = useAsyncData(['me', 'person-id'], fetchMyPersonId);
-    const journal = useHealthJournal(householdId, person.data ?? null);
+    const directory = useHealthJournalPeople(householdId);
+    const people = directory.people;
+    const [who, setWho] = useState<string | null>(null);
+    // A caregiver (or a manager) may open someone else's journal from the picker
+    const subject = who ?? people.find((p) => p.is_me)?.person_id ?? person.data ?? null;
+    const journal = useHealthJournal(householdId, subject);
     const [kind, setKind] = useState<HealthEntryKind>('episode');
     const [day, setDay] = useState(todayLocal());
     const [title, setTitle] = useState('');
@@ -73,11 +79,11 @@ export function HealthJournal({ householdId }: { householdId: string }) {
 
     async function addEntry(event: FormEvent) {
         event.preventDefault();
-        if (!title.trim() || !person.data) return;
+        if (!title.trim() || !subject) return;
         await run(async () => {
             await saveHealthEntry({
                 householdId,
-                personId: person.data!,
+                personId: subject,
                 id: null,
                 kind,
                 day,
@@ -93,17 +99,33 @@ export function HealthJournal({ householdId }: { householdId: string }) {
 
     async function removeEntry(entry: HealthEntry) {
         if (!(await confirm(`Delete "${entry.title}" from the health journal?`))) return;
-        if (!person.data) return;
-        void run(() => deleteHealthEntry(householdId, person.data!, entry.id));
+        if (!subject) return;
+        void run(() => deleteHealthEntry(householdId, subject, entry.id));
     }
 
     return (
         <div className="health-journal">
             <Alert tone="info">
-                Only you can see your journal. It is a place to keep track, not medical advice: call your doctor or
-                emergency services when you need help now.
+                Only you, the caregivers you choose in Meds, and whoever manages you can see this journal. It is a place
+                to keep track, not medical advice: call your doctor or emergency services when you need help now.
             </Alert>
             {error && <Alert tone="error">{error}</Alert>}
+            {people.length > 1 && (
+                <FormField label="Whose journal" htmlFor="journalWho">
+                    <select
+                        id="journalWho"
+                        className="input"
+                        value={subject ?? ''}
+                        onChange={(e) => setWho(e.target.value || null)}
+                    >
+                        {people.map((option) => (
+                            <option key={option.person_id} value={option.person_id}>
+                                {option.is_me ? `${option.display_name} (you)` : option.display_name}
+                            </option>
+                        ))}
+                    </select>
+                </FormField>
+            )}
 
             <form className="health-journal__form" onSubmit={(e) => void addEntry(e)}>
                 <div className="chore-form__grid">
@@ -179,8 +201,8 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                                         entry={entry}
                                         appointment={entry.event_id ? appointmentTitle.get(entry.event_id) : undefined}
                                         onAsked={() =>
-                                            person.data &&
-                                            void run(() => setHealthEntryResolved(householdId, person.data!, entry.id, true))
+                                            subject &&
+                                            void run(() => setHealthEntryResolved(householdId, subject, entry.id, true))
                                         }
                                         onDelete={() => void removeEntry(entry)}
                                     />
@@ -198,8 +220,8 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                                             appointment={entry.event_id ? appointmentTitle.get(entry.event_id) : undefined}
                                             asked
                                             onAsked={() =>
-                                                person.data &&
-                                                void run(() => setHealthEntryResolved(householdId, person.data!, entry.id, false))
+                                                subject &&
+                                                void run(() => setHealthEntryResolved(householdId, subject, entry.id, false))
                                             }
                                             onDelete={() => void removeEntry(entry)}
                                         />

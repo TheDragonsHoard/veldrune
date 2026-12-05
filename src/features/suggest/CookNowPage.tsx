@@ -11,6 +11,7 @@ import { addMeal, refreshMeals } from '../meals/mealsApi';
 import { useSuggestions } from './suggestApi';
 import { cookableNow, type MealKind, type Suggestion } from './suggestMath';
 import { SuggestionList } from './SuggestionList';
+import { localDay } from '../../lib/dates';
 
 /*
   What can I make right now? (Dec 4, 2026): recipes from the book and the
@@ -33,11 +34,6 @@ const MEALS: { key: MealKind | 'any'; label: string }[] = [
 ];
 
 const SHORT = [0, 1, 2, 3];
-
-function localDay(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function CookNow({ householdId }: { householdId: string }) {
     // The meal and how much may be missing live in the address (?meal=dinner&short=1)

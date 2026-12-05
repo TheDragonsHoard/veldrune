@@ -1,3 +1,5 @@
+import { localMonth } from '../../lib/dates';
+
 /**
  * Spending maths: what was paid, and how it groups into months, trips and stores.
  * No database here, so it can be tested on its own (spending.test.ts). The rows come
@@ -40,7 +42,7 @@ export function latestPerItem(rows: Purchase[]): Purchase[] {
 /** "2026-11" for a moment, by local time. */
 export function monthKey(iso: string | Date): string {
     const d = typeof iso === 'string' ? new Date(iso) : iso;
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return localMonth(d);
 }
 
 function dayKey(iso: string): string {

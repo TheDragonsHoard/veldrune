@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { CloseIcon, ExternalLinkIcon } from '../../../components/icons';
 import { Alert, Button, Card, FormField, IconButton, Input, Spinner, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
+import { formatMonthDay } from '../../../lib/dates';
 import { useAccess } from '../../members';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
@@ -36,8 +37,7 @@ function formatWhen(iso: string): string {
 }
 
 function formatDate(iso: string): string {
-    const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return formatMonthDay(iso);
 }
 
 interface DealsPanelProps {

@@ -5,11 +5,7 @@ import { getErrorMessage } from '../../lib/auth';
 import { logCare, usePlantPeople, useHouseplants } from './houseplantApi';
 import { careLabel, dueToday, plantName } from './houseplantMath';
 import { PlantWeatherTips } from './PlantWeatherTips';
-
-function localDay(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { localDay } from '../../lib/dates';
 
 interface Props {
     householdId: string;

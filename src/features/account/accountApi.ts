@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import { queryClient } from '../../lib/queryClient';
 import { forgetCache } from '../../lib/offlineCache';
+import { localDay } from '../../lib/dates';
 
 /** Everything Veldrune holds about the signed-in person (export_my_data), saved as a file. */
 export async function downloadMyData(): Promise<void> {
@@ -8,7 +9,7 @@ export async function downloadMyData(): Promise<void> {
     if (error) throw error;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const now = new Date();
-    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const day = localDay(now);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `veldrune-my-data-${day}.json`;

@@ -7,6 +7,7 @@ import { centsToInput, formatCents, parseDollars } from '../shopping/money';
 import { deleteBill, saveBill, setBillShare, type BudgetBill } from './budgetApi';
 import { BILL_CATEGORIES, categoryLabel, describeSchedule, splitEvenly, type BillCategory, type Frequency } from './budgetMath';
 import { useBudgetSetup } from './useBudget';
+import { localDay } from '../../lib/dates';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -242,7 +243,7 @@ interface BillFormProps {
 
 function todayIso(): string {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDay(d);
 }
 
 /** The Host's form for a bill or expense: what it is, when it's due, and who pays what. */

@@ -10,11 +10,7 @@ import { coverPaths, useHouseplants, type Houseplant } from './houseplantApi';
 import { CARE_GUIDES, GROUPS, LIGHT_LABELS } from './houseplantCare';
 import { careLabel, dueText, plantName } from './houseplantMath';
 import { usePlantPhotoLinks } from './plantPhotosApi';
-
-function localDay(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { localDay } from '../../lib/dates';
 
 /**
  * Garden > Houseplants (owner, Dec 4, 2026): what needs care today, the

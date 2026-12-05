@@ -1,3 +1,5 @@
+import { localMonth } from '../../lib/dates';
+
 /**
  * Budget maths: months, how well a charge is covered, a month's totals for one
  * person, and even splits. No database here, so it can be tested on its own
@@ -59,7 +61,7 @@ export interface BudgetCharge {
 
 /** "2026-12" for a date, by local time. */
 export function monthKeyOf(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    return localMonth(date);
 }
 
 /** Moves a "2026-12" key by whole months: shiftMonth('2026-12', 1) is '2027-01'. */

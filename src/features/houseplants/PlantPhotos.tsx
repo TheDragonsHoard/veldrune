@@ -9,15 +9,10 @@ import { useAccess } from '../members';
 import { usePlantPeople, type Houseplant, type PlantPhoto } from './houseplantApi';
 import { plantName } from './houseplantMath';
 import { addPlantPhoto, deletePlantPhoto, setPlantCover, updatePlantPhoto } from './plantPhotosApi';
-
-function localDay(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { formatMonthDayYear, localDay } from '../../lib/dates';
 
 function longDate(day: string): string {
-    const [y, m, d] = day.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatMonthDayYear(day);
 }
 
 /** A photo file's own date (when the camera wrote it, for most phones), as a day; today if it's in the future. */
@@ -25,7 +20,7 @@ function fileDay(file: File): string {
     const today = localDay();
     if (!file.lastModified) return today;
     const d = new Date(file.lastModified);
-    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const day = localDay(d);
     return day > today ? today : day;
 }
 

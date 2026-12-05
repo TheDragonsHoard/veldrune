@@ -11,6 +11,7 @@ import { matchFood, nameKey } from '../nutrition/nutritionMath';
 import { itemKey } from '../shopping/deals/dealMath';
 import { useSaleTags } from '../shopping/deals/dealsApi';
 import { rankSuggestions, type Candidate, type MealKind, type PricePoint, type SuggestContext, type Suggestion } from './suggestMath';
+import { localDay } from '../../lib/dates';
 
 /*
   Gathers what recipe suggestions need (suggestMath.ts ranks them): the book,
@@ -25,7 +26,7 @@ const HALF_DAY = 12 * 60 * 60_000;
 const NO_RECENT = new Set<string>();
 
 function toIso(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return localDay(date);
 }
 
 const loadTypical = () => import('./typicalPrices').then((m) => m.TYPICAL_CENTS_PER_100G);

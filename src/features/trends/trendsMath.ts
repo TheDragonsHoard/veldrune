@@ -1,3 +1,5 @@
+import { localDay as localDayOf, localMonth } from '../../lib/dates';
+
 /**
  * Trends: what the household buys, where, and how it changes over time.
  * Worked out in the browser from data the person can already see, so a private
@@ -43,12 +45,12 @@ export function netOf(p: Pick<TrendPurchase, 'price_cents' | 'coupon_cents'>): n
 }
 
 function monthKey(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    return localMonth(date);
 }
 
-function localDay(iso: string): string {
-    const d = new Date(iso);
-    return `${monthKey(d)}-${String(d.getDate()).padStart(2, '0')}`;
+/** The local day of a timestamp. */
+function dayOf(iso: string): string {
+    return localDayOf(new Date(iso));
 }
 
 // ---------- Spending by month ----------
@@ -103,7 +105,7 @@ export function storeStats(purchases: TrendPurchase[]): StoreStats[] {
     const stores = new Map<string | null, { spent: number; days: Set<string>; last: string }>();
     for (const p of purchases) {
         const s = stores.get(p.store_id) ?? { spent: 0, days: new Set<string>(), last: '' };
-        const day = localDay(p.recorded_at);
+        const day = dayOf(p.recorded_at);
         s.spent += netOf(p);
         s.days.add(day);
         if (day > s.last) s.last = day;

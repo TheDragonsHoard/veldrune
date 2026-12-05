@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Alert, Button, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import {
     PHOTO_ACCEPT,
@@ -31,7 +32,7 @@ interface MadeItGalleryProps {
 }
 
 function formatDay(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    return formatMonthDayYear(iso);
 }
 
 export function MadeItGallery({

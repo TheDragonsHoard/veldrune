@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Button, FormField, Input } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
+import { formatMonthDay } from '../../lib/dates';
 import {
     centsToInput,
     couponExpired,
@@ -11,10 +12,8 @@ import {
 } from './money';
 import { setItemPricing, type ShoppingItem } from './shoppingApi';
 
-const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-
 function formatDay(iso: string): string {
-    return shortDate.format(new Date(`${iso}T12:00:00`));
+    return formatMonthDay(iso);
 }
 
 // ---------- The price button and its editor ----------

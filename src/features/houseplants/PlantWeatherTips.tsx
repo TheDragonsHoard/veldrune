@@ -6,11 +6,7 @@ import { useHouseplants } from './houseplantApi';
 import { careGuide, guideFor } from './houseplantCare';
 import { plantName } from './houseplantMath';
 import { namesText, plantWeatherTips, type PlantTip } from './plantWeather';
-
-function localDay(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { localDay } from '../../lib/dates';
 
 /** Weather advice for the household's growing houseplants, from the forecast at the household's place. */
 function usePlantWeather(householdId: string): { tips: PlantTip[]; hasPlace: boolean; place: string | null } {

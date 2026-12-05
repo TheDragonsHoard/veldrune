@@ -1,8 +1,10 @@
+import { localDay, localMonth } from '../../lib/dates';
+
 /** Small date helpers for the Garden tab, in the viewer's own calendar. */
 
 export function localToday(): string {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDay(d);
 }
 
 function parse(iso: string): Date {
@@ -38,7 +40,7 @@ export function lastDayOf(month: string): string {
 export function shiftMonth(month: string, by: number): string {
     const [y, m] = month.split('-').map(Number);
     const d = new Date(y, m - 1 + by, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return localMonth(d);
 }
 
 export function timeOfDay(date: Date): string {

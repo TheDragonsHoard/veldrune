@@ -6,17 +6,15 @@ import type { HouseholdMember } from '../members/memberApi';
 import { formatCents, parseDollars } from '../shopping/money';
 import { deleteSettlement, recordSettlement } from './budgetApi';
 import { useBudgetBalances, useSettlements } from './useBudget';
-
-const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+import { formatMonthDayYear, localDay } from '../../lib/dates';
 
 function formatDay(iso: string): string {
-    const [y, m, d] = iso.split('-').map(Number);
-    return dayFormat.format(new Date(y, m - 1, d));
+    return formatMonthDayYear(iso);
 }
 
 function todayIso(): string {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDay(d);
 }
 
 interface BalancesViewProps {

@@ -1,4 +1,5 @@
 import type { ShoppingItem } from './shoppingApi';
+import { localDay } from '../../lib/dates';
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -22,7 +23,7 @@ export function centsToInput(cents: number | null): string {
 
 function todayIso(): string {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDay(d);
 }
 
 /** A coupon counts until the end of its last day. One without a date never expires. */

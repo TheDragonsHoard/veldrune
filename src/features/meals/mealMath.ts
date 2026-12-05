@@ -1,3 +1,5 @@
+import { localDay } from '../../lib/dates';
+
 /**
  * Meal planning rules with no database import, so tests can load them: weeks,
  * which meals a day plans, and which recipes a week needs from the shops.
@@ -37,7 +39,7 @@ function parse(iso: string): Date {
 }
 
 export function toIso(date: Date): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return localDay(date);
 }
 
 export function addDays(iso: string, days: number): string {

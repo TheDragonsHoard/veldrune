@@ -34,8 +34,8 @@ export function weatherKind(text: string | undefined): WeatherKind {
     return 'clear';
 }
 
-function localDay(iso: string): string {
-    // NWS times carry the forecast office's offset ("2026-12-04T06:00:00-06:00"); the date part is local there
+/** The date part of an NWS time, which already carries the forecast office's offset. */
+function datePart(iso: string): string {
     return iso.slice(0, 10);
 }
 
@@ -57,7 +57,7 @@ export interface TodayWeather {
 export function todayWeather(periods: WeatherPeriod[], today: string): TodayWeather {
     const first = periods[0];
     if (!first) return { day: null, night: null, chance: null };
-    const day = first.isDaytime && localDay(first.startTime) === today ? first : null;
+    const day = first.isDaytime && datePart(first.startTime) === today ? first : null;
     const night = (day ? periods[1] : first.isDaytime ? null : first) ?? null;
     const chances = [day, night]
         .map((p) => p?.probabilityOfPrecipitation?.value)

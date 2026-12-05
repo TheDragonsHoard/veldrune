@@ -1,3 +1,5 @@
+import { localDay } from '../../lib/dates';
+
 /*
   Medication rules with no database import, so tests can load them
   (meds.test.ts). The schedule itself comes from medication_day() in the
@@ -67,5 +69,5 @@ export function supplyNote(supply: number | null, refillAt: number | null): { te
 
 /** The local date as YYYY-MM-DD. */
 export function isoDay(date: Date = new Date()): string {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return localDay(date);
 }

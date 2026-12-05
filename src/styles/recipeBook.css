@@ -455,7 +455,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
-    color: var(--color-forest-ink);
+    color: var(--color-on-accent);
     background: var(--color-gold-bright);
     border-radius: var(--radius-pill);
     padding: 2px var(--space-2);
@@ -1162,7 +1162,7 @@
     font-family: var(--font-display);
     font-size: var(--text-sm);
     letter-spacing: var(--tracking-display);
-    color: var(--color-forest-ink);
+    color: var(--color-on-accent);
     text-decoration: none;
     background: var(--color-gold-bright);
     border: 1px solid var(--color-gold-muted);

@@ -11,14 +11,24 @@ import { saveMyName, useMyProfile } from '../health/healthApi';
 import { useHouseholds } from '../households/useHouseholds';
 import { PushKinds, PushSetting } from '../notifications/PushSetting';
 import { deleteMyAccount, downloadMyData } from './accountApi';
+import { AppearanceSettings } from './AppearanceSettings';
 import { HouseholdSettings } from './HouseholdSettings';
 import { WeatherSettings } from './WeatherSettings';
 
 const CONFIRM_WORD = 'DELETE';
 
-type TabKey = 'you' | 'weather' | 'health' | 'emergency' | 'notifications' | 'household' | 'account';
+type TabKey =
+    | 'you'
+    | 'appearance'
+    | 'weather'
+    | 'health'
+    | 'emergency'
+    | 'notifications'
+    | 'household'
+    | 'account';
 const TABS: { key: TabKey; label: string }[] = [
     { key: 'you', label: 'You' },
+    { key: 'appearance', label: 'Appearance' },
     { key: 'health', label: 'Diet and health' },
     { key: 'emergency', label: 'Emergency' },
     { key: 'weather', label: 'Weather' },
@@ -58,6 +68,7 @@ export function AccountPage() {
 
             <Tabs label="Profile sections" items={TABS} value={tab} onChange={setTab}>
                 {tab === 'you' && <YouSection />}
+                {tab === 'appearance' && <AppearanceSettings />}
                 {tab === 'health' && <HealthSection />}
                 {tab === 'emergency' && <EmergencySection />}
                 {tab === 'weather' && (
@@ -146,6 +157,10 @@ function NameForm({ saved }: { saved: string }) {
                 , and{' '}
                 <Link className="link" to="/account?tab=notifications">
                     what buzzes your phone
+                </Link>
+                , and your{' '}
+                <Link className="link" to="/account?tab=appearance">
+                    appearance
                 </Link>
                 .
             </p>

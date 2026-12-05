@@ -9,7 +9,12 @@ import { ConfirmProvider } from './components/ui';
 import { AuthProvider } from './features/auth';
 import { ErrorBoundary } from './components/layout/ErrorBoundary';
 import { startErrorReporting } from './lib/errorReport';
+import { applySavedTheme } from './lib/theme';
+import { ThemeProvider } from './lib/ThemeProvider';
 import './styles/index.css';
+
+// The saved theme before the first paint (not after it), so colours never flash
+applySavedTheme();
 
 // Veldrune's own error log (lib/errorReport.ts); production only
 startErrorReporting();
@@ -46,13 +51,15 @@ createRoot(document.getElementById('root')!).render(
             <LazyMotion features={loadMotionFeatures} strict>
                 <QueryClientProvider client={queryClient}>
                     <BrowserRouter>
-                        <AuthProvider>
-                            <ConfirmProvider>
-                                <ErrorBoundary>
-                                    <App />
-                                </ErrorBoundary>
-                            </ConfirmProvider>
-                        </AuthProvider>
+                        <ThemeProvider>
+                            <AuthProvider>
+                                <ConfirmProvider>
+                                    <ErrorBoundary>
+                                        <App />
+                                    </ErrorBoundary>
+                                </ConfirmProvider>
+                            </AuthProvider>
+                        </ThemeProvider>
                     </BrowserRouter>
                 </QueryClientProvider>
             </LazyMotion>

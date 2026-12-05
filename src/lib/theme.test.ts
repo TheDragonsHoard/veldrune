@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { CONTRASTS, PALETTES, contrastRatio, paletteById, themeTokens } from './theme';
+
+const MODES = ['light', 'dark'] as const;
+
+function tokensFor(paletteId: string, mode: (typeof MODES)[number], contrast: (typeof CONTRASTS)[number]['id']) {
+    return themeTokens(paletteId, mode, contrast);
+}
+
+describe('palettes', () => {
+    it('offers at least ten schemes', () => {
+        expect(PALETTES.length).toBeGreaterThanOrEqual(10);
+    });
+
+    it('has unique ids and a name for each', () => {
+        expect(new Set(PALETTES.map((palette) => palette.id)).size).toBe(PALETTES.length);
+        for (const palette of PALETTES) {
+            expect(palette.name.length).toBeGreaterThan(0);
+            expect(palette.blurb.length).toBeGreaterThan(0);
+        }
+    });
+
+    it("keeps deep greens as the default and includes lavender", () => {
+        expect(PALETTES[0].id).toBe('forest');
+        expect(paletteById('forest').name).toBe('Deep Forest');
+        expect(PALETTES.some((palette) => palette.id === 'lavender')).toBe(true);
+    });
+
+    it('has three contrast levels from soft to high', () => {
+        expect(CONTRASTS.map((level) => level.id)).toEqual(['soft', 'standard', 'high']);
+    });
+});
+
+describe('theme contrast', () => {
+    for (const palette of PALETTES) {
+        for (const mode of MODES) {
+            for (const level of CONTRASTS) {
+                it(`${palette.name}, ${mode}, ${level.name}: text meets AA`, () => {
+                    const tokens = tokensFor(palette.id, mode, level.id);
+                    const backgrounds = [
+                        tokens['--color-bg'],
+                        tokens['--color-surface'],
+                        tokens['--color-surface-muted'],
+                    ];
+
+                    for (const background of backgrounds) {
+                        expect(contrastRatio(tokens['--color-text'], background)).toBeGreaterThanOrEqual(4.5);
+                        expect(contrastRatio(tokens['--color-text-muted'], background)).toBeGreaterThanOrEqual(4.5);
+                        expect(contrastRatio(tokens['--color-gold-text'], background)).toBeGreaterThanOrEqual(4.5);
+                    }
+
+                    expect(contrastRatio(tokens['--color-on-primary'], tokens['--color-primary'])).toBeGreaterThanOrEqual(4.5);
+                    expect(contrastRatio(tokens['--color-on-accent'], tokens['--color-accent'])).toBeGreaterThanOrEqual(4.5);
+                    expect(contrastRatio(tokens['--color-focus'], tokens['--color-bg'])).toBeGreaterThanOrEqual(3);
+                    expect(contrastRatio(tokens['--color-focus'], tokens['--color-surface'])).toBeGreaterThanOrEqual(3);
+
+                    expect(contrastRatio(tokens['--color-danger'], tokens['--color-danger-bg'])).toBeGreaterThanOrEqual(4.5);
+                    expect(contrastRatio(tokens['--color-success'], tokens['--color-success-bg'])).toBeGreaterThanOrEqual(4.5);
+                    expect(contrastRatio(tokens['--color-info'], tokens['--color-info-bg'])).toBeGreaterThanOrEqual(4.5);
+                });
+
+                if (level.id === 'high') {
+                    it(`${palette.name}, ${mode}, high contrast: body text is AAA`, () => {
+                        const tokens = tokensFor(palette.id, mode, level.id);
+                        expect(contrastRatio(tokens['--color-text'], tokens['--color-bg'])).toBeGreaterThanOrEqual(7);
+                    });
+                }
+            }
+        }
+    }
+});
+
+describe('contrast level changes', () => {
+    it('keeps the palette when only the contrast changes', () => {
+        const soft = tokensFor('lavender', 'light', 'soft');
+        const high = tokensFor('lavender', 'light', 'high');
+        expect(soft['--color-primary']).toBe(high['--color-primary']);
+        expect(soft['--color-text']).not.toBe(high['--color-text']);
+    });
+
+    it('gives high contrast a pure white or black ground', () => {
+        expect(tokensFor('ocean', 'light', 'high')['--color-bg']).toBe('#ffffff');
+        expect(tokensFor('ocean', 'dark', 'high')['--color-bg']).toBe('#000000');
+    });
+});

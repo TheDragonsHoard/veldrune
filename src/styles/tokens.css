@@ -1,7 +1,9 @@
 /*
   DESIGN TOKENS
-  Palette drawn from the Veldrune crest: forest green, antique gold,
-  parchment cream. Change a value here and it updates across the app.
+  The colour values here are Deep Forest: Veldrune's own scheme, and the first
+  paint before lib/theme.ts runs. The chosen palette, light or dark mode and
+  contrast level are written over these as CSS variables on <html> (see
+  src/lib/theme.ts); everything else (spacing, type, radii) lives here alone.
 */
 
 :root {

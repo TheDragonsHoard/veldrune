@@ -180,10 +180,7 @@ async function refreshAd(admin: SupabaseClient, householdId: string, shared?: Ma
 
     // When every search failed, keep the last ad rather than showing an empty one
     if (ad.failed < ad.searched) {
-        const { error: deleteError } = await admin.from('weekly_ad_items').delete().eq('household_id', householdId);
-        if (deleteError) throw deleteError;
         const rows = ad.items.map((i) => ({
-            household_id: householdId,
             product_id: i.productId,
             department: i.department,
             name: i.name,
@@ -194,10 +191,11 @@ async function refreshAd(admin: SupabaseClient, householdId: string, shared?: Ma
             image_url: i.imageUrl,
             link: i.link,
         }));
-        for (let i = 0; i < rows.length; i += 500) {
-            const { error } = await admin.from('weekly_ad_items').insert(rows.slice(i, i + 500));
-            if (error) throw error;
-        }
+        const { error: replaceError } = await admin.rpc('replace_weekly_ad', {
+            household_id_input: householdId,
+            rows_input: rows,
+        });
+        if (replaceError) throw replaceError;
     }
     const fresh = ad.failed < ad.searched;
     await admin.from('deal_runs').upsert({
@@ -286,13 +284,13 @@ async function checkHousehold(admin: SupabaseClient, householdId: string, watche
         })
     ).flatMap((r) => r ?? []);
 
-    // This look replaces the last one
-    const { error: deleteError } = await admin.from('deals').delete().eq('household_id', householdId);
-    if (deleteError) throw deleteError;
-    if (rows.length) {
-        const { error } = await admin.from('deals').insert(rows);
-        if (error) throw error;
-    }
+    // This look replaces the last one all at once (atomic_deal_replace_phase64):
+    // a failed insert leaves the old rows in place instead of an empty tab
+    const { error: replaceError } = await admin.rpc('replace_household_deals', {
+        household_id_input: householdId,
+        rows_input: rows,
+    });
+    if (replaceError) throw replaceError;
     const lastError = errors.length ? [...new Set(errors)].slice(0, 3).join('; ').slice(0, 300) : null;
     await admin.from('deal_runs').upsert({
         household_id: householdId,

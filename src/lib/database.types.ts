@@ -5717,6 +5717,14 @@ export type Database = {
         Args: { membership_id_input: string }
         Returns: undefined
       }
+      replace_household_deals: {
+        Args: { household_id_input: string; rows_input: Json }
+        Returns: number
+      }
+      replace_weekly_ad: {
+        Args: { household_id_input: string; rows_input: Json }
+        Returns: number
+      }
       report_app_error: {
         Args: {
           browser_input?: string

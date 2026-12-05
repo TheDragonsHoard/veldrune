@@ -34,6 +34,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { krogerDeal, openPricesDeal, bestDeal, searchTerm, type FoundDeal, type KrogerProduct, type OpenPrice } from '../_shared/dealsMatch.ts';
 import { AD_SEARCHES, mergeAd, type AdItem, type AdProduct } from '../_shared/weeklyAd.ts';
+import { sameSecret } from '../_shared/secret.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -55,14 +56,6 @@ const AD_DAILY_MS = 20 * 60 * 60_000;
 
 function json(body: unknown, status = 200): Response {
     return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-}
-
-function sameSecret(a: string, b: string): boolean {
-    const x = new TextEncoder().encode(a);
-    const y = new TextEncoder().encode(b);
-    let diff = x.length ^ y.length;
-    for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-    return diff === 0;
 }
 
 async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {

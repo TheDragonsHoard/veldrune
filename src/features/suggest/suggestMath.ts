@@ -1,6 +1,7 @@
 import type { Profile } from '../health/rules';
 import { recipeFit, type RecipeFit } from '../health/tailor';
 import { gramsOf, matchFood, nameKey, recipeNutrition, type Food, type NamedFood, type Nutrition } from '../nutrition/nutritionMath';
+import { formatCents } from '../shopping/money';
 import { itemKey } from '../shopping/deals/dealMath';
 
 /**
@@ -126,9 +127,7 @@ function list(names: string[]): string {
     return `${lower.slice(0, -1).join(', ')} and ${lower[lower.length - 1]}`;
 }
 
-export function formatCents(cents: number): string {
-    return `$${(cents / 100).toFixed(2)}`;
-}
+
 
 /** Scores one recipe; null when it doesn't suit someone eating. */
 export function suggest(candidate: Candidate, ctx: SuggestContext): Suggestion | null {

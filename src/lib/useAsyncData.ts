@@ -63,7 +63,8 @@ export function useAsyncData<T>(
 
     return {
         data: query.data ?? null,
-        loading: query.isPending,
+        // A disabled query (nothing to ask for yet) isn't loading: it's waiting
+        loading: query.isPending && query.fetchStatus !== 'idle',
         error: query.error ? toMessage(query.error) : null,
         refresh,
         setData,

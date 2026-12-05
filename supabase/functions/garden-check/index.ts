@@ -30,20 +30,13 @@ import {
     type TaskKind,
 } from '../_shared/gardenGuide.ts';
 import { plantAlerts } from '../_shared/plantWeather.ts';
+import { sameSecret } from '../_shared/secret.ts';
 
 const USER_AGENT = 'Veldrune/1.0 (household app)';
 const TIMEOUT_MS = 10_000;
 
 function json(body: unknown, status = 200): Response {
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-}
-
-function sameSecret(a: string, b: string): boolean {
-    const x = new TextEncoder().encode(a);
-    const y = new TextEncoder().encode(b);
-    let diff = x.length ^ y.length;
-    for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-    return diff === 0;
 }
 
 async function getJson(url: string): Promise<unknown> {

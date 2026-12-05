@@ -13,21 +13,13 @@
 */
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { sendPush, type VapidKeys } from '../_shared/webPush.ts';
+import { sameSecret } from '../_shared/secret.ts';
 
 /** Push services cap messages at about 4 KB; previews are kept well under. */
 const MAX_BODY = 300;
 
 function json(body: unknown, status = 200): Response {
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-}
-
-/** Compares secrets without leaking how much of them matched. */
-function sameSecret(a: string, b: string): boolean {
-    const x = new TextEncoder().encode(a);
-    const y = new TextEncoder().encode(b);
-    let diff = x.length ^ y.length;
-    for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-    return diff === 0;
 }
 
 interface NotificationRow {

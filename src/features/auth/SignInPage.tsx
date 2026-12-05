@@ -95,6 +95,7 @@ export function SignInPage() {
                 New here? <Link to="/sign-up" className="link">Create an account</Link>
             </p>
             <p className="muted center auth-legal">
+                <Link to="/welcome" className="link">What is Veldrune?</Link> ·{' '}
                 <Link to="/privacy" className="link">Privacy</Link> · <Link to="/terms" className="link">Terms</Link>
             </p>
         </AuthCard>

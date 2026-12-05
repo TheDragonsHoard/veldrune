@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Wordmark } from '../brand';
 import { AnimatedOutlet } from '../motion';
 
-/** The public Privacy and Terms pages: readable without signing in. */
+/** The public Welcome, Privacy, Terms and Contact pages: readable without signing in. */
 export function LegalLayout() {
     return (
         <div className="auth-shell">
@@ -13,11 +13,17 @@ export function LegalLayout() {
                 <AnimatedOutlet className="legal-page" />
             </main>
             <footer className="legal-footer">
+                <Link to="/welcome" className="link">
+                    Welcome
+                </Link>
                 <Link to="/privacy" className="link">
                     Privacy
                 </Link>
                 <Link to="/terms" className="link">
                     Terms
+                </Link>
+                <Link to="/contact" className="link">
+                    Contact
                 </Link>
                 <Link to="/app" className="link">
                     Open Veldrune

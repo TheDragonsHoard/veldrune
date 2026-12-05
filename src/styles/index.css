@@ -38,5 +38,6 @@
 @import './dialogs.css';
 @import './appearance.css';
 @import './forecast.css';
+@import './welcome.css';
 /* Loaded last: phone, tablet and touch adjustments for every page */
 @import './responsive.css';

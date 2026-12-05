@@ -86,8 +86,10 @@ const ALL_PAGES = [
     ['Profile notifications', '/account?tab=notifications', '.push-kinds__list'],
     ['Profile household', '/account?tab=household', '.profile-setting'],
     ['Account', '/account?tab=account', '#confirm-delete'],
+    ['Welcome', '/welcome', '.welcome'],
     ['Privacy', '/privacy', '.legal'],
     ['Terms', '/terms', '.legal'],
+    ['Contact', '/contact', '.legal'],
     ['Save recipe link', '/save-recipe?url=https%3A%2F%2Fexample.com', '.find-tabs'],
 ];
 

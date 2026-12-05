@@ -43,6 +43,8 @@ const pageLoaders = {
     AccountPage: () => import('./features/account/AccountPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
     TermsPage: () => import('./features/legal/TermsPage'),
+    ContactPage: () => import('./features/legal/ContactPage'),
+    WelcomePage: () => import('./features/legal/WelcomePage'),
 } satisfies Record<string, () => Promise<unknown>>;
 
 type PageName = keyof typeof pageLoaders;
@@ -145,6 +147,8 @@ const HealthPage = page('HealthPage');
 const AccountPage = page('AccountPage');
 const PrivacyPage = page('PrivacyPage');
 const TermsPage = page('TermsPage');
+const ContactPage = page('ContactPage');
+const WelcomePage = page('WelcomePage');
 
 /**
  * After the first page is up, fetches the others in the background. It waits a few
@@ -184,10 +188,12 @@ export default function App() {
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
 
-            {/* Public: the privacy policy and terms, readable without signing in */}
+            {/* Public: welcome, privacy, terms and contact, readable without signing in */}
             <Route element={<LegalLayout />}>
+                <Route path="/welcome" element={<WelcomePage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
+                <Route path="/contact" element={<ContactPage />} />
             </Route>
 
             {/* Protected: requires a signed-in user */}

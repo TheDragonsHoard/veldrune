@@ -1,0 +1,94 @@
+/* The public welcome page (/welcome), inside the legal shell at 44rem wide */
+.welcome {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-7);
+}
+
+.welcome__hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+}
+
+.welcome__lede {
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+}
+
+.welcome__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.welcome__note {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.welcome h2 {
+    margin-bottom: var(--space-3);
+    font-size: var(--text-lg);
+}
+
+.welcome ul,
+.welcome ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.welcome ul {
+    margin: 0;
+    padding-left: var(--space-5);
+}
+
+/* One card per feature, two across as soon as there's room */
+.welcome-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+@media (min-width: 600px) {
+    .welcome-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.welcome-grid h3 {
+    font-size: var(--text-md);
+}
+
+.welcome-grid p {
+    font-size: var(--text-sm);
+}
+
+.welcome-steps {
+    margin: 0;
+    padding-left: var(--space-5);
+}
+
+.welcome-faq {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+}
+
+.welcome-faq h3 {
+    font-size: var(--text-md);
+}
+
+.welcome-faq p {
+    font-size: var(--text-sm);
+}
+
+.welcome__footer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+}

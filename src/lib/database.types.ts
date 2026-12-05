@@ -1543,6 +1543,78 @@ export type Database = {
           },
         ]
       }
+      health_journal: {
+        Row: {
+          created_at: string
+          created_by: string
+          details: string | null
+          event_id: string | null
+          household_id: string
+          id: string
+          kind: string
+          occurred_on: string
+          person_id: string
+          resolved_at: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          details?: string | null
+          event_id?: string | null
+          household_id: string
+          id?: string
+          kind: string
+          occurred_on?: string
+          person_id: string
+          resolved_at?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          details?: string | null
+          event_id?: string | null
+          household_id?: string
+          id?: string
+          kind?: string
+          occurred_on?: string
+          person_id?: string
+          resolved_at?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_journal_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_journal_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_journal_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_journal_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       home_task_log: {
         Row: {
           cost_cents: number | null
@@ -4925,6 +4997,10 @@ export type Database = {
       can_edit_recipe: { Args: { rid: string }; Returns: boolean }
       can_manage_person: { Args: { pid: string }; Returns: boolean }
       can_read_conversation: { Args: { cid: string }; Returns: boolean }
+      can_see_health_journal: {
+        Args: { person_id_input: string }
+        Returns: boolean
+      }
       can_see_list: {
         Args: {
           hid: string
@@ -5009,6 +5085,10 @@ export type Database = {
         Returns: undefined
       }
       delete_chore_definition: { Args: { def_id: string }; Returns: undefined }
+      delete_health_journal_entry: {
+        Args: { entry_id_input: string }
+        Returns: undefined
+      }
       delete_home_task: { Args: { task_id_input: string }; Returns: undefined }
       delete_made_photo: { Args: { photo_id_input: string }; Returns: string }
       delete_medication: {
@@ -5519,6 +5599,19 @@ export type Database = {
         Args: { card_input: Json; person_id_input: string }
         Returns: undefined
       }
+      save_health_journal_entry: {
+        Args: {
+          day_input: string
+          details_input: string
+          entry_id_input: string
+          event_input?: string
+          hid: string
+          kind_input: string
+          person_input: string
+          title_input: string
+        }
+        Returns: string
+      }
       save_home_task: {
         Args: {
           active_input: boolean
@@ -5802,6 +5895,10 @@ export type Database = {
       }
       set_grocery_shares: {
         Args: { hid: string; shares_input: Json }
+        Returns: undefined
+      }
+      set_health_journal_resolved: {
+        Args: { entry_id_input: string; resolved_input: boolean }
         Returns: undefined
       }
       set_medication_caregivers: {

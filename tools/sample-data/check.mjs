@@ -61,6 +61,7 @@ const ALL_PAGES = [
     ['Health', '/h/h1/health', '.med-dose'],
     ['Health medicines', '/h/h1/health?tab=meds&meds=list', '.med-card'],
     ['Health caregivers', '/h/h1/health?tab=meds&meds=care', '.med-care'],
+    ['Health journal', '/h/h1/health?tab=journal', '.health-journal'],
     ['Health emergency', '/h/h1/health?tab=emergency', '.emergency-card'],
     ['Meds (old link)', '/h/h1/meds', '.med-dose'],
     ['Messages', '/messages/cv1', '.bubble'],

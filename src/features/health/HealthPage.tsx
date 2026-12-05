@@ -3,13 +3,15 @@ import { Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { EmergencyPanel } from '../emergency/EmergencyPage';
 import { MedsPanel } from '../meds/MedsPage';
+import { HealthJournal } from './HealthJournal';
 
-type HealthSection = 'meds' | 'emergency';
+type HealthSection = 'meds' | 'journal' | 'emergency';
 
-const SECTIONS: HealthSection[] = ['meds', 'emergency'];
+const SECTIONS: HealthSection[] = ['meds', 'journal', 'emergency'];
 
 const ITEMS: TabItem<HealthSection>[] = [
     { key: 'meds', label: 'Meds' },
+    { key: 'journal', label: 'Journal' },
     { key: 'emergency', label: 'Emergency' },
 ];
 
@@ -41,6 +43,7 @@ function HealthSections({ householdId }: { householdId: string }) {
     return (
         <Tabs label="Health sections" items={ITEMS} value={active} onChange={select}>
             {active === 'meds' && <MedsPanel householdId={householdId} />}
+            {active === 'journal' && <HealthJournal householdId={householdId} />}
             {active === 'emergency' && <EmergencyPanel householdId={householdId} />}
         </Tabs>
     );

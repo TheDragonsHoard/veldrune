@@ -308,6 +308,10 @@ const tables: Record<string, Row[]> = {
         { id: 'pet1', household_id: H, name: 'Biscuit', species: 'dog', notes: 'Allergic to chicken.', owner_id: 'p1' },
         { id: 'pet2', household_id: H, name: 'Luna', species: 'cat', notes: null, owner_id: 'p2' },
     ],
+    health_journal: [
+        { id: 'hj1', household_id: H, person_id: 'p1', kind: 'episode', occurred_on: '2026-12-01', title: 'Seizure after breakfast', details: 'Lasted about a minute; rested afterwards.', event_id: null, resolved_at: null, created_by: 'p1' },
+        { id: 'hj2', household_id: H, person_id: 'p1', kind: 'question', occurred_on: '2026-11-28', title: 'Ask about the dizzy spells', details: 'Worse when standing up quickly.', event_id: null, resolved_at: null, created_by: 'p1' },
+    ],
     pet_conditions: [
         { id: 'pc1', household_id: H, pet_id: 'pet1', name: 'Arthritis', notes: 'Stiff in the mornings', active: true },
     ],

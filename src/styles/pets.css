@@ -150,3 +150,33 @@
     gap: var(--space-1);
     flex-shrink: 0;
 }
+
+/* ---------- A pet's medical information (PetMedical.tsx) ---------- */
+
+.pet-medical__lists {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-4);
+}
+
+.pet-medical__add {
+    margin-top: var(--space-2);
+}
+
+.pet-medical__add summary {
+    padding: var(--space-1) 0;
+    font-weight: 600;
+    color: var(--color-primary);
+    cursor: pointer;
+}
+
+.pet-medical__add form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.pet-medical__caregivers {
+    margin: var(--space-2) 0;
+}

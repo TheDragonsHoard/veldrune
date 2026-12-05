@@ -5,6 +5,7 @@ import { useAccess } from '../members';
 import { PetsBoard } from './PetsBoard';
 import { RoutinesManager } from './RoutinesManager';
 import { usePets } from './usePets';
+import { usePetMedical } from './petMedicalApi';
 
 export function PetsPage() {
     return (
@@ -24,6 +25,7 @@ const PET_TABS: TabItem<Tab>[] = [
 function PetsView({ householdId }: { householdId: string }) {
     const access = useAccess(householdId);
     const data = usePets(householdId);
+    const medical = usePetMedical(householdId);
     const canManage = access.can('manage_content');
 
     // The tab lives in the address (?tab=routines), so refreshing keeps you on it
@@ -50,14 +52,14 @@ function PetsView({ householdId }: { householdId: string }) {
             {canManage ? (
                 <Tabs label="Pet sections" items={PET_TABS} value={activeTab} onChange={selectTab}>
                     {activeTab === 'today' ? (
-                        <PetsBoard householdId={householdId} data={data} canManage={canManage} />
+                        <PetsBoard householdId={householdId} data={data} medical={medical} canManage={canManage} />
                     ) : (
                         <RoutinesManager householdId={householdId} data={data} canSetOwner={access.can('manage_household')} />
                     )}
                 </Tabs>
             ) : (
                 // Only managers have Routines, so everyone else sees the board without a tab bar
-                <PetsBoard householdId={householdId} data={data} canManage={canManage} />
+                <PetsBoard householdId={householdId} data={data} medical={medical} canManage={canManage} />
             )}
         </Stack>
     );

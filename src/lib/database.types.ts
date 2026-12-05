@@ -3377,6 +3377,86 @@ export type Database = {
         }
         Relationships: []
       }
+      pet_caregivers: {
+        Row: {
+          created_at: string
+          person_id: string
+          pet_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          person_id: string
+          pet_id: string
+        }
+        Update: {
+          created_at?: string
+          person_id?: string
+          pet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_caregivers_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_caregivers_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_conditions: {
+        Row: {
+          active: boolean
+          created_at: string
+          household_id: string
+          id: string
+          name: string
+          notes: string | null
+          pet_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          household_id: string
+          id?: string
+          name: string
+          notes?: string | null
+          pet_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          household_id?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          pet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_conditions_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_conditions_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pet_logs: {
         Row: {
           done_at: string
@@ -3465,6 +3545,58 @@ export type Database = {
             columns: ["routine_id"]
             isOneToOne: false
             referencedRelation: "pet_routines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pet_medications: {
+        Row: {
+          active: boolean
+          created_at: string
+          dose: string | null
+          household_id: string
+          id: string
+          instructions: string | null
+          name: string
+          pet_id: string
+          schedule: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          dose?: string | null
+          household_id: string
+          id?: string
+          instructions?: string | null
+          name: string
+          pet_id: string
+          schedule?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          dose?: string | null
+          household_id?: string
+          id?: string
+          instructions?: string | null
+          name?: string
+          pet_id?: string
+          schedule?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pet_medications_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pet_medications_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
             referencedColumns: ["id"]
           },
         ]
@@ -4789,6 +4921,7 @@ export type Database = {
       }
       budget_is_member: { Args: { hid: string; pid: string }; Returns: boolean }
       budget_money: { Args: { cents: number }; Returns: string }
+      can_edit_pet_medical: { Args: { pet_id_input: string }; Returns: boolean }
       can_edit_recipe: { Args: { rid: string }; Returns: boolean }
       can_manage_person: { Args: { pid: string }; Returns: boolean }
       can_read_conversation: { Args: { cid: string }; Returns: boolean }
@@ -4801,6 +4934,7 @@ export type Database = {
         Returns: boolean
       }
       can_see_meds: { Args: { pid: string }; Returns: boolean }
+      can_see_pet_medical: { Args: { pet_id_input: string }; Returns: boolean }
       can_see_points: { Args: { hid: string; pid: string }; Returns: boolean }
       can_see_scoped: {
         Args: {
@@ -4882,6 +5016,14 @@ export type Database = {
         Returns: undefined
       }
       delete_one_off_chore: { Args: { chore_id: string }; Returns: undefined }
+      delete_pet_condition: {
+        Args: { condition_id_input: string }
+        Returns: undefined
+      }
+      delete_pet_medication: {
+        Args: { medication_id_input: string }
+        Returns: undefined
+      }
       delete_pet_routine: {
         Args: { routine_id_input: string }
         Returns: undefined
@@ -5425,6 +5567,28 @@ export type Database = {
         }
         Returns: string
       }
+      save_pet_condition: {
+        Args: {
+          condition_id_input: string
+          hid: string
+          name_input: string
+          notes_input: string
+          pet_id_input: string
+        }
+        Returns: string
+      }
+      save_pet_medication: {
+        Args: {
+          dose_input: string
+          hid: string
+          instructions_input: string
+          medication_id_input: string
+          name_input: string
+          pet_id_input: string
+          schedule_input: string
+        }
+        Returns: string
+      }
       save_pet_routine: {
         Args: {
           active_input: boolean
@@ -5698,6 +5862,10 @@ export type Database = {
           person_id_input: string
           shared_input: boolean
         }
+        Returns: undefined
+      }
+      set_pet_caregivers: {
+        Args: { person_ids: string[]; pet_id_input: string }
         Returns: undefined
       }
       set_push_muted: { Args: { muted_input: string[] }; Returns: undefined }

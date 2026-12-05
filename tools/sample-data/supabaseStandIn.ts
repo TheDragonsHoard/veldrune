@@ -308,6 +308,13 @@ const tables: Record<string, Row[]> = {
         { id: 'pet1', household_id: H, name: 'Biscuit', species: 'dog', notes: 'Allergic to chicken.', owner_id: 'p1' },
         { id: 'pet2', household_id: H, name: 'Luna', species: 'cat', notes: null, owner_id: 'p2' },
     ],
+    pet_conditions: [
+        { id: 'pc1', household_id: H, pet_id: 'pet1', name: 'Arthritis', notes: 'Stiff in the mornings', active: true },
+    ],
+    pet_medications: [
+        { id: 'pm1', household_id: H, pet_id: 'pet1', name: 'Carprofen', dose: '25 mg', instructions: 'Give with food', schedule: 'Every morning', active: true },
+    ],
+    pet_caregivers: [{ pet_id: 'pet1', person_id: 'p2' }],
     pet_routines: [
         { id: 'pr1', household_id: H, pet_id: 'pet1', kind: 'other', title: 'Morning walk', detail: '20 minutes around the block', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 1, active: true },
         { id: 'pr2', household_id: H, pet_id: 'pet1', kind: 'feed', title: 'Breakfast', detail: '1 cup kibble', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 2, active: true, pantry_item_id: 'pa7', pantry_amount: 1 },

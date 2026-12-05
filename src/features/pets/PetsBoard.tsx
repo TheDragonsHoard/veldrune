@@ -19,10 +19,14 @@ import {
     type Routine,
 } from './petsApi';
 import type { PetsData } from './usePets';
+import { PetMedicalSection } from './PetMedical';
+import type { PetMedicalData } from './petMedicalApi';
 
 interface PetsBoardProps {
     householdId: string;
     data: PetsData;
+    /** Conditions, medicines and caregivers, already filtered by who may see them. */
+    medical: PetMedicalData;
     canManage: boolean;
 }
 
@@ -74,7 +78,7 @@ function isDueToday(routine: Routine, weekday: number): boolean {
     return (routine.weekdays ?? []).includes(weekday);
 }
 
-export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
+export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardProps) {
     const confirm = useConfirm();
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -443,6 +447,17 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
                             {renderExtraForm(pet)}
                         </div>
                     </section>
+
+                    <PetMedicalSection
+                        householdId={householdId}
+                        pet={pet}
+                        conditions={medical.conditions.filter((c) => c.pet_id === pet.id)}
+                        medications={medical.medications.filter((m) => m.pet_id === pet.id)}
+                        caregivers={medical.caregivers}
+                        members={data.members}
+                        myPersonId={data.myPersonId}
+                        canManage={canManage}
+                    />
 
                     {TIME_ORDER.map((time) => {
                         const items = petTasks

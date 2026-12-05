@@ -35,6 +35,8 @@ declare
   plant2 uuid;
   photo uuid;
   pet uuid;
+  med_ana uuid;
+  med_kit uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   bits text;
@@ -80,7 +82,8 @@ begin
   insert into conversations (id, kind, created_by) values (dm, 'direct', ana);
   insert into conversation_members (conversation_id, person_id) values (dm, ana), (dm, mia);
   insert into messages (conversation_id, sender_id, body) values (dm, ana, 'Just between Ana and Mia');
-  insert into medications (household_id, person_id, name, times) values (hid, ana, 'Ana test medicine', array['08:00'::time]), (hid, kit, 'Kit test medicine', array['08:00'::time]);
+  insert into medications (household_id, person_id, name, times) values (hid, ana, 'Ana test medicine', array['08:00'::time]) returning id into med_ana;
+  insert into medications (household_id, person_id, name, times) values (hid, kit, 'Kit test medicine', array['08:00'::time]) returning id into med_kit;
   insert into pets (household_id, name, species, owner_id) values (hid, 'Test Biscuit', 'dog', ana) returning id into pet;
   insert into pet_conditions (household_id, pet_id, name, notes) values (hid, pet, 'Test arthritis', 'Stiff in the mornings');
   insert into pet_medications (household_id, pet_id, name, dose) values (hid, pet, 'Test carprofen', '25 mg');
@@ -215,10 +218,31 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   perform set_medication_caregivers(ana, array[ben]);
   perform set_pet_caregivers(pet, array[ben]);
+  perform save_health_journal_entry(hid, ana, null, 'note', today, 'Own medicine', null, null, med_ana);
+  insert into results (test, passed)
+    select 'A journal entry can name one of the person''s medicines', count(*) = 1
+      from health_journal where person_id = ana and medication_id = med_ana;
+  begin
+    perform save_health_journal_entry(hid, ana, null, 'note', today, 'Wrong medicine', null, null, med_kit);
+    insert into results (test, passed) values ('A journal entry cannot name someone else''s medicine', false);
+  exception when others then
+    insert into results (test, passed) values ('A journal entry cannot name someone else''s medicine', true);
+  end;
+  perform set_health_morning_nudge(ana, true);
+  insert into results (test, passed)
+    select 'A person can ask for the morning nudge', count(*) = 1
+      from health_nudge_settings where person_id = ana and morning_nudge;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   insert into results (test, passed) select 'A chosen caregiver sees the person''s medicines', count(*) = 1 from medications where name = 'Ana test medicine';
+  insert into results (test, passed) select 'A caregiver cannot see someone else''s morning nudge', count(*) = 0 from health_nudge_settings where person_id = ana;
+  begin
+    perform set_health_morning_nudge(ana, false);
+    insert into results (test, passed) values ('A caregiver cannot change someone else''s morning nudge', false);
+  exception when others then
+    insert into results (test, passed) values ('A caregiver cannot change someone else''s morning nudge', true);
+  end;
   insert into results (test, passed) select 'A caregiver cannot see a managed child''s medicines unless chosen', count(*) = 0 from medications where name = 'Kit test medicine';
-  insert into results (test, passed) select 'A chosen caregiver sees the person''s health journal', count(*) = 1 from health_journal where person_id = ana;
+  insert into results (test, passed) select 'A chosen caregiver sees the person''s health journal', count(*) = 2 from health_journal where person_id = ana;
   update health_journal set title = 'Changed by Ben' where person_id = ana;
   get diagnostics changed = row_count;
   insert into results (test, passed) values ('A caregiver cannot change the journal directly', changed = 0);
@@ -238,6 +262,12 @@ begin
     insert into results (test, passed) values ('Only the pet''s owner or a manager chooses its caregivers', false);
   exception when others then
     insert into results (test, passed) values ('Only the pet''s owner or a manager chooses its caregivers', true);
+  end;
+  begin
+    perform set_health_morning_nudge(ana, false);
+    insert into results (test, passed) values ('A manager cannot choose another adult''s morning nudge', false);
+  exception when others then
+    insert into results (test, passed) values ('A manager cannot choose another adult''s morning nudge', true);
   end;
   begin
     insert into medication_doses (medication_id, due_at, status) select id, now(), 'taken' from medications where name = 'Ana test medicine';

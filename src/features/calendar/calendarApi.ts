@@ -13,6 +13,8 @@ export interface CalendarEvent {
     all_day: boolean;
     created_by: string;
     source: 'veldrune' | 'google';
+    /** Set when the event is a health appointment added from the journal. */
+    health_person_id: string | null;
 }
 
 export interface NewEvent {
@@ -49,7 +51,7 @@ export interface PullResult {
 export async function fetchEvents(householdId: string): Promise<CalendarEvent[]> {
     const { data, error } = await supabase
         .from('events')
-        .select('id, household_id, title, starts_at, ends_at, all_day, created_by, source')
+        .select('id, household_id, title, starts_at, ends_at, all_day, created_by, source, health_person_id')
         .eq('household_id', householdId)
         .order('starts_at');
     if (error) throw error;

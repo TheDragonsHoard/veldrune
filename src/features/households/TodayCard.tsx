@@ -21,6 +21,19 @@ import { useAccess } from '../members/useAccess';
 import { useForecast, usePersonalWeatherSpot } from '../weather/weatherApi';
 import { fahrenheit, todayWeather, weatherKind, type WeatherKind, type WeatherPeriod } from '../weather/weatherMath';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** "Today at 9:00 AM", or the weekday and date for a later visit. */
+function appointmentWhen(startsAt: string): string {
+    const at = new Date(startsAt);
+    const now = new Date();
+    const day = at.toDateString() === now.toDateString()
+        ? 'Today'
+        : at.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    return `${day} at ${time}`;
+}
+
 const ICONS: Record<WeatherKind, ReactNode> = {
     storm: <StormIcon />,
     snow: <SnowIcon />,
@@ -50,6 +63,17 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
     const today = dayKey(now);
     const { events, loading } = useEvents(householdId);
     const todays = useMemo(() => groupEventsByDay(events).get(today) ?? [], [events, today]);
+    // The next visit added from Health > Journal, already on the calendar, as a line of its own.
+    const nextAppointment = useMemo(() => {
+        const limit = now.getTime() + 60 * DAY_MS;
+        return (
+            events.find((event) => {
+                if (!event.health_person_id) return false;
+                const at = new Date(event.starts_at).getTime();
+                return at >= now.getTime() && at <= limit;
+            }) ?? null
+        );
+    }, [events, now]);
 
     return (
         <Card elevated className="today-card">
@@ -87,6 +111,28 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
                         </ul>
                     )}
                 </section>
+
+                {nextAppointment && (
+                    <section className="today-section" aria-labelledby="today-health">
+                        <div className="today-section__head">
+                            <h3 id="today-health" className="today-section__title">
+                                Next health appointment
+                            </h3>
+                            <Link to={`/h/${householdId}/health?tab=journal`} className="link today-section__more">
+                                Health journal
+                            </Link>
+                        </div>
+                        <p className="today-appointment">
+                            <Link
+                                to={`/h/${householdId}/calendar?event=${nextAppointment.id}`}
+                                className="link"
+                            >
+                                {nextAppointment.title}
+                            </Link>
+                            <span className="muted"> · {appointmentWhen(nextAppointment.starts_at)}</span>
+                        </p>
+                    </section>
+                )}
 
                 {children}
             </Stack>

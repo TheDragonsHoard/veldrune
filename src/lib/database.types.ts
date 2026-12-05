@@ -1557,17 +1557,20 @@ export type Database = {
         Row: {
           event_id: string
           person_id: string
+          reminder_kind: string
           sent_at: string
         }
         ComputedFields: never
         Insert: {
           event_id: string
           person_id: string
+          reminder_kind?: string
           sent_at?: string
         }
         Update: {
           event_id?: string
           person_id?: string
+          reminder_kind?: string
           sent_at?: string
         }
         Relationships: [
@@ -1596,6 +1599,7 @@ export type Database = {
           household_id: string
           id: string
           kind: string
+          medication_id: string | null
           occurred_on: string
           person_id: string
           resolved_at: string | null
@@ -1610,6 +1614,7 @@ export type Database = {
           household_id: string
           id?: string
           kind: string
+          medication_id?: string | null
           occurred_on?: string
           person_id: string
           resolved_at?: string | null
@@ -1623,6 +1628,7 @@ export type Database = {
           household_id?: string
           id?: string
           kind?: string
+          medication_id?: string | null
           occurred_on?: string
           person_id?: string
           resolved_at?: string | null
@@ -1651,9 +1657,43 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "health_journal_medication_id_fkey"
+            columns: ["medication_id"]
+            isOneToOne: false
+            referencedRelation: "medications"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "health_journal_person_id_fkey"
             columns: ["person_id"]
             isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_nudge_settings: {
+        Row: {
+          morning_nudge: boolean
+          person_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          morning_nudge?: boolean
+          person_id: string
+          updated_at?: string
+        }
+        Update: {
+          morning_nudge?: boolean
+          person_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_nudge_settings_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: true
             referencedRelation: "people"
             referencedColumns: ["id"]
           },
@@ -5270,8 +5310,10 @@ export type Database = {
       health_journal_people: {
         Args: { hid: string }
         Returns: {
+          can_edit: boolean
           display_name: string
           is_me: boolean
+          morning_nudge: boolean
           person_id: string
         }[]
       }
@@ -5659,6 +5701,7 @@ export type Database = {
           event_input?: string
           hid: string
           kind_input: string
+          medication_input?: string
           person_input: string
           title_input: string
         }
@@ -5955,6 +5998,10 @@ export type Database = {
       }
       set_health_journal_resolved: {
         Args: { entry_id_input: string; resolved_input: boolean }
+        Returns: undefined
+      }
+      set_health_morning_nudge: {
+        Args: { on_input: boolean; person_input: string }
         Returns: undefined
       }
       set_medication_caregivers: {

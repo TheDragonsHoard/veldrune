@@ -65,6 +65,7 @@ const tables: Record<string, Row[]> = {
         { id: 'e2', household_id: H, title: 'Soccer practice', starts_at: iso(0, 17, 30), ends_at: iso(0, 19), all_day: false, created_by: 'p2', source: 'google' },
         { id: 'e3', household_id: H, title: 'Grandma visits', starts_at: `${day(2)}T00:00:00+00:00`, ends_at: `${day(5)}T00:00:00+00:00`, all_day: true, created_by: 'p1', source: 'google' },
         { id: 'e4', household_id: H, title: 'Parent-teacher conference with a long title', starts_at: iso(6, 15), ends_at: iso(6, 16), all_day: false, created_by: 'p2', source: 'veldrune' },
+        { id: 'e5', household_id: H, title: 'Dr. Patel — Pediatrician', starts_at: iso(3, 10), ends_at: null, all_day: false, created_by: 'p1', source: 'veldrune', health_person_id: 'p3' },
     ],
     stores: [
         { id: 's1', household_id: H, name: 'Costco', created_by: 'p1' },
@@ -309,9 +310,11 @@ const tables: Record<string, Row[]> = {
         { id: 'pet2', household_id: H, name: 'Luna', species: 'cat', notes: null, owner_id: 'p2' },
     ],
     health_journal: [
-        { id: 'hj1', household_id: H, person_id: 'p1', kind: 'episode', occurred_on: '2026-12-01', title: 'Seizure after breakfast', details: 'Lasted about a minute; rested afterwards.', event_id: null, resolved_at: null, created_by: 'p1' },
-        { id: 'hj2', household_id: H, person_id: 'p1', kind: 'question', occurred_on: '2026-11-28', title: 'Ask about the dizzy spells', details: 'Worse when standing up quickly.', event_id: null, resolved_at: null, created_by: 'p1' },
+        { id: 'hj1', household_id: H, person_id: 'p1', kind: 'episode', occurred_on: '2026-12-01', title: 'Seizure after breakfast', details: 'Lasted about a minute; rested afterwards.', event_id: null, medication_id: null, resolved_at: null, created_by: 'p1' },
+        { id: 'hj2', household_id: H, person_id: 'p1', kind: 'question', occurred_on: '2026-11-28', title: 'Ask about the dizzy spells', details: 'Worse when standing up quickly.', event_id: null, medication_id: 'md1', resolved_at: null, created_by: 'p1' },
     ],
+    // The morning nudge is on for Philip, who asked for it (health_journal_links)
+    health_nudge_settings: [{ person_id: 'p1', morning_nudge: true, updated_at: iso(-2) }],
     pet_conditions: [
         { id: 'pc1', household_id: H, pet_id: 'pet1', name: 'Arthritis', notes: 'Stiff in the mornings', active: true },
     ],
@@ -422,9 +425,10 @@ const tables: Record<string, Row[]> = {
 const rpcs: Record<string, (args: Row) => unknown> = {
     // The health journal's whose-journal picker: Philip's, and Ana's as his caregiver
     health_journal_people: () => [
-        { person_id: 'p1', display_name: 'Philip', is_me: true },
-        { person_id: 'p2', display_name: 'Ana', is_me: false },
+        { person_id: 'p1', display_name: 'Philip', is_me: true, can_edit: true, morning_nudge: true },
+        { person_id: 'p2', display_name: 'Ana', is_me: false, can_edit: false, morning_nudge: false },
     ],
+    set_health_morning_nudge: () => null,
     // The overview's setup guide: half done, so the checks see it
     setup_progress: () => ({ dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false }),
     dismiss_setup: () => null,

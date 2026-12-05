@@ -484,6 +484,10 @@
     border-top: 1px solid var(--color-border);
 }
 
+.health-journal__nudge {
+    font-size: var(--text-sm);
+}
+
 .health-journal__pick {
     display: flex;
     flex-direction: column;

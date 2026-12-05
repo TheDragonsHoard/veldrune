@@ -3,11 +3,14 @@ import { Alert, Button, FormField, Input, useConfirm } from '../../components/ui
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { createAppointment, deleteEvent, fetchMyPersonId, updateAppointment } from '../calendar/calendarApi';
+import { useMeds } from '../meds/medsApi';
 import {
     deleteHealthEntry,
     refreshAppointments,
+    refreshHealthJournalPeople,
     saveHealthEntry,
     setHealthEntryResolved,
+    setHealthMorningNudge,
     useHealthJournal,
     useHealthJournalPeople,
     type HealthAppointment,
@@ -79,17 +82,39 @@ export function HealthJournal({ householdId }: { householdId: string }) {
     // A caregiver (or a manager) may open someone else's journal from the picker
     const subject = who ?? people.find((p) => p.is_me)?.person_id ?? person.data ?? null;
     const journal = useHealthJournal(householdId, subject);
+    const meds = useMeds(householdId).meds;
 
     const [kind, setKind] = useState<HealthEntryKind>('episode');
     const [day, setDay] = useState(todayLocal());
     const [title, setTitle] = useState('');
     const [details, setDetails] = useState('');
     const [appointmentId, setAppointmentId] = useState('');
+    const [medicationId, setMedicationId] = useState('');
     const [busy, setBusy] = useState(false);
+    const [nudgeBusy, setNudgeBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const appointments = journal.appointments;
     const appointmentTitle = new Map(appointments.map((a) => [a.id, a.title]));
+    const subjectMeds = meds.filter((med) => med.person_id === subject);
+    const medicationName = new Map(
+        meds.map((med) => [med.id, med.dose ? `${med.name} ${med.dose}` : med.name]),
+    );
+    const subjectRow = people.find((option) => option.person_id === subject);
+
+    async function setNudge(on: boolean) {
+        if (!subject) return;
+        setNudgeBusy(true);
+        setError(null);
+        try {
+            await setHealthMorningNudge(subject, on);
+            await refreshHealthJournalPeople(householdId);
+        } catch (err) {
+            setError(getErrorMessage(err));
+        } finally {
+            setNudgeBusy(false);
+        }
+    }
 
     async function run(action: () => Promise<unknown>) {
         setBusy(true);
@@ -116,10 +141,12 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                 title: title.trim(),
                 details: details.trim(),
                 eventId: appointmentId || null,
+                medicationId: medicationId || null,
             });
             setTitle('');
             setDetails('');
             setAppointmentId('');
+            setMedicationId('');
         });
     }
 
@@ -150,7 +177,10 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                         id="journalWho"
                         className="input"
                         value={subject ?? ''}
-                        onChange={(e) => setWho(e.target.value || null)}
+                        onChange={(e) => {
+                            setWho(e.target.value || null);
+                            setMedicationId('');
+                        }}
                     >
                         {people.map((option) => (
                             <option key={option.person_id} value={option.person_id}>
@@ -212,6 +242,24 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                                 ))}
                             </select>
                         </FormField>
+                        {subjectMeds.length > 0 && (
+                            <FormField label="About a medicine" htmlFor="journalMedicine" hint="Optional">
+                                <select
+                                    id="journalMedicine"
+                                    className="input"
+                                    value={medicationId}
+                                    onChange={(e) => setMedicationId(e.target.value)}
+                                >
+                                    <option value="">None</option>
+                                    {subjectMeds.map((med) => (
+                                        <option key={med.id} value={med.id}>
+                                            {med.name}
+                                            {med.dose ? ` · ${med.dose}` : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </FormField>
+                        )}
                     </div>
                     <FormField label="What happened, or what to remember" htmlFor="journalDetails" hint="Optional">
                         <textarea
@@ -233,6 +281,7 @@ export function HealthJournal({ householdId }: { householdId: string }) {
             <QuestionsSection
                 questions={questions}
                 appointmentTitle={appointmentTitle}
+                medicationName={medicationName}
                 onAsked={markAsked}
                 onDelete={(entry) => void removeEntry(entry)}
             />
@@ -240,6 +289,7 @@ export function HealthJournal({ householdId }: { householdId: string }) {
             <EpisodesSection
                 entries={others}
                 appointmentTitle={appointmentTitle}
+                medicationName={medicationName}
                 onDelete={(entry) => void removeEntry(entry)}
             />
 
@@ -249,6 +299,10 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                     personId={subject}
                     entries={journal.entries}
                     appointments={appointments}
+                    nudge={subjectRow?.morning_nudge ?? false}
+                    canSetNudge={subjectRow?.can_edit ?? false}
+                    nudgeBusy={nudgeBusy}
+                    onNudge={(on) => void setNudge(on)}
                     onAdded={() => void refreshAppointments(householdId)}
                 />
             )}
@@ -259,11 +313,13 @@ export function HealthJournal({ householdId }: { householdId: string }) {
 function QuestionsSection({
     questions,
     appointmentTitle,
+    medicationName,
     onAsked,
     onDelete,
 }: {
     questions: HealthEntry[];
     appointmentTitle: Map<string, string>;
+    medicationName: Map<string, string>;
     onAsked: (entry: HealthEntry, asked: boolean) => void;
     onDelete: (entry: HealthEntry) => void;
 }) {
@@ -284,6 +340,9 @@ function QuestionsSection({
                                     key={entry.id}
                                     entry={entry}
                                     appointment={entry.event_id ? appointmentTitle.get(entry.event_id) : undefined}
+                                    medication={
+                                        entry.medication_id ? medicationName.get(entry.medication_id) : undefined
+                                    }
                                     onAsked={() => onAsked(entry, true)}
                                     onDelete={() => onDelete(entry)}
                                 />
@@ -299,6 +358,9 @@ function QuestionsSection({
                                         key={entry.id}
                                         entry={entry}
                                         appointment={entry.event_id ? appointmentTitle.get(entry.event_id) : undefined}
+                                        medication={
+                                            entry.medication_id ? medicationName.get(entry.medication_id) : undefined
+                                        }
                                         asked
                                         onAsked={() => onAsked(entry, false)}
                                         onDelete={() => onDelete(entry)}
@@ -316,10 +378,12 @@ function QuestionsSection({
 function EpisodesSection({
     entries,
     appointmentTitle,
+    medicationName,
     onDelete,
 }: {
     entries: HealthEntry[];
     appointmentTitle: Map<string, string>;
+    medicationName: Map<string, string>;
     onDelete: (entry: HealthEntry) => void;
 }) {
     return (
@@ -342,6 +406,11 @@ function EpisodesSection({
                                         About: {appointmentTitle.get(entry.event_id)}
                                     </span>
                                 )}
+                                {entry.medication_id && medicationName.get(entry.medication_id) && (
+                                    <span className="muted routine-row__detail">
+                                        Medicine: {medicationName.get(entry.medication_id)}
+                                    </span>
+                                )}
                             </div>
                             <div className="routine-row__actions">
                                 <Button variant="ghost" size="sm" onClick={() => onDelete(entry)}>
@@ -359,12 +428,14 @@ function EpisodesSection({
 function QuestionRow({
     entry,
     appointment,
+    medication,
     asked = false,
     onAsked,
     onDelete,
 }: {
     entry: HealthEntry;
     appointment?: string;
+    medication?: string;
     asked?: boolean;
     onAsked: () => void;
     onDelete: () => void;
@@ -378,6 +449,7 @@ function QuestionRow({
                 </span>
                 {entry.details && <p className="health-journal__details">{entry.details}</p>}
                 {appointment && <span className="muted routine-row__detail">About: {appointment}</span>}
+                {medication && <span className="muted routine-row__detail">Medicine: {medication}</span>}
             </div>
             <div className="routine-row__actions">
                 <Button variant="ghost" size="sm" onClick={onAsked}>
@@ -401,12 +473,20 @@ function AppointmentsSection({
     personId,
     entries,
     appointments,
+    nudge,
+    canSetNudge,
+    nudgeBusy,
+    onNudge,
     onAdded,
 }: {
     householdId: string;
     personId: string;
     entries: HealthEntry[];
     appointments: HealthAppointment[];
+    nudge: boolean;
+    canSetNudge: boolean;
+    nudgeBusy: boolean;
+    onNudge: (on: boolean) => void;
     onAdded: () => void;
 }) {
     const [title, setTitle] = useState('');
@@ -464,6 +544,7 @@ function AppointmentsSection({
                     title: entry.title,
                     details: entry.details ?? '',
                     eventId,
+                    medicationId: entry.medication_id,
                 });
                 linked += 1;
             }
@@ -544,6 +625,7 @@ function AppointmentsSection({
                 title: entry.title,
                 details: entry.details ?? '',
                 eventId,
+                medicationId: entry.medication_id,
             });
             onAdded();
         } catch (err) {
@@ -560,6 +642,22 @@ function AppointmentsSection({
                 An appointment added here goes on the household calendar, and to Google when it is connected. Tick any
                 journal entries to bring them along.
             </p>
+            {canSetNudge ? (
+                <label className="share-option health-journal__nudge">
+                    <input
+                        type="checkbox"
+                        checked={nudge}
+                        disabled={nudgeBusy}
+                        onChange={(e) => onNudge(e.target.checked)}
+                    />
+                    <span>
+                        Nudge the morning of, too
+                        <span className="muted"> · the day-before reminder always comes</span>
+                    </span>
+                </label>
+            ) : (
+                nudge && <p className="muted">A morning nudge is on for this person.</p>
+            )}
             <form className="health-journal__form" onSubmit={(e) => void submit(e)}>
                 {error && <Alert tone="error">{error}</Alert>}
                 <div className="chore-form__grid">

@@ -13,6 +13,7 @@ export interface HealthEntry {
     title: string;
     details: string | null;
     event_id: string | null;
+    medication_id: string | null;
     resolved_at: string | null;
 }
 
@@ -37,7 +38,7 @@ export async function fetchHealthJournal(householdId: string, personId: string):
     const [entries, appointments] = await Promise.all([
         supabase
             .from('health_journal')
-            .select('id, kind, occurred_on, title, details, event_id, resolved_at')
+            .select('id, kind, occurred_on, title, details, event_id, medication_id, resolved_at')
             .eq('household_id', householdId)
             .eq('person_id', personId)
             .order('occurred_on', { ascending: false })
@@ -77,6 +78,9 @@ export interface HealthPerson {
     person_id: string;
     display_name: string;
     is_me: boolean;
+    /** The person, or whoever looks after them, may change the morning nudge. */
+    can_edit: boolean;
+    morning_nudge: boolean;
 }
 
 /** Whose journals the viewer may open: their own, and anyone who named them a caregiver. */
@@ -88,7 +92,25 @@ export async function fetchHealthJournalPeople(householdId: string): Promise<Hea
 
 export function useHealthJournalPeople(householdId: string) {
     const query = useAsyncData(['health-journal-people', householdId], () => fetchHealthJournalPeople(householdId));
-    return { people: query.data ?? [], loading: query.loading, error: query.error };
+    return {
+        people: query.data ?? [],
+        loading: query.loading,
+        error: query.error,
+        refresh: query.refresh,
+    };
+}
+
+export async function refreshHealthJournalPeople(householdId: string): Promise<void> {
+    await queryClient.invalidateQueries({ queryKey: ['health-journal-people', householdId] });
+}
+
+/** The morning nudge is off unless the person (or whoever looks after them) asks for it. */
+export async function setHealthMorningNudge(personId: string, on: boolean): Promise<void> {
+    const { error } = await supabase.rpc('set_health_morning_nudge', {
+        person_input: personId,
+        on_input: on,
+    });
+    if (error) throw error;
 }
 
 export async function refreshHealthJournal(householdId: string, personId: string): Promise<void> {
@@ -104,6 +126,7 @@ export async function saveHealthEntry(input: {
     title: string;
     details: string;
     eventId: string | null;
+    medicationId: string | null;
 }): Promise<void> {
     const { error } = await supabase.rpc('save_health_journal_entry', {
         hid: input.householdId,
@@ -114,6 +137,7 @@ export async function saveHealthEntry(input: {
         title_input: input.title,
         details_input: input.details,
         event_input: sqlNull(input.eventId),
+        medication_input: sqlNull(input.medicationId),
     });
     if (error) throw error;
     await refreshHealthJournal(input.householdId, input.personId);

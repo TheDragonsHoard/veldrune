@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Card, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { formatMonthDay } from '../../lib/dates';
 import { categoryLabel } from '../budget/budgetMath';
-import { HouseholdShell } from '../households/HouseholdShell';
 import { isLowStock } from '../kitchen/pantryRules';
 import { usePantry } from '../kitchen/usePantry';
 import { formatCents } from '../shopping/money';
@@ -9,50 +9,32 @@ import { BarList, StackedColumns } from './charts';
 import { TREND_MONTHS, useTrendData, type TrendData } from './trendsApi';
 import { billsByCategory, countBy, itemStats, monthlySpending, priceChanges, storeStats } from './trendsMath';
 
-export function TrendsPage() {
-    return (
-        <HouseholdShell>
-            {(household) => <TrendsView householdId={household.id} />}
-        </HouseholdShell>
-    );
-}
-
-type Tab = 'spending' | 'stores' | 'items' | 'kitchen';
-
-const TABS: TabItem<Tab>[] = [
-    { key: 'spending', label: 'Spending' },
-    { key: 'stores', label: 'Stores' },
-    { key: 'items', label: 'Items' },
-    { key: 'kitchen', label: 'Kitchen' },
-];
-
-const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short' });
-const monthLong = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
-const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-
-function formatDay(isoDay: string): string {
-    const [y, m, d] = isoDay.slice(0, 10).split('-').map(Number);
-    return dayFormat.format(new Date(y, m - 1, d));
-}
-
-function TrendsView({ householdId }: { householdId: string }) {
+/** Spending trends, shown as the Budget tab's Trends section. */
+export function TrendsPanel({ householdId }: { householdId: string }) {
     const [params, setParams] = useSearchParams();
-    const requested = params.get('tab') as Tab | null;
+    const requested = params.get('trend') as Tab | null;
     const tab: Tab = TABS.some((t) => t.key === requested) ? (requested as Tab) : 'spending';
     const { data, loading, error } = useTrendData(householdId);
     const pantry = usePantry(householdId);
 
+    function selectTab(key: Tab) {
+        const next = new URLSearchParams(params);
+        if (key === 'spending') next.delete('trend');
+        else next.set('trend', key);
+        setParams(next, { replace: true });
+    }
+
     return (
         <Stack gap="lg">
             <header className="page-heading">
-                <p className="eyebrow">Household</p>
-                <h2>Trends</h2>
+                <p className="eyebrow">Money</p>
+                <h3>Trends</h3>
                 <p className="muted">The last {TREND_MONTHS} months: what you buy, where, and how it changes.</p>
             </header>
 
             {error && <Alert tone="error">{error}</Alert>}
 
-            <Tabs label="Trend sections" items={TABS} value={tab} onChange={(key) => setParams(key === 'spending' ? {} : { tab: key }, { replace: true })}>
+            <Tabs label="Trend sections" items={TABS} value={tab} onChange={selectTab}>
                 {loading || !data ? (
                     <div className="center">
                         <Spinner size="lg" />
@@ -69,6 +51,18 @@ function TrendsView({ householdId }: { householdId: string }) {
         </Stack>
     );
 }
+
+type Tab = 'spending' | 'stores' | 'items' | 'kitchen';
+
+const TABS: TabItem<Tab>[] = [
+    { key: 'spending', label: 'Spending' },
+    { key: 'stores', label: 'Stores' },
+    { key: 'items', label: 'Items' },
+    { key: 'kitchen', label: 'Kitchen' },
+];
+
+const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short' });
+const monthLong = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
 
 function NotEnough({ children }: { children: string }) {
     return (
@@ -181,7 +175,7 @@ function StoreTrends({ data, stores }: { data: TrendData; stores: { id: string; 
                                     <th scope="row">{nameOf(s.store_id)}</th>
                                     <td className="spend-table__num">{s.trips}</td>
                                     <td className="spend-table__num">{formatCents(s.averageTrip)}</td>
-                                    <td className="spend-table__num">{formatDay(s.lastVisit)}</td>
+                                    <td className="spend-table__num">{formatMonthDay(s.lastVisit)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -255,7 +249,7 @@ function KitchenTrends({ data, lowItems }: { data: TrendData; lowItems: string[]
                     {recipes.length === 0 ? (
                         <p className="muted">Press We made this on a recipe and it's counted here.</p>
                     ) : (
-                        <BarList rows={recipes.map((r) => ({ key: r.name, label: r.name, value: r.count, note: `last ${formatDay(r.last)}` }))} format={(v) => `${v}×`} />
+                        <BarList rows={recipes.map((r) => ({ key: r.name, label: r.name, value: r.count, note: `last ${formatMonthDay(r.last)}` }))} format={(v) => `${v}×`} />
                     )}
                 </Stack>
             </Card>

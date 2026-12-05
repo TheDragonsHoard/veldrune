@@ -215,8 +215,25 @@
         overscroll-behavior-x: contain;
         scroll-snap-type: x proximity;
         scrollbar-width: none;
-        /* Fade the right edge so it's clear there's more to swipe to */
+    }
+
+    /* Fade only the edge with more sections past it (HouseholdShell sets data-scroll) */
+    .household-nav[data-scroll~='more'] {
         mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+    }
+
+    .household-nav[data-scroll~='less'] {
+        mask-image: linear-gradient(to left, black calc(100% - var(--space-6)), transparent);
+    }
+
+    .household-nav[data-scroll~='less'][data-scroll~='more'] {
+        mask-image: linear-gradient(
+            to right,
+            transparent,
+            black var(--space-6),
+            black calc(100% - var(--space-6)),
+            transparent
+        );
     }
 
     .household-nav::-webkit-scrollbar {

@@ -5,6 +5,7 @@ import { Alert, Button, Card, FormField, Input, Spinner, Stack, Tabs, useConfirm
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
+import { ListsPanel } from '../lists/ListsPanel';
 import { useAccess } from '../members';
 import { CouponLine, PriceButton } from './ItemPricing';
 import { formatCents, totalsFor, totalsText } from './money';
@@ -28,10 +29,11 @@ import {
 import { useShopping } from './useShopping';
 import { VoiceAdd } from './voice/VoiceAdd';
 
-type Tab = 'list' | 'deals' | 'ad' | 'spending' | 'rewards';
+type Tab = 'list' | 'lists' | 'deals' | 'ad' | 'spending' | 'rewards';
 
 const SHOPPING_TABS: TabItem<Tab>[] = [
     { key: 'list', label: 'List' },
+    { key: 'lists', label: 'Lists' },
     { key: 'deals', label: 'Deals' },
     { key: 'ad', label: 'Weekly ad' },
     { key: 'spending', label: 'Spending' },
@@ -115,7 +117,9 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             value={tab}
             onChange={(key) => setParams(key === 'list' ? {} : { tab: key }, { replace: true })}
         >
-            {tab === 'spending' ? (
+            {tab === 'lists' ? (
+                <ListsPanel householdId={householdId} />
+            ) : tab === 'spending' ? (
                 <SpendingPanel householdId={householdId} stores={stores} />
             ) : tab === 'deals' ? (
                 <DealsPanel householdId={householdId} stores={stores} />

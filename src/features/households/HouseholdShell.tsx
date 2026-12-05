@@ -26,6 +26,30 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
         active?.scrollIntoView({ block: 'nearest', inline: 'center' });
     }, [pathname, loading]);
 
+    /*
+      On phones the links are one swipeable row. Mark which edges have more past
+      them so the fade only covers the side you can still swipe to; the last link
+      isn't dimmed once you reach it. Set on the element itself: this is scrolling
+      state, not render state.
+    */
+    useEffect(() => {
+        const nav = navRef.current;
+        if (!nav) return;
+        const update = () => {
+            const more = nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 2;
+            const less = nav.scrollLeft > 2;
+            nav.dataset.scroll = [less ? 'less' : '', more ? 'more' : ''].filter(Boolean).join(' ');
+        };
+        update();
+        nav.addEventListener('scroll', update, { passive: true });
+        const observer = new ResizeObserver(update);
+        observer.observe(nav);
+        return () => {
+            nav.removeEventListener('scroll', update);
+            observer.disconnect();
+        };
+    }, [pathname, loading]);
+
     if (loading) {
         return (
             <div className="full-page-center">
@@ -52,7 +76,6 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
         { to: `/h/${householdId}`, label: 'Overview', end: true },
         { to: `/h/${householdId}/calendar`, label: 'Calendar', end: false },
         { to: `/h/${householdId}/shopping`, label: 'Shopping', end: false },
-        { to: `/h/${householdId}/lists`, label: 'Lists', end: false },
         { to: `/h/${householdId}/kitchen`, label: 'Kitchen', end: false },
         { to: `/h/${householdId}/meals`, label: 'Meals', end: false },
         { to: `/h/${householdId}/pantry`, label: 'Pantry', end: false },
@@ -62,7 +85,6 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
         { to: `/h/${householdId}/garden`, label: 'Garden', end: false },
         { to: `/h/${householdId}/plants`, label: 'Houseplants', end: false },
         { to: `/h/${householdId}/budget`, label: 'Budget', end: false },
-        { to: `/h/${householdId}/trends`, label: 'Trends', end: false },
         { to: `/h/${householdId}/emergency`, label: 'Emergency', end: false },
         { to: `/h/${householdId}/manage`, label: 'Manage', end: false },
     ];

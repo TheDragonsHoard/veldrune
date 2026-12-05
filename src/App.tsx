@@ -1,5 +1,5 @@
 import { lazy, useEffect, type ComponentType } from 'react';
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell, AuthLayout, LegalLayout } from './components/layout';
 import { RequireAuth } from './features/auth/RequireAuth';
 
@@ -22,7 +22,6 @@ const pageLoaders = {
     CalendarPage: () => import('./features/calendar/CalendarPage'),
     NewHouseholdPage: () => import('./features/households/NewHouseholdPage'),
     ShoppingPage: () => import('./features/shopping/ShoppingPage'),
-    ListsPage: () => import('./features/lists/ListsPage'),
     KitchenPage: () => import('./features/kitchen/KitchenPage'),
     FindRecipesPage: () => import('./features/kitchen/FindRecipesPage'),
     CookNowPage: () => import('./features/suggest/CookNowPage'),
@@ -33,7 +32,6 @@ const pageLoaders = {
     PetsPage: () => import('./features/pets/PetsPage'),
     MessagesPage: () => import('./features/messages/MessagesPage'),
     BudgetPage: () => import('./features/budget/BudgetPage'),
-    TrendsPage: () => import('./features/trends/TrendsPage'),
     ManagePage: () => import('./features/households/ManagePage'),
     EmergencyPage: () => import('./features/emergency/EmergencyPage'),
     MealsPage: () => import('./features/meals/MealsPage'),
@@ -53,7 +51,7 @@ type PageName = keyof typeof pageLoaders;
 /** A page that downloads the first time it's shown. Pages are named exports. */
 function page(name: PageName) {
     return lazy(async () => {
-        const module = (await pageLoaders[name]()) as unknown as PageModule;
+        const module = (await pageLoaders[name]()) as PageModule;
         return { default: module[name] };
     });
 }
@@ -67,7 +65,6 @@ const HouseholdPage = page('HouseholdPage');
 const CalendarPage = page('CalendarPage');
 const NewHouseholdPage = page('NewHouseholdPage');
 const ShoppingPage = page('ShoppingPage');
-const ListsPage = page('ListsPage');
 const KitchenPage = page('KitchenPage');
 const FindRecipesPage = page('FindRecipesPage');
 const CookNowPage = page('CookNowPage');
@@ -78,7 +75,6 @@ const ChoresPage = page('ChoresPage');
 const PetsPage = page('PetsPage');
 const MessagesPage = page('MessagesPage');
 const BudgetPage = page('BudgetPage');
-const TrendsPage = page('TrendsPage');
 const ManagePage = page('ManagePage');
 const EmergencyPage = page('EmergencyPage');
 const MealsPage = page('MealsPage');
@@ -95,6 +91,25 @@ function OldHouseplantLink({ to }: { to: 'plant' | 'library' }) {
     const path = to === 'plant' ? `/h/${householdId}/plants/${plantId}` : `/h/${householdId}/plants/library/${encodeURIComponent(taxon)}`;
     return <Navigate to={path} replace />;
 }
+/**
+ * Lists and Trends moved into the Shopping and Budget tabs (Dec 4, 2026). Old
+ * bookmarks, shared links and notifications still land on the right section.
+ */
+function MovedLists() {
+    const { householdId = '' } = useParams();
+    const list = new URLSearchParams(useLocation().search).get('list');
+    return <Navigate to={`/h/${householdId}/shopping?tab=lists${list ? `&list=${encodeURIComponent(list)}` : ''}`} replace />;
+}
+
+const TREND_SECTIONS = ['spending', 'stores', 'items', 'kitchen'];
+
+function MovedTrends() {
+    const { householdId = '' } = useParams();
+    const section = new URLSearchParams(useLocation().search).get('tab');
+    const trend = section && TREND_SECTIONS.includes(section) ? `&trend=${section}` : '';
+    return <Navigate to={`/h/${householdId}/budget?tab=trends${trend}`} replace />;
+}
+
 const HouseplantPage = page('HouseplantPage');
 const SpeciesPage = page('SpeciesPage');
 const MedsPage = page('MedsPage');
@@ -155,7 +170,7 @@ export default function App() {
                     <Route path="/h/:householdId" element={<HouseholdPage />} />
                     <Route path="/h/:householdId/calendar" element={<CalendarPage />} />
                     <Route path="/h/:householdId/shopping" element={<ShoppingPage />} />
-                    <Route path="/h/:householdId/lists" element={<ListsPage />} />
+                    <Route path="/h/:householdId/lists" element={<MovedLists />} />
                     <Route path="/h/:householdId/kitchen" element={<KitchenPage />} />
                     <Route path="/h/:householdId/kitchen/find" element={<FindRecipesPage />} />
                     <Route path="/h/:householdId/kitchen/now" element={<CookNowPage />} />
@@ -164,7 +179,7 @@ export default function App() {
                     <Route path="/h/:householdId/chores" element={<ChoresPage />} />
                     <Route path="/h/:householdId/pets" element={<PetsPage />} />
                     <Route path="/h/:householdId/budget" element={<BudgetPage />} />
-                    <Route path="/h/:householdId/trends" element={<TrendsPage />} />
+                    <Route path="/h/:householdId/trends" element={<MovedTrends />} />
                     <Route path="/h/:householdId/manage" element={<ManagePage />} />
                     <Route path="/h/:householdId/emergency" element={<EmergencyPage />} />
                     <Route path="/h/:householdId/meals" element={<MealsPage />} />

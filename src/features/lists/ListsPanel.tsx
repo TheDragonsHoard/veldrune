@@ -4,7 +4,6 @@ import { ShareDialog } from '../messages/ShareDialog';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
-import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import {
     addListItem,
@@ -21,15 +20,11 @@ import {
 } from './listsApi';
 import { useLists } from './useLists';
 
-export function ListsPage() {
-    return (
-        <HouseholdShell>
-            {(household) => <ListsBoard householdId={household.id} />}
-        </HouseholdShell>
-    );
-}
-
-function ListsBoard({ householdId }: { householdId: string }) {
+/**
+ * Shared lists, shown as the Shopping tab's Lists section. The open list lives in
+ * ?list=, alongside the tab, so refreshing keeps it.
+ */
+export function ListsPanel({ householdId }: { householdId: string }) {
     const { lists, items, myPersonId, loading, error, refresh } = useLists(householdId);
     const access = useAccess(householdId);
     const canManage = access.can('manage_content');
@@ -37,7 +32,7 @@ function ListsBoard({ householdId }: { householdId: string }) {
     const [params, setParams] = useSearchParams();
     const [actionError, setActionError] = useState<string | null>(null);
 
-    // The open list lives in ?list= so a refresh keeps it; default to the first list
+    // Default to the first list, so opening the tab shows something to read
     const requested = params.get('list');
     const selected = lists.find((l) => l.id === requested) ?? lists[0] ?? null;
 
@@ -84,6 +79,9 @@ function ListsBoard({ householdId }: { householdId: string }) {
                     <header className="page-heading">
                         <p className="eyebrow">Shared</p>
                         <h2>Lists</h2>
+                        <p className="muted">
+                            Anything that isn't a shopping trip: packing, errands, gift ideas.
+                        </p>
                     </header>
 
                     {error && <Alert tone="error">{error}</Alert>}

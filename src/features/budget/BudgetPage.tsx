@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Alert, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
+import { TrendsPanel } from '../trends/TrendsPanel';
 import { BalancesView } from './BalancesView';
 import { BillsView } from './BillsView';
 import { BudgetSettingsView } from './BudgetSettingsView';
@@ -17,12 +18,13 @@ export function BudgetPage() {
     );
 }
 
-type Tab = 'month' | 'balances' | 'bills' | 'settings';
+type Tab = 'month' | 'balances' | 'bills' | 'trends' | 'settings';
 
 const TABS: TabItem<Tab>[] = [
     { key: 'month', label: 'Month' },
     { key: 'balances', label: 'Balances' },
     { key: 'bills', label: 'Bills' },
+    { key: 'trends', label: 'Trends' },
     { key: 'settings', label: 'Settings' },
 ];
 
@@ -109,6 +111,7 @@ function BudgetView({ householdId }: { householdId: string }) {
                         nameOf={people.nameOf}
                     />
                 )}
+                {tab === 'trends' && <TrendsPanel householdId={householdId} />}
                 {tab === 'settings' && (
                     <BudgetSettingsView householdId={householdId} me={people.me} isHost={isHost} members={people.members} />
                 )}

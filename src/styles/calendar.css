@@ -7,7 +7,7 @@
 
 :root {
     --calendar-width: min(100%, 22rem);
-    --calendar-cell: 2.4rem;
+    --calendar-cell: 3.2rem;
 }
 
 /* ---------- Month header ---------- */

@@ -1,19 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import {
-    CloudIcon,
-    FogIcon,
-    IceIcon,
-    MoonIcon,
-    PartlyIcon,
-    PartlyNightIcon,
-    RainIcon,
-    SnowIcon,
-    StormIcon,
-    SunIcon,
-    UmbrellaIcon,
-    WindIcon,
-} from '../../components/icons';
+import { UmbrellaIcon } from '../../components/icons';
 import { Card, Spinner, Stack } from '../../components/ui';
 import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarUtils';
 import { useEvents } from '../calendar/useEvents';
@@ -21,7 +8,8 @@ import { doseState, doseSummaryText, formatMoment, tallyDoses } from '../meds/me
 import { useMedDay } from '../meds/medsApi';
 import { useAccess } from '../members/useAccess';
 import { useForecast, usePersonalWeatherSpot } from '../weather/weatherApi';
-import { fahrenheit, todayWeather, weatherKind, type WeatherKind, type WeatherPeriod } from '../weather/weatherMath';
+import { WeatherIcon } from '../weather/WeatherIcon';
+import { fahrenheit, todayWeather } from '../weather/weatherMath';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -34,25 +22,6 @@ function appointmentWhen(startsAt: string): string {
         : at.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     return `${day} at ${time}`;
-}
-
-const ICONS: Record<WeatherKind, ReactNode> = {
-    storm: <StormIcon />,
-    snow: <SnowIcon />,
-    ice: <IceIcon />,
-    rain: <RainIcon />,
-    fog: <FogIcon />,
-    wind: <WindIcon />,
-    cloud: <CloudIcon />,
-    partly: <PartlyIcon />,
-    clear: <SunIcon />,
-};
-
-function weatherIcon(p: WeatherPeriod): ReactNode {
-    const kind = weatherKind(p.shortForecast);
-    if (!p.isDaytime && kind === 'clear') return <MoonIcon />;
-    if (!p.isDaytime && kind === 'partly') return <PartlyNightIcon />;
-    return ICONS[kind];
 }
 
 /**
@@ -274,35 +243,39 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
     const where = spot.source === 'device' ? 'where you are' : spot.source === 'zip' ? 'your ZIP' : 'home';
     return (
         <section className="today-weather" aria-label="Weather today">
-            <span className="today-weather__icon" aria-hidden="true">
-                {weatherIcon(main)}
+            {/* The forecast opens in full from here, for the same place */}
+            <Link className="today-weather__link" to={`/h/${householdId}/calendar/forecast`}>
+                <span className="today-weather__icon" aria-hidden="true">
+                    <WeatherIcon period={main} />
+                </span>
+                <span className="today-weather__main">
+                    <span className="today-weather__temps">
+                        {day && <span>High {fahrenheit(day)}°</span>}
+                        {night && <span>Low {fahrenheit(night)}°</span>}
+                    </span>
+                    <span className="today-weather__words">
+                        {main.shortForecast}
+                        {day && night && night.shortForecast && night.shortForecast !== day.shortForecast ? `, then ${night.shortForecast.toLowerCase()} tonight` : ''}
+                    </span>
+                    <span className="today-weather__open">See the full forecast</span>
+                </span>
+            </Link>
+            <span className="today-weather__place muted">
+                {place ? `${place} (${where})` : `Weather at ${where}`}
+                {spot.fallback && ` · ${spot.fallback}`} · {change}
             </span>
-            <span className="today-weather__main">
-                <span className="today-weather__temps">
-                    {day && <span>High {fahrenheit(day)}°</span>}
-                    {night && <span>Low {fahrenheit(night)}°</span>}
-                </span>
-                <span className="today-weather__words">
-                    {main.shortForecast}
-                    {day && night && night.shortForecast && night.shortForecast !== day.shortForecast ? `, then ${night.shortForecast.toLowerCase()} tonight` : ''}
-                </span>
-                <span className="today-weather__place muted">
-                    {place ? `${place} (${where})` : `Weather at ${where}`}
-                    {spot.fallback && ` · ${spot.fallback}`} · {change}
-                </span>
-                <span className="today-weather__more muted">
-                    {chance !== null && chance > 0 && (
-                        <span>
-                            <UmbrellaIcon /> {chance}% chance of rain or snow
-                        </span>
-                    )}
-                    {main.windSpeed && (
-                        <span>
-                            Wind {main.windDirection ? `${main.windDirection} ` : ''}
-                            {main.windSpeed}
-                        </span>
-                    )}
-                </span>
+            <span className="today-weather__more muted">
+                {chance !== null && chance > 0 && (
+                    <span>
+                        <UmbrellaIcon /> {chance}% chance of rain or snow
+                    </span>
+                )}
+                {main.windSpeed && (
+                    <span>
+                        Wind {main.windDirection ? `${main.windDirection} ` : ''}
+                        {main.windSpeed}
+                    </span>
+                )}
             </span>
         </section>
     );

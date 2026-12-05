@@ -30,6 +30,8 @@ import { calendarLines, MEAL_LABELS } from '../meals/mealMath';
 import { useMeals } from '../meals/mealsApi';
 import { MonthGrid } from './MonthGrid';
 import { useEvents } from './useEvents';
+import { useForecast, useWeatherPlace } from '../weather/weatherApi';
+import { dailyForecast } from '../weather/weatherMath';
 
 interface CalendarPanelProps {
     householdId: string;
@@ -101,6 +103,17 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     const cells = getMonthCells(month);
     const { meals } = useMeals(householdId, cells[0].key, cells[cells.length - 1].key);
     const mealDays = useMemo(() => new Set(meals.map((m) => m.day)), [meals]);
+
+    // The household's weather for the days the grid shows (the garden's place)
+    const weatherPlace = useWeatherPlace(householdId);
+    const { periods: forecastPeriods } = useForecast(
+        weatherPlace.data?.lat ?? null,
+        weatherPlace.data?.lon ?? null,
+    );
+    const weatherByDay = useMemo(
+        () => new Map(dailyForecast(forecastPeriods).map((day) => [day.key, day])),
+        [forecastPeriods],
+    );
     const selectedMeals = calendarLines(meals, selectedKey);
     const selectedEvents = eventsByDay.get(selectedKey) ?? [];
     const connected = status !== null;
@@ -244,6 +257,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                     todayKey={todayKey}
                     eventsByDay={eventsByDay}
                     mealDays={mealDays}
+                    weatherByDay={weatherByDay}
                     onMonthChange={setMonth}
                     onSelect={handleSelect}
                     onToday={() => handleSelect(today)}

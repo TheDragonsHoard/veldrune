@@ -44,6 +44,70 @@ export function fahrenheit(p: WeatherPeriod): number {
     return p.temperatureUnit === 'C' ? Math.round((p.temperature * 9) / 5 + 32) : p.temperature;
 }
 
+export interface ForecastDay {
+    /** The day's local key, YYYY-MM-DD. */
+    key: string;
+    high: number | null;
+    low: number | null;
+    day: WeatherPeriod | null;
+    night: WeatherPeriod | null;
+    kind: WeatherKind;
+    /** The highest chance of rain or snow that day, in percent. */
+    chance: number | null;
+    wind: string | null;
+    /** The Weather Service's longer words for the day. */
+    detail: string | null;
+}
+
+/**
+ * The forecast by day, for the calendar's cells and the forecast page. The
+ * Weather Service sends alternating day and night periods (up to seven days),
+ * which are paired here; a first night on its own keeps a null high.
+ */
+export function dailyForecast(periods: WeatherPeriod[], maxDays = 10): ForecastDay[] {
+    const days: ForecastDay[] = [];
+    const byKey = new Map<string, ForecastDay>();
+
+    for (const period of periods) {
+        if (days.length >= maxDays && !byKey.has(datePart(period.startTime))) break;
+        const key = datePart(period.startTime);
+        let day = byKey.get(key);
+        if (!day) {
+            day = {
+                key,
+                high: null,
+                low: null,
+                day: null,
+                night: null,
+                kind: 'clear',
+                chance: null,
+                wind: null,
+                detail: null,
+            };
+            byKey.set(key, day);
+            days.push(day);
+        }
+        if (period.isDaytime) day.day = period;
+        else day.night = period;
+    }
+
+    return days.map((day) => {
+        const shown = day.day ?? day.night;
+        const chances = [day.day, day.night]
+            .map((period) => period?.probabilityOfPrecipitation?.value)
+            .filter((value): value is number => typeof value === 'number');
+        return {
+            ...day,
+            high: day.day ? fahrenheit(day.day) : null,
+            low: day.night ? fahrenheit(day.night) : null,
+            kind: weatherKind(shown?.shortForecast),
+            chance: chances.length ? Math.max(...chances) : null,
+            wind: day.day?.windSpeed ?? day.night?.windSpeed ?? null,
+            detail: day.day?.detailedForecast ?? null,
+        };
+    });
+}
+
 export interface TodayWeather {
     /** Today's daytime period, unless the day is already over. */
     day: WeatherPeriod | null;

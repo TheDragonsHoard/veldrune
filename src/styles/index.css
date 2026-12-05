@@ -37,5 +37,6 @@
 @import './houseplants.css';
 @import './dialogs.css';
 @import './appearance.css';
+@import './forecast.css';
 /* Loaded last: phone, tablet and touch adjustments for every page */
 @import './responsive.css';

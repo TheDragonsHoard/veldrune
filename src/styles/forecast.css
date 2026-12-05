@@ -1,0 +1,95 @@
+/* Forecast page (Dec 5, 2026) and the calendar's weather line */
+
+.forecast-page {
+    max-width: var(--container-max);
+}
+
+.forecast__days {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--space-3);
+}
+
+.forecast-day {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    height: 100%;
+    padding: var(--space-4);
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.forecast-day__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+}
+
+.forecast-day__name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    letter-spacing: 0.04em;
+}
+
+.forecast-day__temps {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.forecast-day__icon {
+    display: inline-flex;
+    color: var(--color-primary);
+}
+
+.forecast-day__high {
+    font-weight: 600;
+}
+
+.forecast-day__low {
+    color: var(--color-text-muted);
+}
+
+.forecast-day__words {
+    margin: 0;
+}
+
+.forecast-day__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.forecast-day__detail {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+/* The high (or low, before dawn) under a calendar day's number */
+.calendar__weather {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: var(--text-xs);
+    line-height: 1;
+    color: var(--color-text-muted);
+}
+
+.calendar__day--selected .calendar__weather {
+    color: inherit;
+}
+
+@media (max-width: 600px) {
+    .forecast__days {
+        grid-template-columns: 1fr;
+    }
+}

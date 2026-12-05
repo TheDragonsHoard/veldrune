@@ -137,13 +137,40 @@
 .today-card__date { margin: 0; font-size: var(--text-xl); }
 
 .today-weather {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
+    display: grid;
+    gap: var(--space-2);
     padding: var(--space-3);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
+}
+
+/* The forecast block opens the full forecast, for the same spot */
+.today-weather__link {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+}
+
+.today-weather__open {
+    width: fit-content;
+    color: var(--color-primary);
+    font-size: var(--text-sm);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.today-weather__link:hover .today-weather__words,
+.today-weather__link:hover .today-weather__open {
+    text-decoration: underline;
+}
+
+.today-weather__link:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
 }
 
 .today-weather--empty { display: block; }
@@ -152,8 +179,26 @@
 .today-weather__main { display: grid; gap: var(--space-1); min-width: 0; }
 .today-weather__temps { display: flex; flex-wrap: wrap; gap: var(--space-3); font-weight: 600; font-size: var(--text-lg); }
 .today-weather__words { overflow-wrap: anywhere; }
-.today-weather__place { font-size: var(--text-sm); overflow-wrap: anywhere; }
-.today-weather__more { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+.today-weather__place {
+    padding-left: calc(2rem + var(--space-3));
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
+.today-weather__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding-left: calc(2rem + var(--space-3));
+    font-size: var(--text-sm);
+}
+
+@media (max-width: 600px) {
+    .today-weather__place,
+    .today-weather__more {
+        padding-left: 0;
+    }
+}
 
 .today-section { display: grid; gap: var(--space-2); }
 

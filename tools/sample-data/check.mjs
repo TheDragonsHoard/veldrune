@@ -31,6 +31,7 @@ const ALL_PAGES = [
     ['Dashboard', '/app', '.app-header'],
     ['Overview', '/h/h1', '.today-card'],
     ['Calendar', '/h/h1/calendar', '.calendar'],
+    ['Forecast', '/h/h1/calendar/forecast', '.forecast-day'],
     ['Shopping', '/h/h1/shopping', '.shop-item'],
     ['Spending', '/h/h1/shopping?tab=spending', '.spend-hero'],
     ['Deals', '/h/h1/shopping?tab=deals', '.deal-card'],
@@ -78,6 +79,7 @@ const ALL_PAGES = [
     ['Manage', '/h/h1/manage', '.manage-grid'],
     ['Emergency (old link)', '/h/h1/emergency', '.emergency-card'],
     ['Profile', '/account', '#profileName'],
+    ['Profile appearance', '/account?tab=appearance', '.appearance'],
     ['Profile health', '/account?tab=health', '.diet-checks'],
     ['Profile emergency', '/account?tab=emergency', '.emergency-form__group'],
     ['Profile weather', '/account?tab=weather', '.profile-choices'],
@@ -147,12 +149,24 @@ async function standInWeather(context) {
         }
         const d = new Date();
         const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const dayAfter = (offset) => {
+            const date = new Date(d);
+            date.setDate(d.getDate() + offset);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        };
+        const tomorrow = dayAfter(1);
         const periods = [
             { name: 'Today', startTime: `${day}T06:00:00-06:00`, isDaytime: true, temperature: 54, temperatureUnit: 'F', windSpeed: '5 to 10 mph', windDirection: 'SW', shortForecast: 'Partly Sunny', detailedForecast: 'Partly sunny, with a high near 54.', probabilityOfPrecipitation: { value: 20 } },
             { name: 'Tonight', startTime: `${day}T18:00:00-06:00`, isDaytime: false, temperature: 33, temperatureUnit: 'F', windSpeed: '5 mph', windDirection: 'NW', shortForecast: 'Mostly Clear', detailedForecast: 'Mostly clear, with a low around 33.', probabilityOfPrecipitation: { value: 10 } },
             // A hard freeze tomorrow night, so the houseplant advice shows
-            { name: 'Saturday', startTime: `${day}T06:00:00-06:00`, isDaytime: true, temperature: 38, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'N', shortForecast: 'Cloudy', probabilityOfPrecipitation: { value: 20 } },
-            { name: 'Saturday Night', startTime: `${day}T18:00:00-06:00`, isDaytime: false, temperature: 19, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'N', shortForecast: 'Clear', probabilityOfPrecipitation: { value: 0 } },
+            { name: 'Saturday', startTime: `${tomorrow}T06:00:00-06:00`, isDaytime: true, temperature: 38, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'N', shortForecast: 'Cloudy', probabilityOfPrecipitation: { value: 20 } },
+            { name: 'Saturday Night', startTime: `${tomorrow}T18:00:00-06:00`, isDaytime: false, temperature: 19, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'N', shortForecast: 'Clear', probabilityOfPrecipitation: { value: 0 } },
+            // A few more days, so the calendar and the forecast page have a week to show
+            { name: 'Sunday', startTime: `${dayAfter(2)}T06:00:00-06:00`, isDaytime: true, temperature: 46, temperatureUnit: 'F', windSpeed: '5 mph', windDirection: 'NW', shortForecast: 'Mostly Sunny', probabilityOfPrecipitation: { value: 0 } },
+            { name: 'Sunday Night', startTime: `${dayAfter(2)}T18:00:00-06:00`, isDaytime: false, temperature: 29, temperatureUnit: 'F', windSpeed: '5 mph', windDirection: 'NW', shortForecast: 'Partly Cloudy', probabilityOfPrecipitation: { value: 10 } },
+            { name: 'Monday', startTime: `${dayAfter(3)}T06:00:00-06:00`, isDaytime: true, temperature: 51, temperatureUnit: 'F', windSpeed: '10 to 15 mph', windDirection: 'S', shortForecast: 'Rain Likely', probabilityOfPrecipitation: { value: 60 } },
+            { name: 'Monday Night', startTime: `${dayAfter(3)}T18:00:00-06:00`, isDaytime: false, temperature: 35, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'S', shortForecast: 'Rain', probabilityOfPrecipitation: { value: 70 } },
+            { name: 'Tuesday', startTime: `${dayAfter(4)}T06:00:00-06:00`, isDaytime: true, temperature: 44, temperatureUnit: 'F', windSpeed: '10 mph', windDirection: 'W', shortForecast: 'Slight Chance Rain', probabilityOfPrecipitation: { value: 30 } },
         ];
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ properties: { periods } }) });
     });

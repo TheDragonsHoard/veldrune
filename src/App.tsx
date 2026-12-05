@@ -20,6 +20,7 @@ const pageLoaders = {
     DashboardPage: () => import('./features/dashboard/DashboardPage'),
     HouseholdPage: () => import('./features/households/HouseholdPage'),
     CalendarPage: () => import('./features/calendar/CalendarPage'),
+    ForecastPage: () => import('./features/weather/ForecastPage'),
     NewHouseholdPage: () => import('./features/households/NewHouseholdPage'),
     ShoppingPage: () => import('./features/shopping/ShoppingPage'),
     KitchenPage: () => import('./features/kitchen/KitchenPage'),
@@ -61,6 +62,7 @@ const ResetPasswordPage = page('ResetPasswordPage');
 const DashboardPage = page('DashboardPage');
 const HouseholdPage = page('HouseholdPage');
 const CalendarPage = page('CalendarPage');
+const ForecastPage = page('ForecastPage');
 const NewHouseholdPage = page('NewHouseholdPage');
 const ShoppingPage = page('ShoppingPage');
 const KitchenPage = page('KitchenPage');
@@ -196,6 +198,7 @@ export default function App() {
                     <Route path="/messages/:conversationId" element={<MessagesPage />} />
                     <Route path="/h/:householdId" element={<HouseholdPage />} />
                     <Route path="/h/:householdId/calendar" element={<CalendarPage />} />
+                    <Route path="/h/:householdId/calendar/forecast" element={<ForecastPage />} />
                     <Route path="/h/:householdId/shopping" element={<ShoppingPage />} />
                     <Route path="/h/:householdId/lists" element={<MovedLists />} />
                     <Route path="/h/:householdId/kitchen" element={<KitchenPage />} />

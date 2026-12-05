@@ -5,8 +5,8 @@
     npm run check:smoke -- --headed shows the browser while it runs
 
   It starts the sample server, then walks the paths that a broken route, cache
-  key or form would take down: the overview (including its kitchen bar and
-  recipe lookup), the shopping list (adding an item and opening Lists inside it),
+  key or form would take down: the overview, the Kitchen tab's overview (its book
+  and pantry one click in), the shopping list (adding an item and opening Lists inside it),
   the Kitchen sections and their old links, the budget and its Trends tab, the long dialogs,
   a recipe edit and variation, a pet routine, a chore, a home job and a reward,
   a conversation, and the old /lists and /trends links. Each step must show its

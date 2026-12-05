@@ -31,7 +31,7 @@ export async function deleteMyAccount(): Promise<void> {
         throw new Error(body?.error ?? error.message);
     }
     if (!data?.deleted) throw new Error(data?.error ?? 'Your account could not be deleted.');
-    forgetCache();
+    await forgetCache();
     queryClient.clear();
     // The sign-in is already gone on the server, so only this device's session is cleared
     await supabase.auth.signOut({ scope: 'local' });

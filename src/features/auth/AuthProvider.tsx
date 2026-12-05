@@ -11,9 +11,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        supabase.auth.getSession().then(({ data }) => {
+        supabase.auth.getSession().then(async ({ data }) => {
             // The data saved on this phone for this person, so pages show at once, even offline
-            if (data.session) restoreCache(data.session.user.id);
+            if (data.session) await restoreCache(data.session.user.id);
             setSession(data.session);
             setLoading(false);
         });
@@ -26,7 +26,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (currentUserId !== undefined && nextUserId !== currentUserId) {
                 queryClient.clear();
                 // Including the copies kept on the phone for offline use
-                forgetCache();
+                void forgetCache();
                 forgetQueuedTicks();
             }
             currentUserId = nextUserId;

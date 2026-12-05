@@ -7,95 +7,161 @@ import { queryClient } from './queryClient';
  * AuthProvider restores it only for that person and forgets it on sign-out or
  * when someone else signs in.
  *
- * Saved in localStorage. Data that's only useful for a moment (search results,
- * previews in dialogs) isn't saved, and nothing older than a week is restored.
- * Bump SCHEMA when cached data changes shape, so old copies are ignored.
+ * Each query is saved on its own in IndexedDB, a second after it last changed,
+ * so a change no longer rewrites everything stored (and Map/Set values need no
+ * tagging, since IndexedDB keeps them as they are). Data that's only useful for
+ * a moment (search results, previews in dialogs) isn't saved, and nothing older
+ * than a week is restored. Bump SCHEMA when cached data changes shape.
  */
 
-const STORAGE_KEY = 'veldrune-offline-cache';
-// 2 (Dec 3, 2026): ['meals', id, from, to] became a plain list (slots moved to their own key)
-// 3 (Dec 3, 2026): ['garden', id] gained varieties
-const SCHEMA = 3;
+const DB_NAME = 'veldrune-offline';
+const STORE = 'queries';
+const OLD_STORAGE_KEY = 'veldrune-offline-cache';
+// 4 (Dec 5, 2026): each query saved on its own in IndexedDB, not the whole cache in localStorage
+const SCHEMA = 4;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 1000;
 
 /** Keys not worth keeping: external searches and one-off previews. */
 const SKIP = new Set(['recipe-library', 'recipe-import', 'cook-plan', 'restock-plan', 'nutrition-foods', 'nutrition-search', 'suggest-typical', 'library-ingredients', 'suggest-library', 'library-meal']);
 
+type SavedQuery = DehydratedState['queries'][number];
+
 interface Saved {
     schema: number;
     userId: string;
     savedAt: number;
-    state: DehydratedState;
-}
-
-// Some cached values hold Maps and Sets (names by person, counts by recipe), which
-// JSON can't hold on its own, so they're tagged on the way out and rebuilt on the way in.
-function replacer(_key: string, value: unknown): unknown {
-    if (value instanceof Map) return { __map: [...value.entries()] };
-    if (value instanceof Set) return { __set: [...value.values()] };
-    return value;
-}
-
-function reviver(_key: string, value: unknown): unknown {
-    if (value && typeof value === 'object') {
-        if ('__map' in value) return new Map((value as { __map: [unknown, unknown][] }).__map);
-        if ('__set' in value) return new Set((value as { __set: unknown[] }).__set);
-    }
-    return value;
+    query: SavedQuery;
 }
 
 function worthKeeping(query: Query): boolean {
     return query.state.status === 'success' && !SKIP.has(String(query.queryKey[0]));
 }
 
+let db: Promise<IDBDatabase> | null = null;
+
+/** Opens the database, or resolves null if the phone won't store it (private browsing). */
+function openDb(): Promise<IDBDatabase> | null {
+    if (db) return db;
+    if (typeof indexedDB === 'undefined') return null;
+    db = new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+    return db;
+}
+
+function readAll(store: IDBObjectStore): Promise<Saved[]> {
+    return new Promise((resolve, reject) => {
+        const request = store.getAll();
+        request.onsuccess = () => resolve((request.result ?? []) as Saved[]);
+        request.onerror = () => reject(request.error);
+    });
+}
+
 /** Loads the saved copy into the cache, if it belongs to this person and is recent. */
-export function restoreCache(userId: string): void {
+export async function restoreCache(userId: string): Promise<void> {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const saved = JSON.parse(raw, reviver) as Saved;
-        if (saved.schema !== SCHEMA || saved.userId !== userId || Date.now() - saved.savedAt > MAX_AGE_MS) {
-            localStorage.removeItem(STORAGE_KEY);
-            return;
-        }
-        hydrate(queryClient, saved.state);
+        const database = await openDb();
+        if (!database) return;
+        const store = database.transaction(STORE, 'readonly').objectStore(STORE);
+        const saved = await readAll(store);
+        const now = Date.now();
+        const queries = saved
+            .filter((s) => s.schema === SCHEMA && s.userId === userId && now - s.savedAt <= MAX_AGE_MS)
+            .map((s) => s.query);
+        if (queries.length) hydrate(queryClient, { mutations: [], queries });
+        // Anything from another person, another schema or an older week isn't of use
+        if (queries.length !== saved.length) await forgetCache();
+        // The copy from before this version is read once and then dropped
+        if (!queries.length) migrateOldCopy(userId);
     } catch {
         // A damaged copy is simply dropped; the app loads fresh data instead
-        forgetCache();
+        await forgetCache();
     }
 }
 
-/** Saves the cache whenever it changes, a second after the last change. Returns a stop function. */
-export function startSavingCache(userId: string): () => void {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const save = () => {
+/** Reads the localStorage copy once, for phones that last opened the app before this change. */
+function migrateOldCopy(userId: string): void {
+    try {
+        const raw = localStorage.getItem(OLD_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw, (_key, value: unknown) => {
+            if (value && typeof value === 'object') {
+                if ('__map' in value) return new Map((value as { __map: [unknown, unknown][] }).__map);
+                if ('__set' in value) return new Set((value as { __set: unknown[] }).__set);
+            }
+            return value;
+        }) as { schema: number; userId: string; savedAt: number; state: DehydratedState };
+        if (parsed.userId === userId && Date.now() - parsed.savedAt <= MAX_AGE_MS) {
+            hydrate(queryClient, parsed.state);
+        }
+    } catch {
+        // An old copy that won't read is just dropped
+    } finally {
         try {
-            const state = dehydrate(queryClient, { shouldDehydrateQuery: worthKeeping });
-            const saved: Saved = { schema: SCHEMA, userId, savedAt: Date.now(), state };
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(saved, replacer));
+            localStorage.removeItem(OLD_STORAGE_KEY);
+        } catch {
+            // Nothing to remove
+        }
+    }
+}
+
+/** Saves each query as it changes, a second after the last change. Returns a stop function. */
+export function startSavingCache(userId: string): () => void {
+    const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+    const save = async (query: Query) => {
+        timers.delete(query.queryHash);
+        try {
+            const database = await openDb();
+            if (!database) return;
+            const state = dehydrate(queryClient, { shouldDehydrateQuery: (q) => q.queryHash === query.queryHash && worthKeeping(q) });
+            const record: Saved = { schema: SCHEMA, userId, savedAt: Date.now(), query: state.queries[0] };
+            if (!record.query) return;
+            const store = database.transaction(STORE, 'readwrite').objectStore(STORE);
+            await new Promise((resolve, reject) => {
+                const request = store.put(record, query.queryHash);
+                request.onsuccess = resolve;
+                request.onerror = () => reject(request.error);
+            });
         } catch {
             // Storage full or unavailable (private browsing): the app works, just not offline
-            forgetCache();
         }
     };
 
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
         if (event.type !== 'updated' && event.type !== 'removed') return;
-        clearTimeout(timer);
-        timer = setTimeout(save, SAVE_DELAY_MS);
+        const query = event.query;
+        clearTimeout(timers.get(query.queryHash));
+        if (event.type === 'removed') {
+            timers.delete(query.queryHash);
+            void openDb()?.then((database) => {
+                if (!database) return;
+                database.transaction(STORE, 'readwrite').objectStore(STORE).delete(query.queryHash);
+            });
+            return;
+        }
+        timers.set(query.queryHash, setTimeout(() => void save(query), SAVE_DELAY_MS));
     });
 
     return () => {
-        clearTimeout(timer);
+        for (const timer of timers.values()) clearTimeout(timer);
         unsubscribe();
     };
 }
 
-export function forgetCache(): void {
+export async function forgetCache(): Promise<void> {
     try {
-        localStorage.removeItem(STORAGE_KEY);
+        const database = await openDb();
+        if (database) database.transaction(STORE, 'readwrite').objectStore(STORE).clear();
+    } catch {
+        // Nothing to forget
+    }
+    try {
+        localStorage.removeItem(OLD_STORAGE_KEY);
     } catch {
         // Nothing to forget
     }

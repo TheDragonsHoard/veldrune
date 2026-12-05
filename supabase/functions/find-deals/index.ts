@@ -35,6 +35,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { krogerDeal, openPricesDeal, bestDeal, searchTerm, type FoundDeal, type KrogerProduct, type OpenPrice } from '../_shared/dealsMatch.ts';
 import { AD_SEARCHES, mergeAd, type AdItem, type AdProduct } from '../_shared/weeklyAd.ts';
 import { sameSecret } from '../_shared/secret.ts';
+import { adRow, dealRow } from '../_shared/dealRows.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -173,17 +174,7 @@ async function refreshAd(admin: SupabaseClient, householdId: string, shared?: Ma
 
     // When every search failed, keep the last ad rather than showing an empty one
     if (ad.failed < ad.searched) {
-        const rows = ad.items.map((i) => ({
-            product_id: i.productId,
-            department: i.department,
-            name: i.name,
-            brand: i.brand,
-            size: i.size,
-            sale_cents: i.saleCents,
-            regular_cents: i.regularCents,
-            image_url: i.imageUrl,
-            link: i.link,
-        }));
+        const rows = ad.items.map(adRow);
         const { error: replaceError } = await admin.rpc('replace_weekly_ad', {
             household_id_input: householdId,
             rows_input: rows,
@@ -259,21 +250,7 @@ async function checkHousehold(admin: SupabaseClient, householdId: string, watche
                 }
             }
             // A paid weekly-ad provider would add its lookup here, behind its own secret
-            return found.map(({ source, deal }) => ({
-                household_id: householdId,
-                item_key: item.item_key,
-                item_name: item.item_name,
-                reason: item.reason,
-                source,
-                product_name: deal.productName.slice(0, 200),
-                brand: deal.brand?.slice(0, 80) ?? null,
-                size: deal.size?.slice(0, 40) ?? null,
-                store_label: deal.storeLabel?.slice(0, 120) ?? null,
-                sale_cents: deal.saleCents,
-                regular_cents: deal.regularCents,
-                seen_on: deal.seenOn,
-                link: deal.link,
-            }));
+            return found.map(({ source, deal }) => dealRow(householdId, item, source, deal));
         })
     ).flatMap((r) => r ?? []);
 

@@ -14,6 +14,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { sendPush, type VapidKeys } from '../_shared/webPush.ts';
 import { sameSecret } from '../_shared/secret.ts';
+import { notificationLink } from '../_shared/notificationLink.ts';
 
 /** Push services cap messages at about 4 KB; previews are kept well under. */
 const MAX_BODY = 300;
@@ -37,24 +38,6 @@ interface NotificationRow {
 function contactUrl(): string {
     const candidates = [Deno.env.get('VAPID_SUBJECT'), Deno.env.get('APP_URL'), Deno.env.get('SUPABASE_URL')];
     return candidates.find((c) => c && /^(https:|mailto:)/.test(c)) ?? '';
-}
-
-/** Where tapping it goes: the same places as the bell (notificationsApi.ts notificationLink). */
-function linkFor(n: NotificationRow): string {
-    if (n.conversation_id) return `/messages/${n.conversation_id}`;
-    if (n.recipe_id && n.household_id) return `/h/${n.household_id}/kitchen/${n.recipe_id}`;
-    if (n.kind === 'budget_due' && n.household_id) return `/h/${n.household_id}/budget`;
-    if (n.kind === 'chores_done' && n.household_id) return `/h/${n.household_id}/chores`;
-    if (n.kind === 'pet_care' && n.household_id) return `/h/${n.household_id}/pets`;
-    if (n.kind === 'deals' && n.household_id) return `/h/${n.household_id}/shopping?tab=deals`;
-    if (n.kind === 'weekly_digest' && n.household_id) return `/h/${n.household_id}`;
-    if ((n.kind === 'plant_care' || n.kind === 'garden_plant') && n.household_id) return `/h/${n.household_id}/plants`;
-    if (n.kind.startsWith('garden_') && n.household_id) return `/h/${n.household_id}/garden`;
-    if (n.kind.startsWith('reward_') && n.household_id) return `/h/${n.household_id}/chores?tab=allowance`;
-    if (n.kind === 'home_due' && n.household_id) return `/h/${n.household_id}/chores?tab=home`;
-    if (n.kind.startsWith('med_') && n.household_id) return `/h/${n.household_id}/meds`;
-    if (n.kind === 'health_appointment' && n.household_id) return `/h/${n.household_id}/health?tab=journal`;
-    return n.household_id ? `/h/${n.household_id}` : '/app';
 }
 
 Deno.serve(async (req) => {
@@ -108,7 +91,7 @@ Deno.serve(async (req) => {
     const payload = {
         title: notification.title,
         body: body.length > MAX_BODY ? `${body.slice(0, MAX_BODY - 1)}…` : body,
-        url: linkFor(notification),
+        url: notificationLink(notification) ?? '/app',
         // One notification on the phone per bell item: more messages replace it
         tag: notification.id,
     };

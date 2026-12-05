@@ -179,6 +179,13 @@
     margin-top: var(--space-2);
 }
 
+/* A phone call is the point of the card on a phone, so the number gets a full tap area */
+@media (pointer: coarse) {
+    .emergency-card__call {
+        min-height: var(--tap-min);
+    }
+}
+
 @media (max-width: 600px) {
     .emergency-card__row {
         grid-template-columns: 1fr;
@@ -193,11 +200,19 @@
 
 /* Black on white: a printed card may be the only copy to hand */
 @media print {
+    @page {
+        margin: 12mm;
+    }
+
     .app-header,
     .household-nav,
     .offline-bar,
     .emergency-page__actions,
-    .emergency-card__badges button {
+    .emergency-card__badges button,
+    .emergency-intro,
+    /* An open editor is never what someone meant to print */
+    .dialog-overlay,
+    [role='dialog'] {
         display: none !important;
     }
 
@@ -206,15 +221,25 @@
         color: #000;
     }
 
+    /* Every colour on the card prints black, whatever the screen theme */
+    .emergency-list,
+    .emergency-card,
+    .emergency-card * {
+        color: #000 !important;
+    }
+
     .emergency-list {
         grid-template-columns: 1fr;
         gap: 1.5rem;
     }
 
     .emergency-card {
-        border-color: #000;
+        border: 1px solid #000;
+        border-radius: 0;
         background: #fff;
         box-shadow: none;
+        break-inside: avoid;
+        page-break-inside: avoid;
     }
 
     .emergency-card__allergies {
@@ -223,7 +248,18 @@
         color: #000;
     }
 
+    .emergency-badge {
+        border-color: #000;
+        background: none;
+    }
+
     .emergency-card__call {
         color: #000;
+        text-decoration: underline;
+    }
+
+    /* A phone icon prints as a smudge at text size; the number is the point */
+    .emergency-card__call svg {
+        display: none;
     }
 }

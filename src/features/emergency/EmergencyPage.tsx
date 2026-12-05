@@ -34,7 +34,7 @@ function EmergencyView({ householdId }: { householdId: string }) {
             <header className="page-heading">
                 <p className="eyebrow">Household</p>
                 <h2>Emergency info</h2>
-                <p className="muted">
+                <p className="muted emergency-intro">
                     What a babysitter, a neighbour or a paramedic would need to know. Allergies always show; each person chooses whether the
                     rest of their card, their medicines and their conditions do. Nothing here leaves Veldrune.
                 </p>

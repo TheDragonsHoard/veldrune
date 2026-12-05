@@ -33,6 +33,11 @@ describe('matchesItem', () => {
         expect(matchesItem('bananas', 'Kroger Banana 1 lb')).toBe(true);
         expect(matchesItem('bread', 'Oroweat Oatnut Whole Grain Bread')).toBe(true);
         expect(matchesItem('coffee', 'Peet\'s Ground Coffee')).toBe(true);
+    });
+
+    it('still matches a product that is a named form of the watched item', () => {
+        expect(matchesItem('chocolate milk', 'TruMoo Chocolate Milk')).toBe(true);
+        expect(matchesItem('banana bread', 'Oroweat Banana Bread')).toBe(true);
         expect(matchesItem('toilet paper', 'Charmin Ultra Soft Toilet Paper 6 Mega XL Rolls')).toBe(true);
         expect(matchesItem('coffee', "Peet's Coffee, Big Bang, Medium Roast Ground Coffee - 10.5oz Bag")).toBe(true);
         expect(matchesItem('eggs', 'Kroger Grade A Large Eggs 12 ct')).toBe(true);

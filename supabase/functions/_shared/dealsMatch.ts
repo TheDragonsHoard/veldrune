@@ -87,8 +87,7 @@ const OTHER_FORMS = new Set([
     'cookie', 'cake', 'muffin', 'bread', 'cereal', 'granola', 'yogurt', 'ice', 'cream', 'sauce',
     'soup', 'syrup', 'jam', 'jelly', 'preserve', 'snack', 'chip', 'cracker', 'pie', 'pudding',
     'dressing', 'marinade', 'seasoning', 'mix', 'powder', 'meal', 'entree', 'salad', 'stew',
-    'sandwich', 'pizza', 'taco', 'burrito', 'casserole', 'flavor', 'flavored', 'machine', 'maker',
-    'bowl', 'kit', 'candle', 'soap', 'shampoo', 'detergent', 'treat', 'topping', 'filling',
+    'sandwich', 'pizza', 'taco', 'burrito', 'casserole', 'machine', 'maker', 'bowl', 'kit',
 ]);
 
 /**

@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { PrintIcon } from '../../components/icons';
 import { Alert, Button, FormField, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { createAppointment, deleteEvent, fetchMyPersonId, updateAppointment } from '../calendar/calendarApi';
-import { useMeds } from '../meds/medsApi';
+import { useMeds, type Medication } from '../meds/medsApi';
 import {
     deleteHealthEntry,
     refreshAppointments,
@@ -45,6 +47,16 @@ const KINDS: { key: HealthEntryKind; label: string }[] = [
     { key: 'question', label: 'To ask the doctor' },
 ];
 
+/** What the in-place editor changes on an entry. */
+interface EntryInput {
+    kind: HealthEntryKind;
+    day: string;
+    title: string;
+    details: string;
+    eventId: string | null;
+    medicationId: string | null;
+}
+
 function todayLocal(): string {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -75,6 +87,7 @@ function timeLabel(startsAt: string): string {
  */
 export function HealthJournal({ householdId }: { householdId: string }) {
     const confirm = useConfirm();
+    const [params, setParams] = useSearchParams();
     const person = useAsyncData(['me', 'person-id'], fetchMyPersonId);
     const directory = useHealthJournalPeople(householdId);
     const people = directory.people;
@@ -92,6 +105,7 @@ export function HealthJournal({ householdId }: { householdId: string }) {
     const [medicationId, setMedicationId] = useState('');
     const [busy, setBusy] = useState(false);
     const [nudgeBusy, setNudgeBusy] = useState(false);
+    const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const appointments = journal.appointments;
@@ -101,6 +115,21 @@ export function HealthJournal({ householdId }: { householdId: string }) {
         meds.map((med) => [med.id, med.dose ? `${med.name} ${med.dose}` : med.name]),
     );
     const subjectRow = people.find((option) => option.person_id === subject);
+    // ?summary=<event id> keeps a visit summary open across a refresh
+    const summaryId = params.get('summary');
+    const summary = summaryId ? appointments.find((appointment) => appointment.id === summaryId) ?? null : null;
+
+    function openSummary(appointment: HealthAppointment) {
+        const next = new URLSearchParams(params);
+        next.set('summary', appointment.id);
+        setParams(next, { replace: true });
+    }
+
+    function closeSummary() {
+        const next = new URLSearchParams(params);
+        next.delete('summary');
+        setParams(next, { replace: true });
+    }
 
     async function setNudge(on: boolean) {
         if (!subject) return;
@@ -161,8 +190,28 @@ export function HealthJournal({ householdId }: { householdId: string }) {
         void run(() => setHealthEntryResolved(householdId, subject, entry.id, asked));
     }
 
+    function saveEntryEdit(entry: HealthEntry, input: EntryInput) {
+        if (!subject) return;
+        void run(async () => {
+            await saveHealthEntry({ householdId, personId: subject, id: entry.id, ...input });
+            setEditingEntryId(null);
+        });
+    }
+
     const questions = journal.entries.filter((entry) => entry.kind === 'question');
     const others = journal.entries.filter((entry) => entry.kind !== 'question');
+
+    if (summary) {
+        return (
+            <VisitSummary
+                appointment={summary}
+                personName={subjectRow?.display_name ?? 'You'}
+                entries={journal.entries}
+                meds={subjectMeds}
+                onBack={closeSummary}
+            />
+        );
+    }
 
     return (
         <div className="health-journal">
@@ -180,6 +229,12 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                         onChange={(e) => {
                             setWho(e.target.value || null);
                             setMedicationId('');
+                            setEditingEntryId(null);
+                            if (params.get('summary')) {
+                                const next = new URLSearchParams(params);
+                                next.delete('summary');
+                                setParams(next, { replace: true });
+                            }
                         }}
                     >
                         {people.map((option) => (
@@ -282,6 +337,13 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                 questions={questions}
                 appointmentTitle={appointmentTitle}
                 medicationName={medicationName}
+                appointments={appointments}
+                meds={subjectMeds}
+                editingId={editingEntryId}
+                busy={busy}
+                onEdit={(entry) => setEditingEntryId(entry.id)}
+                onCancelEdit={() => setEditingEntryId(null)}
+                onSave={saveEntryEdit}
                 onAsked={markAsked}
                 onDelete={(entry) => void removeEntry(entry)}
             />
@@ -290,6 +352,13 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                 entries={others}
                 appointmentTitle={appointmentTitle}
                 medicationName={medicationName}
+                appointments={appointments}
+                meds={subjectMeds}
+                editingId={editingEntryId}
+                busy={busy}
+                onEdit={(entry) => setEditingEntryId(entry.id)}
+                onCancelEdit={() => setEditingEntryId(null)}
+                onSave={saveEntryEdit}
                 onDelete={(entry) => void removeEntry(entry)}
             />
 
@@ -303,6 +372,7 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                     canSetNudge={subjectRow?.can_edit ?? false}
                     nudgeBusy={nudgeBusy}
                     onNudge={(on) => void setNudge(on)}
+                    onSummary={openSummary}
                     onAdded={() => void refreshAppointments(householdId)}
                 />
             )}
@@ -314,12 +384,26 @@ function QuestionsSection({
     questions,
     appointmentTitle,
     medicationName,
+    appointments,
+    meds,
+    editingId,
+    busy,
+    onEdit,
+    onCancelEdit,
+    onSave,
     onAsked,
     onDelete,
 }: {
     questions: HealthEntry[];
     appointmentTitle: Map<string, string>;
     medicationName: Map<string, string>;
+    appointments: HealthAppointment[];
+    meds: Medication[];
+    editingId: string | null;
+    busy: boolean;
+    onEdit: (entry: HealthEntry) => void;
+    onCancelEdit: () => void;
+    onSave: (entry: HealthEntry, input: EntryInput) => void;
     onAsked: (entry: HealthEntry, asked: boolean) => void;
     onDelete: (entry: HealthEntry) => void;
 }) {
@@ -343,6 +427,13 @@ function QuestionsSection({
                                     medication={
                                         entry.medication_id ? medicationName.get(entry.medication_id) : undefined
                                     }
+                                    appointments={appointments}
+                                    meds={meds}
+                                    editing={editingId === entry.id}
+                                    busy={busy}
+                                    onEdit={() => onEdit(entry)}
+                                    onCancelEdit={onCancelEdit}
+                                    onSave={(input) => onSave(entry, input)}
                                     onAsked={() => onAsked(entry, true)}
                                     onDelete={() => onDelete(entry)}
                                 />
@@ -361,6 +452,13 @@ function QuestionsSection({
                                         medication={
                                             entry.medication_id ? medicationName.get(entry.medication_id) : undefined
                                         }
+                                        appointments={appointments}
+                                        meds={meds}
+                                        editing={editingId === entry.id}
+                                        busy={busy}
+                                        onEdit={() => onEdit(entry)}
+                                        onCancelEdit={onCancelEdit}
+                                        onSave={(input) => onSave(entry, input)}
                                         asked
                                         onAsked={() => onAsked(entry, false)}
                                         onDelete={() => onDelete(entry)}
@@ -379,11 +477,25 @@ function EpisodesSection({
     entries,
     appointmentTitle,
     medicationName,
+    appointments,
+    meds,
+    editingId,
+    busy,
+    onEdit,
+    onCancelEdit,
+    onSave,
     onDelete,
 }: {
     entries: HealthEntry[];
     appointmentTitle: Map<string, string>;
     medicationName: Map<string, string>;
+    appointments: HealthAppointment[];
+    meds: Medication[];
+    editingId: string | null;
+    busy: boolean;
+    onEdit: (entry: HealthEntry) => void;
+    onCancelEdit: () => void;
+    onSave: (entry: HealthEntry, input: EntryInput) => void;
     onDelete: (entry: HealthEntry) => void;
 }) {
     return (
@@ -395,28 +507,44 @@ function EpisodesSection({
                 <ul className="list-reset health-journal__list">
                     {entries.map((entry) => (
                         <li key={entry.id} className="health-journal__entry">
-                            <div className="routine-row__body">
-                                <span className="routine-row__title">
-                                    {entry.title}
-                                    <span className="muted"> · {dayLabel(entry.occurred_on)}</span>
-                                </span>
-                                {entry.details && <p className="health-journal__details">{entry.details}</p>}
-                                {entry.event_id && appointmentTitle.get(entry.event_id) && (
-                                    <span className="muted routine-row__detail">
-                                        About: {appointmentTitle.get(entry.event_id)}
-                                    </span>
-                                )}
-                                {entry.medication_id && medicationName.get(entry.medication_id) && (
-                                    <span className="muted routine-row__detail">
-                                        Medicine: {medicationName.get(entry.medication_id)}
-                                    </span>
-                                )}
-                            </div>
-                            <div className="routine-row__actions">
-                                <Button variant="ghost" size="sm" onClick={() => onDelete(entry)}>
-                                    Delete
-                                </Button>
-                            </div>
+                            {editingId === entry.id ? (
+                                <EntryEditForm
+                                    entry={entry}
+                                    appointments={appointments}
+                                    meds={meds}
+                                    busy={busy}
+                                    onSave={(input) => onSave(entry, input)}
+                                    onCancel={onCancelEdit}
+                                />
+                            ) : (
+                                <>
+                                    <div className="routine-row__body">
+                                        <span className="routine-row__title">
+                                            {entry.title}
+                                            <span className="muted"> · {dayLabel(entry.occurred_on)}</span>
+                                        </span>
+                                        {entry.details && <p className="health-journal__details">{entry.details}</p>}
+                                        {entry.event_id && appointmentTitle.get(entry.event_id) && (
+                                            <span className="muted routine-row__detail">
+                                                About: {appointmentTitle.get(entry.event_id)}
+                                            </span>
+                                        )}
+                                        {entry.medication_id && medicationName.get(entry.medication_id) && (
+                                            <span className="muted routine-row__detail">
+                                                Medicine: {medicationName.get(entry.medication_id)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <div className="routine-row__actions">
+                                        <Button variant="ghost" size="sm" onClick={() => onEdit(entry)}>
+                                            Edit
+                                        </Button>
+                                        <Button variant="ghost" size="sm" onClick={() => onDelete(entry)}>
+                                            Delete
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
                         </li>
                     ))}
                 </ul>
@@ -429,6 +557,13 @@ function QuestionRow({
     entry,
     appointment,
     medication,
+    appointments,
+    meds,
+    editing = false,
+    busy = false,
+    onEdit,
+    onCancelEdit,
+    onSave,
     asked = false,
     onAsked,
     onDelete,
@@ -436,10 +571,31 @@ function QuestionRow({
     entry: HealthEntry;
     appointment?: string;
     medication?: string;
+    appointments: HealthAppointment[];
+    meds: Medication[];
+    editing?: boolean;
+    busy?: boolean;
+    onEdit: () => void;
+    onCancelEdit: () => void;
+    onSave: (input: EntryInput) => void;
     asked?: boolean;
     onAsked: () => void;
     onDelete: () => void;
 }) {
+    if (editing) {
+        return (
+            <li className="health-journal__entry">
+                <EntryEditForm
+                    entry={entry}
+                    appointments={appointments}
+                    meds={meds}
+                    busy={busy}
+                    onSave={onSave}
+                    onCancel={onCancelEdit}
+                />
+            </li>
+        );
+    }
     return (
         <li className="health-journal__entry">
             <div className="routine-row__body">
@@ -452,6 +608,9 @@ function QuestionRow({
                 {medication && <span className="muted routine-row__detail">Medicine: {medication}</span>}
             </div>
             <div className="routine-row__actions">
+                <Button variant="ghost" size="sm" onClick={onEdit}>
+                    Edit
+                </Button>
                 <Button variant="ghost" size="sm" onClick={onAsked}>
                     {asked ? 'Still open' : 'Asked'}
                 </Button>
@@ -460,6 +619,252 @@ function QuestionRow({
                 </Button>
             </div>
         </li>
+    );
+}
+
+/** One entry's fields, edited where it sits in the list. */
+function EntryEditForm({
+    entry,
+    appointments,
+    meds,
+    busy,
+    onSave,
+    onCancel,
+}: {
+    entry: HealthEntry;
+    appointments: HealthAppointment[];
+    meds: Medication[];
+    busy: boolean;
+    onSave: (input: EntryInput) => void;
+    onCancel: () => void;
+}) {
+    const [kind, setKind] = useState<HealthEntryKind>(entry.kind);
+    const [day, setDay] = useState(entry.occurred_on);
+    const [title, setTitle] = useState(entry.title);
+    const [details, setDetails] = useState(entry.details ?? '');
+    const [appointmentId, setAppointmentId] = useState(entry.event_id ?? '');
+    const [medicationId, setMedicationId] = useState(entry.medication_id ?? '');
+    const id = entry.id;
+
+    return (
+        <form
+            className="health-journal__form health-journal__edit"
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (!title.trim()) return;
+                onSave({
+                    kind,
+                    day,
+                    title: title.trim(),
+                    details: details.trim(),
+                    eventId: appointmentId || null,
+                    medicationId: medicationId || null,
+                });
+            }}
+        >
+            <div className="chore-form__grid">
+                <FormField label="What is this?" htmlFor={`entryKind-${id}`}>
+                    <select
+                        id={`entryKind-${id}`}
+                        className="input"
+                        value={kind}
+                        onChange={(e) => setKind(e.target.value as HealthEntryKind)}
+                    >
+                        {KINDS.map((option) => (
+                            <option key={option.key} value={option.key}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
+                </FormField>
+                <FormField label="Day" htmlFor={`entryDay-${id}`}>
+                    <Input
+                        id={`entryDay-${id}`}
+                        type="date"
+                        value={day}
+                        max={todayLocal()}
+                        onChange={(e) => setDay(e.target.value)}
+                    />
+                </FormField>
+                <FormField label="In a few words" htmlFor={`entryTitle-${id}`}>
+                    <Input
+                        id={`entryTitle-${id}`}
+                        maxLength={160}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                    />
+                </FormField>
+                <FormField label="About an appointment" htmlFor={`entryAppointment-${id}`} hint="Optional">
+                    <select
+                        id={`entryAppointment-${id}`}
+                        className="input"
+                        value={appointmentId}
+                        onChange={(e) => setAppointmentId(e.target.value)}
+                    >
+                        <option value="">None</option>
+                        {appointments.map((appointment) => (
+                            <option key={appointment.id} value={appointment.id}>
+                                {appointment.title} · {dayLabel(appointment.starts_at.slice(0, 10))}
+                            </option>
+                        ))}
+                    </select>
+                </FormField>
+                {meds.length > 0 && (
+                    <FormField label="About a medicine" htmlFor={`entryMedicine-${id}`} hint="Optional">
+                        <select
+                            id={`entryMedicine-${id}`}
+                            className="input"
+                            value={medicationId}
+                            onChange={(e) => setMedicationId(e.target.value)}
+                        >
+                            <option value="">None</option>
+                            {meds.map((med) => (
+                                <option key={med.id} value={med.id}>
+                                    {med.name}
+                                    {med.dose ? ` · ${med.dose}` : ''}
+                                </option>
+                            ))}
+                        </select>
+                    </FormField>
+                )}
+            </div>
+            <FormField label="What happened, or what to remember" htmlFor={`entryDetails-${id}`} hint="Optional">
+                <textarea
+                    id={`entryDetails-${id}`}
+                    className="input"
+                    rows={3}
+                    maxLength={2000}
+                    value={details}
+                    onChange={(e) => setDetails(e.target.value)}
+                />
+            </FormField>
+            <div className="routine-row__actions">
+                <Button type="submit" size="sm" variant="secondary" loading={busy} disabled={!title.trim()}>
+                    Save
+                </Button>
+                <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
+                    Cancel
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+function clockTime(time: string): string {
+    const [hour, minute] = time.split(':').map(Number);
+    if (!Number.isFinite(hour) || !Number.isFinite(minute)) return time;
+    return new Date(2000, 0, 1, hour, minute).toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
+
+/**
+ * The one-page summary to take to a visit: the open questions, the recent
+ * episodes and notes, and the medicines. It prints black on white on its own
+ * (health.css), whatever the screen theme.
+ */
+function VisitSummary({
+    appointment,
+    personName,
+    entries,
+    meds,
+    onBack,
+}: {
+    appointment: HealthAppointment;
+    personName: string;
+    entries: HealthEntry[];
+    meds: Medication[];
+    onBack: () => void;
+}) {
+    const [prepared] = useState(() =>
+        new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }),
+    );
+    const questions = entries
+        .filter((entry) => entry.kind === 'question' && entry.resolved_at === null)
+        .sort((a, b) => Number(b.event_id === appointment.id) - Number(a.event_id === appointment.id));
+    const episodes = entries.filter((entry) => entry.kind !== 'question').slice(0, 8);
+    const activeMeds = meds.filter((med) => med.active);
+
+    return (
+        <article className="health-journal visit-summary" aria-labelledby="visitSummaryTitle">
+            <div className="visit-summary__actions no-print">
+                <Button variant="ghost" size="sm" onClick={onBack}>
+                    Back to the journal
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => window.print()}>
+                    <PrintIcon /> Print
+                </Button>
+            </div>
+            <header className="visit-summary__head">
+                <p className="eyebrow">Health visit</p>
+                <h2 id="visitSummaryTitle">{appointment.title}</h2>
+                <p>
+                    {timeLabel(appointment.starts_at)} · {personName}
+                </p>
+                <p className="muted">Prepared {prepared}</p>
+            </header>
+
+            <section>
+                <h3>Questions to ask</h3>
+                {questions.length === 0 ? (
+                    <p className="muted">No questions written down.</p>
+                ) : (
+                    <ul className="visit-summary__list">
+                        {questions.slice(0, 12).map((entry) => (
+                            <li key={entry.id}>
+                                <strong>{entry.title}</strong>
+                                <span className="muted"> · {dayLabel(entry.occurred_on)}</span>
+                                {entry.event_id === appointment.id && <span className="muted"> · for this visit</span>}
+                                {entry.details && <p className="health-journal__details">{entry.details}</p>}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+
+            <section>
+                <h3>Recent episodes and notes</h3>
+                {episodes.length === 0 ? (
+                    <p className="muted">Nothing recorded yet.</p>
+                ) : (
+                    <ul className="visit-summary__list">
+                        {episodes.map((entry) => (
+                            <li key={entry.id}>
+                                <strong>{entry.title}</strong>
+                                <span className="muted"> · {dayLabel(entry.occurred_on)}</span>
+                                {entry.details && <p className="health-journal__details">{entry.details}</p>}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+
+            <section>
+                <h3>Medicines</h3>
+                {activeMeds.length === 0 ? (
+                    <p className="muted">No medicines listed.</p>
+                ) : (
+                    <ul className="visit-summary__list">
+                        {activeMeds.map((med) => (
+                            <li key={med.id}>
+                                <strong>{med.name}</strong>
+                                {med.dose && <span> {med.dose}</span>}
+                                {med.times.length > 0 && (
+                                    <span className="muted"> · {med.times.map(clockTime).join(', ')}</span>
+                                )}
+                                {med.instructions && <p className="health-journal__details">{med.instructions}</p>}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
+
+            <p className="muted visit-summary__note">
+                A record to take to the visit, not medical advice. Keep it with you, and ask your doctor about anything
+                that worries you.
+            </p>
+        </article>
     );
 }
 
@@ -477,6 +882,7 @@ function AppointmentsSection({
     canSetNudge,
     nudgeBusy,
     onNudge,
+    onSummary,
     onAdded,
 }: {
     householdId: string;
@@ -487,6 +893,7 @@ function AppointmentsSection({
     canSetNudge: boolean;
     nudgeBusy: boolean;
     onNudge: (on: boolean) => void;
+    onSummary: (appointment: HealthAppointment) => void;
     onAdded: () => void;
 }) {
     const [title, setTitle] = useState('');
@@ -820,6 +1227,13 @@ function AppointmentsSection({
                                             <div className="routine-row__actions">
                                                 <Button size="sm" variant="ghost" onClick={() => beginEdit(appointment)}>
                                                     Edit
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    onClick={() => onSummary(appointment)}
+                                                >
+                                                    Summary
                                                 </Button>
                                                 <Button
                                                     size="sm"

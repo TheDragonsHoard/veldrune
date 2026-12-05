@@ -488,6 +488,99 @@
     font-size: var(--text-sm);
 }
 
+/* Editing an entry where it sits */
+.health-journal__edit {
+    flex: 1;
+    min-width: 0;
+}
+
+.health-journal__entry .health-journal__edit {
+    width: 100%;
+}
+
+/* The printable visit summary */
+.visit-summary {
+    gap: var(--space-3);
+}
+
+.visit-summary section {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.visit-summary h2,
+.visit-summary h3 {
+    margin: 0;
+}
+
+.visit-summary__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.visit-summary__head {
+    display: grid;
+    gap: var(--space-1);
+}
+
+.visit-summary__head p {
+    margin: 0;
+}
+
+.visit-summary__list {
+    margin: 0;
+    padding-left: 1.1rem;
+    display: grid;
+    gap: var(--space-2);
+}
+
+.visit-summary__list li {
+    overflow-wrap: anywhere;
+}
+
+.visit-summary__note {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+/* Black on white, and the summary alone, whatever the screen theme */
+@media print {
+    @page {
+        margin: 14mm;
+    }
+
+    body:has(.visit-summary) * {
+        visibility: hidden;
+    }
+
+    body:has(.visit-summary) .visit-summary,
+    body:has(.visit-summary) .visit-summary * {
+        visibility: visible;
+    }
+
+    body:has(.visit-summary) .visit-summary {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        color: #000;
+    }
+
+    body:has(.visit-summary) .visit-summary,
+    body:has(.visit-summary) .visit-summary * {
+        color: #000 !important;
+    }
+
+    .visit-summary__actions {
+        display: none !important;
+    }
+
+    body:has(.visit-summary) {
+        background: #fff;
+    }
+}
+
 .health-journal__pick {
     display: flex;
     flex-direction: column;

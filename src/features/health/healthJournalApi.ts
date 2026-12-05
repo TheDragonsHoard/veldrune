@@ -21,6 +21,7 @@ export interface HealthAppointment {
     id: string;
     title: string;
     starts_at: string;
+    health_person_id: string | null;
 }
 
 export interface HealthJournalData {
@@ -45,8 +46,9 @@ export async function fetchHealthJournal(householdId: string, personId: string):
             .limit(200),
         supabase
             .from('events')
-            .select('id, title, starts_at')
+            .select('id, title, starts_at, health_person_id')
             .eq('household_id', householdId)
+            .eq('health_person_id', personId)
             .gte('starts_at', new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString())
             .order('starts_at')
             .limit(60),

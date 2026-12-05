@@ -1,7 +1,6 @@
 import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { getErrorMessage } from '../../lib/auth';
-import { fetchMyPersonId } from '../calendar/calendarApi';
 
 export type PetSpecies = 'dog' | 'cat' | 'other';
 export type RoutineKind = 'feed' | 'medication' | 'puppy_pads' | 'litter' | 'other';
@@ -268,5 +267,3 @@ export function subscribeToPetChanges(householdId: string, onChange: () => void)
         void supabase.removeChannel(channel);
     };
 }
-
-export { fetchMyPersonId };

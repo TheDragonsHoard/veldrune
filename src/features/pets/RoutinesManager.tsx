@@ -1,25 +1,14 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
-import {
-    KIND_LABELS,
-    TIME_LABELS,
-    WEEKDAY_SHORT,
-    deleteRoutine,
-    messageOf,
-    type Routine,
-} from './petsApi';
+import { KIND_LABELS, TIME_LABELS, WEEKDAY_SHORT, deleteRoutine, type Routine } from './petsApi';
+import { usePetAction } from './usePetAction';
 import type { PetsData } from './usePets';
 import { RoutineForm } from './RoutineForm';
 
 interface RoutinesManagerProps {
     householdId: string;
     data: PetsData;
-}
-
-interface Notice {
-    tone: 'success' | 'error';
-    text: string;
 }
 
 function scheduleText(r: Routine): string {
@@ -34,22 +23,7 @@ function scheduleText(r: Routine): string {
 export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
     const confirm = useConfirm();
     const [editingRoutine, setEditingRoutine] = useState<Routine | 'new' | null>(null);
-    const [busy, setBusy] = useState<string | null>(null);
-    const [notice, setNotice] = useState<Notice | null>(null);
-
-    async function run(key: string, action: () => Promise<unknown>, success: string) {
-        setBusy(key);
-        setNotice(null);
-        try {
-            await action();
-            setNotice({ tone: 'success', text: success });
-            await data.refresh();
-        } catch (err) {
-            setNotice({ tone: 'error', text: messageOf(err) });
-        } finally {
-            setBusy(null);
-        }
-    }
+    const { busy, notice, setNotice, run } = usePetAction(data.refresh);
 
     async function removeRoutine(routine: Routine) {
         if (!await confirm(`Delete "${routine.title}"? Past entries stay in the history.`)) return;

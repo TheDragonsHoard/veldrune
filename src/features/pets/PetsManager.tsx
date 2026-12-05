@@ -1,20 +1,10 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
-import {
-    SPECIES_LABELS,
-    deletePet,
-    messageOf,
-    setupDefaultPets,
-    type Pet,
-} from './petsApi';
-import { canAddPet, petsForViewer } from './petAccess';
+import { SPECIES_LABELS, deletePet, setupDefaultPets, type Pet } from './petsApi';
+import { canAddPet, canEditPet, petsForViewer } from './petAccess';
+import { usePetAction } from './usePetAction';
 import type { PetsData } from './usePets';
 import { PetForm } from './PetForm';
-
-interface Notice {
-    tone: 'success' | 'error';
-    text: string;
-}
 
 /**
  * The Pets tab's manager (owner, Dec 4, 2026): add a pet, edit it, say who it
@@ -36,22 +26,7 @@ export function PetsManager({
 }) {
     const confirm = useConfirm();
     const [editingPet, setEditingPet] = useState<Pet | 'new' | null>(null);
-    const [busy, setBusy] = useState<string | null>(null);
-    const [notice, setNotice] = useState<Notice | null>(null);
-
-    async function run(key: string, action: () => Promise<unknown>, success: string) {
-        setBusy(key);
-        setNotice(null);
-        try {
-            await action();
-            setNotice({ tone: 'success', text: success });
-            await data.refresh();
-        } catch (err) {
-            setNotice({ tone: 'error', text: messageOf(err) });
-        } finally {
-            setBusy(null);
-        }
-    }
+    const { busy, notice, setNotice, run } = usePetAction(data.refresh);
 
     async function removePet(pet: Pet) {
         if (
@@ -128,9 +103,11 @@ export function PetsManager({
                                     {pet.notes && <span className="muted">{pet.notes}</span>}
                                 </span>
                                 <span className="routine-manage__actions">
-                                    <Button variant="ghost" size="sm" onClick={() => setEditingPet(pet)}>
-                                        Edit
-                                    </Button>
+                                    {canEditPet(pet, data.myPersonId, canManage) && (
+                                        <Button variant="ghost" size="sm" onClick={() => setEditingPet(pet)}>
+                                            Edit
+                                        </Button>
+                                    )}
                                     {canManage && (
                                         <Button
                                             variant="ghost"

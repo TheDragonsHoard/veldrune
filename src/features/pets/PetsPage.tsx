@@ -4,7 +4,7 @@ import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { PetsBoard } from './PetsBoard';
 import { PetsManager } from './PetsManager';
-import { petsForViewer } from './petAccess';
+import { canAddPet } from './petAccess';
 import { RoutinesManager } from './RoutinesManager';
 import { usePets } from './usePets';
 import { usePetMedical } from './petMedicalApi';
@@ -31,8 +31,7 @@ function PetsView({ householdId }: { householdId: string }) {
     const medical = usePetMedical(householdId);
     const canManage = access.can('manage_content');
     // A pet's owner keeps its details up to date and can add another, so they get the Pets tab too
-    const ownsPet = petsForViewer(data.pets, data.myPersonId, canManage).length > 0;
-    const showTabs = canManage || ownsPet;
+    const canAddPets = canAddPet(data.pets, data.myPersonId, canManage);
     const tabs = canManage ? PET_TABS : PET_TABS.filter((tab) => tab.key !== 'routines');
 
     // The tab lives in the address (?tab=pets or routines), so refreshing keeps you on it
@@ -42,7 +41,7 @@ function PetsView({ householdId }: { householdId: string }) {
         ? requested === 'pets' || requested === 'routines'
             ? requested
             : 'today'
-        : requested === 'pets' && ownsPet
+        : requested === 'pets' && canAddPets
           ? 'pets'
           : 'today';
 
@@ -62,7 +61,7 @@ function PetsView({ householdId }: { householdId: string }) {
         <Stack gap="lg">
             {data.error && <p className="field__error">{data.error}</p>}
 
-            {showTabs ? (
+            {canAddPets ? (
                 <Tabs label="Pet sections" items={tabs} value={activeTab} onChange={selectTab}>
                     {activeTab === 'today' && (
                         <PetsBoard householdId={householdId} data={data} medical={medical} canManage={canManage} />

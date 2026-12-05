@@ -104,7 +104,8 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
 
     function openPush(routine: Routine) {
         setNotice(null);
-        setPushPerson('');
+        // A pet chore starts with the pet's owner, so it lands with the right person
+        setPushPerson(petOf(routine)?.owner_id ?? '');
         setPushingId(routine.id);
     }
 
@@ -315,6 +316,7 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
                                     <option key={m.person_id} value={m.person_id}>
                                         {m.display_name}
                                         {m.person_id === data.myPersonId ? ' (you)' : ''}
+                                        {m.person_id === petOf(routine)?.owner_id ? ' (owner)' : ''}
                                     </option>
                                 ))}
                             </select>
@@ -398,6 +400,7 @@ export function PetsBoard({ householdId, data, canManage }: PetsBoardProps) {
                         <div className="page-heading">
                             <p className="eyebrow">{SPECIES_LABELS[pet.species]}</p>
                             <h2>{pet.name}</h2>
+                            {pet.owner_id && <p className="muted">Belongs to {nameOf(pet.owner_id)}</p>}
                         </div>
                         <span className="muted">
               {doneCount} of {petTasks.length} done today

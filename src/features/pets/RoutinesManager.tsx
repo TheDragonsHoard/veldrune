@@ -19,6 +19,8 @@ import { RoutineForm } from './RoutineForm';
 interface RoutinesManagerProps {
     householdId: string;
     data: PetsData;
+    /** Only the Host chooses who a pet belongs to. */
+    canSetOwner: boolean;
 }
 
 interface Notice {
@@ -35,7 +37,7 @@ function scheduleText(r: Routine): string {
 }
 
 /** Pets and their routines: the list, plus Add a pet and New task in place. */
-export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
+export function RoutinesManager({ householdId, data, canSetOwner }: RoutinesManagerProps) {
     const confirm = useConfirm();
     const [editingPet, setEditingPet] = useState<Pet | 'new' | null>(null);
     const [editingRoutine, setEditingRoutine] = useState<Routine | 'new' | null>(null);
@@ -102,6 +104,9 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
                   <span className="routine-manage__info">
                     <strong>{pet.name}</strong>
                     <span className="muted">{SPECIES_LABELS[pet.species]}</span>
+                    <span className="muted">
+                      {pet.owner_id ? `Belongs to ${data.members.find((m) => m.person_id === pet.owner_id)?.display_name ?? 'a former member'}` : 'Owner not set'}
+                    </span>
                   </span>
                                     <Button variant="ghost" size="sm" onClick={() => setEditingPet(pet)}>
                                         Edit
@@ -114,6 +119,8 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
                     {editingPet ? (
                         <PetForm
                             householdId={householdId}
+                            members={data.members}
+                            canSetOwner={canSetOwner}
                             initial={editingPet === 'new' ? null : editingPet}
                             onSaved={async (message) => {
                                 setEditingPet(null);

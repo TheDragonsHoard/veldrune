@@ -43,6 +43,8 @@ export interface Pet {
     name: string;
     species: PetSpecies;
     notes: string | null;
+    /** Who the pet belongs to (pet_owner_phase57). The Host sets it; pet chores default to them. */
+    owner_id: string | null;
 }
 
 export interface Routine {
@@ -78,6 +80,8 @@ export interface PetInput {
     name: string;
     species: PetSpecies;
     notes: string;
+    /** Only the Host's answer is kept; everyone else's is left as it was. */
+    ownerId: string | null;
 }
 
 export interface RoutineInput {
@@ -118,7 +122,7 @@ export function messageOf(err: unknown): string {
 export async function fetchPets(householdId: string): Promise<Pet[]> {
     const { data, error } = await supabase
         .from('pets')
-        .select('id, name, species, notes')
+        .select('id, name, species, notes, owner_id')
         .eq('household_id', householdId)
         .order('name');
     if (error) throw error;
@@ -159,6 +163,7 @@ export async function savePet(householdId: string, input: PetInput): Promise<voi
         name_input: input.name,
         species_input: input.species,
         notes_input: input.notes,
+        owner_input: sqlNull(input.ownerId),
     });
     if (error) throw error;
 }

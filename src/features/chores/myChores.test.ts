@@ -20,7 +20,7 @@ function routine(id: string, extra: Partial<Routine> = {}): Routine {
     return { id, pet_id: 'pet1', kind: 'feed', title: `Task ${id}`, detail: null, time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 1, active: true, pantry_item_id: null, pantry_amount: null, ...extra };
 }
 
-const REX: Pet = { id: 'pet1', name: 'Rex', species: 'dog', notes: null };
+const REX: Pet = { id: 'pet1', name: 'Rex', species: 'dog', notes: null, owner_id: null };
 
 function input(extra: Partial<CardInput>): CardInput {
     return { assignments: [], oneOffs: [], titles: new Map(), petTasks: [], me: ME, showAll: false, today: TODAY, until: '2026-12-08', ...extra };

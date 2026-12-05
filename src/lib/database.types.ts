@@ -3550,6 +3550,7 @@ export type Database = {
           id: string
           name: string
           notes: string | null
+          owner_id: string | null
           species: string
         }
         ComputedFields: never
@@ -3559,6 +3560,7 @@ export type Database = {
           id?: string
           name: string
           notes?: string | null
+          owner_id?: string | null
           species: string
         }
         Update: {
@@ -3567,6 +3569,7 @@ export type Database = {
           id?: string
           name?: string
           notes?: string | null
+          owner_id?: string | null
           species?: string
         }
         Relationships: [
@@ -3575,6 +3578,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pets_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "people"
             referencedColumns: ["id"]
           },
         ]
@@ -5260,7 +5270,7 @@ export type Database = {
           due_input: string
           hid: string
           notes_input: string
-          person_input: string
+          person_input?: string
           routine_input?: string
           title_input: string
         }
@@ -5409,6 +5419,7 @@ export type Database = {
           hid: string
           name_input: string
           notes_input: string
+          owner_input?: string
           pet_id_input: string
           species_input: string
         }

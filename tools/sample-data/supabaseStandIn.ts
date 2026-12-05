@@ -305,8 +305,8 @@ const tables: Record<string, Row[]> = {
         { id: 'oo2', household_id: H, title: 'Replace the furnace or AC filter', notes: '20x25x1', assigned_to: 'p2', due_on: day(2), status: 'open', created_by: null, done_at: null, done_by: null, pet_routine_id: null, points: 50, home_task_id: 'ht1' },
     ],
     pets: [
-        { id: 'pet1', household_id: H, name: 'Biscuit', species: 'dog', notes: 'Allergic to chicken.' },
-        { id: 'pet2', household_id: H, name: 'Luna', species: 'cat', notes: null },
+        { id: 'pet1', household_id: H, name: 'Biscuit', species: 'dog', notes: 'Allergic to chicken.', owner_id: 'p1' },
+        { id: 'pet2', household_id: H, name: 'Luna', species: 'cat', notes: null, owner_id: 'p2' },
     ],
     pet_routines: [
         { id: 'pr1', household_id: H, pet_id: 'pet1', kind: 'other', title: 'Morning walk', detail: '20 minutes around the block', time_of_day: 'morning', frequency: 'daily', weekdays: null, sort_order: 1, active: true },

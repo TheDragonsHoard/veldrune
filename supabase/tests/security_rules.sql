@@ -84,6 +84,10 @@ begin
   insert into messages (conversation_id, sender_id, body) values (dm, ana, 'Just between Ana and Mia');
   insert into medications (household_id, person_id, name, times) values (hid, ana, 'Ana test medicine', array['08:00'::time]) returning id into med_ana;
   insert into medications (household_id, person_id, name, times) values (hid, kit, 'Kit test medicine', array['08:00'::time]) returning id into med_kit;
+  insert into medications (household_id, person_id, name, times, supply, refill_at, ends_on)
+    values (hid, ana, 'Ana test refill', array['20:00'::time], 2, 2, today + 5);
+  insert into medications (household_id, person_id, name, times, ends_on)
+    values (hid, ana, 'Ana test course', array['08:00'::time], today + 2);
   insert into pets (household_id, name, species, owner_id) values (hid, 'Test Biscuit', 'dog', ana) returning id into pet;
   insert into pet_conditions (household_id, pet_id, name, notes) values (hid, pet, 'Test arthritis', 'Stiff in the mornings');
   insert into pet_medications (household_id, pet_id, name, dose) values (hid, pet, 'Test carprofen', '25 mg');
@@ -409,6 +413,7 @@ begin
   insert into results (test, passed) select 'Outsider cannot see shared health conditions', count(*) = 0 from person_health where person_id = ana;
   insert into results (test, passed) select 'Outsider cannot read the direct conversation', count(*) = 0 from messages where conversation_id = dm;
   insert into results (test, passed) select 'Outsider cannot see the household''s medicines', count(*) = 0 from medications where household_id = hid;
+  insert into results (test, passed) select 'Outsider sees no one''s medicines for today', count(*) = 0 from medication_day(hid, today);
   insert into results (test, passed) select 'Outsider cannot see the household''s points', count(*) = 0 from points_ledger where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s home jobs', count(*) = 0 from home_tasks where household_id = hid;
   insert into results (test, passed) select 'Outsider cannot see the household''s houseplants', count(*) = 0 from houseplants where household_id = hid;
@@ -459,6 +464,18 @@ begin
   insert into results (test, passed)
     select 'The weekly digest leaves out a visit that isn''t yours',
            coalesce(weekly_digest_text(hid, mia, today), '') not like '%Ana test appointment%';
+  insert into results (test, passed)
+    select 'The weekly digest warns about a refill',
+           coalesce(weekly_digest_text(hid, ana, today) ilike '%Ana test refill (2 left)%', false);
+  insert into results (test, passed)
+    select 'A caregiver''s weekly digest warns about the refill',
+           coalesce(weekly_digest_text(hid, ben, today) ilike '%Ana test refill (2 left)%', false);
+  insert into results (test, passed)
+    select 'The weekly digest names a medicine course ending this week',
+           coalesce(weekly_digest_text(hid, ana, today) ilike '%Ana test course ends%', false);
+  insert into results (test, passed)
+    select 'The weekly digest leaves out a refill that isn''t yours',
+           coalesce(weekly_digest_text(hid, mia, today), '') not like '%Ana test refill%';
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   begin
@@ -518,7 +535,7 @@ begin
   perform save_emergency_card(ana, '{"blood_type":"B-","show_meds":true}');
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
   insert into results (test, passed)
-    select 'Once allowed, the card lists their medicines', jsonb_array_length(medicines) = 1 from emergency_cards(hid) where person_id = ana;
+    select 'Once allowed, the card lists their medicines', jsonb_array_length(medicines) = 3 from emergency_cards(hid) where person_id = ana;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   perform save_emergency_card(ana, '{"blood_type":"B-","visibility":"private"}');
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);

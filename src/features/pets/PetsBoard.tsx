@@ -396,6 +396,17 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
             .sort((a, b) => a.done_at.localeCompare(b.done_at));
         const petTasks = dueToday.filter((r) => r.pet_id === pet.id);
         const doneCount = petTasks.filter((r) => latestFor(r.id)).length;
+        const petConditions = medical.conditions.filter((c) => c.pet_id === pet.id);
+        const petMedications = medical.medications.filter((m) => m.pet_id === pet.id);
+        // Only what this viewer may see comes back at all, so an empty list says nothing about the pet.
+        const medicalNames = [
+            ...petConditions.map((condition) => condition.name),
+            ...petMedications.map((medication) =>
+                medication.dose ? `${medication.name} ${medication.dose}` : medication.name,
+            ),
+        ];
+        const shownNames = medicalNames.slice(0, 4);
+        const moreNames = medicalNames.length - shownNames.length;
 
         return (
             <Card key={pet.id} elevated>
@@ -412,6 +423,13 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                     </header>
 
                     {pet.notes && <p className="muted">{pet.notes}</p>}
+
+                    {medicalNames.length > 0 && (
+                        <p className="pet-medical__summary">
+                            <strong>Medical:</strong> {shownNames.join(' · ')}
+                            {moreNames > 0 ? ` · and ${moreNames} more` : ''}
+                        </p>
+                    )}
 
                     <section className="pet-feeds">
                         <h3 className="pet-label">Fed today</h3>
@@ -451,8 +469,8 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                     <PetMedicalSection
                         householdId={householdId}
                         pet={pet}
-                        conditions={medical.conditions.filter((c) => c.pet_id === pet.id)}
-                        medications={medical.medications.filter((m) => m.pet_id === pet.id)}
+                        conditions={petConditions}
+                        medications={petMedications}
                         caregivers={medical.caregivers}
                         members={data.members}
                         myPersonId={data.myPersonId}

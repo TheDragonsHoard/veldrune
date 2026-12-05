@@ -153,6 +153,12 @@
 
 /* ---------- A pet's medical information (PetMedical.tsx) ---------- */
 
+.pet-medical__summary {
+    margin: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
 .pet-medical__lists {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));

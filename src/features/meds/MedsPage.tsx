@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Card, Spinner, Stack, Tabs, useConfirm, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { HouseholdShell } from '../households/HouseholdShell';
 import { describeSchedule, doseState, formatMoment, supplyNote } from './medMath';
 import { MedicationDialog } from './MedicationDialog';
 import {
@@ -18,8 +17,9 @@ import {
     type MedPerson,
 } from './medsApi';
 
-export function MedsPage() {
-    return <HouseholdShell>{(household) => <MedsView householdId={household.id} />}</HouseholdShell>;
+/** Medicines, as the Health tab's Meds section. */
+export function MedsPanel({ householdId }: { householdId: string }) {
+    return <MedsView householdId={householdId} />;
 }
 
 type Tab = 'today' | 'list' | 'care';
@@ -38,11 +38,15 @@ const TABS: TabItem<Tab>[] = [
 function MedsView({ householdId }: { householdId: string }) {
     const data = useMeds(householdId);
     const [params, setParams] = useSearchParams();
-    const requested = params.get('tab');
+    // Its own sections live in ?meds=, leaving ?tab= for the Health tab itself
+    const requested = params.get('meds');
     const tab: Tab = requested === 'list' || requested === 'care' ? requested : 'today';
 
     function selectTab(key: Tab) {
-        setParams(key === 'today' ? {} : { tab: key }, { replace: true });
+        const next = new URLSearchParams(params);
+        if (key === 'today') next.delete('meds');
+        else next.set('meds', key);
+        setParams(next, { replace: true });
     }
 
     if (data.loading) {

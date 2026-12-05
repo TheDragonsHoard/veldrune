@@ -168,8 +168,8 @@ async function main() {
 
         await step('long dialogs keep Close in reach at the top', async () => {
             const dialogs = [
-                ['/h/h1/emergency', 'Edit'],
-                ['/h/h1/meds?tab=list', 'Add a medicine'],
+                ['/h/h1/health?tab=emergency', 'Edit'],
+                ['/h/h1/health?tab=meds&meds=list', 'Add a medicine'],
                 ['/h/h1/shopping?tab=spending', 'Add a receipt'],
                 ['/h/h1/shopping?tab=rewards', 'Add a card'],
                 ['/h/h1/plants', 'Add a houseplant'],

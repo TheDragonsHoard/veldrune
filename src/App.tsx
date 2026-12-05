@@ -32,14 +32,13 @@ const pageLoaders = {
     MessagesPage: () => import('./features/messages/MessagesPage'),
     BudgetPage: () => import('./features/budget/BudgetPage'),
     ManagePage: () => import('./features/households/ManagePage'),
-    EmergencyPage: () => import('./features/emergency/EmergencyPage'),
+    HealthPage: () => import('./features/health/HealthPage'),
 
     GardenPage: () => import('./features/garden/GardenPage'),
     GardenCropPage: () => import('./features/garden/GardenCropPage'),
     HouseplantsPage: () => import('./features/houseplants/HouseplantsPage'),
     HouseplantPage: () => import('./features/houseplants/HouseplantPage'),
     SpeciesPage: () => import('./features/houseplants/SpeciesPage'),
-    MedsPage: () => import('./features/meds/MedsPage'),
     AccountPage: () => import('./features/account/AccountPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
     TermsPage: () => import('./features/legal/TermsPage'),
@@ -74,7 +73,6 @@ const PetsPage = page('PetsPage');
 const MessagesPage = page('MessagesPage');
 const BudgetPage = page('BudgetPage');
 const ManagePage = page('ManagePage');
-const EmergencyPage = page('EmergencyPage');
 
 const GardenPage = page('GardenPage');
 const GardenCropPage = page('GardenCropPage');
@@ -114,6 +112,22 @@ function MovedPantry() {
     return <Navigate to={`/h/${householdId}/kitchen?tab=pantry`} replace />;
 }
 
+/**
+ * Medicines and emergency cards moved into the Health tab (Dec 4, 2026). Old
+ * links, bookmarks and notifications still land on the right section.
+ */
+function MovedMeds() {
+    const { householdId = '' } = useParams();
+    const view = new URLSearchParams(useLocation().search).get('tab');
+    const meds = view === 'list' || view === 'care' ? `&meds=${view}` : '';
+    return <Navigate to={`/h/${householdId}/health?tab=meds${meds}`} replace />;
+}
+
+function MovedEmergency() {
+    const { householdId = '' } = useParams();
+    return <Navigate to={`/h/${householdId}/health?tab=emergency`} replace />;
+}
+
 const TREND_SECTIONS = ['spending', 'stores', 'items', 'kitchen'];
 
 function MovedTrends() {
@@ -125,7 +139,7 @@ function MovedTrends() {
 
 const HouseplantPage = page('HouseplantPage');
 const SpeciesPage = page('SpeciesPage');
-const MedsPage = page('MedsPage');
+const HealthPage = page('HealthPage');
 const AccountPage = page('AccountPage');
 const PrivacyPage = page('PrivacyPage');
 const TermsPage = page('TermsPage');
@@ -194,7 +208,8 @@ export default function App() {
                     <Route path="/h/:householdId/budget" element={<BudgetPage />} />
                     <Route path="/h/:householdId/trends" element={<MovedTrends />} />
                     <Route path="/h/:householdId/manage" element={<ManagePage />} />
-                    <Route path="/h/:householdId/emergency" element={<EmergencyPage />} />
+                    <Route path="/h/:householdId/health" element={<HealthPage />} />
+                    <Route path="/h/:householdId/emergency" element={<MovedEmergency />} />
                     <Route path="/h/:householdId/meals" element={<MovedMeals />} />
                     <Route path="/h/:householdId/garden" element={<GardenPage />} />
                     <Route path="/h/:householdId/plants" element={<HouseplantsPage />} />
@@ -203,7 +218,7 @@ export default function App() {
                     <Route path="/h/:householdId/garden/houseplants/:plantId" element={<OldHouseplantLink to="plant" />} />
                     <Route path="/h/:householdId/garden/species/:taxon" element={<OldHouseplantLink to="library" />} />
                     <Route path="/h/:householdId/garden/:cropKey" element={<GardenCropPage />} />
-                    <Route path="/h/:householdId/meds" element={<MedsPage />} />
+                    <Route path="/h/:householdId/meds" element={<MovedMeds />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />
                     <Route path="/account" element={<AccountPage />} />
                     {/* Where the "Save to Veldrune" bookmark button lands */}

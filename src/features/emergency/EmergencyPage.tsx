@@ -1,12 +1,12 @@
 import { PrintIcon } from '../../components/icons';
 import { Alert, Button, Spinner, Stack } from '../../components/ui';
-import { HouseholdShell } from '../households/HouseholdShell';
 import { EmergencyCardDialog } from './EmergencyCardForm';
 import { EmergencyCardView } from './EmergencyCardView';
 import { useEmergencyCards } from './emergencyApi';
 
-export function EmergencyPage() {
-    return <HouseholdShell>{(household) => <EmergencyView householdId={household.id} />}</HouseholdShell>;
+/** Emergency cards, as the Health tab's Emergency section. */
+export function EmergencyPanel({ householdId }: { householdId: string }) {
+    return <EmergencyView householdId={householdId} />;
 }
 
 /**

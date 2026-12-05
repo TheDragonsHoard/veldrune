@@ -110,14 +110,20 @@ export async function setItemChecked(itemId: string, checked: boolean, at = new 
 }
 
 /**
- * Sets an item's price and coupon. A price saved here is one someone entered, so it
- * stops being an estimate; once the item is checked off, the database remembers it
- * for estimating next time (shopping_prices_phase22.sql).
+ * Sets an item's price, coupon and store. A price saved here is one someone
+ * entered, so it stops being an estimate; once the item is checked off, the database
+ * remembers it for estimating next time (shopping_prices_phase22.sql). A null store
+ * leaves the item under No store.
  */
-export async function setItemPricing(itemId: string, pricing: ItemPricing): Promise<void> {
+export async function setItemPricing(
+    itemId: string,
+    pricing: ItemPricing,
+    storeId: string | null,
+): Promise<void> {
     const { error } = await supabase
         .from('shopping_items')
         .update({
+            store_id: storeId,
             price_cents: pricing.priceCents,
             price_is_estimate: false,
             coupon_cents: pricing.couponCents,

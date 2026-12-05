@@ -10,7 +10,7 @@ import {
     formatCents,
     parseDollars,
 } from './money';
-import { setItemPricing, type ShoppingItem } from './shoppingApi';
+import { setItemPricing, type ShoppingItem, type Store } from './shoppingApi';
 
 function formatDay(iso: string): string {
     return formatMonthDay(iso);
@@ -20,12 +20,14 @@ function formatDay(iso: string): string {
 
 interface PriceButtonProps {
     item: ShoppingItem;
+    /** The household's stores, to file the item under one. */
+    stores: Store[];
     /** Called after a save, to reload the list. */
     onSaved: () => Promise<void>;
 }
 
 /** Shows the item's price ("$3.49", or "≈ $3.49" for an estimate) and opens the editor. */
-export function PriceButton({ item, onSaved }: PriceButtonProps) {
+export function PriceButton({ item, stores, onSaved }: PriceButtonProps) {
     const [open, setOpen] = useState(false);
     const estimate = item.price_cents !== null && item.price_is_estimate;
 
@@ -51,13 +53,14 @@ export function PriceButton({ item, onSaved }: PriceButtonProps) {
             <Popover.Portal>
                 <Popover.Content
                     className="price-panel popover"
-                    aria-label={`Price and coupon for ${item.name}`}
+                    aria-label={`Price, store and coupon for ${item.name}`}
                     align="end"
                     sideOffset={6}
                     collisionPadding={12}
                 >
                     <PriceEditor
                         item={item}
+                        stores={stores}
                         onDone={async (saved) => {
                             setOpen(false);
                             if (saved) await onSaved();
@@ -71,10 +74,12 @@ export function PriceButton({ item, onSaved }: PriceButtonProps) {
 
 interface PriceEditorProps {
     item: ShoppingItem;
+    stores: Store[];
     onDone: (saved: boolean) => Promise<void>;
 }
 
-function PriceEditor({ item, onDone }: PriceEditorProps) {
+function PriceEditor({ item, stores, onDone }: PriceEditorProps) {
+    const [storeId, setStoreId] = useState(item.store_id ?? '');
     const [price, setPrice] = useState(centsToInput(item.price_cents));
     const [couponAmount, setCouponAmount] = useState(centsToInput(item.coupon_cents));
     const [couponNote, setCouponNote] = useState(item.coupon_note ?? '');
@@ -102,7 +107,7 @@ function PriceEditor({ item, onDone }: PriceEditorProps) {
                 couponCents: hasCoupon ? couponCents : null,
                 couponNote: couponNote.trim() || null,
                 couponExpiresOn: hasCoupon && couponExpires ? couponExpires : null,
-            });
+            }, storeId || null);
             await onDone(true);
         } catch (err) {
             setError(getErrorMessage(err));
@@ -118,6 +123,20 @@ function PriceEditor({ item, onDone }: PriceEditorProps) {
                 </p>
             )}
             {error && <Alert tone="error">{error}</Alert>}
+
+            <FormField label="Store" htmlFor={id('store')}>
+                <select
+                    id={id('store')}
+                    className="input"
+                    value={storeId}
+                    onChange={(e) => setStoreId(e.target.value)}
+                >
+                    <option value="">No store</option>
+                    {stores.map((store) => (
+                        <option key={store.id} value={store.id}>{store.name}</option>
+                    ))}
+                </select>
+            </FormField>
 
             <FormField label="Price" htmlFor={id('price')} hint={item.quantity ? `For ${item.quantity}` : undefined}>
                 <Input

@@ -204,6 +204,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                                         <ShoppingRow
                                             key={item.id}
                                             item={item}
+                                            stores={stores}
                                             sale={item.checked_at ? undefined : saleFor(item.name)}
                                             canDelete={item.added_by === myPersonId || canManage}
                                             onToggle={(checked) => run(() => tickItem(householdId, item.id, checked))}
@@ -302,6 +303,8 @@ function AddItemForm({ stores, onAdd }: AddItemFormProps) {
 
 interface ShoppingRowProps {
     item: ShoppingItem;
+    /** The household's stores, to file the item under one. */
+    stores: Store[];
     /** A sale found for it on the Deals tab. */
     sale?: Deal;
     canDelete: boolean;
@@ -310,7 +313,7 @@ interface ShoppingRowProps {
     onPriced: () => Promise<void>;
 }
 
-function ShoppingRow({ item, sale, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
+function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
     const done = Boolean(item.checked_at);
 
     return (
@@ -337,7 +340,7 @@ function ShoppingRow({ item, sale, canDelete, onToggle, onDelete, onPriced }: Sh
 
             <div className="shop-item__actions">
                 {/* Still editable once checked off, to record what was actually paid */}
-                <PriceButton item={item} onSaved={onPriced} />
+                <PriceButton item={item} stores={stores} onSaved={onPriced} />
                 {canDelete && (
                     <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
                         Remove

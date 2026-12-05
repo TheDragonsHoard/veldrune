@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useRef, useState, type FormEvent } from 'react';
 import { CloseIcon } from '../../../components/icons';
-import { Alert, Button, FormField, IconButton, Input, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, IconButton, Input, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import type { PantryItem } from '../../kitchen/kitchenApi';
@@ -12,10 +12,11 @@ import type { Store } from '../shoppingApi';
 import { parseReceipt, type ParsedReceipt } from './parseReceipt';
 import { READERS } from './readers';
 import { saveReceipt } from './receiptsApi';
+import { localDay } from '../../../lib/dates';
 
 function todayIso(): string {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDay(d);
 }
 
 interface ReceiptDialogProps {
@@ -44,7 +45,8 @@ export function ReceiptDialog(props: ReceiptDialogProps) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog receipt-dialog">
+                <Dialog.Content className="dialog receipt-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Add a receipt</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Take a photo and check what was read. The photo stays on your phone; only what you save is kept.

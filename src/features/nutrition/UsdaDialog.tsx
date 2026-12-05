@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
 import { SearchIcon } from '../../components/icons';
-import { Alert, Button, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { chooseUsda, forgetMatch, searchUsda } from './nutritionApi';
@@ -33,7 +33,8 @@ export function UsdaDialog({ householdId, name, current, ownMatch }: Props) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">What is {name.toLowerCase()}?</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         {current ? `Counted as ${current} now. ` : 'Not counted now. '}

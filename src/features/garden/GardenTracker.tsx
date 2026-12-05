@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Card, DialogCloseButton, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import {
@@ -225,7 +225,8 @@ function PlantingDialog({ householdId, data }: GardenTrackerProps) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Log a planting</Dialog.Title>
                     <Dialog.Description className="dialog__description">What went in, where and when. The harvest estimate comes from the crop guide.</Dialog.Description>
                     {open && <PlantingForm householdId={householdId} data={data} onDone={() => setOpen(false)} />}

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { lookUpZone, refreshGarden, saveGardenLocation, type GardenSettings, type ZoneLookup } from './gardenApi';
 import { estimateFrostDates } from './guide';
@@ -22,7 +22,8 @@ export function LocationDialog({ householdId, settings }: LocationDialogProps) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Where's the garden?</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         The ZIP code gives your USDA growing zone and the spot for frost forecasts. Only the ZIP is looked up.

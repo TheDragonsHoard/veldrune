@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShareIcon } from '../../components/icons';
-import { Alert, Button, FormField, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { useHouseholds } from '../households/useHouseholds';
@@ -34,7 +34,8 @@ export function ShareDialog({ kind, id, title, size = 'sm' }: Props) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog">
+                <Dialog.Content className="dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Share {title}</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Sends the {KIND_WORDS[kind]} as a card that opens it. People outside this household see the name but can't open it.

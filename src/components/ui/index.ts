@@ -5,6 +5,7 @@ export { Card } from './Card';
 export { useConfirm } from './confirm';
 export type { ConfirmOptions } from './confirm';
 export { ConfirmProvider } from './ConfirmProvider';
+export { DialogCloseButton } from './DialogCloseButton';
 export { FormField } from './FormField';
 export { IconButton } from './IconButton';
 export type { IconButtonProps } from './IconButton';

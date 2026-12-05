@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState } from 'react';
-import { Alert, Button, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatDay, MEAL_LABELS, type Meal } from '../meals/mealMath';
 import { addMeal, refreshMeals } from '../meals/mealsApi';
@@ -28,7 +28,8 @@ export function SuggestMealDialog({ householdId, day, meal, recent }: SlotProps)
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">
                         {MEAL_LABELS[meal]} ideas for {formatDay(day)}
                     </Dialog.Title>
@@ -100,7 +101,8 @@ export function SuggestWeekDialog({ householdId, slots, recent }: WeekProps) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Suggest the week</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Fills the empty meals from today on with recipes from the book that suit everyone, without repeats. Untick any you don't want.

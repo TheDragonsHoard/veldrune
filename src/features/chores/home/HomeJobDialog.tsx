@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { centsToInput, formatCents, parseDollars } from '../../shopping/money';
 import type { HouseholdMember } from '../../members/memberApi';
@@ -215,7 +215,8 @@ export function HomeDoneDialog({ householdId, job, lastCost, onDone }: DoneDialo
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog">
+                <Dialog.Content className="dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">{job.title}</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         It's added to the job's history{job.open_chore_id ? ' and its chore is ticked off' : ''}.

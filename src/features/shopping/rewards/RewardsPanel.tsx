@@ -1,16 +1,17 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../../components/ui';
+import { Alert, Button, Card, DialogCloseButton, FormField, Input, Spinner, Stack, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { BarcodeScanner } from '../../kitchen/scan/BarcodeScanner';
 import type { Store } from '../shoppingApi';
 import { CardBarcode } from './CardBarcode';
 import { deleteRewardCard, saveRewardCard, setCardShared, useRewardCards, type RewardCard } from './rewardsApi';
 import { cardCode, expiryText, pointsText, sortCards } from './rewardsCards';
+import { localDay } from '../../../lib/dates';
 
 function todayText(): string {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDay(d);
 }
 
 interface RewardsPanelProps {
@@ -202,7 +203,8 @@ function CheckoutDialog({ card, storeName }: { card: RewardCard; storeName: stri
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog checkout-dialog">
+                <Dialog.Content className="dialog checkout-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">{card.program_name}</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         {storeName && storeName !== card.program_name ? `${storeName}. ` : ''}
@@ -247,7 +249,8 @@ function CardFormDialog({ householdId, stores, card, onSaved }: CardFormDialogPr
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">{card ? `Edit ${card.program_name}` : 'Add a rewards card'}</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Scan the barcode on the card or type its number. Nothing is sent to the store.

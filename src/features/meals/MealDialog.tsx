@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useRecipeRows } from '../kitchen/useRecipeRows';
 import { formatDay, MEAL_LABELS, MEALS, type Meal, type PlannedMeal } from './mealMath';
@@ -40,7 +40,8 @@ export function MealDialog({ householdId, day, meal, item, choices, addLabel = '
             <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">
                         {item ? `Edit ${item.title}` : choices ? `Another meal on ${formatDay(day)}` : `${MEAL_LABELS[meal]} on ${formatDay(day)}`}
                     </Dialog.Title>

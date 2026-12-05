@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MicIcon, StopIcon } from '../../../components/icons';
-import { Alert, Button, FormField, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import type { Store } from '../shoppingApi';
 import { readSpokenList, sameItem, type SpokenItem } from './spokenList';
@@ -30,7 +30,7 @@ type RecognitionClass = new () => Recognition;
 
 function recognitionClass(): RecognitionClass | null {
     if (typeof window === 'undefined') return null;
-    const w = window as unknown as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
+    const w = window as Window & { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass };
     return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
@@ -61,7 +61,8 @@ export function VoiceAdd({ stores, onList, onAdd }: Props) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog">
+                <Dialog.Content className="dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Say what you need</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Like “two pounds of chicken, milk and a dozen eggs”. Check what was heard, then add it.

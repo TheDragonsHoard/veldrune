@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Spinner, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import type { Store } from '../../shopping/shoppingApi';
 import type { PantryItem, PantryLocation } from '../kitchenApi';
@@ -40,7 +40,8 @@ export function ScanToPantryDialog({ householdId, items, stores }: ScanToPantryD
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Scan to add</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Scan each item as you put it away. Only the barcode number is looked up.

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { botanicalName, fullClassification, type Taxon } from '../garden/taxonomy/plantTaxa';
 import { useGbifName, useTaxon } from '../garden/taxonomy/plantTaxaApi';
@@ -9,6 +9,7 @@ import { TaxonSearch } from '../garden/taxonomy/TaxonSearch';
 import { addHouseplant, usePlantPeople } from './houseplantApi';
 import { guideFor, LIGHT_LABELS, startingRoutines, type Light, type RoutineDraft } from './houseplantCare';
 import { addDays, CARE_LABELS, describeEveryDays } from './houseplantMath';
+import { localDay } from '../../lib/dates';
 
 interface Props {
     householdId: string;
@@ -16,11 +17,6 @@ interface Props {
     taxonId?: number;
     triggerLabel?: string;
     onAdded: (name: string, id: string) => void;
-}
-
-function localDay(): string {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Adding a houseplant: find exactly what it is, then where it lives and how it's looked after. */
@@ -33,7 +29,8 @@ export function AddHouseplantDialog({ householdId, taxonId, triggerLabel = 'Add 
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Add a houseplant</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Find it as exactly as you can, down to the species, subspecies or variety. Names come from iNaturalist and GBIF.

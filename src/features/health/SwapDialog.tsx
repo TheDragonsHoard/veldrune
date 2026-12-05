@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import { Button, FormField, Input, Stack } from '../../components/ui';
+import { Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
 import { tagLabel, type Flag, type Tag } from './rules';
 import { reviewSwaps, swapGroupFor, swapQuantity, type SwapOption } from './swaps';
 import { TAILOR_SOURCES } from './tailorSources';
@@ -40,7 +40,8 @@ export function SwapDialog({ ingredient, chosen, problems, flags, onChoose }: Pr
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Swap {name.toLowerCase()}</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         {ingredient.quantity ? `The recipe uses ${ingredient.quantity}. ` : ''}

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
-import { Alert, Button, Spinner } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -38,7 +38,8 @@ export function CookDialog({ householdId, recipeId, recipeTitle, onCooked }: Coo
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog cook-dialog">
+                <Dialog.Content className="dialog cook-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">We made this</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Take what {recipeTitle} used out of the pantry. You can undo it on the Pantry page.

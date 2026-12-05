@@ -1,13 +1,14 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { saveEmergencyCard, type EmergencyPerson } from './emergencyApi';
 import { BLOOD_TYPES, cardProblem, cleanCard, EMPTY_CARD, MAX_PEOPLE, type BloodType, type CardPerson, type EmergencyCard } from './emergencyMath';
+import { localDay } from '../../lib/dates';
 
 const todayIso = () => {
     const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return localDay(d);
 };
 
 /** Edit button and dialog for one person's card (Emergency page). */
@@ -23,7 +24,9 @@ export function EmergencyCardDialog({ person }: { person: EmergencyPerson }) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    {/* The form is long: closing shouldn't mean scrolling to its end */}
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">{`${person.display_name}'s emergency card`}</Dialog.Title>
                     <Dialog.Description className="dialog__description">Fill in what would help in an emergency. Leave out anything you'd rather not say.</Dialog.Description>
                     {open && <EmergencyCardForm person={person} onDone={() => setOpen(false)} />}

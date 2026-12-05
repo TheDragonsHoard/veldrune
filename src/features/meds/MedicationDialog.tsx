@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { inputTime, isoDay, WEEKDAYS } from './medMath';
 import { saveMedication, type Medication, type MedPerson } from './medsApi';
@@ -29,7 +29,8 @@ export function MedicationDialog({ householdId, people, item }: MedicationDialog
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">{item ? `Edit ${item.name}` : 'Add a medicine'}</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Reminders go to the person and the caregivers they chose, at these times in the household's time zone.

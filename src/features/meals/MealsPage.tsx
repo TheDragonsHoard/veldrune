@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../../components/icons';
-import { Alert, Button, Card, FormField, IconButton, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Card, DialogCloseButton, FormField, IconButton, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -296,7 +296,8 @@ function ShopWeekDialog({ householdId, recipeIds, stores }: { householdId: strin
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Shop for this week</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Adds what {recipeIds.length === 1 ? 'the planned recipe needs' : `the ${recipeIds.length} planned recipes need`} from today on,
@@ -387,7 +388,8 @@ function SlotsDialog({ householdId, slots }: { householdId: string; slots: MealS
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Meals to plan</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Which meals get a place on which days, for everyone. Any day can still have an extra meal added.

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
-import { Alert, Button, Spinner } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -33,7 +33,8 @@ export function RestockDialog({ householdId, waiting, onDone }: RestockDialogPro
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog restock-dialog">
+                <Dialog.Content className="dialog restock-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Put it in the pantry</Dialog.Title>
                     <Dialog.Description className="dialog__description">
                         Check the amounts, then put them away. Untick anything the pantry doesn't keep track of;

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Card, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { ConditionSearch } from './ConditionSearch';
 import { refreshAllProfiles, saveDiet, saveHealth, useProfiles, type MemberProfile } from './healthApi';
@@ -98,7 +98,8 @@ function ProfileDialog({ profile }: { profile: MemberProfile }) {
             </Dialog.Trigger>
             <Dialog.Portal>
                 <Dialog.Overlay className="dialog-overlay" />
-                <Dialog.Content className="dialog scan-dialog">
+                <Dialog.Content className="dialog scan-dialog dialog--with-close">
+                    <DialogCloseButton />
                     <Dialog.Title className="dialog__title">{profile.isSelf ? 'Your diet and health' : `${profile.name}'s diet and health`}</Dialog.Title>
                     <Dialog.Description className="dialog__description">Tick what applies. Leave anything blank you'd rather not say.</Dialog.Description>
                     {open && <ProfileForm profile={profile} onDone={() => setOpen(false)} />}

@@ -16,6 +16,21 @@
     animation: overlay-in var(--duration-base) var(--ease-out);
 }
 
+/* A long form gets a close button within reach at the top, not only at its end */
+.dialog--with-close {
+    padding-top: var(--space-6);
+}
+
+.dialog--with-close .dialog__title {
+    padding-right: var(--space-8);
+}
+
+.dialog__close {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+}
+
 .dialog {
     position: fixed;
     top: 50%;

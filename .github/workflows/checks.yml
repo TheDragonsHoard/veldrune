@@ -67,3 +67,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Check every page on the production build
         run: npm run check:pages -- --build
+      - name: Smoke test the main paths
+        run: npm run check:smoke

@@ -93,6 +93,8 @@ const tables: Record<string, Row[]> = {
         { id: 'r2', household_id: H, title: 'Mushroom Risotto', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Toast the rice.\nAdd stock a ladle at a time.', source_url: null, created_by: 'p2', created_at: '2026-11-01', description: 'Extra parmesan, less stirring.', cuisine: 'italian', diets: ['vegetarian'], prep_minutes: 10, cook_minutes: 35, photo_path: 'h1/r2/cover.jpg', based_on_id: null },
         { id: 'r3', household_id: H, title: 'Weeknight Chicken Fajitas', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Slice.\nSear.', source_url: null, created_by: 'p1', created_at: '2026-11-10', description: 'Smoky, quick, and the kids eat the peppers.', cuisine: 'tex_mex', diets: [], prep_minutes: 15, cook_minutes: 20, photo_path: null, based_on_id: null },
         { id: 'r4', household_id: H, title: 'Brown Butter Pecan Pie', status: 'house', course: 'dessert', servings: 8, instructions: 'Brown the butter.\nBake.', source_url: null, created_by: 'p2', created_at: '2026-09-01', description: "Grandma's, with a little bourbon.", cuisine: 'southern', diets: ['vegetarian'], prep_minutes: 25, cook_minutes: 55, photo_path: 'h1/r4/cover.jpg', based_on_id: null },
+        // Where the smoke test's saved variation lands (save_recipe answers with it)
+        { id: 'r5', household_id: H, title: 'Braised Short Ribs (my version)', status: 'to_try', course: 'main_course', servings: 6, instructions: 'Season the ribs.\nBraise slowly.', source_url: null, created_by: 'p1', created_at: '2026-12-04', description: 'A little more wine, a little less stock.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: null, based_on_id: 'r1' },
     ],
     recipe_ingredients: [
         { recipe_id: 'r1', name: 'Bone-in short ribs', quantity: '4 lb', position: 0 },
@@ -116,6 +118,9 @@ const tables: Record<string, Row[]> = {
         { recipe_id: 'r4', name: 'Unsalted butter', quantity: '½ cup', position: 1 },
         { recipe_id: 'r4', name: 'All-purpose flour', quantity: '1¼ cups', position: 2 },
         { recipe_id: 'r4', name: 'Eggs', quantity: '3', position: 3 },
+        { recipe_id: 'r5', name: 'Bone-in short ribs', quantity: '4 lb', position: 0 },
+        { recipe_id: 'r5', name: 'Dry red wine', quantity: '1 bottle', position: 1 },
+        { recipe_id: 'r5', name: 'Shallots', quantity: '6', position: 2 },
     ],
     // Nutrition (nutrition_phase43): the household matched mascarpone on USDA
     nutrition_matches: [
@@ -558,6 +563,9 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { shopping_item_id: 'i6', item_name: 'Sourdough loaf', quantity: null, pantry_item_id: null, pantry_name: null, pantry_unit: null, pantry_quantity: null, suggested_amount: 1, new_unit: 'each', status: 'new' },
     ],
     restock_from_shopping: () => 2,
+    // Writes aren't kept: a variation opens the sample recipe saved in its place
+    save_recipe: () => 'r5',
+    update_recipe: () => null,
     prepare_budget_month: () => null,
     budget_balances: () => [
         { kind: 'net', person_a: 'p1', person_b: null, amount_cents: 33574 },
@@ -572,6 +580,18 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     cook_recipe: () => 'ck-new',
     undo_cooking: () => null,
     list_my_connections: () => [{ connection_id: 'cn1', person_id: 'p9', display_name: 'Jordan (neighbor)', status: 'accepted', incoming: false }],
+    // Writes aren't kept: the composer clears, but a reload shows the sample thread
+    send_message: (args: Row) => ({
+        id: 'ms-new',
+        conversation_id: args.conversation_input,
+        sender_id: 'p1',
+        body: args.body_input,
+        created_at: new Date().toISOString(),
+        edited_at: null,
+        ...NO_EXTRAS,
+        reply_to_id: args.reply_to_input ?? null,
+        reactions: {},
+    }),
 };
 
 // ---------- Query builder ----------
@@ -671,7 +691,8 @@ function functionAnswer(name: string, body: Row): unknown {
 }
 
 const channel = () => {
-    const c = { on: () => c, subscribe: () => c, unsubscribe: () => Promise.resolve('ok') };
+    // send() carries typing broadcasts; nothing listens to them here
+    const c = { on: () => c, subscribe: () => c, unsubscribe: () => Promise.resolve('ok'), send: () => Promise.resolve('ok') };
     return c;
 };
 

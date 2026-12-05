@@ -36,7 +36,8 @@ const ALL_PAGES = [
     ['Deals', '/h/h1/shopping?tab=deals', '.deal-card'],
     ['Weekly ad', '/h/h1/shopping?tab=ad', '.ad-card'],
     ['Rewards', '/h/h1/shopping?tab=rewards', '.reward-card'],
-    ['Lists', '/h/h1/lists', '.list-tab'],
+    ['Lists', '/h/h1/shopping?tab=lists', '.list-tab'],
+    ['Lists (old link)', '/h/h1/lists', '.list-tab'],
     ['Recipe book', '/h/h1/kitchen', '.plate'],
     ['Recipe', '/h/h1/kitchen/r1', '.folio__title'],
     ['Find recipes', '/h/h1/kitchen/find', '.find-tabs'],
@@ -64,8 +65,9 @@ const ALL_PAGES = [
     ['Budget', '/h/h1/budget', '.budget-charge'],
     ['Budget balances', '/h/h1/budget?tab=balances', '.budget-owe'],
     ['Budget bills', '/h/h1/budget?tab=bills', '.budget-bill'],
-    ['Trends', '/h/h1/trends', '.chart__columns'],
-    ['Trends items', '/h/h1/trends?tab=items', '.bar-list'],
+    ['Trends', '/h/h1/budget?tab=trends', '.chart__columns'],
+    ['Trends items', '/h/h1/budget?tab=trends&trend=items', '.bar-list'],
+    ['Trends (old link)', '/h/h1/trends?tab=items', '.bar-list'],
     ['Manage', '/h/h1/manage', '.manage-grid'],
     ['Emergency', '/h/h1/emergency', '.emergency-card'],
     ['Profile', '/account', '#profileName'],
@@ -94,7 +96,6 @@ const WIDTHS = [
 const SESSION = [
     ['Shopping', '.shop-item'],
     ['Chores', '.tabs'],
-    ['Lists', '.list-tab'],
     ['Kitchen', '.plate'],
     ['Pantry', '.pantry-item'],
     ['Pets', '.routine-row'],
@@ -298,6 +299,41 @@ async function checkAccessibility(browser, base) {
     return byRule;
 }
 
+/**
+ * The printed emergency card must stay black on white in either theme, keep each
+ * card whole, and leave the app chrome and the page description off the paper.
+ * A print stylesheet is easy to break from a distance, so it is checked here.
+ */
+async function checkEmergencyPrint(browser, base) {
+    const failures = [];
+    for (const scheme of ['light', 'dark']) {
+        const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1024, height: 900 } });
+        const page = await context.newPage();
+        await page.goto(`${base}/h/h1/emergency`);
+        await page.waitForSelector('.emergency-card', { timeout: 15000 }).catch(() => null);
+        await page.emulateMedia({ media: 'print' });
+        const problems = await page.evaluate(() => {
+            const card = document.querySelector('.emergency-card');
+            if (!card) return ['no emergency card showed'];
+            const found = [];
+            const text = card.querySelector('.emergency-card__list dd') ?? card.querySelector('.emergency-card__name');
+            const style = (el) => (el ? getComputedStyle(el) : null);
+            if (style(text)?.color !== 'rgb(0, 0, 0)') found.push(`card text is ${style(text)?.color}, not black`);
+            const intro = document.querySelector('.emergency-intro');
+            if (intro && style(intro).display !== 'none') found.push('the page description prints');
+            const header = document.querySelector('.app-header');
+            if (header && style(header).display !== 'none') found.push('the app header prints');
+            if (style(card).breakInside !== 'avoid') found.push('a card may split across pages');
+            const badge = card.querySelector('.emergency-badge');
+            if (badge && style(badge).borderTopColor !== 'rgb(0, 0, 0)') found.push(`a badge border is ${style(badge).borderTopColor}`);
+            return found;
+        });
+        for (const problem of problems) failures.push(`${scheme}: ${problem}`);
+        await context.close();
+    }
+    return failures;
+}
+
 async function countRequests(context, base) {
     const page = await context.newPage();
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -339,6 +375,7 @@ async function main() {
     const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 
     let browser;
+    let printProblems = [];
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
     } catch (err) {
@@ -371,6 +408,11 @@ async function main() {
         }
 
         if (!ONLY) {
+            console.log('\nPrinted emergency card (light and dark, print media)');
+            printProblems = await checkEmergencyPrint(browser, base);
+            if (printProblems.length === 0) console.log('  black on white, cards whole, chrome left off');
+            for (const p of printProblems) console.log(`  ✗ ${p}`);
+
             // A fresh context, so the count starts from an empty cache like a new visit
             const counting = await browser.newContext();
             await standInLibrary(counting);
@@ -387,7 +429,7 @@ async function main() {
 
         if (retried.length) console.log(`\nShowed only after a reload: ${retried.join(', ')}`);
         if (SHOTS) console.log(`\nScreenshots: ${SHOTS}`);
-        const failed = failures.length + a11y.size;
+        const failed = failures.length + a11y.size + printProblems.length;
         console.log(failed ? `\n${failures.length} page check(s) and ${a11y.size} accessibility rule(s) failed.\n` : '\nAll page checks passed.\n');
         process.exitCode = failed ? 1 : 0;
     } finally {

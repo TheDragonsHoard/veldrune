@@ -1,0 +1,245 @@
+/*
+  DEVELOPMENT ONLY. Drives the app the way a person does, on sample data.
+
+    npm run check:smoke             every step, prints a report
+    npm run check:smoke -- --headed shows the browser while it runs
+
+  It starts the sample server, then walks the paths that a broken route, cache
+  key or form would take down: the overview, the shopping list (adding an item
+  and opening Lists inside it), the budget and its Trends tab, the long dialogs,
+  a recipe edit and variation, a pet routine and a chore, a conversation, and
+  the old /lists and /trends links. Each step must show its content and the
+  browser must log no errors. Exits with code 1 on the first failure.
+
+  This is a smoke test, not a full end-to-end run: sample data answers writes
+  with a made-up row, so nothing is saved. Use it to catch a broken path, not to
+  prove the database rules (npm run test:security does that).
+*/
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const headed = process.argv.includes('--headed');
+
+/** Answers the outside services the app calls, so a check never needs the internet. */
+async function standIns(context) {
+    await context.route('https://www.themealdb.com/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ meals: [] }) }),
+    );
+    await context.route('https://api.weather.gov/**', (route) =>
+        route.fulfill({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+                properties: {
+                    forecast: 'https://api.weather.gov/gridpoints/OHX/50,57/forecast',
+                    relativeLocation: { properties: { city: 'Nashville', state: 'TN' } },
+                    periods: [
+                        { name: 'Today', startTime: `${new Date().toISOString().slice(0, 10)}T06:00:00-06:00`, isDaytime: true, temperature: 54, temperatureUnit: 'F', windSpeed: '5 mph', windDirection: 'SW', shortForecast: 'Sunny', detailedForecast: 'Sunny.', probabilityOfPrecipitation: { value: 0 } },
+                        { name: 'Tonight', startTime: `${new Date().toISOString().slice(0, 10)}T18:00:00-06:00`, isDaytime: false, temperature: 34, temperatureUnit: 'F', windSpeed: '5 mph', windDirection: 'NW', shortForecast: 'Clear', detailedForecast: 'Clear.', probabilityOfPrecipitation: { value: 0 } },
+                    ],
+                },
+            }),
+        }),
+    );
+    await context.route('https://api.inaturalist.org/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ total_results: 0, results: [] }) }),
+    );
+    await context.route('https://api.gbif.org/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) }),
+    );
+}
+
+const steps = [];
+/** Runs one step; a step is a name and something that throws when it fails. */
+async function step(name, run) {
+    steps.push(name);
+    await run();
+    console.log(`  ✓ ${name}`);
+}
+
+async function main() {
+    const configFile = path.join(here, 'vite.config.ts');
+    const server = await createServer({ configFile, logLevel: 'error' });
+    await server.listen();
+    const base = server.resolvedUrls.local[0].replace(/\/$/, '');
+
+    let browser;
+    try {
+        browser = await chromium.launch({ headless: !headed });
+    } catch (err) {
+        await server.close();
+        console.error('Could not start the browser. Install it once with: npx playwright install chromium');
+        console.error(String(err).split('\n')[0]);
+        process.exit(1);
+    }
+
+    const problems = [];
+    try {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+        await standIns(context);
+        const page = await context.newPage();
+        page.on('console', (m) => {
+            if (m.type() === 'error') problems.push(m.text().slice(0, 200));
+        });
+        page.on('pageerror', (e) => problems.push(e.message.slice(0, 200)));
+
+        const shown = async (selector) => {
+            const found = await page.waitForSelector(selector, { state: 'attached', timeout: 20000 }).then(() => true, () => false);
+            if (!found) throw new Error(`${selector} never showed on ${new URL(page.url()).pathname}`);
+        };
+        const noErrorAlert = async () => {
+            const text = await page.locator('.alert--error').first().textContent().catch(() => null);
+            if (text) throw new Error(`an error was shown: ${text.trim()}`);
+        };
+
+        await step('the overview opens at /app', async () => {
+            await page.goto(`${base}/app`);
+            await shown('.today-card');
+            await noErrorAlert();
+        });
+
+        await step('Shopping shows the list, and adding an item goes through', async () => {
+            await page.getByRole('link', { name: 'Shopping', exact: true }).click();
+            await shown('.shop-item');
+            await page.fill('#shopItem', 'Smoke test milk');
+            await page.locator('form.shop-add').getByRole('button', { name: 'Add', exact: true }).click();
+            await page.waitForFunction(() => document.querySelector('#shopItem')?.value === '');
+            await noErrorAlert();
+        });
+
+        await step('Lists is its own tab inside Shopping', async () => {
+            await page.getByRole('tab', { name: 'Lists', exact: true }).click();
+            await shown('.list-tab');
+            await noErrorAlert();
+        });
+
+        await step('Budget still shows the month', async () => {
+            await page.getByRole('link', { name: 'Budget', exact: true }).click();
+            await shown('.budget-charge');
+            await noErrorAlert();
+        });
+
+        await step('Trends is its own tab inside Budget', async () => {
+            await page.getByRole('tab', { name: 'Trends', exact: true }).click();
+            await shown('.chart__columns');
+            await page.getByRole('tab', { name: 'Items', exact: true }).click();
+            await shown('.bar-list');
+            await noErrorAlert();
+        });
+
+        await step('long dialogs keep Close in reach at the top', async () => {
+            const dialogs = [
+                ['/h/h1/emergency', 'Edit'],
+                ['/h/h1/meds?tab=list', 'Add a medicine'],
+                ['/h/h1/shopping?tab=spending', 'Add a receipt'],
+                ['/h/h1/shopping?tab=rewards', 'Add a card'],
+                ['/h/h1/plants', 'Add a houseplant'],
+                ['/h/h1/kitchen/r1', 'Share'],
+                ['/h/h1/garden', 'Change location'],
+                ['/h/h1/shopping', 'Say it'],
+                ['/h/h1/shopping', /^Put away/],
+                ['/h/h1/shopping?tab=rewards', 'Show at checkout'],
+            ];
+            for (const [url, trigger] of dialogs) {
+                await page.goto(base + url);
+                const open = page.getByRole('button', { name: trigger, exact: true }).first();
+                await open.waitFor({ state: 'visible', timeout: 20000 }).catch(() => null);
+                if ((await open.count()) === 0) throw new Error(`${url}: no "${trigger}" button`);
+                await open.click();
+                const dialog = page.locator('[role="dialog"]');
+                await dialog.waitFor({ state: 'visible' });
+                const box = await dialog.getByRole('button', { name: 'Close', exact: true }).boundingBox();
+                const height = page.viewportSize()?.height ?? 0;
+                if (!box || box.y < 0 || box.y + box.height > height) throw new Error(`${url}: Close is not on screen`);
+                if ((await dialog.evaluate((el) => el.scrollTop)) !== 0) throw new Error(`${url}: the dialog opened scrolled`);
+                await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+                await page.waitForFunction(() => !document.querySelector('[role="dialog"]'));
+            }
+        });
+
+        await step('a recipe can be edited and saved as a variation', async () => {
+            await page.goto(`${base}/h/h1/kitchen/r1`);
+            await shown('.folio');
+            await page.getByRole('button', { name: 'Edit recipe', exact: true }).click();
+            await shown('.recipe-form');
+            await page.fill('#recipeTitle', 'Braised Short Ribs, smoke test');
+            await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+            await page.locator('.recipe-form').waitFor({ state: 'detached' });
+            await shown('.alert--success');
+
+            await page.getByRole('button', { name: 'Make a variation', exact: true }).click();
+            await shown('.recipe-form');
+            await page.getByRole('button', { name: 'Save as a new recipe', exact: true }).click();
+            await page.waitForFunction(() => location.pathname.endsWith('/kitchen/r5'), null, { timeout: 20000 });
+            await shown('.folio');
+            await noErrorAlert();
+        });
+
+        await step('a pet routine can be edited and saved', async () => {
+            await page.goto(`${base}/h/h1/pets?tab=routines`);
+            await shown('.routine-manage');
+            const row = page.locator('.routine-manage__row', { hasText: 'Breakfast' }).first();
+            await row.getByRole('button', { name: 'Edit', exact: true }).click();
+            await shown('#routineTitle');
+            await page.fill('#routineTitle', 'Breakfast, smoke test');
+            await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+            await page.locator('#routineTitle').waitFor({ state: 'detached', timeout: 20000 });
+            await shown('.alert--success');
+            await noErrorAlert();
+        });
+
+        await step('a chore can be edited and saved', async () => {
+            await page.goto(`${base}/h/h1/chores?tab=list`);
+            await shown('.chore-def');
+            const row = page.locator('.chore-def', { hasText: 'Wash dishes' }).first();
+            await row.getByRole('button', { name: 'Edit', exact: true }).click();
+            await shown('#choreTitle');
+            await page.fill('#choreTitle', 'Wash dishes, smoke test');
+            await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+            await page.locator('#choreTitle').waitFor({ state: 'detached', timeout: 20000 });
+            await shown('.alert--success');
+            await noErrorAlert();
+        });
+
+        await step('a conversation opens and a message can be sent', async () => {
+            await page.goto(`${base}/messages/cv1`);
+            await shown('.bubble');
+            const box = page.locator('.thread__input');
+            await box.fill('Smoke test hello');
+            await box.press('Enter');
+            await page.waitForFunction(() => document.querySelector('.thread__input')?.value === '');
+            await noErrorAlert();
+        });
+
+        await step('the old /lists link opens the Shopping tab', async () => {
+            await page.goto(`${base}/h/h1/lists`);
+            await shown('.list-tab');
+        });
+
+        await step('the old /trends link opens the Budget tab', async () => {
+            await page.goto(`${base}/h/h1/trends?tab=items`);
+            await shown('.bar-list');
+        });
+
+        await step('nothing logged an error', async () => {
+            if (problems.length) throw new Error(problems.join(' | '));
+        });
+
+        console.log(`\nAll ${steps.length} smoke steps passed.\n`);
+    } catch (err) {
+        console.error(`\n✗ ${steps[steps.length - 1]}: ${String(err).split('\n')[0]}\n`);
+        if (problems.length) console.error(`Console errors: ${problems.join(' | ')}\n`);
+        process.exitCode = 1;
+    } finally {
+        await browser.close();
+        await server.close();
+    }
+}
+
+main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+});

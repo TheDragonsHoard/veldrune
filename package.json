@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "dev:sample": "vite --config tools/sample-data/vite.config.ts",
     "check:pages": "node tools/sample-data/check.mjs",
+    "check:smoke": "node tools/sample-data/smoke.mjs",
     "preview": "vite preview",
     "test:security": "node tools/security-tests.mjs",
     "backup": "node tools/backup.mjs",

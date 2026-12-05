@@ -84,6 +84,9 @@ function headWord(productName: string): string | null {
  */
 const OTHER_FORMS = new Set([
     'smoothie', 'shake', 'drink', 'beverage', 'juice', 'soda', 'tea', 'candy', 'bar', 'protein', 'plus',
+    'fortified', 'enriched', 'supplement', 'supplements', 'energy', 'hydration', 'electrolyte', 'nectar',
+    'latte', 'mocha', 'espresso', 'cappuccino', 'chai', 'kombucha', 'lemonade', 'cocktail', 'mocktail',
+    'sparkling',
     'cookie', 'cake', 'muffin', 'bread', 'cereal', 'granola', 'yogurt', 'ice', 'cream', 'sauce',
     'soup', 'syrup', 'jam', 'jelly', 'preserve', 'snack', 'chip', 'cracker', 'pie', 'pudding',
     'dressing', 'marinade', 'seasoning', 'mix', 'powder', 'meal', 'entree', 'salad', 'stew',

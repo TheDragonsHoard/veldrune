@@ -41,6 +41,12 @@ describe('matchesItem', () => {
         expect(matchesItem('bananas', 'Bolthouse Farms BH Protein Plus Dutch Chocolate Banana')).toBe(false);
     });
 
+    it('turns away fortified drinks and coffees, which are another product', () => {
+        expect(matchesItem('milk', 'Fairlife Core Power Protein Shake')).toBe(false);
+        expect(matchesItem('milk', 'Horizon Organic Chocolate Milk')).toBe(true);
+        expect(matchesItem('coffee', 'Starbucks Mocha Latte')).toBe(false);
+    });
+
     it('still matches a product that is a named form of the watched item', () => {
         expect(matchesItem('chocolate milk', 'TruMoo Chocolate Milk')).toBe(true);
         expect(matchesItem('banana bread', 'Oroweat Banana Bread')).toBe(true);

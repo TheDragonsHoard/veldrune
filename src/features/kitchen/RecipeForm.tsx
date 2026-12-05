@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type Key
 import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
+import { useRecipeBooks } from './booksApi';
 import { CUISINES, CUISINE_LABELS, DIETS, DIET_LABELS, type Cuisine, type Diet } from './categories';
 import { COURSES, COURSE_LABELS, type Course } from './courses';
 import {
@@ -29,6 +30,8 @@ interface RecipeFormProps {
     prefill?: RecipeDraft;
     /** Hide the "Import from a link" box, when the page already imported the recipe. */
     hideImport?: boolean;
+    /** The book a new recipe starts in, when one is open. */
+    defaultBookId?: string | null;
     onSave: (input: NewRecipe, photo: PhotoChange) => Promise<void>;
     onCancel: () => void;
 }
@@ -52,10 +55,12 @@ export function RecipeForm({
                                initial,
                                prefill,
                                hideImport = false,
+                               defaultBookId = null,
                                onSave,
                                onCancel,
                            }: RecipeFormProps) {
     const existing = initial?.recipe;
+    const { books } = useRecipeBooks(householdId);
     const isVariation = mode === 'variation';
     const minutesText = (n: number | null | undefined) => (n != null ? String(n) : '');
 
@@ -80,6 +85,7 @@ export function RecipeForm({
     const [sourceLink, setSourceLink] = useState(
         existing ? (isVariation ? '' : existing.source_url ?? '') : prefill?.sourceUrl ?? '',
     );
+    const [book, setBook] = useState(existing?.book_id ?? defaultBookId ?? '');
 
     // Photo: a variation starts without one, so the original's photo isn't shared by accident.
     // A prefilled recipe brings its photo along, to be copied into the book on save.
@@ -206,6 +212,7 @@ export function RecipeForm({
                     prepMinutes: minutesFrom(prep),
                     cookMinutes: minutesFrom(cook),
                     basedOnId: isVariation ? existing?.id ?? null : null,
+                    bookId: book || null,
                 },
                 photo,
             );
@@ -388,6 +395,21 @@ export function RecipeForm({
                         >
                             <option value="to_try">To try</option>
                             {canHouse && <option value="house">House recipe</option>}
+                        </select>
+                    </FormField>
+                    <FormField label="Book" htmlFor="recipeBook">
+                        <select
+                            id="recipeBook"
+                            className="input"
+                            value={book}
+                            onChange={(e) => setBook(e.target.value)}
+                        >
+                            <option value="">No book</option>
+                            {books.map((option) => (
+                                <option key={option.id} value={option.id}>
+                                    {option.name}
+                                </option>
+                            ))}
                         </select>
                     </FormField>
                 </div>

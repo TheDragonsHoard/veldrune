@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { describeDays, describeSchedule, doseState, formatTime, inputTime, supplyNote } from './medMath';
+import {
+    describeDays,
+    describeSchedule,
+    doseState,
+    doseSummaryText,
+    formatTime,
+    inputTime,
+    supplyNote,
+    tallyDoses,
+} from './medMath';
 
 describe('formatTime', () => {
     it('reads database times as a clock', () => {
@@ -39,6 +48,23 @@ describe('doseState', () => {
         expect(doseState('2026-12-03T12:45:00Z', null, now)).toBe('due');
         expect(doseState('2026-12-03T10:30:00Z', null, now)).toBe('late');
         expect(doseState('2026-12-03T15:00:00Z', null, now)).toBe('later');
+    });
+});
+
+describe('tallyDoses and doseSummaryText', () => {
+    it('counts each state', () => {
+        expect(tallyDoses(['late', 'late', 'due', 'taken', 'skipped', 'later'])).toEqual({
+            late: 2,
+            due: 1,
+            taken: 1,
+            skipped: 1,
+            later: 1,
+        });
+    });
+
+    it('writes only the states that are there', () => {
+        expect(doseSummaryText(tallyDoses(['late', 'late', 'taken']))).toBe('2 late · 1 taken');
+        expect(doseSummaryText(tallyDoses([]))).toBe('');
     });
 });
 

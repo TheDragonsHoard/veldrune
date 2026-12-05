@@ -89,13 +89,17 @@ const tables: Record<string, Row[]> = {
         { id: 'li3', list_id: 'l1', text: 'Board games', checked_at: iso(-1), created_by: 'p1', created_at: '3' },
         { id: 'li4', list_id: 'l3', text: 'Return library books', checked_at: null, created_by: 'p2', created_at: '4' },
     ],
+    recipe_books: [
+        { id: 'bk1', household_id: H, name: 'Weeknights', created_by: 'p1', created_at: '2026-10-01' },
+        { id: 'bk2', household_id: H, name: 'Holidays', created_by: 'p2', created_at: '2026-10-02' },
+    ],
     recipes: [
-        { id: 'r1', household_id: H, title: 'Braised Short Ribs', status: 'house', course: 'main_course', servings: 6, instructions: 'Season the ribs generously.\nBrown on all sides in batches.\nSoften the shallots and add the wine.\nBraise covered at 325°F for 3 hours.', source_url: 'https://example.com/ribs', created_by: 'p1', created_at: '2026-10-01', description: 'Low and slow in red wine until the bones slip free.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: 'h1/r1/cover.jpg', based_on_id: null },
-        { id: 'r2', household_id: H, title: 'Mushroom Risotto', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Toast the rice.\nAdd stock a ladle at a time.', source_url: null, created_by: 'p2', created_at: '2026-11-01', description: 'Extra parmesan, less stirring.', cuisine: 'italian', diets: ['vegetarian'], prep_minutes: 10, cook_minutes: 35, photo_path: 'h1/r2/cover.jpg', based_on_id: null },
-        { id: 'r3', household_id: H, title: 'Weeknight Chicken Fajitas', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Slice.\nSear.', source_url: null, created_by: 'p1', created_at: '2026-11-10', description: 'Smoky, quick, and the kids eat the peppers.', cuisine: 'tex_mex', diets: [], prep_minutes: 15, cook_minutes: 20, photo_path: null, based_on_id: null },
-        { id: 'r4', household_id: H, title: 'Brown Butter Pecan Pie', status: 'house', course: 'dessert', servings: 8, instructions: 'Brown the butter.\nBake.', source_url: null, created_by: 'p2', created_at: '2026-09-01', description: "Grandma's, with a little bourbon.", cuisine: 'southern', diets: ['vegetarian'], prep_minutes: 25, cook_minutes: 55, photo_path: 'h1/r4/cover.jpg', based_on_id: null },
+        { id: 'r1', household_id: H, title: 'Braised Short Ribs', status: 'house', course: 'main_course', servings: 6, instructions: 'Season the ribs generously.\nBrown on all sides in batches.\nSoften the shallots and add the wine.\nBraise covered at 325°F for 3 hours.', source_url: 'https://example.com/ribs', created_by: 'p1', created_at: '2026-10-01', description: 'Low and slow in red wine until the bones slip free.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: 'h1/r1/cover.jpg', based_on_id: null, book_id: 'bk2' },
+        { id: 'r2', household_id: H, title: 'Mushroom Risotto', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Toast the rice.\nAdd stock a ladle at a time.', source_url: null, created_by: 'p2', created_at: '2026-11-01', description: 'Extra parmesan, less stirring.', cuisine: 'italian', diets: ['vegetarian'], prep_minutes: 10, cook_minutes: 35, photo_path: 'h1/r2/cover.jpg', based_on_id: null, book_id: 'bk1' },
+        { id: 'r3', household_id: H, title: 'Weeknight Chicken Fajitas', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Slice.\nSear.', source_url: null, created_by: 'p1', created_at: '2026-11-10', description: 'Smoky, quick, and the kids eat the peppers.', cuisine: 'tex_mex', diets: [], prep_minutes: 15, cook_minutes: 20, photo_path: null, based_on_id: null, book_id: 'bk1' },
+        { id: 'r4', household_id: H, title: 'Brown Butter Pecan Pie', status: 'house', course: 'dessert', servings: 8, instructions: 'Brown the butter.\nBake.', source_url: null, created_by: 'p2', created_at: '2026-09-01', description: "Grandma's, with a little bourbon.", cuisine: 'southern', diets: ['vegetarian'], prep_minutes: 25, cook_minutes: 55, photo_path: 'h1/r4/cover.jpg', based_on_id: null, book_id: 'bk2' },
         // Where the smoke test's saved variation lands (save_recipe answers with it)
-        { id: 'r5', household_id: H, title: 'Braised Short Ribs (my version)', status: 'to_try', course: 'main_course', servings: 6, instructions: 'Season the ribs.\nBraise slowly.', source_url: null, created_by: 'p1', created_at: '2026-12-04', description: 'A little more wine, a little less stock.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: null, based_on_id: 'r1' },
+        { id: 'r5', household_id: H, title: 'Braised Short Ribs (my version)', status: 'to_try', course: 'main_course', servings: 6, instructions: 'Season the ribs.\nBraise slowly.', source_url: null, created_by: 'p1', created_at: '2026-12-04', description: 'A little more wine, a little less stock.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: null, based_on_id: 'r1', book_id: 'bk2' },
     ],
     recipe_ingredients: [
         { recipe_id: 'r1', name: 'Bone-in short ribs', quantity: '4 lb', position: 0 },
@@ -585,6 +589,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     restock_from_shopping: () => 2,
     // Writes aren't kept: a variation opens the sample recipe saved in its place
     save_recipe: () => 'r5',
+    set_recipe_book: () => null,
+    delete_pet: () => null,
     update_recipe: () => null,
     prepare_budget_month: () => null,
     budget_balances: () => [

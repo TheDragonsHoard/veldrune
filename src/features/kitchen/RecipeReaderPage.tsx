@@ -41,7 +41,7 @@ function Reader({ householdId, recipeId }: { householdId: string; recipeId: stri
     }
 
     const recipe = data.recipes.find((r) => r.id === recipeId);
-    const bookLink = `/h/${householdId}/kitchen`;
+    const bookLink = `/h/${householdId}/kitchen?tab=book`;
 
     if (!recipe) {
         return (

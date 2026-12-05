@@ -168,6 +168,11 @@ export async function savePet(householdId: string, input: PetInput): Promise<voi
     if (error) throw error;
 }
 
+export async function deletePet(petId: string): Promise<void> {
+    const { error } = await supabase.rpc('delete_pet', { pet_id_input: petId });
+    if (error) throw error;
+}
+
 export async function saveRoutine(householdId: string, input: RoutineInput): Promise<void> {
     const { data: routineId, error } = await supabase.rpc('save_pet_routine', {
         hid: householdId,

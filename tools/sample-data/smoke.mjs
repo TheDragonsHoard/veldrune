@@ -100,19 +100,13 @@ async function main() {
         await step('the overview opens at /app', async () => {
             await page.goto(`${base}/app`);
             await shown('.today-card');
-            await shown('.pantry-quick');
             await noErrorAlert();
         });
 
-        await step('the overview kitchen bar looks up a recipe', async () => {
-            await shown('#overviewRecipeSearch');
-            await page.fill('#overviewRecipeSearch', 'ribs');
-            await page.press('#overviewRecipeSearch', 'Enter');
-            await page.waitForFunction(
-                () => location.pathname.endsWith('/kitchen') && new URLSearchParams(location.search).get('q') === 'ribs',
-                null,
-                { timeout: 20000 },
-            );
+        await step('the Kitchen tab opens on its overview, with the book one click in', async () => {
+            await page.goto(`${base}/h/h1/kitchen`);
+            await shown('.kitchen-overview');
+            await page.getByRole('link', { name: 'Open the recipe book', exact: true }).click();
             await shown('.plate');
             await noErrorAlert();
         });
@@ -133,7 +127,7 @@ async function main() {
         });
 
         await step('Kitchen holds the recipe book, meals and pantry', async () => {
-            await page.goto(`${base}/h/h1/kitchen`);
+            await page.goto(`${base}/h/h1/kitchen?tab=book`);
             await shown('.plate');
             await page.getByRole('tab', { name: 'Suggested meals', exact: true }).click();
             await shown('.meals-item');

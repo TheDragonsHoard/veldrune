@@ -111,7 +111,7 @@ function Finder({ householdId }: { householdId: string }) {
 
     return (
         <Stack gap="lg">
-            <Link to={`/h/${householdId}/kitchen`} className="link">
+            <Link to={`/h/${householdId}/kitchen?tab=book`} className="link">
                 ← Back to the recipe book
             </Link>
 

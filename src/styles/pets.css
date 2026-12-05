@@ -153,6 +153,17 @@
 
 /* ---------- A pet's medical information (PetMedical.tsx) ---------- */
 
+/* The Pets tab's manager list: name, then species and owner, then notes */
+.pet-manage .routine-manage__row {
+    align-items: start;
+}
+
+.pet-manage__info {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+}
+
 .pet-medical__summary {
     margin: 0;
     font-size: var(--text-sm);

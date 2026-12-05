@@ -17,7 +17,7 @@ import {
 import { Card, Spinner, Stack } from '../../components/ui';
 import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarUtils';
 import { useEvents } from '../calendar/useEvents';
-import { doseState, formatMoment } from '../meds/medMath';
+import { doseState, doseSummaryText, formatMoment, tallyDoses } from '../meds/medMath';
 import { useMedDay } from '../meds/medsApi';
 import { useAccess } from '../members/useAccess';
 import { useForecast, usePersonalWeatherSpot } from '../weather/weatherApi';
@@ -87,15 +87,11 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
 
                 <TodayWeatherLine householdId={householdId} today={today} />
 
-                <section className="today-section" aria-labelledby="today-events">
-                    <div className="today-section__head">
-                        <h3 id="today-events" className="today-section__title">
-                            On the calendar
-                        </h3>
-                        <Link to={`/h/${householdId}/calendar`} className="link today-section__more">
-                            Open the calendar
-                        </Link>
-                    </div>
+                <TodaySection
+                    id="today-events"
+                    title="On the calendar"
+                    link={{ to: `/h/${householdId}/calendar`, label: 'Open the calendar' }}
+                >
                     {loading && events.length === 0 ? (
                         <Spinner />
                     ) : todays.length === 0 ? (
@@ -112,20 +108,16 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
                             ))}
                         </ul>
                     )}
-                </section>
+                </TodaySection>
 
                 <TodayMedicines householdId={householdId} myPersonId={myPersonId} />
 
                 {nextAppointment && (
-                    <section className="today-section" aria-labelledby="today-health">
-                        <div className="today-section__head">
-                            <h3 id="today-health" className="today-section__title">
-                                Next health appointment
-                            </h3>
-                            <Link to={`/h/${householdId}/health?tab=journal`} className="link today-section__more">
-                                Health journal
-                            </Link>
-                        </div>
+                    <TodaySection
+                        id="today-health"
+                        title="Next health appointment"
+                        link={{ to: `/h/${householdId}/health?tab=journal`, label: 'Health journal' }}
+                    >
                         <p className="today-appointment">
                             <Link
                                 to={`/h/${householdId}/calendar?event=${nextAppointment.id}`}
@@ -135,7 +127,7 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
                             </Link>
                             <span className="muted"> · {appointmentWhen(nextAppointment.starts_at)}</span>
                         </p>
-                    </section>
+                    </TodaySection>
                 )}
 
                 {children}
@@ -144,10 +136,38 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
     );
 }
 
+/** A titled block of the Today card, with an optional link at its end. */
+function TodaySection({
+    id,
+    title,
+    link,
+    children,
+}: {
+    id: string;
+    title: string;
+    link?: { to: string; label: string };
+    children: ReactNode;
+}) {
+    return (
+        <section className="today-section" aria-labelledby={id}>
+            <div className="today-section__head">
+                <h3 id={id} className="today-section__title">
+                    {title}
+                </h3>
+                {link && (
+                    <Link to={link.to} className="link today-section__more">
+                        {link.label}
+                    </Link>
+                )}
+            </div>
+            {children}
+        </section>
+    );
+}
+
 /**
  * Today's medicines, kept short: what is late or due, named, and a count of
- * the rest. It reads the Meds page's own caches, so opening Meds afterwards
- * costs nothing and corrections here show up there.
+ * the rest. One medication_day() call, shared with the Meds tab.
  */
 function TodayMedicines({ householdId, myPersonId }: { householdId: string; myPersonId: string | null }) {
     const { doses, loading } = useMedDay(householdId);
@@ -164,33 +184,16 @@ function TodayMedicines({ householdId, myPersonId }: { householdId: string; myPe
     const next = states
         .filter((item) => item.state === 'later')
         .sort((a, b) => a.dose.due_at.localeCompare(b.dose.due_at))[0];
-    const counts = {
-        late: states.filter((item) => item.state === 'late').length,
-        due: states.filter((item) => item.state === 'due').length,
-        taken: states.filter((item) => item.state === 'taken').length,
-        skipped: states.filter((item) => item.state === 'skipped').length,
-        later: states.filter((item) => item.state === 'later').length,
-    };
-    const summary = [
-        counts.late > 0 && `${counts.late} late`,
-        counts.due > 0 && `${counts.due} due`,
-        counts.taken > 0 && `${counts.taken} taken`,
-        counts.skipped > 0 && `${counts.skipped} skipped`,
-        counts.later > 0 && `${counts.later} later`,
-    ].filter(Boolean);
+    const summary = doseSummaryText(tallyDoses(states.map((item) => item.state)));
 
     return (
-        <section className="today-section" aria-labelledby="today-medicines">
-            <div className="today-section__head">
-                <h3 id="today-medicines" className="today-section__title">
-                    Medicines today
-                </h3>
-                <Link to={`/h/${householdId}/health?tab=meds`} className="link today-section__more">
-                    Open Meds
-                </Link>
-            </div>
+        <TodaySection
+            id="today-medicines"
+            title="Medicines today"
+            link={{ to: `/h/${householdId}/health?tab=meds`, label: 'Open Meds' }}
+        >
             <p className="today-medicines">
-                <span>{summary.join(' · ')}</span>
+                <span>{summary}</span>
                 {attention.length === 0 && next && (
                     <span className="muted">
                         Next: {next.dose.name} at {formatMoment(next.dose.due_at)}
@@ -201,7 +204,9 @@ function TodayMedicines({ householdId, myPersonId }: { householdId: string; myPe
                 <ul className="list-reset today-events">
                     {attention.slice(0, 3).map(({ dose, state }) => (
                         <li key={`${dose.medication_id}-${dose.due_at}`} className="today-event">
-                            <span className="today-event__time">{formatMoment(dose.due_at)}</span>
+                            <time className="today-event__time" dateTime={dose.due_at}>
+                                {formatMoment(dose.due_at)}
+                            </time>
                             <span className="today-medicines__what">
                                 <span className={state === 'late' ? 'pill pill--alert' : 'pill pill--warn'}>
                                     {state === 'late' ? 'Late' : 'Due'}
@@ -216,7 +221,7 @@ function TodayMedicines({ householdId, myPersonId }: { householdId: string; myPe
                     ))}
                 </ul>
             )}
-        </section>
+        </TodaySection>
     );
 }
 

@@ -9,6 +9,8 @@ import { useAutoLookup, useNutritionData } from '../nutrition/nutritionApi';
 import { recipeNutrition, type Nutrition } from '../nutrition/nutritionMath';
 import { bookCandidates, useSuggestions } from '../suggest/suggestApi';
 import { SuggestionList } from '../suggest/SuggestionList';
+import { BookShelf } from './book/BookShelf';
+import { useRecipeBooks } from './booksApi';
 import { BookChapters } from './book/BookChapters';
 import { BookFilters } from './book/BookFilters';
 import { COURSE_KEYS, FIT_OK, NUTRITION_FILTERS, ROMAN, sortRecipes, type FitFilter, type SortKey, type StatusFilter } from './book/bookOptions';
@@ -25,7 +27,7 @@ interface Notice {
     text: string;
 }
 
-/** The recipe book, as the Kitchen tab's first section. */
+/** The recipe book, as the Kitchen tab's Recipe book section. */
 export function RecipeBook({ householdId, householdName }: { householdId: string; householdName: string }) {
     const access = useAccess(householdId);
     const data = useRecipes(householdId);
@@ -57,6 +59,9 @@ export function RecipeBook({ householdId, householdName }: { householdId: string
     const fitFilter: FitFilter = anyNeeds && (rawFit === 'ok' || rawFit === 'swaps') ? rawFit : 'all';
     const eatingParam = params.get('eating');
     const nutritionFilter = NUTRITION_FILTERS.find((f) => f.key === params.get('nutrition')) ?? null;
+    const { books, refresh: refreshBooks } = useRecipeBooks(householdId);
+    const bookParam = params.get('book');
+    const activeBook = books.find((book) => book.id === bookParam) ?? null;
 
     // Nutrition per serving for recipes that say how many they serve (nutrition_phase43)
     const nutritionData = useNutritionData(householdId);
@@ -116,12 +121,16 @@ export function RecipeBook({ householdId, householdName }: { householdId: string
         update({ q: '', status: '', cuisine: '', diet: '', time: '', course: '', fits: '', nutrition: '' });
     }
 
-    const filtersOn = Boolean(query || status !== 'all' || cuisine || diets.length || timeFilter || course !== 'all' || fitFilter !== 'all' || nutritionFilter);
+    const filtersOn = Boolean(
+        query || status !== 'all' || cuisine || diets.length || timeFilter || course !== 'all' ||
+            fitFilter !== 'all' || nutritionFilter || activeBook,
+    );
 
     // Everything except the chapter, so the contents can show counts per chapter
     const filtered = useMemo(
         () =>
             data.recipes.filter((r) => {
+                if (activeBook && r.book_id !== activeBook.id) return false;
                 if (status !== 'all' && r.status !== status) return false;
                 if (fitFilter !== 'all' && !FIT_OK[fitFilter].includes(fits.get(r.id) ?? 'fits')) return false;
                 if (nutritionFilter) {
@@ -136,7 +145,7 @@ export function RecipeBook({ householdId, householdName }: { householdId: string
                 }
                 return matchesQuery(r, data.ingredientsByRecipe.get(r.id) ?? [], query);
             }),
-        [data.recipes, data.ingredientsByRecipe, status, cuisine, diets, timeFilter, query, fitFilter, fits, nutritionFilter, perServing],
+        [activeBook, data.recipes, data.ingredientsByRecipe, status, cuisine, diets, timeFilter, query, fitFilter, fits, nutritionFilter, perServing],
     );
 
     const countsByCourse = useMemo(() => {
@@ -202,6 +211,14 @@ export function RecipeBook({ householdId, householdName }: { householdId: string
                 </div>
             </header>
 
+            <BookShelf
+                householdId={householdId}
+                books={books}
+                activeId={activeBook?.id ?? null}
+                onSelect={(bookId) => update({ book: bookId ?? '' })}
+                onChanged={refreshBooks}
+            />
+
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             {creating && (
@@ -210,6 +227,7 @@ export function RecipeBook({ householdId, householdName }: { householdId: string
                         householdId={householdId}
                         defaultStatus={defaultNewStatus}
                         canHouse={canManage}
+                        defaultBookId={activeBook?.id ?? null}
                         onSave={async (input, photo) => {
                             const id = await saveRecipe(input);
                             setCreating(false);

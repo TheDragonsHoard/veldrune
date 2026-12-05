@@ -2957,6 +2957,7 @@ export type Database = {
           kind: string
           message_count: number
           person_id: string
+          pet_id: string | null
           read_at: string | null
           recipe_id: string | null
           title: string
@@ -2972,6 +2973,7 @@ export type Database = {
           kind: string
           message_count?: number
           person_id: string
+          pet_id?: string | null
           read_at?: string | null
           recipe_id?: string | null
           title: string
@@ -2985,6 +2987,7 @@ export type Database = {
           kind?: string
           message_count?: number
           person_id?: string
+          pet_id?: string | null
           read_at?: string | null
           recipe_id?: string | null
           title?: string
@@ -3009,6 +3012,13 @@ export type Database = {
             columns: ["person_id"]
             isOneToOne: false
             referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
             referencedColumns: ["id"]
           },
           {
@@ -4146,6 +4156,46 @@ export type Database = {
           },
         ]
       }
+      recipe_books: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          household_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          household_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          household_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_books_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_books_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recipe_comments: {
         Row: {
           body: string
@@ -4288,6 +4338,7 @@ export type Database = {
       recipes: {
         Row: {
           based_on_id: string | null
+          book_id: string | null
           cook_minutes: number | null
           course: string | null
           created_at: string
@@ -4308,6 +4359,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           based_on_id?: string | null
+          book_id?: string | null
           cook_minutes?: number | null
           course?: string | null
           created_at?: string
@@ -4327,6 +4379,7 @@ export type Database = {
         }
         Update: {
           based_on_id?: string | null
+          book_id?: string | null
           cook_minutes?: number | null
           course?: string | null
           created_at?: string
@@ -4350,6 +4403,13 @@ export type Database = {
             columns: ["based_on_id"]
             isOneToOne: false
             referencedRelation: "recipes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipes_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "recipe_books"
             referencedColumns: ["id"]
           },
           {
@@ -5180,6 +5240,7 @@ export type Database = {
         Returns: undefined
       }
       delete_one_off_chore: { Args: { chore_id: string }; Returns: undefined }
+      delete_pet: { Args: { pet_id_input: string }; Returns: undefined }
       delete_pet_condition: {
         Args: { condition_id_input: string }
         Returns: undefined
@@ -6073,6 +6134,10 @@ export type Database = {
         Returns: undefined
       }
       set_push_muted: { Args: { muted_input: string[] }; Returns: undefined }
+      set_recipe_book: {
+        Args: { book_id_input: string; recipe_id_input: string }
+        Returns: undefined
+      }
       set_recipe_photo: {
         Args: { photo_path_input: string; recipe_id_input: string }
         Returns: string

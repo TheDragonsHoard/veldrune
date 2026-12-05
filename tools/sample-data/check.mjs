@@ -38,7 +38,9 @@ const ALL_PAGES = [
     ['Rewards', '/h/h1/shopping?tab=rewards', '.reward-card'],
     ['Lists', '/h/h1/shopping?tab=lists', '.list-tab'],
     ['Lists (old link)', '/h/h1/lists', '.list-tab'],
-    ['Recipe book', '/h/h1/kitchen', '.plate'],
+    ['Kitchen overview', '/h/h1/kitchen', '.kitchen-overview'],
+    ['Recipe book', '/h/h1/kitchen?tab=book', '.plate'],
+    ['Recipe book, one book', '/h/h1/kitchen?tab=book&book=bk1', '.plate'],
     ['Recipe', '/h/h1/kitchen/r1', '.folio__title'],
     ['Find recipes', '/h/h1/kitchen/find', '.find-tabs'],
     ['What can I make', '/h/h1/kitchen/now', '.cook-now__filters'],
@@ -47,6 +49,7 @@ const ALL_PAGES = [
     ['Chores', '/h/h1/chores', '.tabs'],
     ['Chore schedule', '/h/h1/chores?tab=schedule', '.tabs'],
     ['Pets', '/h/h1/pets', '.routine-row'],
+    ['Pets manager', '/h/h1/pets?tab=pets', '.pet-manage'],
     ['Pet routines', '/h/h1/pets?tab=routines', '.tabs'],
     ['Garden', '/h/h1/garden', '.garden-month-nav'],
     ['Garden calendar', '/h/h1/garden?tab=calendar', '.garden-bar'],
@@ -97,14 +100,6 @@ const WIDTHS = [
 ];
 
 /** The session for counting requests: each household section, returning to the overview between. */
-const SESSION = [
-    ['Shopping', '.shop-item'],
-    ['Chores', '.tabs'],
-    ['Kitchen', '.plate'],
-    ['Pantry', '.pantry-item'],
-    ['Pets', '.routine-row'],
-];
-
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
 /** A library recipe for TheMealDB stand-in below. */
@@ -350,10 +345,22 @@ async function countRequests(context, base) {
         await page.waitForSelector(selector, { state: 'attached', timeout: 15000 });
         await page.waitForTimeout(600);
     };
-    for (const [name, selector] of SESSION) {
+    // A typical session: each main tab, then the kitchen's book and pantry
+    for (const [name, selector] of [
+        ['Shopping', '.shop-item'],
+        ['Chores', '.tabs'],
+        ['Kitchen', '.kitchen-overview'],
+        ['Pets', '.routine-row'],
+    ]) {
         await nav(name, selector);
         await nav('Overview', '.today-card');
     }
+    await nav('Kitchen', '.kitchen-overview');
+    await nav('Open the recipe book', '.plate');
+    await nav('Overview', '.today-card');
+    await nav('Kitchen', '.kitchen-overview');
+    await nav('Open the pantry', '.pantry-item');
+    await nav('Overview', '.today-card');
 
     const counts = await page.evaluate(() => JSON.parse(document.documentElement.dataset.sampleRequests || '{}'));
     await page.close();
@@ -424,7 +431,7 @@ async function main() {
             await standInPlants(counting);
             const counts = await countRequests(counting, base);
             const total = Object.values(counts).reduce((a, b) => a + b, 0);
-            console.log(`\nRequests for a session (overview, then ${SESSION.map((s) => s[0]).join(', ')}, back to the overview after each)`);
+            console.log('\nRequests for a session (overview, each main tab, the kitchen sections, back to the overview after each)');
             console.log(`  total ${total}`);
             const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
             for (const [name, n] of sorted.slice(0, 12)) console.log(`  ${String(n).padStart(5)}  ${name}`);

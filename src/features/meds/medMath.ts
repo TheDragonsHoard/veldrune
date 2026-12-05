@@ -60,6 +60,30 @@ export function doseState(dueAt: string, status: string | null, now: Date = new 
     return 'later';
 }
 
+export interface DoseTally {
+    late: number;
+    due: number;
+    taken: number;
+    skipped: number;
+    later: number;
+}
+
+const TALLY_ORDER: DoseState[] = ['late', 'due', 'taken', 'skipped', 'later'];
+
+/** How today's doses stand, counted by state. */
+export function tallyDoses(states: DoseState[]): DoseTally {
+    const tally: DoseTally = { late: 0, due: 0, taken: 0, skipped: 0, later: 0 };
+    for (const state of states) tally[state] += 1;
+    return tally;
+}
+
+/** "2 late · 1 taken", leaving out the states that have none. */
+export function doseSummaryText(tally: DoseTally): string {
+    return TALLY_ORDER.filter((state) => tally[state] > 0)
+        .map((state) => `${tally[state]} ${state}`)
+        .join(' · ');
+}
+
 /** Supply left, in words, with a warning once it's at or under the refill level. */
 export function supplyNote(supply: number | null, refillAt: number | null): { text: string; low: boolean } | null {
     if (supply === null) return null;

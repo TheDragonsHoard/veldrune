@@ -1,8 +1,5 @@
 import { m } from 'motion/react';
 import { ChoresTile } from '../chores';
-import { KitchenBar } from '../kitchen/KitchenBar';
-import { PantryQuickLink } from '../kitchen/PantryQuickLink';
-import { TodayMealsTile } from '../meals/TodayMealsTile';
 import { ShoppingTile } from '../shopping';
 import { ReceiptTile } from '../shopping/receipts/ReceiptTile';
 import { staggerContainer, staggerItem } from '../../lib/motion';
@@ -25,48 +22,34 @@ export function HouseholdPage() {
 }
 
 /**
- * The overview (owner, Dec 2, 2026; reworked Dec 4, 2026): the kitchen bar with
- * a recipe lookup, then Suggested meals as the largest card beside Today (the
- * weather, the day's events and houseplant care). Chores, shopping, Scan a
- * receipt and a quick link into the pantry sit in a row beneath.
+ * The overview (owner, Dec 2, 2026; reworked Dec 4, 2026): Today (weather, the
+ * day's events, medicines and houseplant care) beside your chores, shopping and
+ * Scan a receipt. The kitchen, with its own overview, is the Kitchen tab.
  */
 function Overview({ householdId }: { householdId: string }) {
     return (
         <m.section
             className="overview"
-            aria-label="Kitchen, suggested meals, today, shopping and your chores"
+            aria-label="Today, your chores and shopping"
             variants={staggerContainer}
             initial="initial"
             animate="animate"
         >
-            <m.div variants={staggerItem}>
-                <KitchenBar householdId={householdId} />
+            <m.div className="overview-main" variants={staggerItem}>
+                <TodayCard householdId={householdId}>
+                    <CareToday householdId={householdId} compact />
+                </TodayCard>
             </m.div>
 
-            <div className="overview-main">
-                <m.div className="household-tile household-tile--main" variants={staggerItem}>
-                    <TodayMealsTile householdId={householdId} />
-                </m.div>
-
-                <m.div className="household-tile" variants={staggerItem}>
-                    <TodayCard householdId={householdId}>
-                        <CareToday householdId={householdId} compact />
-                    </TodayCard>
-                </m.div>
-            </div>
-
-            <div className="overview-tiles">
-                <m.div className="household-tile" variants={staggerItem}>
+            <div className="overview-side">
+                <m.div variants={staggerItem}>
                     <ChoresTile householdId={householdId} />
                 </m.div>
-                <m.div className="household-tile" variants={staggerItem}>
+                <m.div variants={staggerItem}>
                     <ShoppingTile householdId={householdId} />
                 </m.div>
-                <m.div className="household-tile" variants={staggerItem}>
+                <m.div variants={staggerItem}>
                     <ReceiptTile householdId={householdId} />
-                </m.div>
-                <m.div className="household-tile" variants={staggerItem}>
-                    <PantryQuickLink householdId={householdId} />
                 </m.div>
             </div>
         </m.section>

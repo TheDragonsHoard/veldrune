@@ -57,7 +57,9 @@ export function useRecipeReader(householdId: string, recipe: Recipe, data: Recip
     const who = useEating(profiles);
     const nutritionData = useNutritionData(householdId);
 
+    // Recipe pages build their links from bookLink, so it stays the plain base
     const bookLink = `/h/${householdId}/kitchen`;
+    const bookListLink = `/h/${householdId}/kitchen?tab=book`;
     const ingredients = data.ingredientsByRecipe.get(recipe.id) ?? [];
     const steps = stepsOf(recipe.instructions);
     const photoUrl = data.photoOf(recipe);
@@ -102,6 +104,7 @@ export function useRecipeReader(householdId: string, recipe: Recipe, data: Recip
             prepMinutes: recipe.prep_minutes,
             cookMinutes: recipe.cook_minutes,
             basedOnId: recipe.id,
+            bookId: recipe.book_id,
         });
         await data.refresh();
         setSwaps(new Map());
@@ -186,7 +189,7 @@ export function useRecipeReader(householdId: string, recipe: Recipe, data: Recip
         setBusy('delete');
         try {
             await deleteRecipe(recipe);
-            navigate(bookLink, { replace: true });
+            navigate(bookListLink, { replace: true });
         } catch (err) {
             setNotice({ tone: 'error', text: getErrorMessage(err) });
             setBusy(null);

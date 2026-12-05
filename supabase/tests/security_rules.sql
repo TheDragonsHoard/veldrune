@@ -35,8 +35,13 @@ declare
   plant2 uuid;
   photo uuid;
   pet uuid;
+  pet2 uuid;
+  pet2_routine uuid;
   med_ana uuid;
   med_kit uuid;
+  book uuid;
+  book2 uuid;
+  book_recipe uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   bits text;
@@ -91,6 +96,9 @@ begin
   insert into pets (household_id, name, species, owner_id) values (hid, 'Test Biscuit', 'dog', ana) returning id into pet;
   insert into pet_conditions (household_id, pet_id, name, notes) values (hid, pet, 'Test arthritis', 'Stiff in the mornings');
   insert into pet_medications (household_id, pet_id, name, dose) values (hid, pet, 'Test carprofen', '25 mg');
+  insert into pets (household_id, name, species, owner_id) values (hid, 'Test Bunny', 'other', ben) returning id into pet2;
+  insert into pet_routines (household_id, pet_id, kind, title, time_of_day)
+    values (hid, pet2, 'feed', 'Test bunny breakfast', 'morning') returning id into pet2_routine;
   insert into health_journal (household_id, person_id, kind, occurred_on, title, created_by) values
     (hid, ana, 'episode', today, 'Ana test seizure', ana),
     (hid, kit, 'question', today, 'Kit test question', ana);
@@ -557,6 +565,98 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'Outsiders read no emergency cards', count(*) = 0 from emergency_cards(hid);
+  reset role;
+
+  -- =====================================================================
+  -- Recipe books belong to their household
+  -- =====================================================================
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into recipe_books (household_id, name, created_by) values (hid, 'Test weeknights', ben) returning id into book;
+  insert into results (test, passed)
+    select 'A member makes a recipe book', count(*) = 1 from recipe_books where id = book;
+  book_recipe := save_recipe(hid, 'Test filed recipe', 'to_try', null, null, '[]'::jsonb);
+  perform set_recipe_book(book_recipe, book);
+  insert into results (test, passed)
+    select 'A recipe is filed in its household''s book', count(*) = 1 from recipes where id = book_recipe and book_id = book;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The household sees its recipe books', count(*) = 1 from recipe_books where id = book;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Outsiders see no recipe books', count(*) = 0 from recipe_books where household_id = hid;
+  insert into recipe_books (household_id, name, created_by)
+    select household_id, 'Outsider book', cal from memberships where person_id = cal limit 1
+    returning id into book2;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform set_recipe_book(book_recipe, book2);
+    insert into results (test, passed) values ('A recipe cannot be filed in another household''s book', false);
+  exception when others then
+    insert into results (test, passed) values ('A recipe cannot be filed in another household''s book', true);
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  begin
+    perform set_recipe_book(book_recipe, null);
+    insert into results (test, passed) values ('Outsiders cannot file someone else''s recipe', false);
+  exception when others then
+    insert into results (test, passed) values ('Outsiders cannot file someone else''s recipe', true);
+  end;
+  begin
+    insert into recipe_books (household_id, name, created_by) values (hid, 'Outsider sneak', cal);
+    insert into results (test, passed) values ('Outsiders cannot make a book in a household they are not in', false);
+  exception when others then
+    insert into results (test, passed) values ('Outsiders cannot make a book in a household they are not in', true);
+  end;
+  reset role;
+
+  -- =====================================================================
+  -- Pet care notices go to the pet's owner alone; pets can be removed
+  -- =====================================================================
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform log_pet_care(pet2_routine, today, null, false);
+  perform log_pet_care(pet2_routine, today, null, true);
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A pet''s owner hears about care once a day', count(*) = 1
+      from notifications where kind = 'pet_care' and pet_id = pet2;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Pet care notices go to the owner alone', count(*) = 0
+      from notifications where kind = 'pet_care';
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  perform save_pet(hid, pet2, 'Test Bunny (owner edit)', 'other', 'Owner edit', null);
+  insert into results (test, passed)
+    select 'A pet''s owner edits its details without Everyone''s items',
+           name = 'Test Bunny (owner edit)' and owner_id = ben
+      from pets where id = pet2;
+  begin
+    perform delete_pet(pet2);
+    insert into results (test, passed) values ('A member without Everyone''s items cannot remove a pet', false);
+  exception when others then
+    insert into results (test, passed) values ('A member without Everyone''s items cannot remove a pet', true);
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  begin
+    perform save_pet(hid, pet2, 'Sneaky rename', 'other', null, null);
+    insert into results (test, passed) values ('Someone outside the household cannot edit a pet', false);
+  exception when others then
+    insert into results (test, passed) values ('Someone outside the household cannot edit a pet', true);
+  end;
+  begin
+    perform delete_pet(pet2);
+    insert into results (test, passed) values ('Outsiders cannot remove a pet', false);
+  exception when others then
+    insert into results (test, passed) values ('Outsiders cannot remove a pet', true);
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform delete_pet(pet2);
+  insert into results (test, passed)
+    select 'Removing a pet takes its routines and history with it',
+           not exists (select 1 from pets where id = pet2)
+       and not exists (select 1 from pet_routines where pet_id = pet2)
+       and not exists (select 1 from pet_logs where pet_id = pet2);
   reset role;
 
   -- =====================================================================

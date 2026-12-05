@@ -1,9 +1,9 @@
 /*
   HOUSEHOLD LAYOUT
 
-  The overview (HouseholdPage.tsx) leads with Suggested meals, the largest
-  card, beside Today; chores, shopping, Scan a receipt and the pantry follow in
-  a row of four. Everything else is on its own tab.
+  The overview (HouseholdPage.tsx) puts Today beside a column of your chores,
+  shopping and Scan a receipt. Everything else, the kitchen included with its
+  own overview, is on its own tab.
 
   SIZE CONTROLS:
   --household-gap: space between the cards.
@@ -15,66 +15,31 @@
     --household-tile-min: 18rem;
 }
 
-/* ---------- The overview ---------- */
+/* ---------- The overview: Today beside your chores, shopping and receipt ---------- */
 
 .overview {
-    display: flex;
-    flex-direction: column;
-    gap: var(--household-gap);
-}
-
-/* ---------- Suggested meals (the largest card) beside Today ---------- */
-
-.overview-main {
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: var(--household-gap);
-    align-items: stretch;
-}
-
-.overview-main > .household-tile {
-    width: 100%;
-    min-width: 0;
-}
-
-.overview-main > .household-tile > .card,
-.household-tile--main > .card {
-    height: 100%;
-}
-
-/* The calendar fills its card instead of holding a fixed width */
-.overview-main .calendar,
-.overview-main .day-panel {
-    width: 100%;
-}
-
-/* ---------- Chores, shopping, receipt and pantry in a row ---------- */
-
-.overview-tiles {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--household-gap);
     align-items: start;
 }
 
-.overview-tiles > .household-tile {
+.overview-main,
+.overview-side {
     min-width: 0;
 }
 
-/* ---------- Narrow screens: stack everything ---------- */
-
-@media (max-width: 960px) {
-    .overview-main {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .overview-tiles {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+/* The side column's cards stack, each as tall as it needs to be */
+.overview-side {
+    display: grid;
+    gap: var(--household-gap);
+    align-content: start;
 }
 
-@media (max-width: 600px) {
-    .overview-tiles {
+/* ---------- Narrow screens: one column ---------- */
+
+@media (max-width: 960px) {
+    .overview {
         grid-template-columns: minmax(0, 1fr);
     }
 }

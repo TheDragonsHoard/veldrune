@@ -3,6 +3,7 @@ import { asRows, sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import type { Cuisine, Diet } from './categories';
+import { setRecipeBook } from './booksApi';
 import type { Course } from './courses';
 import { removePhotoFile } from './recipePhotosApi';
 
@@ -56,6 +57,8 @@ export interface Recipe {
     photo_path: string | null;
     /** The recipe this one was adapted from, if it's a variation. */
     based_on_id: string | null;
+    /** The household's recipe book it sits in, if any. */
+    book_id: string | null;
 }
 
 /** Total time, or null if neither prep nor cook time is known. */
@@ -87,6 +90,8 @@ export interface NewRecipe {
     cookMinutes: number | null;
     /** Set when saving a variation of another recipe. */
     basedOnId?: string | null;
+    /** The book to file it in, if any. */
+    bookId: string | null;
 }
 
 export interface ImportedRecipe {
@@ -192,7 +197,7 @@ export async function deletePantryItem(itemId: string): Promise<void> {
 
 const RECIPE_COLUMNS =
     'id, title, status, course, servings, instructions, source_url, created_by, created_at, ' +
-    'description, cuisine, diets, prep_minutes, cook_minutes, photo_path, based_on_id';
+    'description, cuisine, diets, prep_minutes, cook_minutes, photo_path, based_on_id, book_id';
 
 export async function fetchRecipes(householdId: string): Promise<Recipe[]> {
     const { data, error } = await supabase
@@ -234,7 +239,9 @@ export async function saveRecipe(input: NewRecipe): Promise<string> {
         based_on_input: sqlNull(input.basedOnId ?? null),
     });
     if (error) throw error;
-    return data as string;
+    const id = data as string;
+    if (input.bookId) await setRecipeBook(id, input.bookId);
+    return id;
 }
 
 /** Replaces every field of a recipe, including its ingredient list and details. */
@@ -256,6 +263,7 @@ export async function updateRecipe(recipeId: string, input: NewRecipe): Promise<
         details_provided_input: true,
     });
     if (error) throw error;
+    await setRecipeBook(recipeId, input.bookId);
 }
 
 export async function setRecipeStatus(recipeId: string, status: RecipeStatus): Promise<void> {

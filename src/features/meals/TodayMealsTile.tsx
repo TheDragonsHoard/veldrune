@@ -10,10 +10,11 @@ import { useMeals } from './mealsApi';
 import { DinnerIdeas } from '../suggest/DinnerIdeas';
 
 /**
- * The overview's "Suggested meals" (owner, Dec 2, 2026; the largest card Dec 4,
- * 2026): what's planned today, dinner included, with "We made this" on recipes
- * so the pantry keeps up. With no dinner planned, one tap plans it, and the best
- * dinner ideas show (suggest/: suiting everyone, cheap, from the pantry, healthy).
+ * The Kitchen overview's "Suggested meals" (owner, Dec 2, 2026; on the Kitchen
+ * tab's overview Dec 4, 2026): what's planned today, dinner included, with "We
+ * made this" on recipes so the pantry keeps up. With no dinner planned, one tap
+ * plans it, and the best dinner ideas show (suggest/: suiting everyone, cheap,
+ * from the pantry, healthy).
  *
  * Reads the same week as the Kitchen tab's meals section
  * (['meals', id, sunday, saturday]), so the two share one cached copy.

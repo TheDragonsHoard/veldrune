@@ -22,7 +22,7 @@ export function PantryQuickLink({ householdId }: { householdId: string }) {
                         : `${items.length} item${items.length === 1 ? '' : 's'}${low ? ` · ${low} low` : ''}`}
             </p>
             <Link to={`/h/${householdId}/kitchen?tab=pantry`} className="link">
-                Open the pantry →
+                Open the pantry
             </Link>
         </Card>
     );

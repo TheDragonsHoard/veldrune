@@ -114,6 +114,34 @@ export async function createEvent(input: NewEvent): Promise<PushResult> {
     }
 }
 
+/**
+ * Adds a household event and returns its id, for callers that keep other
+ * records pointing at it (the health journal's appointments). The Google push
+ * is best-effort, exactly as in createEvent.
+ */
+export async function createAppointment(input: NewEvent): Promise<string> {
+    const personId = await fetchMyPersonId();
+    const { data, error } = await supabase
+        .from('events')
+        .insert({
+            household_id: input.householdId,
+            scope: 'household',
+            title: input.title,
+            starts_at: input.startsAt,
+            ends_at: input.endsAt,
+            created_by: personId,
+        })
+        .select('id')
+        .single();
+    if (error) throw error;
+    try {
+        await sendEventToGoogle(data.id);
+    } catch {
+        // Kept for the next calendar sync, as createEvent does.
+    }
+    return data.id;
+}
+
 async function readFunctionError(error: unknown): Promise<string> {
     if (error instanceof FunctionsHttpError) {
         const body = (await error.context.json().catch(() => null)) as { error?: string } | null;

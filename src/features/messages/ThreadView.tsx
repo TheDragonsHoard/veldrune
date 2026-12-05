@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Spinner, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { Composer } from './Composer';
@@ -6,7 +6,6 @@ import { MessageBubble } from './MessageBubble';
 import {
     PAGE_SIZE,
     deleteMessage,
-    editMessage,
     fetchEarlierMessages,
     fetchLatestMessages,
     fetchParticipants,
@@ -27,7 +26,8 @@ import {
     toggleReaction,
 } from './threadExtras';
 import { PinnedBar } from './PinnedBar';
-import { toggledReactions, updatePinned, upsertMessage } from './threadState';
+import { missingQuoteIds, toggledReactions, typingNames, updatePinned, upsertMessage } from './threadState';
+import { useMessageEditing } from './useMessageEditing';
 
 interface ThreadViewProps {
     conversationId: string;
@@ -52,10 +52,8 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
     const endRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
 
-    // The message being edited, and its draft text
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [editDraft, setEditDraft] = useState('');
-    const [savingEdit, setSavingEdit] = useState(false);
+    // Editing your own message (Enter saves, Escape cancels)
+    const editing = useMessageEditing({ setMessages, setError, onActivity });
 
     // Replies, pins, read receipts and typing (messaging_plus_phase42.sql)
     const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -171,10 +169,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
     }, [messages.length]);
 
     // Load the originals of replies that aren't on the loaded page
-    const missingQuotes = messages
-        .map((m) => m.reply_to_id)
-        .filter((id): id is string => !!id && !messages.some((m) => m.id === id) && !quotes.has(id));
-    const missingKey = [...new Set(missingQuotes)].join(',');
+    const missingKey = missingQuoteIds(messages, quotes).join(',');
     useEffect(() => {
         if (!missingKey) return;
         let active = true;
@@ -302,56 +297,6 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
 
     // ---------- Editing and deleting ----------
 
-    function startEdit(message: Message) {
-        setError(null);
-        setEditingId(message.id);
-        setEditDraft(message.body);
-    }
-
-    function cancelEdit() {
-        setEditingId(null);
-        setEditDraft('');
-    }
-
-    /** A message with files or a shared card can have its text cleared. One without must keep some text. */
-    function canSaveEdit(message: Message): boolean {
-        return Boolean(editDraft.trim()) || (message.attachments?.length ?? 0) > 0;
-    }
-
-    async function saveEdit(message: Message) {
-        const body = editDraft.trim();
-        if (!canSaveEdit(message) || savingEdit) return;
-        if (body === message.body) {
-            cancelEdit();
-            return;
-        }
-
-        setSavingEdit(true);
-        setError(null);
-        try {
-            const saved = await editMessage(message.id, body);
-            setMessages((prev) => prev.map((m) => (m.id === saved.id ? { ...m, ...saved } : m)));
-            cancelEdit();
-            // The inbox preview may show this message
-            await onActivity();
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setSavingEdit(false);
-        }
-    }
-
-    // Enter saves, Shift+Enter adds a line, Escape cancels
-    function handleEditKeyDown(e: KeyboardEvent<HTMLTextAreaElement>, message: Message) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            void saveEdit(message);
-        } else if (e.key === 'Escape') {
-            e.preventDefault();
-            cancelEdit();
-        }
-    }
-
     async function handleDelete(message: Message) {
         const fileCount = message.attachments?.length ?? 0;
         const detail = fileCount === 0 ? '' : ` Its ${fileCount === 1 ? 'file' : `${fileCount} files`} will be deleted too.`;
@@ -370,7 +315,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
 
     const seen = seenBy(messages, reads, myPersonId);
     const nameOf = (id: string) => (id === myPersonId ? 'You' : (names.get(id) ?? 'Someone'));
-    const typingNames = [...typing.keys()].filter((id) => id !== myPersonId).map(nameOf);
+    const typingWho = typingNames(typing, myPersonId, nameOf);
 
     return (
         <Card elevated className="thread">
@@ -400,7 +345,7 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
                 ) : (
                     messages.map((message) => {
                         const mine = message.sender_id === myPersonId;
-                        const editing = mine && editingId === message.id;
+                        const isEditing = mine && editing.editingId === message.id;
                         const quoted = message.reply_to_id
                             ? (messages.find((m) => m.id === message.reply_to_id) ?? quotes.get(message.reply_to_id))
                             : undefined;
@@ -414,15 +359,15 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
                                 quoted={quoted}
                                 seen={seen.get(message.id) ?? []}
                                 highlighted={highlight === message.id}
-                                editing={editing}
-                                editDraft={editDraft}
-                                savingEdit={savingEdit}
-                                canSaveEdit={canSaveEdit(message)}
-                                onEditDraft={setEditDraft}
-                                onEditKeyDown={(e) => handleEditKeyDown(e, message)}
-                                onSaveEdit={() => void saveEdit(message)}
-                                onCancelEdit={cancelEdit}
-                                onStartEdit={() => startEdit(message)}
+                                editing={isEditing}
+                                editDraft={editing.draft}
+                                savingEdit={editing.saving}
+                                canSaveEdit={editing.canSave(message)}
+                                onEditDraft={editing.setDraft}
+                                onEditKeyDown={(e) => editing.onKeyDown(e, message)}
+                                onSaveEdit={() => void editing.save(message)}
+                                onCancelEdit={editing.cancel}
+                                onStartEdit={() => editing.start(message)}
                                 onDelete={() => void handleDelete(message)}
                                 onReply={() => startReply(message)}
                                 onReact={(emoji) => void react(message, emoji)}
@@ -437,10 +382,10 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
             </div>
 
             <p className="thread__typing" aria-live="polite">
-                {typingNames.length === 1
-                    ? `${typingNames[0]} is typing…`
-                    : typingNames.length > 1
-                      ? `${typingNames.join(' and ')} are typing…`
+                {typingWho.length === 1
+                    ? `${typingWho[0]} is typing…`
+                    : typingWho.length > 1
+                      ? `${typingWho.join(' and ')} are typing…`
                       : ''}
             </p>
 

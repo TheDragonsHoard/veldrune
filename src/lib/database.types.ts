@@ -3449,6 +3449,31 @@ export type Database = {
         }
         Relationships: []
       }
+      person_appearance: {
+        Row: {
+          contrast: string
+          mode: string
+          palette: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contrast?: string
+          mode?: string
+          palette?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          contrast?: string
+          mode?: string
+          palette?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       person_diets: {
         Row: {
           allergies: string[]

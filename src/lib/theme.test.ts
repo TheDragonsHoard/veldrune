@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRASTS, PALETTES, contrastRatio, paletteById, themeTokens } from './theme';
+import { CONTRASTS, DEFAULT_CHOICE, PALETTES, contrastRatio, normalizeChoice, paletteById, themeTokens } from './theme';
 
 const MODES = ['light', 'dark'] as const;
 
 function tokensFor(paletteId: string, mode: (typeof MODES)[number], contrast: (typeof CONTRASTS)[number]['id']) {
     return themeTokens(paletteId, mode, contrast);
 }
+
+describe('normalizeChoice', () => {
+    it('keeps a choice the device or the account stored, and replaces anything unknown', () => {
+        expect(normalizeChoice({ mode: 'dark', palette: 'ocean', contrast: 'high' })).toEqual({
+            mode: 'dark',
+            palette: 'ocean',
+            contrast: 'high',
+        });
+        expect(normalizeChoice({ mode: 'sideways', palette: 'nope', contrast: 'nonsense' })).toEqual(DEFAULT_CHOICE);
+        expect(normalizeChoice(null)).toEqual(DEFAULT_CHOICE);
+    });
+});
 
 describe('palettes', () => {
     it('offers at least ten schemes', () => {

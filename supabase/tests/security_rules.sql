@@ -685,6 +685,18 @@ begin
   insert into person_weather (user_id, mode, zip, lat, lon) values ('00000000-0000-4000-8000-00000000000b', 'zip', '37201', 36.16, -86.78);
   insert into results (test, passed)
     select 'Data download includes your weather location', export_my_data() -> 'weather_location' ->> 'zip' = '37201';
+  -- Appearance settings: yours alone, and in the download
+  insert into person_appearance (user_id, palette, mode, contrast)
+    values ('00000000-0000-4000-8000-00000000000b', 'ocean', 'dark', 'high');
+  insert into results (test, passed)
+    select 'Data download includes your appearance', export_my_data() -> 'appearance' ->> 'palette' = 'ocean';
+  begin
+    insert into person_appearance (user_id, palette, mode, contrast)
+      values ('00000000-0000-4000-8000-00000000000a', 'forest', 'light', 'standard');
+    insert into results (test, passed) values ('Nobody can set someone else''s appearance', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody can set someone else''s appearance', true);
+  end;
   begin
     insert into person_weather (user_id, mode) values ('00000000-0000-4000-8000-00000000000a', 'device');
     insert into results (test, passed) values ('Nobody can set someone else''s weather location', false);
@@ -698,6 +710,8 @@ begin
     insert into results (test, passed) values ('The old data download is not callable', true);
   end;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Nobody else can see your appearance', count(*) = 0 from person_appearance where user_id = '00000000-0000-4000-8000-00000000000b';
   insert into results (test, passed)
     select 'Nobody else can see your weather location', count(*) = 0 from person_weather where user_id = '00000000-0000-4000-8000-00000000000b';
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);

@@ -540,7 +540,8 @@ export function resolveMode(mode: ThemeMode): ResolvedMode {
     return mode;
 }
 
-function validChoice(value: unknown): ThemeChoice {
+/** A choice read from the device or the account, with anything unknown replaced. */
+export function normalizeChoice(value: unknown): ThemeChoice {
     if (!value || typeof value !== 'object') return DEFAULT_CHOICE;
     const raw = value as Partial<ThemeChoice>;
     const mode: ThemeMode =
@@ -556,7 +557,7 @@ function validChoice(value: unknown): ThemeChoice {
 export function savedChoice(): ThemeChoice {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return validChoice(JSON.parse(raw));
+        if (raw) return normalizeChoice(JSON.parse(raw));
     } catch {
         // A corrupted or unavailable store falls back to Veldrune's own
     }

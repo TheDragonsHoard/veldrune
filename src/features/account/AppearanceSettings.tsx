@@ -25,7 +25,8 @@ function levelName(ratio: number): string {
  * Appearance (Dec 5, 2026): light, dark or the device's own; twelve colour
  * schemes, Veldrune's deep greens first; and a contrast level from soft to
  * high. Everything is checked against WCAG AA for text at every setting.
- * Kept on this device, so a shared computer can look different for each person.
+ * Saved to the person's account, so it follows them to another device, and
+ * kept on this device too so the first paint is right.
  */
 export function AppearanceSettings() {
     const { choice, mode, tokens, choose } = useTheme();
@@ -37,8 +38,8 @@ export function AppearanceSettings() {
         <Card className="account-card appearance">
             <h2>Appearance</h2>
             <p className="muted">
-                Make Veldrune yours. These choices are saved on this device, so everyone who signs in
-                here can choose their own.
+                Make Veldrune yours. These choices are saved to your account, so they follow you to
+                another device, and kept on this device so the first paint is right.
             </p>
 
             <fieldset className="appearance__group">

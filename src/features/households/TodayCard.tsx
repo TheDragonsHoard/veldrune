@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
     CloudIcon,
@@ -17,6 +17,8 @@ import {
 import { Card, Spinner, Stack } from '../../components/ui';
 import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarUtils';
 import { useEvents } from '../calendar/useEvents';
+import { doseState, formatMoment } from '../meds/medMath';
+import { useMedDay } from '../meds/medsApi';
 import { useAccess } from '../members/useAccess';
 import { useForecast, usePersonalWeatherSpot } from '../weather/weatherApi';
 import { fahrenheit, todayWeather, weatherKind, type WeatherKind, type WeatherPeriod } from '../weather/weatherMath';
@@ -61,7 +63,7 @@ function weatherIcon(p: WeatherPeriod): ReactNode {
 export function TodayCard({ householdId, children }: { householdId: string; children?: ReactNode }) {
     const now = useMemo(() => new Date(), []);
     const today = dayKey(now);
-    const { events, loading } = useEvents(householdId);
+    const { events, loading, myPersonId } = useEvents(householdId);
     const todays = useMemo(() => groupEventsByDay(events).get(today) ?? [], [events, today]);
     // The next visit added from Health > Journal, already on the calendar, as a line of its own.
     const nextAppointment = useMemo(() => {
@@ -112,6 +114,8 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
                     )}
                 </section>
 
+                <TodayMedicines householdId={householdId} myPersonId={myPersonId} />
+
                 {nextAppointment && (
                     <section className="today-section" aria-labelledby="today-health">
                         <div className="today-section__head">
@@ -137,6 +141,82 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
                 {children}
             </Stack>
         </Card>
+    );
+}
+
+/**
+ * Today's medicines, kept short: what is late or due, named, and a count of
+ * the rest. It reads the Meds page's own caches, so opening Meds afterwards
+ * costs nothing and corrections here show up there.
+ */
+function TodayMedicines({ householdId, myPersonId }: { householdId: string; myPersonId: string | null }) {
+    const { doses, loading } = useMedDay(householdId);
+    const [now] = useState(() => new Date());
+
+    if (loading) return null;
+    const scheduled = doses.filter((dose) => dose.scheduled);
+    if (scheduled.length === 0) return null;
+
+    const states = scheduled.map((dose) => ({ dose, state: doseState(dose.due_at, dose.status, now) }));
+    const attention = states
+        .filter((item) => item.state === 'late' || item.state === 'due')
+        .sort((a, b) => a.dose.due_at.localeCompare(b.dose.due_at));
+    const next = states
+        .filter((item) => item.state === 'later')
+        .sort((a, b) => a.dose.due_at.localeCompare(b.dose.due_at))[0];
+    const counts = {
+        late: states.filter((item) => item.state === 'late').length,
+        due: states.filter((item) => item.state === 'due').length,
+        taken: states.filter((item) => item.state === 'taken').length,
+        skipped: states.filter((item) => item.state === 'skipped').length,
+        later: states.filter((item) => item.state === 'later').length,
+    };
+    const summary = [
+        counts.late > 0 && `${counts.late} late`,
+        counts.due > 0 && `${counts.due} due`,
+        counts.taken > 0 && `${counts.taken} taken`,
+        counts.skipped > 0 && `${counts.skipped} skipped`,
+        counts.later > 0 && `${counts.later} later`,
+    ].filter(Boolean);
+
+    return (
+        <section className="today-section" aria-labelledby="today-medicines">
+            <div className="today-section__head">
+                <h3 id="today-medicines" className="today-section__title">
+                    Medicines today
+                </h3>
+                <Link to={`/h/${householdId}/health?tab=meds`} className="link today-section__more">
+                    Open Meds
+                </Link>
+            </div>
+            <p className="today-medicines">
+                <span>{summary.join(' · ')}</span>
+                {attention.length === 0 && next && (
+                    <span className="muted">
+                        Next: {next.dose.name} at {formatMoment(next.dose.due_at)}
+                    </span>
+                )}
+            </p>
+            {attention.length > 0 && (
+                <ul className="list-reset today-events">
+                    {attention.slice(0, 3).map(({ dose, state }) => (
+                        <li key={`${dose.medication_id}-${dose.due_at}`} className="today-event">
+                            <span className="today-event__time">{formatMoment(dose.due_at)}</span>
+                            <span className="today-medicines__what">
+                                <span className={state === 'late' ? 'pill pill--alert' : 'pill pill--warn'}>
+                                    {state === 'late' ? 'Late' : 'Due'}
+                                </span>{' '}
+                                {dose.name}
+                                {dose.dose ? ` ${dose.dose}` : ''}
+                                {dose.person_id !== myPersonId && (
+                                    <span className="muted"> · {dose.person_name}</span>
+                                )}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
     );
 }
 

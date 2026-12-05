@@ -5434,10 +5434,14 @@ export type Database = {
       medication_day: {
         Args: { day: string; hid: string }
         Returns: {
+          dose: string
           due_at: string
           logged_at: string
           logged_by: string
           medication_id: string
+          name: string
+          person_id: string
+          person_name: string
           scheduled: boolean
           status: string
         }[]

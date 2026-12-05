@@ -230,3 +230,15 @@
     gap: var(--space-1) var(--space-2);
     font-size: var(--text-sm);
 }
+
+.today-medicines {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--text-sm);
+}
+
+.today-medicines__what {
+    overflow-wrap: anywhere;
+}

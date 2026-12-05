@@ -528,9 +528,9 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { person_id: 'p3', display_name: 'Sam', has_login: false, can_see: true, can_choose_caregivers: true },
     ],
     medication_day: () => [
-        { medication_id: 'md1', due_at: iso(0, 8), scheduled: true, status: 'taken', logged_at: iso(0, 8, 5), logged_by: 'p1' },
-        { medication_id: 'md2', due_at: iso(0, 8), scheduled: true, status: null, logged_at: null, logged_by: null },
-        { medication_id: 'md2', due_at: iso(0, 20), scheduled: true, status: null, logged_at: null, logged_by: null },
+        { medication_id: 'md1', due_at: iso(0, 8), scheduled: true, status: 'taken', logged_at: iso(0, 8, 5), logged_by: 'p1', name: 'Lisinopril', dose: '10 mg', person_id: 'p1', person_name: 'Philip' },
+        { medication_id: 'md2', due_at: iso(0, 8), scheduled: true, status: null, logged_at: null, logged_by: null, name: 'Amoxicillin', dose: '5 ml', person_id: 'p3', person_name: 'Sam' },
+        { medication_id: 'md2', due_at: iso(0, 20), scheduled: true, status: null, logged_at: null, logged_by: null, name: 'Amoxicillin', dose: '5 ml', person_id: 'p3', person_name: 'Sam' },
     ],
     editable_profiles: () => [
         { person_id: 'p1', can_edit: true, has_login: true },

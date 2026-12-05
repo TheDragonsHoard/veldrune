@@ -42,6 +42,11 @@ export interface DoseRow {
     status: 'taken' | 'skipped' | null;
     logged_at: string | null;
     logged_by: string | null;
+    /** Carried by medication_day() so the overview needs one request. */
+    name: string;
+    dose: string | null;
+    person_id: string;
+    person_name: string;
 }
 
 export interface Caregiver {

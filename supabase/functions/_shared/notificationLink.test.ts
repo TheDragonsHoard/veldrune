@@ -32,5 +32,8 @@ describe('notificationLink', () => {
         expect(notificationLink({ kind: 'deals', household_id: null })).toBeNull();
         expect(notificationLink(at('message'))).toBeNull();
         expect(notificationLink(at('chores_done', { household_id: null }))).toBeNull();
+        // The sample data leaves kind out, as an older row might
+        expect(notificationLink({ household_id: null })).toBeNull();
+        expect(notificationLink({ household_id: 'house-1' })).toBeNull();
     });
 });

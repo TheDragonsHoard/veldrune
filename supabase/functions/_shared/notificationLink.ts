@@ -6,7 +6,8 @@
 */
 
 export interface NotificationTarget {
-    kind: string;
+    /** Older rows and the sample data may leave it out. */
+    kind?: string | null;
     household_id: string | null;
     conversation_id?: string | null;
     recipe_id?: string | null;
@@ -29,13 +30,13 @@ export function notificationLink(n: NotificationTarget): string | null {
     // Houseplant care due (houseplants_phase51.sql)
     if ((n.kind === 'plant_care' || n.kind === 'garden_plant') && n.household_id) return `/h/${n.household_id}/plants`;
     // Frost warnings and garden jobs (garden_phase39.sql)
-    if (n.kind.startsWith('garden_') && n.household_id) return `/h/${n.household_id}/garden`;
+    if (n.kind?.startsWith('garden_') && n.household_id) return `/h/${n.household_id}/garden`;
     // Reward requests and answers (allowance_phase49.sql)
-    if (n.kind.startsWith('reward_') && n.household_id) return `/h/${n.household_id}/chores?tab=allowance`;
+    if (n.kind?.startsWith('reward_') && n.household_id) return `/h/${n.household_id}/chores?tab=allowance`;
     // Home jobs due with nobody set to do them (home_maintenance_phase50.sql)
     if (n.kind === 'home_due' && n.household_id) return `/h/${n.household_id}/chores?tab=home`;
     // Medicines due, not marked, or running low (meds_phase48.sql)
-    if (n.kind.startsWith('med_') && n.household_id) return `/h/${n.household_id}/meds`;
+    if (n.kind?.startsWith('med_') && n.household_id) return `/h/${n.household_id}/meds`;
     // A health appointment within the day (health_appointment_reminders_phase60.sql)
     if (n.kind === 'health_appointment' && n.household_id) return `/h/${n.household_id}/health?tab=journal`;
     return null;

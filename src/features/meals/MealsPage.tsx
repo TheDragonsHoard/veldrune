@@ -5,7 +5,6 @@ import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../../components/i
 import { Alert, Button, Card, DialogCloseButton, FormField, IconButton, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
-import { HouseholdShell } from '../households/HouseholdShell';
 import type { Store } from '../shopping/shoppingApi';
 import { useShopping } from '../shopping/useShopping';
 import {
@@ -37,8 +36,9 @@ import { formatAmount, percentDV, type Nutrition } from '../nutrition/nutritionM
 import { planNutrition, type PlanNutrition } from '../nutrition/planNutrition';
 import { SuggestMealDialog, SuggestWeekDialog } from '../suggest/SuggestDialogs';
 
-export function MealsPage() {
-    return <HouseholdShell>{(household) => <MealsBoard householdId={household.id} />}</HouseholdShell>;
+/** The meal plan, as the Kitchen tab's Suggested meals section. */
+export function MealsPanel({ householdId }: { householdId: string }) {
+    return <MealsBoard householdId={householdId} />;
 }
 
 /**

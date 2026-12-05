@@ -26,7 +26,6 @@ const pageLoaders = {
     FindRecipesPage: () => import('./features/kitchen/FindRecipesPage'),
     CookNowPage: () => import('./features/suggest/CookNowPage'),
     RecipeReaderPage: () => import('./features/kitchen/RecipeReaderPage'),
-    PantryPage: () => import('./features/kitchen/PantryPage'),
     SaveRecipeRedirect: () => import('./features/kitchen/SaveRecipeRedirect'),
     ChoresPage: () => import('./features/chores/ChoresPage'),
     PetsPage: () => import('./features/pets/PetsPage'),
@@ -34,7 +33,7 @@ const pageLoaders = {
     BudgetPage: () => import('./features/budget/BudgetPage'),
     ManagePage: () => import('./features/households/ManagePage'),
     EmergencyPage: () => import('./features/emergency/EmergencyPage'),
-    MealsPage: () => import('./features/meals/MealsPage'),
+
     GardenPage: () => import('./features/garden/GardenPage'),
     GardenCropPage: () => import('./features/garden/GardenCropPage'),
     HouseplantsPage: () => import('./features/houseplants/HouseplantsPage'),
@@ -69,7 +68,6 @@ const KitchenPage = page('KitchenPage');
 const FindRecipesPage = page('FindRecipesPage');
 const CookNowPage = page('CookNowPage');
 const RecipeReaderPage = page('RecipeReaderPage');
-const PantryPage = page('PantryPage');
 const SaveRecipeRedirect = page('SaveRecipeRedirect');
 const ChoresPage = page('ChoresPage');
 const PetsPage = page('PetsPage');
@@ -77,7 +75,7 @@ const MessagesPage = page('MessagesPage');
 const BudgetPage = page('BudgetPage');
 const ManagePage = page('ManagePage');
 const EmergencyPage = page('EmergencyPage');
-const MealsPage = page('MealsPage');
+
 const GardenPage = page('GardenPage');
 const GardenCropPage = page('GardenCropPage');
 const HouseplantsPage = page('HouseplantsPage');
@@ -99,6 +97,21 @@ function MovedLists() {
     const { householdId = '' } = useParams();
     const list = new URLSearchParams(useLocation().search).get('list');
     return <Navigate to={`/h/${householdId}/shopping?tab=lists${list ? `&list=${encodeURIComponent(list)}` : ''}`} replace />;
+}
+
+/**
+ * Meals and the pantry moved into the Kitchen tab (Dec 4, 2026), so old links
+ * and notifications still land on the right section.
+ */
+function MovedMeals() {
+    const { householdId = '' } = useParams();
+    const week = new URLSearchParams(useLocation().search).get('week');
+    return <Navigate to={`/h/${householdId}/kitchen?tab=meals${week ? `&week=${encodeURIComponent(week)}` : ''}`} replace />;
+}
+
+function MovedPantry() {
+    const { householdId = '' } = useParams();
+    return <Navigate to={`/h/${householdId}/kitchen?tab=pantry`} replace />;
 }
 
 const TREND_SECTIONS = ['spending', 'stores', 'items', 'kitchen'];
@@ -175,14 +188,14 @@ export default function App() {
                     <Route path="/h/:householdId/kitchen/find" element={<FindRecipesPage />} />
                     <Route path="/h/:householdId/kitchen/now" element={<CookNowPage />} />
                     <Route path="/h/:householdId/kitchen/:recipeId" element={<RecipeReaderPage />} />
-                    <Route path="/h/:householdId/pantry" element={<PantryPage />} />
+                    <Route path="/h/:householdId/pantry" element={<MovedPantry />} />
                     <Route path="/h/:householdId/chores" element={<ChoresPage />} />
                     <Route path="/h/:householdId/pets" element={<PetsPage />} />
                     <Route path="/h/:householdId/budget" element={<BudgetPage />} />
                     <Route path="/h/:householdId/trends" element={<MovedTrends />} />
                     <Route path="/h/:householdId/manage" element={<ManagePage />} />
                     <Route path="/h/:householdId/emergency" element={<EmergencyPage />} />
-                    <Route path="/h/:householdId/meals" element={<MealsPage />} />
+                    <Route path="/h/:householdId/meals" element={<MovedMeals />} />
                     <Route path="/h/:householdId/garden" element={<GardenPage />} />
                     <Route path="/h/:householdId/plants" element={<HouseplantsPage />} />
                     <Route path="/h/:householdId/plants/library/:taxon" element={<SpeciesPage />} />

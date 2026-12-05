@@ -77,8 +77,6 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
         { to: `/h/${householdId}/calendar`, label: 'Calendar', end: false },
         { to: `/h/${householdId}/shopping`, label: 'Shopping', end: false },
         { to: `/h/${householdId}/kitchen`, label: 'Kitchen', end: false },
-        { to: `/h/${householdId}/meals`, label: 'Meals', end: false },
-        { to: `/h/${householdId}/pantry`, label: 'Pantry', end: false },
         { to: `/h/${householdId}/chores`, label: 'Chores', end: false },
         { to: `/h/${householdId}/pets`, label: 'Pets', end: false },
         { to: `/h/${householdId}/meds`, label: 'Meds', end: false },

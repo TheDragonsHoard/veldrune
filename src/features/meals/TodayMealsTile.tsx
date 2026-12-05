@@ -10,13 +10,13 @@ import { useMeals } from './mealsApi';
 import { DinnerIdeas } from '../suggest/DinnerIdeas';
 
 /**
- * The overview's "Today's meals" (owner, Dec 2, 2026): what's planned today,
- * dinner included, with "We made this" on recipes so the pantry keeps up. With
- * no dinner planned, one tap plans it, and the best dinner ideas show
- * (suggest/: suiting everyone, cheap, from the pantry, healthy).
+ * The overview's "Suggested meals" (owner, Dec 2, 2026; the largest card Dec 4,
+ * 2026): what's planned today, dinner included, with "We made this" on recipes
+ * so the pantry keeps up. With no dinner planned, one tap plans it, and the best
+ * dinner ideas show (suggest/: suiting everyone, cheap, from the pantry, healthy).
  *
- * Reads the same week as the Meals page (['meals', id, sunday, saturday]), so
- * the two share one cached copy.
+ * Reads the same week as the Kitchen tab's meals section
+ * (['meals', id, sunday, saturday]), so the two share one cached copy.
  */
 export function TodayMealsTile({ householdId }: { householdId: string }) {
     const today = toIso(new Date());
@@ -33,7 +33,7 @@ export function TodayMealsTile({ householdId }: { householdId: string }) {
         <Card elevated>
             <Stack gap="sm">
                 <p className="eyebrow">Kitchen</p>
-                <h3>Today's meals</h3>
+                <h3>Suggested meals</h3>
 
                 {error ? (
                     <p className="muted">Meals couldn't be loaded.</p>
@@ -92,7 +92,7 @@ export function TodayMealsTile({ householdId }: { householdId: string }) {
                     {!loading && !error && !hasDinner && (
                         <MealDialog householdId={householdId} day={today} meal="dinner" addLabel="Plan dinner" />
                     )}
-                    <Link to={`/h/${householdId}/meals`} className="link">
+                    <Link to={`/h/${householdId}/kitchen?tab=meals`} className="link">
                         Plan the week →
                     </Link>
                 </div>

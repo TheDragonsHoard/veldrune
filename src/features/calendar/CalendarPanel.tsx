@@ -264,7 +264,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                                             {item.title}
                                         </Link>
                                     ) : (
-                                        <Link to={`/h/${householdId}/meals?week=${selectedKey}`} className="link">
+                                        <Link to={`/h/${householdId}/kitchen?tab=meals&week=${selectedKey}`} className="link">
                                             {item.title}
                                         </Link>
                                     )}

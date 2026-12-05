@@ -135,7 +135,7 @@ function CookNow({ householdId }: { householdId: string }) {
                 {!pantry.loading && inStock === 0 ? (
                     <Alert tone="info">
                         Nothing is in the pantry in Veldrune yet, so every recipe is missing something.{' '}
-                        <Link className="link" to={`/h/${householdId}/pantry`}>
+                        <Link className="link" to={`/h/${householdId}/kitchen?tab=pantry`}>
                             Add what you have
                         </Link>{' '}
                         (scanning barcodes or a receipt is quickest) and this fills in.

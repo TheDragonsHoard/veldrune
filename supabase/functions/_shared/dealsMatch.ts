@@ -68,6 +68,7 @@ const AFTER_THE_THING = new Set([
     'ct', 'pk', 'ea', 'each', 'dozen', 'lb', 'lbs', 'oz', 'fl', 'ml', 'kg', 'gal', 'qt', 'pt',
     'package', 'packages', 'carton', 'cartons', 'tub', 'tubs', 'tray', 'trays', 'pouch', 'pouches',
     'sleeve', 'sleeves', 'container', 'containers', 'roll', 'loaf', 'loaves', 'bulb', 'bulbs',
+    'brick', 'bricks', 'block', 'blocks', 'sliced', 'shredded', 'shred', 'shreds', 'crumbled', 'grated',
     'xl', 'xxl', 'mega', 'jumbo', 'mini', 'super', 'ultra', 'big', 'family', 'value', 'size', 'bonus',
 ]);
 

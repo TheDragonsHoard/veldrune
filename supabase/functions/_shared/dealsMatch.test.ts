@@ -47,6 +47,13 @@ describe('matchesItem', () => {
         expect(matchesItem('coffee', 'Starbucks Mocha Latte')).toBe(false);
     });
 
+    it('reads a brick, block or shredded form as the food, not the kind of product', () => {
+        expect(matchesItem('cream cheese', 'Philadelphia Original Cream Cheese Brick 8 oz')).toBe(true);
+        expect(matchesItem('cheese', 'Tillamook Farmstyle Thick Cut Sharp Cheddar Shredded Cheese 8 oz')).toBe(true);
+        expect(matchesItem('cheese', 'Kroger Colby Jack Block Cheese 16 oz')).toBe(true);
+        expect(matchesItem('cream cheese', 'Kraft Original Microwavable Mac & Cheese Cup')).toBe(false);
+    });
+
     it('still matches a product that is a named form of the watched item', () => {
         expect(matchesItem('chocolate milk', 'TruMoo Chocolate Milk')).toBe(true);
         expect(matchesItem('banana bread', 'Oroweat Banana Bread')).toBe(true);

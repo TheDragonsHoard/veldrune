@@ -35,6 +35,12 @@ describe('matchesItem', () => {
         expect(matchesItem('coffee', 'Peet\'s Ground Coffee')).toBe(true);
     });
 
+    it('lets a flavour or colour through, since that is still the food', () => {
+        expect(matchesItem('milk', 'TruMoo Chocolate Milk')).toBe(true);
+        expect(matchesItem('milk', 'Kroger 2% Reduced Fat Milk')).toBe(true);
+        expect(matchesItem('bananas', 'Bolthouse Farms BH Protein Plus Dutch Chocolate Banana')).toBe(false);
+    });
+
     it('still matches a product that is a named form of the watched item', () => {
         expect(matchesItem('chocolate milk', 'TruMoo Chocolate Milk')).toBe(true);
         expect(matchesItem('banana bread', 'Oroweat Banana Bread')).toBe(true);

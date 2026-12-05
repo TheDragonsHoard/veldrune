@@ -83,7 +83,7 @@ function headWord(productName: string): string | null {
  * watched item itself is that form) is a different product.
  */
 const OTHER_FORMS = new Set([
-    'smoothie', 'shake', 'drink', 'beverage', 'juice', 'soda', 'tea', 'chocolate', 'candy', 'bar',
+    'smoothie', 'shake', 'drink', 'beverage', 'juice', 'soda', 'tea', 'candy', 'bar', 'protein', 'plus',
     'cookie', 'cake', 'muffin', 'bread', 'cereal', 'granola', 'yogurt', 'ice', 'cream', 'sauce',
     'soup', 'syrup', 'jam', 'jelly', 'preserve', 'snack', 'chip', 'cracker', 'pie', 'pudding',
     'dressing', 'marinade', 'seasoning', 'mix', 'powder', 'meal', 'entree', 'salad', 'stew',

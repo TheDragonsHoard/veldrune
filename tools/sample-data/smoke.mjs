@@ -5,11 +5,13 @@
     npm run check:smoke -- --headed shows the browser while it runs
 
   It starts the sample server, then walks the paths that a broken route, cache
-  key or form would take down: the overview, the shopping list (adding an item
-  and opening Lists inside it), the budget and its Trends tab, the long dialogs,
-  a recipe edit and variation, a pet routine and a chore, a conversation, and
-  the old /lists and /trends links. Each step must show its content and the
-  browser must log no errors. Exits with code 1 on the first failure.
+  key or form would take down: the overview (including its kitchen bar and
+  recipe lookup), the shopping list (adding an item and opening Lists inside it),
+  the Kitchen sections and their old links, the budget and its Trends tab, the long dialogs,
+  a recipe edit and variation, a pet routine, a chore, a home job and a reward,
+  a conversation, and the old /lists and /trends links. Each step must show its
+  content and the browser must log no errors. Exits with code 1 on the first
+  failure.
 
   This is a smoke test, not a full end-to-end run: sample data answers writes
   with a made-up row, so nothing is saved. Use it to catch a broken path, not to
@@ -98,6 +100,20 @@ async function main() {
         await step('the overview opens at /app', async () => {
             await page.goto(`${base}/app`);
             await shown('.today-card');
+            await shown('.pantry-quick');
+            await noErrorAlert();
+        });
+
+        await step('the overview kitchen bar looks up a recipe', async () => {
+            await shown('#overviewRecipeSearch');
+            await page.fill('#overviewRecipeSearch', 'ribs');
+            await page.press('#overviewRecipeSearch', 'Enter');
+            await page.waitForFunction(
+                () => location.pathname.endsWith('/kitchen') && new URLSearchParams(location.search).get('q') === 'ribs',
+                null,
+                { timeout: 20000 },
+            );
+            await shown('.plate');
             await noErrorAlert();
         });
 
@@ -113,6 +129,26 @@ async function main() {
         await step('Lists is its own tab inside Shopping', async () => {
             await page.getByRole('tab', { name: 'Lists', exact: true }).click();
             await shown('.list-tab');
+            await noErrorAlert();
+        });
+
+        await step('Kitchen holds the recipe book, meals and pantry', async () => {
+            await page.goto(`${base}/h/h1/kitchen`);
+            await shown('.plate');
+            await page.getByRole('tab', { name: 'Suggested meals', exact: true }).click();
+            await shown('.meals-item');
+            await page.getByRole('tab', { name: 'Pantry', exact: true }).click();
+            await shown('.pantry-item');
+            await noErrorAlert();
+        });
+
+        await step('the old /meals and /pantry links open their Kitchen sections', async () => {
+            await page.goto(`${base}/h/h1/meals`);
+            await shown('.meals-item');
+            if (!page.url().includes('tab=meals')) throw new Error(`meals landed on ${page.url()}`);
+            await page.goto(`${base}/h/h1/pantry`);
+            await shown('.pantry-item');
+            if (!page.url().includes('tab=pantry')) throw new Error(`pantry landed on ${page.url()}`);
             await noErrorAlert();
         });
 
@@ -201,6 +237,30 @@ async function main() {
             await page.getByRole('button', { name: 'Save changes', exact: true }).click();
             await page.locator('#choreTitle').waitFor({ state: 'detached', timeout: 20000 });
             await shown('.alert--success');
+            await noErrorAlert();
+        });
+
+        await step('a home job can be added', async () => {
+            await page.goto(`${base}/h/h1/chores?tab=home`);
+            await shown('.home-job');
+            await page.getByRole('button', { name: 'Add a home job', exact: true }).click();
+            const dialog = page.locator('[role="dialog"]');
+            await dialog.waitFor({ state: 'visible' });
+            await page.fill('#homeTitle', 'Gutter guards, smoke test');
+            await page.fill('#homeDue', '2027-01-15');
+            await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+            await dialog.waitFor({ state: 'detached', timeout: 20000 });
+            await shown('.alert--success');
+            await noErrorAlert();
+        });
+
+        await step('a reward can be added', async () => {
+            await page.goto(`${base}/h/h1/chores?tab=allowance`);
+            await shown('#rewardTitle');
+            await page.fill('#rewardTitle', 'Ice cream trip, smoke test');
+            await page.fill('#rewardCost', '5');
+            await page.getByRole('button', { name: 'Add reward', exact: true }).click();
+            await page.waitForFunction(() => document.querySelector('#rewardTitle')?.value === '');
             await noErrorAlert();
         });
 

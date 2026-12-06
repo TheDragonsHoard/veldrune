@@ -18,10 +18,11 @@ export interface ConfirmOptions {
  */
 export type ConfirmFn = (input: string | ConfirmOptions) => Promise<boolean>;
 
-/** Falls back to the browser's confirm box if no ConfirmProvider is mounted. */
-export const ConfirmContext = createContext<ConfirmFn>(async (input) =>
-    window.confirm(typeof input === 'string' ? input : input.title),
-);
+/**
+ * Without a ConfirmProvider nothing is confirmed, so the action is skipped.
+ * Veldrune never falls back to the browser's confirm box.
+ */
+export const ConfirmContext = createContext<ConfirmFn>(() => Promise.resolve(false));
 
 export function useConfirm(): ConfirmFn {
     return useContext(ConfirmContext);

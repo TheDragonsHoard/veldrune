@@ -8,6 +8,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { deleteGoogleEvent, getAccessToken } from '../_shared/google.ts';
 import { loadHouseholdConnection, pushEventToCalendar } from '../_shared/householdPush.ts';
+import { takeRateLimit } from '../_shared/rateLimit.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -185,6 +186,13 @@ Deno.serve(async (req) => {
             .eq('user_id', userData.user.id)
             .maybeSingle();
         if (!me) return json({ error: 'No household profile found for this account.' }, 403);
+
+        if (!(await takeRateLimit(admin, me.id as string, 'google_calendar_push', 240, 3600))) {
+            return json(
+                { error: "You've changed a lot of events this hour. Try again soon." },
+                429,
+            );
+        }
 
         const { data: event } = await asUser
             .from('events')

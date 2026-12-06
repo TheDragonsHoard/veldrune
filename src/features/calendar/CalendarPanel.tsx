@@ -65,6 +65,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
 
     const [searchParams, setSearchParams] = useSearchParams();
     const connectMessage = useTimedNotice(5000);
+    const showConnectMessage = connectMessage.show;
     const syncMessage = useTimedNotice(3000);
 
     // The signed-in user's Google connection, or null. A failed check counts as not connected.
@@ -155,14 +156,12 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
         const outcome = searchParams.get('calendar');
         if (!outcome) return;
 
-        connectMessage.show(connectNotices[outcome] ?? connectNotices.error);
+        showConnectMessage(connectNotices[outcome] ?? connectNotices.error);
 
         const next = new URLSearchParams(searchParams);
         next.delete('calendar');
         setSearchParams(next, { replace: true });
-        // Runs once on mount, so the message isn't reset by later renders
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [searchParams, setSearchParams, showConnectMessage]);
 
     function handleSelect(date: Date) {
         setSelectedDate(date);

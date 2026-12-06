@@ -772,6 +772,33 @@ begin
     insert into results (test, passed) values ('Only the daily job replaces the weekly ad', true);
   end;
 
+  -- =====================================================================
+  -- Per-person rate limits for the functions that reach outside
+  -- =====================================================================
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A person can spend their own rate limit', consume_rate_limit('test_limit', 2, 3600);
+  insert into results (test, passed)
+    select 'A person is still allowed up to the limit', consume_rate_limit('test_limit', 2, 3600);
+  insert into results (test, passed)
+    select 'A person is refused once the limit is used up', not consume_rate_limit('test_limit', 2, 3600);
+  begin
+    perform count(*) from rate_limits;
+    insert into results (test, passed) values ('Rate limits are read only by the functions', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Rate limits are read only by the functions', true);
+  end;
+  begin
+    perform consume_rate_limit_for(ben, 'test_limit', 5, 3600);
+    insert into results (test, passed) values ('A person cannot spend someone else''s rate limit', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('A person cannot spend someone else''s rate limit', true);
+  end;
+  insert into results (test, passed)
+    select 'Nobody signed out can spend a rate limit',
+           not has_function_privilege('anon', 'consume_rate_limit(text, integer, integer)', 'execute');
+
   -- ---------- Report by raising, which also undoes everything above ----------
   -- One digit per test in order (1 held, 0 failed), then the names of any that failed:
   -- the API shortens long error messages, so the report stays compact.

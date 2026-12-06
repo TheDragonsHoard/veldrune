@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { getAccessToken } from '../_shared/google.ts';
 import { listGoogleEvents, type GoogleEvent } from '../_shared/googlePull.ts';
 import { pushEventToCalendar } from '../_shared/householdPush.ts';
+import { takeRateLimit } from '../_shared/rateLimit.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const WINDOW_BACK_DAYS = 30;
@@ -73,6 +74,11 @@ Deno.serve(async (req) => {
             .eq('user_id', userData.user.id)
             .maybeSingle();
         if (!person) return json({ error: 'Create a household first.' }, 400);
+
+        // Opened often, the sync pauses quietly until the window passes
+        if (!(await takeRateLimit(admin, person.id, 'google_calendar_pull', 120, 3600))) {
+            return json({ created: 0, updated: 0, removed: 0, pushed: 0 });
+        }
 
         const { data: conn } = await admin
             .from('calendar_connections')

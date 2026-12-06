@@ -1,4 +1,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { takeRateLimit } from '../_shared/rateLimit.ts';
+import {
+    isAddressLiteral,
+    isPrivateAddress,
+    isPrivateName,
+    parseTarget,
+} from '../_shared/importTarget.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -20,56 +27,37 @@ function json(body: unknown, status = 200): Response {
     });
 }
 
-/** Blocks addresses that point at this server, the local network, or internal names. */
-function isPrivateHost(hostname: string): boolean {
-    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
+const DNS_TYPES = ['A', 'AAAA'] as const;
 
-    if (host === 'localhost' || /\.(localhost|local|internal|localdomain)$/.test(host)) return true;
-    // Single-word hostnames like "intranet" only resolve on private networks
-    if (!host.includes('.') && !host.includes(':')) return true;
-
-    const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-    if (v4) {
-        const a = Number(v4[1]);
-        const b = Number(v4[2]);
-        return (
-            a === 0 ||
-            a === 10 ||
-            a === 127 ||
-            (a === 100 && b >= 64 && b <= 127) ||
-            (a === 169 && b === 254) ||
-            (a === 172 && b >= 16 && b <= 31) ||
-            (a === 192 && b === 168) ||
-            a >= 224
-        );
+/**
+ * Looks the name up right before connecting and checks every answer. Checking
+ * only the address in the link would miss a name that later points somewhere
+ * else (DNS rebinding). The lookup runs at each hop, just before the request,
+ * so the name would have to change between the two to get through.
+ */
+async function assertPublicTarget(url: URL): Promise<void> {
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (isPrivateAddress(host) || isPrivateName(host)) {
+        throw new PageError("That link points inside the network, which Veldrune can't reach.");
     }
+    if (isAddressLiteral(host)) return;
 
-    if (host.includes(':')) {
-        return (
-            host === '::' ||
-            host === '::1' ||
-            host.startsWith('fc') ||
-            host.startsWith('fd') ||
-            host.startsWith('fe80') ||
-            host.startsWith('::ffff:')
-        );
+    let answered = false;
+    for (const type of DNS_TYPES) {
+        let addresses: string[];
+        try {
+            addresses = await Deno.resolveDns(host, type);
+        } catch {
+            continue; // No record of that type
+        }
+        answered = true;
+        if (addresses.some(isPrivateAddress)) {
+            throw new PageError("That link points inside the network, which Veldrune can't reach.");
+        }
     }
-
-    return false;
+    if (!answered) throw new PageError("Couldn't find that page.");
 }
 
-function parseTarget(raw: string): URL | null {
-    let url: URL;
-    try {
-        url = new URL(raw.trim());
-    } catch {
-        return null;
-    }
-    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
-    if (url.username || url.password) return null;
-    if (isPrivateHost(url.hostname)) return null;
-    return url;
-}
 
 async function readLimited(res: Response): Promise<string> {
     const reader = res.body?.getReader();
@@ -107,6 +95,8 @@ async function fetchPage(start: URL): Promise<{ url: URL; html: string }> {
     let current = start;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+        await assertPublicTarget(current);
+
         let res: Response;
         try {
             res = await fetch(current, {
@@ -283,6 +273,8 @@ async function fetchImage(raw: string): Promise<string | null> {
 
     try {
         for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+            await assertPublicTarget(current);
+
             const res: Response = await fetch(current, {
                 redirect: 'manual',
                 signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -375,6 +367,22 @@ Deno.serve(async (req) => {
 
     const { data: userData, error: userError } = await admin.auth.getUser(jwt);
     if (userError || !userData.user) return json({ error: 'Please sign in first.' }, 401);
+
+    // Rate-limited per person, so one sign-in can't hammer recipe sites
+    const { data: person } = await admin
+        .from('people')
+        .select('id')
+        .eq('user_id', userData.user.id)
+        .maybeSingle();
+    if (!person) return json({ error: 'Create a household before importing a recipe.' }, 400);
+    try {
+        if (!(await takeRateLimit(admin, person.id, 'import_recipe', 20, 3600))) {
+            return json({ error: "You've imported a lot of recipes this hour. Try again soon." }, 429);
+        }
+    } catch (err) {
+        console.error(err);
+        return json({ error: 'Something went wrong importing that recipe.' }, 500);
+    }
 
     let body: { url?: unknown };
     try {

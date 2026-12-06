@@ -4067,6 +4067,36 @@ export type Database = {
           },
         ]
       }
+      rate_limits: {
+        Row: {
+          action: string
+          person_id: string
+          used: number
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          person_id: string
+          used?: number
+          window_start: string
+        }
+        Update: {
+          action?: string
+          person_id?: string
+          used?: number
+          window_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rate_limits_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       receipt_items: {
         Row: {
           coupon_cents: number
@@ -5214,6 +5244,19 @@ export type Database = {
           task_id_input: string
         }
         Returns: string
+      }
+      consume_rate_limit: {
+        Args: { p_action: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
+      }
+      consume_rate_limit_for: {
+        Args: {
+          p_action: string
+          p_limit: number
+          p_person: string
+          p_window_seconds: number
+        }
+        Returns: boolean
       }
       conversation_people: {
         Args: { cid: string }

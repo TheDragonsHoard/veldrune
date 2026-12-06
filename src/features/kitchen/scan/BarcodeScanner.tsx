@@ -24,8 +24,8 @@ interface BarcodeScannerProps {
  */
 export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps) {
     const isCard = kind === 'card';
-    const typeIt = isCard ? 'Type the number on the card instead.' : 'Type the barcode below.';
     const videoRef = useRef<HTMLVideoElement>(null);
+    const kindRef = useRef(kind);
     const onCodeRef = useRef(onCode);
     const [status, setStatus] = useState<'starting' | 'scanning' | 'no-camera'>('starting');
     const [cameraError, setCameraError] = useState<string | null>(null);
@@ -37,6 +37,9 @@ export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps
     }, [onCode]);
 
     useEffect(() => {
+        // The kind is fixed for the scanner's life, so the camera opens once
+        const scanKind = kindRef.current;
+        const typeIt = scanKind === 'card' ? 'Type the number on the card instead.' : 'Type the barcode below.';
         let stopped = false;
         let stream: MediaStream | null = null;
         let timer: ReturnType<typeof setTimeout> | undefined;
@@ -52,7 +55,7 @@ export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps
             if (!video) return;
             video.srcObject = stream;
             await video.play();
-            const detector = await getDetector(kind);
+            const detector = await getDetector(scanKind);
             if (stopped) return;
             setStatus('scanning');
 
@@ -62,7 +65,7 @@ export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps
                     if (video.readyState >= 2) {
                         const found = await detector.detect(video);
                         const hit = found
-                            .map((f) => ({ code: kind === 'card' ? f.rawValue.trim() || null : normalizeBarcode(f.rawValue), format: f.format }))
+                            .map((f) => ({ code: scanKind === 'card' ? f.rawValue.trim() || null : normalizeBarcode(f.rawValue), format: f.format }))
                             .find((f) => f.code);
                         if (hit?.code && !stopped) {
                             stopped = true;
@@ -95,8 +98,6 @@ export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps
             clearTimeout(timer);
             stream?.getTracks().forEach((track) => track.stop());
         };
-        // The kind is fixed for the scanner's life
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     function handleTyped(e: FormEvent<HTMLFormElement>) {

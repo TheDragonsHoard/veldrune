@@ -36,9 +36,9 @@ function getWriter(): Promise<Writer> {
 }
 
 /** Draws a code, falling back to Code 128 when the value doesn't suit the format. */
-async function draw(code: CardCode): Promise<string | null> {
+async function draw(value: string, format: string): Promise<string | null> {
     const write = await getWriter();
-    const svg = (await write(code.value, code.format)) ?? (code.format !== 'Code128' ? await write(code.value, 'Code128') : null);
+    const svg = (await write(value, format)) ?? (format !== 'Code128' ? await write(value, 'Code128') : null);
     return svg ? scalableSvg(svg) : null;
 }
 
@@ -53,13 +53,14 @@ interface CardBarcodeProps {
  * dark mode too). Shown as an image so the drawing can never run as page code.
  */
 export function CardBarcode({ code, large = false }: CardBarcodeProps) {
-    const key = `${code.format}:${code.value}`;
+    const { format, value } = code;
+    const key = `${format}:${value}`;
     const [drawn, setDrawn] = useState<{ key: string; url: string | null; failed: boolean } | null>(null);
 
     useEffect(() => {
         let cancelled = false;
         let url: string | null = null;
-        draw(code).then(
+        draw(value, format).then(
             (svg) => {
                 if (cancelled) return;
                 url = svg ? URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })) : null;
@@ -73,9 +74,7 @@ export function CardBarcode({ code, large = false }: CardBarcodeProps) {
             cancelled = true;
             if (url) URL.revokeObjectURL(url);
         };
-        // The key covers the code's value and format
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key]);
+    }, [format, key, value]);
 
     const current = drawn?.key === key ? drawn : null;
     const classes = cn('card-barcode', large && 'card-barcode--large', code.square && 'card-barcode--square');

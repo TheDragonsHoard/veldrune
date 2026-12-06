@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { signState } from '../_shared/state.ts';
+import { takeRateLimit } from '../_shared/rateLimit.ts';
 
 const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -50,6 +51,11 @@ Deno.serve(async (req) => {
                 { error: 'You need the Calendar permission in a household to connect a calendar.' },
                 403,
             );
+        }
+
+        // Rate-limited per person, so the consent screen can't be opened without end
+        if (!(await takeRateLimit(admin, person.id, 'google_calendar_connect', 10, 3600))) {
+            return json({ error: 'You have connected a calendar a lot this hour. Try again later.' }, 429);
         }
 
         const state = await signState(

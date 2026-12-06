@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { verifyState } from '../_shared/state.ts';
+import { takeRateLimit } from '../_shared/rateLimit.ts';
 
 type AdminClient = SupabaseClient;
 type Outcome = 'connected' | 'error' | 'denied';
@@ -58,6 +59,18 @@ Deno.serve(async (req) => {
             stateParam,
             Deno.env.get('STATE_SECRET')!,
         );
+
+        const admin = createClient(
+            Deno.env.get('SUPABASE_URL')!,
+            Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+            { auth: { persistSession: false } },
+        );
+
+        // Rate-limited per person: the state names them, so a repeat can't loop
+        if (!(await takeRateLimit(admin, personId, 'google_calendar_callback', 10, 3600))) {
+            return redirectToApp('error');
+        }
+
         const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/google-calendar-callback`;
 
         // Exchange the one-time code for tokens
@@ -92,12 +105,6 @@ Deno.serve(async (req) => {
         }
         const info = (await infoRes.json()) as { email?: string };
         if (!info.email) throw new Error('Google did not return an email address.');
-
-        const admin = createClient(
-            Deno.env.get('SUPABASE_URL')!,
-            Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-            { auth: { persistSession: false } },
-        );
 
         // One synced calendar per household: replace any previous host's calendar
         const { data: previous, error: previousError } = await admin

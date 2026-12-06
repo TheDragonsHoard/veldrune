@@ -113,6 +113,11 @@ async function fetchPage(start: URL): Promise<{ url: URL; html: string }> {
             );
         }
 
+        // Look the name up again: a name that repointed at a private address
+        // between the check and the connection is caught here, before the answer
+        // is read. Only a blind request in that window is still possible.
+        await assertPublicTarget(current);
+
         if (res.status >= 300 && res.status < 400) {
             const location = res.headers.get('location');
             await res.body?.cancel().catch(() => {});
@@ -283,6 +288,9 @@ async function fetchImage(raw: string): Promise<string | null> {
                     Accept: 'image/jpeg,image/png,image/webp',
                 },
             });
+
+            // Look the name up again for the same reason as the page's fetch
+            await assertPublicTarget(current);
 
             if (res.status >= 300 && res.status < 400) {
                 const location = res.headers.get('location');

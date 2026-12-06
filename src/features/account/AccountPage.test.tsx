@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const deleteMyAccount = vi.fn();
+const downloadMyData = vi.fn();
 
 vi.mock('../../lib/supabase', () => ({ supabase: {} }));
 
@@ -13,7 +14,7 @@ vi.mock('../auth', () => ({
 
 vi.mock('./accountApi', () => ({
     deleteMyAccount: (...args: unknown[]) => deleteMyAccount(...args),
-    downloadMyData: vi.fn(),
+    downloadMyData: (...args: unknown[]) => downloadMyData(...args),
 }));
 
 import { AccountPage } from './AccountPage';
@@ -59,5 +60,34 @@ describe('AccountPage deleting an account', () => {
 
         await waitFor(() => expect(deleteMyAccount).toHaveBeenCalledOnce());
         expect(await screen.findByText('Sign in')).toBeTruthy();
+    });
+
+    it('downloads your data and keeps the button busy until it is done', async () => {
+        let finish!: () => void;
+        downloadMyData.mockImplementation(
+            () => new Promise<void>((resolve) => {
+                finish = resolve;
+            }),
+        );
+
+        renderPage();
+
+        const button = (await screen.findByRole('button', { name: 'Download my data' })) as HTMLButtonElement;
+        fireEvent.click(button);
+        expect(downloadMyData).toHaveBeenCalledOnce();
+        expect(button.disabled).toBe(true);
+
+        finish();
+        await waitFor(() => expect(button.disabled).toBe(false));
+    });
+
+    it('shows why the download failed', async () => {
+        downloadMyData.mockRejectedValue(new Error('No export available.'));
+
+        renderPage();
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Download my data' }));
+
+        expect(await screen.findByText('No export available.')).toBeTruthy();
     });
 });

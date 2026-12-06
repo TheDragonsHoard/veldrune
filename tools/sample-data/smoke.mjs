@@ -280,6 +280,17 @@ async function main() {
             await noErrorAlert();
         });
 
+        await step('the account deletion dialog asks for DELETE and never submits', async () => {
+            await page.goto(`${base}/account?tab=account`);
+            await shown('#confirm-delete');
+            const button = page.getByRole('button', { name: 'Delete my account', exact: true });
+            if (!(await button.isDisabled())) throw new Error('Delete my account is enabled before the word is typed');
+            await page.fill('#confirm-delete', 'DELETE');
+            if (!(await button.isEnabled())) throw new Error('Delete my account stays disabled after DELETE');
+            await page.fill('#confirm-delete', '');
+            await noErrorAlert();
+        });
+
         await step('the old /lists link opens the Shopping tab', async () => {
             await page.goto(`${base}/h/h1/lists`);
             await shown('.list-tab');

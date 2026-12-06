@@ -8,8 +8,6 @@ import {
     easeOut,
     feedbackVariants,
     hoverLift,
-    listReveal,
-    listRevealViewport,
     monthVariants,
     pageVariants,
     press,
@@ -70,7 +68,7 @@ describe('motion standards', () => {
     });
 
     it('moves only opacity and transforms, never the layout', () => {
-        const all = { ...fadeVariants, staggerContainer, staggerItem, listReveal };
+        const all = { ...fadeVariants, staggerContainer, staggerItem };
         for (const [name, variants] of Object.entries(all)) {
             for (const property of animatedProperties(variants)) {
                 expect(['opacity', 'x', 'y', 'scale', 'rotate'], `${name} animates ${property}`)
@@ -93,17 +91,5 @@ describe('motion standards', () => {
         expect(press.scale).toBeLessThan(1);
         expect(pressIcon.scale).toBeLessThan(1);
         expect(hoverLift.y).toBeLessThan(0);
-    });
-
-    it('reveals long-list rows at full contrast, never faded', () => {
-        for (const [name, variant] of Object.entries(listReveal)) {
-            if (typeof variant !== 'object' || variant === null) continue;
-            expect(variant, name).not.toHaveProperty('opacity');
-        }
-    });
-
-    it('reveals each long-list row once, as it reaches the screen', () => {
-        expect(listRevealViewport.once).toBe(true);
-        expect(listRevealViewport.margin.endsWith('px')).toBe(true);
     });
 });

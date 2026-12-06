@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLinkIcon, SearchIcon } from '../../../components/icons';
 import { Alert, Button, Card, Input, Spinner, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
+import { revealRow } from '../../../lib/listReveal';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { adLinks } from './adLinks';
@@ -261,7 +262,7 @@ function AdCard({ householdId, item, store }: { householdId: string; item: AdIte
     }
 
     return (
-        <li className="ad-card">
+        <li className="ad-card" ref={revealRow}>
             {item.image_url ? (
                 <img className="ad-card__photo" src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
             ) : (

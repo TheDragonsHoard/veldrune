@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { revealRow } from '../../lib/listReveal';
 import { useHouseholdPets } from './gardenApi';
 import { CROPS, GROUP_LABELS, type CropGroup } from './guide';
 import { useLibrary } from './library';
@@ -99,7 +100,11 @@ export function LibraryView({ householdId, ours }: { householdId: string; ours: 
                         const careFor = [...new Set(notes.filter((n) => n.kind === 'caution').map((n) => nameOf(n.person)))];
                         return (
                             <li key={crop.key}>
-                                <Link to={`/h/${householdId}/garden/${crop.key}`} className={cn('library-card', ours.includes(crop.key) && 'library-card--ours')}>
+                                <Link
+                                    ref={revealRow}
+                                    to={`/h/${householdId}/garden/${crop.key}`}
+                                    className={cn('library-card', ours.includes(crop.key) && 'library-card--ours')}
+                                >
                                     <span className="library-card__name">{crop.name}</span>
                                     {info && <span className="library-card__botanical">{info.botanical}</span>}
                                     <span className="library-card__meta">

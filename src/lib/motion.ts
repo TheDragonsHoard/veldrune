@@ -106,21 +106,3 @@ export const staggerItem: Variants = {
     },
 };
 
-/**
- * A long list (the shopping list, shared lists, the recipe book): each row
- * settles in as it scrolls into view, once, with a short rise. It never fades:
- * a row still fading is text at below-full opacity, which can miss AA.
- */
-export const listReveal: Variants = {
-    below: { y: 8 },
-    settled: {
-        y: 0,
-        transition: { duration: duration.base, ease: easeOut },
-    },
-};
-
-/** Rows settle a little before they reach the bottom of the screen. */
-export const listRevealViewport = {
-    once: true,
-    margin: '0px 0px -40px 0px',
-};

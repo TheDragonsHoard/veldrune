@@ -218,3 +218,24 @@
     flex-shrink: 0;
     vertical-align: -0.125em;
 }
+
+/* ---------- Long-list rows (lib/listReveal.ts) ---------- */
+
+/* A row waiting below the fold starts 8px low and rises as it reaches the
+   screen. It never fades, so its text stays at full contrast throughout, and a
+   row already on screen is never moved. */
+.row-reveal {
+    transform: translateY(8px);
+    transition: transform var(--duration-base) var(--ease-out);
+}
+
+.row-reveal--in {
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .row-reveal {
+        transform: none;
+        transition: none;
+    }
+}

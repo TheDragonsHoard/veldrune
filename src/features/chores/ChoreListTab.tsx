@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
-import { m } from 'motion/react';
 import { cn } from '../../lib/cn';
-import { listReveal, listRevealViewport } from '../../lib/motion';
+import { revealRow } from '../../lib/listReveal';
 import { getErrorMessage } from '../../lib/auth';
 import {
     addFromLibrary,
@@ -168,13 +167,10 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
                             }
 
                             return (
-                                <m.div
+                                <div
                                     key={def.id}
+                                    ref={revealRow}
                                     className={cn('chore-def', !def.active && 'chore-def--off')}
-                                    variants={listReveal}
-                                    initial="below"
-                                    whileInView="settled"
-                                    viewport={listRevealViewport}
                                 >
                                     <div className="chore-def__body">
                     <span className="chore-row__title">
@@ -216,7 +212,7 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
                                             </Button>
                                         </div>
                                     )}
-                                </m.div>
+                                </div>
                             );
                         })
                     )}

@@ -1,6 +1,5 @@
-import { m } from 'motion/react';
 import { cn } from '../../../lib/cn';
-import { listReveal, listRevealViewport } from '../../../lib/motion';
+import { revealRow } from '../../../lib/listReveal';
 import type { RecipeFit } from '../../health/tailor';
 import type { Nutrition } from '../../nutrition/nutritionMath';
 import type { Recipe } from '../kitchenApi';
@@ -87,14 +86,7 @@ export function BookChapters(props: Props) {
                                 </header>
                                 <div className="plate-grid">
                                     {chapter.items.map((recipe) => (
-                                        <m.div
-                                            key={recipe.id}
-                                            className="plate-reveal"
-                                            variants={listReveal}
-                                            initial="below"
-                                            whileInView="settled"
-                                            viewport={listRevealViewport}
-                                        >
+                                        <div key={recipe.id} ref={revealRow} className="plate-reveal">
                                             <RecipeCard
                                                 householdId={props.householdId}
                                                 recipe={recipe}
@@ -105,7 +97,7 @@ export function BookChapters(props: Props) {
                                                 kcal={props.perServing.get(recipe.id)?.kcal}
                                                 eating={props.eating}
                                             />
-                                        </m.div>
+                                        </div>
                                     ))}
                                 </div>
                             </section>

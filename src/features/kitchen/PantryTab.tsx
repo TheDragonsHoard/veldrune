@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { m } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
-import { listReveal, listRevealViewport } from '../../lib/motion';
+import { revealRow } from '../../lib/listReveal';
 import { useAccess } from '../members';
 import { addShoppingItem } from '../shopping/shoppingApi';
 import {
@@ -124,13 +123,10 @@ export function PantryTab({ householdId }: { householdId: string }) {
                                 const removable = item.added_by === myPersonId || canManage;
 
                                 return (
-                                    <m.li
+                                    <li
                                         key={item.id}
+                                        ref={revealRow}
                                         className={cn('pantry-item', low && 'pantry-item--low')}
-                                        variants={listReveal}
-                                        initial="below"
-                                        whileInView="settled"
-                                        viewport={listRevealViewport}
                                     >
                                         <div className="pantry-item__body">
                         <span className="pantry-item__name">
@@ -210,7 +206,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
                                                 </Button>
                                             )}
                                         </div>
-                                    </m.li>
+                                    </li>
                                 );
                             })}
                         </ul>

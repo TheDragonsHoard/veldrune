@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { m } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';
 import { ShareDialog } from '../messages/ShareDialog';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
-import { listReveal, listRevealViewport } from '../../lib/motion';
+import { revealRow } from '../../lib/listReveal';
 import { useAccess } from '../members';
 import {
     addListItem,
@@ -375,12 +374,9 @@ function ListRow({ item, canDelete, onToggle, onDelete }: ListRowProps) {
     const done = Boolean(item.checked_at);
 
     return (
-        <m.li
+        <li
+            ref={revealRow}
             className={cn('shop-item', done && 'shop-item--done')}
-            variants={listReveal}
-            initial="below"
-            whileInView="settled"
-            viewport={listRevealViewport}
         >
             <label className="shop-item__check">
                 <input
@@ -396,6 +392,6 @@ function ListRow({ item, canDelete, onToggle, onDelete }: ListRowProps) {
                     Remove
                 </Button>
             )}
-        </m.li>
+        </li>
     );
 }

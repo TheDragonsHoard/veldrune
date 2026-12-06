@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { m } from 'motion/react';
 import { useSearchParams } from 'react-router-dom';
 import { CloseIcon } from '../../components/icons';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, Tabs, useConfirm, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
-import { listReveal, listRevealViewport } from '../../lib/motion';
+import { revealRow } from '../../lib/listReveal';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { ListsPanel } from '../lists/ListsPanel';
 import { useAccess } from '../members';
@@ -319,12 +318,9 @@ function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPric
     const done = Boolean(item.checked_at);
 
     return (
-        <m.li
+        <li
+            ref={revealRow}
             className={cn('shop-item', done && 'shop-item--done')}
-            variants={listReveal}
-            initial="below"
-            whileInView="settled"
-            viewport={listRevealViewport}
         >
             <div className="shop-item__main">
                 <label className="shop-item__check">
@@ -355,7 +351,7 @@ function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPric
                     </Button>
                 )}
             </div>
-        </m.li>
+        </li>
     );
 }
 

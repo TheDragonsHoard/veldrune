@@ -383,6 +383,36 @@ async function countRequests(context, base) {
     return counts;
 }
 
+/**
+ * The account deletion dialog asks for the typed word before it can delete, and
+ * nothing is submitted here: sample data has no database to delete.
+ */
+async function checkDeletionDialog(browser, base) {
+    const problems = [];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+        await page.goto(`${base}/account?tab=account`);
+        await page.waitForSelector('#confirm-delete', { state: 'attached', timeout: 15000 });
+
+        const button = page.getByRole('button', { name: 'Delete my account', exact: true });
+        if (!(await button.isDisabled())) problems.push('Delete my account is enabled before the word is typed');
+
+        const label = await page.locator('label[for="confirm-delete"]').textContent();
+        if (!label?.includes('DELETE')) problems.push('the field does not ask for DELETE');
+
+        await page.fill('#confirm-delete', 'DELETE');
+        if (!(await button.isEnabled())) problems.push('Delete my account stays disabled after DELETE');
+
+        await page.fill('#confirm-delete', 'nothing');
+        if (!(await button.isDisabled())) problems.push('Delete my account is enabled for the wrong word');
+    } catch (err) {
+        problems.push(String(err).split('\n')[0]);
+    }
+    await context.close();
+    return problems;
+}
+
 async function main() {
     if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
@@ -403,6 +433,7 @@ async function main() {
 
     let browser;
     let printProblems = [];
+    let deletionProblems = [];
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
     } catch (err) {
@@ -439,7 +470,16 @@ async function main() {
             printProblems = await checkEmergencyPrint(browser, base);
             if (printProblems.length === 0) console.log('  black on white, cards whole, chrome left off');
             for (const p of printProblems) console.log(`  ✗ ${p}`);
+        }
 
+        if (!ONLY || ONLY.includes('account')) {
+            console.log('\nAccount deletion dialog (sample data, nothing submitted)');
+            deletionProblems = await checkDeletionDialog(browser, base);
+            if (deletionProblems.length === 0) console.log('  asks for DELETE first, then enables Delete my account');
+            for (const p of deletionProblems) console.log(`  ✗ ${p}`);
+        }
+
+        if (!ONLY) {
             // A fresh context, so the count starts from an empty cache like a new visit
             const counting = await browser.newContext();
             await standInLibrary(counting);
@@ -456,7 +496,7 @@ async function main() {
 
         if (retried.length) console.log(`\nShowed only after a reload: ${retried.join(', ')}`);
         if (SHOTS) console.log(`\nScreenshots: ${SHOTS}`);
-        const failed = failures.length + a11y.size + printProblems.length;
+        const failed = failures.length + a11y.size + printProblems.length + deletionProblems.length;
         console.log(failed ? `\n${failures.length} page check(s) and ${a11y.size} accessibility rule(s) failed.\n` : '\nAll page checks passed.\n');
         process.exitCode = failed ? 1 : 0;
     } finally {

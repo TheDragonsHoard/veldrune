@@ -3,6 +3,7 @@
 
     npm run check:smoke             every step, prints a report
     npm run check:smoke -- --headed shows the browser while it runs
+    npm run check:smoke -- --build  the production build, split into files as deployed
 
   It starts the sample server, then walks the paths that a broken route, cache
   key or form would take down: the overview, the Kitchen tab's overview (its book
@@ -20,10 +21,11 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { createServer } from 'vite';
+import { build, createServer, preview } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const headed = process.argv.includes('--headed');
+const buildMode = process.argv.includes('--build');
 
 /** Answers the outside services the app calls, so a check never needs the internet. */
 async function standIns(context) {
@@ -64,15 +66,25 @@ async function step(name, run) {
 
 async function main() {
     const configFile = path.join(here, 'vite.config.ts');
-    const server = await createServer({ configFile, logLevel: 'error' });
-    await server.listen();
+    let server;
+    if (buildMode) {
+        // The production build, served as-is: pages arrive as separate files, as on Vercel
+        const outDir = path.resolve(here, '../../node_modules/.vite-sample/dist');
+        await build({ configFile, logLevel: 'error', build: { outDir, emptyOutDir: true } });
+        server = await preview({ configFile, logLevel: 'error', build: { outDir }, preview: { strictPort: true } });
+    } else {
+        server = await createServer({ configFile, logLevel: 'error' });
+        await server.listen();
+    }
+    // Both kinds of server close the same way
+    const stopServer = () => (server.close ? server.close() : new Promise((done) => server.httpServer.close(done)));
     const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 
     let browser;
     try {
         browser = await chromium.launch({ headless: !headed });
     } catch (err) {
-        await server.close();
+        await stopServer();
         console.error('Could not start the browser. Install it once with: npx playwright install chromium');
         console.error(String(err).split('\n')[0]);
         process.exit(1);
@@ -289,7 +301,7 @@ async function main() {
         process.exitCode = 1;
     } finally {
         await browser.close();
-        await server.close();
+        await stopServer();
     }
 }
 

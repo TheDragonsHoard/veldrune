@@ -27,7 +27,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     // Files loaded before the worker was running aren't saved by it, so tell it which
     // ones they were: once it's ready, and again after the other pages have downloaded.
     const sendLoadedFiles = (worker: ServiceWorker | null) => {
-        // The worker only keeps this site's files and the Google Fonts; it ignores the rest
+        // The worker only keeps this site's own files; it ignores the rest
         const urls = performance.getEntriesByType('resource').map((entry) => entry.name);
         worker?.postMessage({ type: 'save-files', urls });
     };

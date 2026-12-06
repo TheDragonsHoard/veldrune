@@ -7,8 +7,8 @@
   - Built files in /assets/ (their names change with every build): saved the first
     time they load, then served from the phone. Pages download in the background
     after the first one (App.tsx), so one visit online is enough to open any page offline.
-  - Icons, the logo and the Google Fonts the app uses: served from the phone and
-    refreshed in the background.
+  - Icons, the logo and the app's own fonts: served from the phone, and the fonts
+    are saved the first time they load.
   Database requests go to Supabase, another site, and are never touched here.
   The data itself is kept by lib/offlineCache.ts.
 
@@ -18,7 +18,7 @@
   Registered by main.tsx in production builds only. Bump VERSION to drop old caches.
 */
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `veldrune-shell-${VERSION}`;
 const ASSETS = `veldrune-assets-${VERSION}`;
 const STATIC = `veldrune-static-${VERSION}`;
@@ -33,7 +33,7 @@ const MAX_ASSETS = 150;
  */
 const MATCH = { ignoreVary: true };
 
-const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+
 
 self.addEventListener('install', (event) => {
     event.waitUntil(saveShell().catch(() => undefined));
@@ -73,7 +73,7 @@ self.addEventListener('activate', (event) => {
 
 /**
  * The page sends the files it loaded before this worker was running (the first page,
- * the logo, the fonts), so those are saved too. Only this site's files and the fonts.
+ * the logo, the fonts), so those are saved too. Only this site's files.
  */
 self.addEventListener('message', (event) => {
     if (event.data?.type !== 'save-files' || !Array.isArray(event.data.urls)) return;
@@ -87,11 +87,12 @@ self.addEventListener('message', (event) => {
                     return;
                 }
                 const ours = url.origin === self.location.origin;
-                if (!ours && !FONT_HOSTS.includes(url.hostname)) return;
-                const cache = await caches.open(ours && url.pathname.startsWith('/assets/') ? ASSETS : STATIC);
-                const key = ours ? url.pathname + url.search : url.href;
+                if (!ours) return;
+                const built = url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/');
+                const cache = await caches.open(built ? ASSETS : STATIC);
+                const key = url.pathname + url.search;
                 if (await cache.match(key, MATCH)) return;
-                const file = await fetch(key, ours ? undefined : { mode: 'cors' }).catch(() => undefined);
+                const file = await fetch(key).catch(() => undefined);
                 if (file?.ok) await cache.put(key, file);
             }),
         ),
@@ -105,9 +106,12 @@ self.addEventListener('fetch', (event) => {
 
     if (request.mode === 'navigate' && url.origin === self.location.origin) {
         event.respondWith(networkFirstPage(request));
-    } else if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) {
+    } else if (
+        url.origin === self.location.origin &&
+        (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/'))
+    ) {
         event.respondWith(cacheFirst(request, ASSETS));
-    } else if (url.origin === self.location.origin || FONT_HOSTS.includes(url.hostname)) {
+    } else if (url.origin === self.location.origin) {
         event.respondWith(staleWhileRevalidate(request, STATIC));
     }
     // Everything else (Supabase, Google, TheMealDB) goes straight to the network

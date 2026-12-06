@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { PrintIcon } from '../../components/icons';
 import { Alert, Button, FormField, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { revealRow } from '../../lib/listReveal';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { createAppointment, deleteEvent, fetchMyPersonId, updateAppointment } from '../calendar/calendarApi';
 import { useMeds, type Medication } from '../meds/medsApi';
@@ -527,7 +528,7 @@ function EntryRow({
     }
 
     return (
-        <li className="health-journal__entry">
+        <li ref={revealRow} className="health-journal__entry">
             {editing ? (
                 <EntryEditForm
                     entry={entry}

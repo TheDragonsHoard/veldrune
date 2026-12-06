@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { revealRow } from '../../lib/listReveal';
 import { todayIso } from '../chores/choreUtils';
 import { pushOneOff } from '../chores/oneOffApi';
 import {
@@ -252,7 +253,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
 
         return (
             <Fragment key={routine.id}>
-                <li className={cn('routine-row', latest && 'routine-row--done')}>
+                <li ref={revealRow} className={cn('routine-row', latest && 'routine-row--done')}>
                     <div className="routine-row__body">
           <span className="routine-row__title">
             {routine.title}

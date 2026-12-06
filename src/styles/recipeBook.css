@@ -385,6 +385,12 @@
     gap: var(--space-5);
 }
 
+/* A plate waiting to scroll into view: a flex wrapper, so the card still fills
+   its cell and the plate's own hover lift is left alone */
+.plate-reveal {
+    display: flex;
+}
+
 .plate {
     display: flex;
     flex-direction: column;

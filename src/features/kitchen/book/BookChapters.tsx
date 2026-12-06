@@ -1,4 +1,6 @@
+import { m } from 'motion/react';
 import { cn } from '../../../lib/cn';
+import { listReveal, listRevealViewport } from '../../../lib/motion';
 import type { RecipeFit } from '../../health/tailor';
 import type { Nutrition } from '../../nutrition/nutritionMath';
 import type { Recipe } from '../kitchenApi';
@@ -85,17 +87,25 @@ export function BookChapters(props: Props) {
                                 </header>
                                 <div className="plate-grid">
                                     {chapter.items.map((recipe) => (
-                                        <RecipeCard
+                                        <m.div
                                             key={recipe.id}
-                                            householdId={props.householdId}
-                                            recipe={recipe}
-                                            photoUrl={data.photoOf(recipe)}
-                                            commentCount={data.commentCounts.get(recipe.id) ?? 0}
-                                            madeCount={data.madeCounts.get(recipe.id) ?? 0}
-                                            fit={props.fits.get(recipe.id)}
-                                            kcal={props.perServing.get(recipe.id)?.kcal}
-                                            eating={props.eating}
-                                        />
+                                            className="plate-reveal"
+                                            variants={listReveal}
+                                            initial="below"
+                                            whileInView="settled"
+                                            viewport={listRevealViewport}
+                                        >
+                                            <RecipeCard
+                                                householdId={props.householdId}
+                                                recipe={recipe}
+                                                photoUrl={data.photoOf(recipe)}
+                                                commentCount={data.commentCounts.get(recipe.id) ?? 0}
+                                                madeCount={data.madeCounts.get(recipe.id) ?? 0}
+                                                fit={props.fits.get(recipe.id)}
+                                                kcal={props.perServing.get(recipe.id)?.kcal}
+                                                eating={props.eating}
+                                            />
+                                        </m.div>
                                     ))}
                                 </div>
                             </section>

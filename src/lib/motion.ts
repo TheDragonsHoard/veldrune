@@ -11,7 +11,7 @@ import type { Transition, Variants } from 'motion/react';
 export const duration = {
     fast: 0.15,
     base: 0.25,
-    slow: 0.35,
+    slow: 0.3,
 } as const;
 
 /** The same curve as --ease-out: quick to start, gentle to settle. */
@@ -30,7 +30,7 @@ export const spinTransition: Transition = { duration: 0.9, repeat: Infinity, eas
 
 /** Route transitions: the new page rises in and the old one leaves quickly. */
 export const pageVariants: Variants = {
-    initial: { opacity: 0, y: 12 },
+    initial: { opacity: 0, y: 8 },
     animate: {
         opacity: 1,
         y: 0,
@@ -38,7 +38,7 @@ export const pageVariants: Variants = {
     },
     exit: {
         opacity: 0,
-        y: -8,
+        y: -6,
         transition: { duration: duration.fast, ease: 'easeIn' },
     },
 };
@@ -92,7 +92,7 @@ export const monthVariants: Variants = {
 export const staggerContainer: Variants = {
     initial: {},
     animate: {
-        transition: { staggerChildren: 0.06, delayChildren: 0.05 },
+        transition: { staggerChildren: 0.04, delayChildren: 0.03 },
     },
 };
 
@@ -104,4 +104,23 @@ export const staggerItem: Variants = {
         y: 0,
         transition: { duration: duration.base, ease: easeOut },
     },
+};
+
+/**
+ * A long list (the shopping list, shared lists, the recipe book): each row
+ * settles in as it scrolls into view, once, with a short rise. It never fades:
+ * a row still fading is text at below-full opacity, which can miss AA.
+ */
+export const listReveal: Variants = {
+    below: { y: 8 },
+    settled: {
+        y: 0,
+        transition: { duration: duration.base, ease: easeOut },
+    },
+};
+
+/** Rows settle a little before they reach the bottom of the screen. */
+export const listRevealViewport = {
+    once: true,
+    margin: '0px 0px -40px 0px',
 };

@@ -221,20 +221,22 @@
 
 /* ---------- Long-list rows (lib/listReveal.ts) ---------- */
 
-/* A row waiting below the fold starts 8px low and rises as it reaches the
-   screen. It never fades, so its text stays at full contrast throughout, and a
-   row already on screen is never moved. */
+/* A row waiting below the fold starts 12px low and rises as it reaches the
+   screen, mostly while it is still out of sight. It never fades, so its text
+   stays at full contrast throughout, and a row already on screen is never moved. */
 .row-reveal {
-    transform: translateY(8px);
+    transform: translateY(12px);
+}
+
+/* The transition starts here, so a waiting row never slides down first */
+.row-reveal--in {
+    transform: none;
     transition: transform var(--duration-base) var(--ease-out);
 }
 
-.row-reveal--in {
-    transform: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .row-reveal {
+    .row-reveal,
+    .row-reveal--in {
         transform: none;
         transition: none;
     }

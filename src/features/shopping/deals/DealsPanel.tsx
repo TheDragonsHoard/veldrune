@@ -3,6 +3,7 @@ import { CloseIcon, ExternalLinkIcon } from '../../../components/icons';
 import { Alert, Button, Card, FormField, IconButton, Input, Spinner, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { formatMonthDay } from '../../../lib/dates';
+import { revealRow } from '../../../lib/listReveal';
 import { useAccess } from '../../members';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
@@ -212,7 +213,7 @@ function DealCard({ householdId, group, stores }: DealCardProps) {
     }
 
     return (
-        <li className="deal-card">
+        <li className="deal-card" ref={revealRow}>
             <div className="deal-card__head">
                 <h4>{tidyName(group.itemName)}</h4>
                 <span className="deal-card__reason">{REASON_TEXT[group.reason]}</span>

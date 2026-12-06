@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Alert, Button, Card, FormField, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { revealRow } from '../../lib/listReveal';
 import { useMyPersonId } from '../calendar/calendarApi';
 import { PHOTO_ACCEPT, checkPhoto } from '../kitchen/recipePhotosApi';
 import { useAccess } from '../members';
@@ -227,7 +228,7 @@ export function PlantPhotos({
                         {photos.map((photo) => {
                             const url = links.get(photo.storage_path);
                             return (
-                                <li key={photo.id} className="made-it__item">
+                                <li key={photo.id} className="made-it__item" ref={revealRow}>
                                     <button
                                         type="button"
                                         className="made-it__thumb"

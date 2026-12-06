@@ -7,11 +7,13 @@ import { queryClient } from './queryClient';
  * AuthProvider restores it only for that person and forgets it on sign-out or
  * when someone else signs in.
  *
- * Each query is saved on its own in IndexedDB, a second after it last changed,
- * so a change no longer rewrites everything stored (and Map/Set values need no
- * tagging, since IndexedDB keeps them as they are). Data that's only useful for
- * a moment (search results, previews in dialogs) isn't saved, and nothing older
- * than a week is restored. Bump SCHEMA when cached data changes shape.
+ * The queries whose data changed are saved together in IndexedDB two seconds
+ * after they settle, and only when their data changed (a spinner starting or
+ * stopping isn't worth a write), so a busy session writes far less often.
+ * Map/Set values need no tagging, since IndexedDB keeps them as they are. Data
+ * that's only useful for a moment (search results, previews in dialogs) isn't
+ * saved, and nothing older than a week is restored. Bump SCHEMA when cached
+ * data changes shape.
  */
 
 const DB_NAME = 'veldrune-offline';
@@ -20,7 +22,7 @@ const OLD_STORAGE_KEY = 'veldrune-offline-cache';
 // 4 (Dec 5, 2026): each query saved on its own in IndexedDB, not the whole cache in localStorage
 const SCHEMA = 4;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-const SAVE_DELAY_MS = 1000;
+const SAVE_DELAY_MS = 2000;
 
 /** Keys not worth keeping: external searches and one-off previews. */
 const SKIP = new Set(['recipe-library', 'recipe-import', 'cook-plan', 'restock-plan', 'nutrition-foods', 'nutrition-search', 'suggest-typical', 'library-ingredients', 'suggest-library', 'library-meal']);
@@ -109,46 +111,91 @@ function migrateOldCopy(userId: string): void {
     }
 }
 
-/** Saves each query as it changes, a second after the last change. Returns a stop function. */
+/**
+ * Saves the queries whose data changed, all together, two seconds after they
+ * settle. Returns a stop function.
+ */
 export function startSavingCache(userId: string): () => void {
-    const timers = new Map<string, ReturnType<typeof setTimeout>>();
+    // The queries waiting to be saved, and the data stamp already written for
+    // each, so a refetch that returns the same data writes nothing
+    const pending = new Set<string>();
+    const written = new Map<string, number>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
 
-    const save = async (query: Query) => {
-        timers.delete(query.queryHash);
+    const flush = async () => {
+        timer = undefined;
+        for (const hash of [...pending]) {
+            const query = queryClient.getQueryCache().get(hash);
+            if (!query || !worthKeeping(query) || written.get(hash) === query.state.dataUpdatedAt) {
+                pending.delete(hash);
+            }
+        }
+        if (pending.size === 0) return;
+
+        const hashes = new Set(pending);
+        pending.clear();
         try {
             const database = await openDb();
             if (!database) return;
-            const state = dehydrate(queryClient, { shouldDehydrateQuery: (q) => q.queryHash === query.queryHash && worthKeeping(q) });
-            const record: Saved = { schema: SCHEMA, userId, savedAt: Date.now(), query: state.queries[0] };
-            if (!record.query) return;
-            const store = database.transaction(STORE, 'readwrite').objectStore(STORE);
-            await new Promise((resolve, reject) => {
-                const request = store.put(record, query.queryHash);
-                request.onsuccess = resolve;
-                request.onerror = () => reject(request.error);
+            const state = dehydrate(queryClient, {
+                shouldDehydrateQuery: (query) => hashes.has(query.queryHash) && worthKeeping(query),
             });
+            if (state.queries.length === 0) return;
+
+            // One transaction for every query that changed, rather than one
+            // write per query
+            const transaction = database.transaction(STORE, 'readwrite');
+            const store = transaction.objectStore(STORE);
+            const savedAt = Date.now();
+            for (const query of state.queries) {
+                const record: Saved = { schema: SCHEMA, userId, savedAt, query };
+                store.put(record, query.queryHash);
+            }
+            await new Promise<void>((resolve, reject) => {
+                transaction.oncomplete = () => resolve();
+                transaction.onerror = () => reject(transaction.error);
+                transaction.onabort = () => reject(transaction.error);
+            });
+            for (const query of state.queries) {
+                written.set(query.queryHash, query.state.dataUpdatedAt);
+            }
         } catch {
             // Storage full or unavailable (private browsing): the app works, just not offline
         }
     };
 
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-        if (event.type !== 'updated' && event.type !== 'removed') return;
-        const query = event.query;
-        clearTimeout(timers.get(query.queryHash));
         if (event.type === 'removed') {
-            timers.delete(query.queryHash);
-            void openDb()?.then((database) => {
-                if (!database) return;
-                database.transaction(STORE, 'readwrite').objectStore(STORE).delete(query.queryHash);
-            });
+            const hash = event.query.queryHash;
+            pending.delete(hash);
+            written.delete(hash);
+            void openDb()
+                ?.then((database) => {
+                    if (!database) return;
+                    database.transaction(STORE, 'readwrite').objectStore(STORE).delete(hash);
+                })
+                .catch(() => {});
             return;
         }
-        timers.set(query.queryHash, setTimeout(() => void save(query), SAVE_DELAY_MS));
+        if (event.type !== 'updated') return;
+
+        const query = event.query;
+        // Only a change to the data is worth a write; a spinner starting or
+        // stopping, or a refetch that returned the same data, isn't
+        if (!worthKeeping(query) || written.get(query.queryHash) === query.state.dataUpdatedAt) {
+            pending.delete(query.queryHash);
+            return;
+        }
+        pending.add(query.queryHash);
+        if (timer === undefined && !stopped) {
+            timer = setTimeout(() => void flush(), SAVE_DELAY_MS);
+        }
     });
 
     return () => {
-        for (const timer of timers.values()) clearTimeout(timer);
+        stopped = true;
+        if (timer !== undefined) clearTimeout(timer);
         unsubscribe();
     };
 }

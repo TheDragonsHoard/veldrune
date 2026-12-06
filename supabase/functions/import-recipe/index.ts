@@ -380,7 +380,8 @@ Deno.serve(async (req) => {
             return json({ error: "You've imported a lot of recipes this hour. Try again soon." }, 429);
         }
     } catch (err) {
-        console.error(err);
+        // Never log the address someone pasted; its error message can carry the link
+        console.error('Rate limit check failed:', err instanceof Error ? err.name : typeof err);
         return json({ error: 'Something went wrong importing that recipe.' }, 500);
     }
 
@@ -416,7 +417,8 @@ Deno.serve(async (req) => {
         return json({ recipe: { ...recipe, imageData } });
     } catch (err) {
         if (err instanceof PageError) return json({ error: err.message }, 422);
-        console.error(err);
+        // Never log the address someone pasted; its error message can carry the link
+        console.error('Recipe import failed:', err instanceof Error ? err.name : typeof err);
         return json({ error: 'Something went wrong importing that recipe.' }, 500);
     }
 });

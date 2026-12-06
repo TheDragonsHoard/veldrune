@@ -1332,6 +1332,22 @@
     border-radius: var(--radius-sm);
 }
 
+/* Radix keeps the photo open until its closing animation ends */
+.lightbox[data-state='closed'] {
+    animation: overlay-out var(--duration-fast) var(--ease-out) forwards;
+}
+
+.lightbox__figure[data-state='closed'] {
+    animation: dialog-out var(--duration-fast) var(--ease-out) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lightbox,
+    .lightbox__figure {
+        animation: none !important;
+    }
+}
+
 .lightbox__caption {
     display: flex;
     flex-wrap: wrap;

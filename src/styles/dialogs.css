@@ -90,6 +90,31 @@
     outline: none;
 }
 
+/* ---------- Leaving ---------- */
+
+/* Radix keeps a closed layer mounted until its animation ends, so it leaves the
+   same way it arrived, faster: leaving never holds up what comes next. */
+.dialog-overlay[data-state='closed'] {
+    animation: overlay-out var(--duration-fast) var(--ease-out) forwards;
+}
+
+.dialog[data-state='closed'] {
+    animation: dialog-out var(--duration-fast) var(--ease-out) forwards;
+}
+
+.popover[data-state='closed'] {
+    animation: popover-out var(--duration-fast) var(--ease-out) forwards;
+}
+
+/* Without motion, Radix mustn't wait for an animation that will never run */
+@media (prefers-reduced-motion: reduce) {
+    .dialog-overlay,
+    .dialog,
+    .popover {
+        animation: none !important;
+    }
+}
+
 /* ---------- Animations ---------- */
 
 @keyframes overlay-in {
@@ -107,6 +132,26 @@
 
 @keyframes popover-in {
     from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+@keyframes overlay-out {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes dialog-out {
+    to {
+        opacity: 0;
+        transform: translate(-50%, -48%) scale(0.97);
+    }
+}
+
+@keyframes popover-out {
+    to {
         opacity: 0;
         transform: scale(0.97);
     }

@@ -1,6 +1,7 @@
 import { m } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { feedbackVariants } from '../../lib/motion';
 
 interface AlertProps {
     tone?: 'error' | 'success' | 'info';
@@ -12,9 +13,9 @@ export function Alert({ tone = 'info', children }: AlertProps) {
         <m.div
             role={tone === 'error' ? 'alert' : 'status'}
             className={cn('alert', `alert--${tone}`)}
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2 }}
+            variants={feedbackVariants}
+            initial="initial"
+            animate="animate"
         >
             {children}
         </m.div>

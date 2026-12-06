@@ -1,6 +1,7 @@
 import { m, type HTMLMotionProps } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { feedbackTransition, pressIcon, spinTransition } from '../../lib/motion';
 
 export interface IconButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
     /** Required: icon-only buttons need a name for screen readers and tooltips. */
@@ -28,18 +29,14 @@ export function IconButton({
             disabled={disabled}
             className={cn('icon-btn', `icon-btn--${size}`, className)}
             whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ duration: 0.15 }}
+            whileTap={pressIcon}
+            transition={feedbackTransition}
             {...props}
         >
             <m.span
                 className="icon-btn__glyph"
                 animate={spinning ? { rotate: 360 } : { rotate: 0 }}
-                transition={
-                    spinning
-                        ? { duration: 0.9, repeat: Infinity, ease: 'linear' }
-                        : { duration: 0.3 }
-                }
+                transition={spinning ? spinTransition : feedbackTransition}
             >
                 {icon}
             </m.span>

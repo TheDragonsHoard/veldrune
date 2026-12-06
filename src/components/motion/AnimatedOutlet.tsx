@@ -10,7 +10,9 @@ export function AnimatedOutlet({ className }: { className?: string }) {
     const outlet = useOutlet();
 
     return (
-        <AnimatePresence mode="wait" initial={false}>
+        /* popLayout lifts the leaving page out of the flow, so the next one
+           arrives at once while the old one fades out beneath it. */
+        <AnimatePresence mode="popLayout" initial={false}>
             <m.div
                 key={location.pathname}
                 className={cn(className)}

@@ -1,5 +1,6 @@
 import { AnimatePresence, m } from 'motion/react';
 import { CloseIcon } from '../icons';
+import { feedbackVariants } from '../../lib/motion';
 import type { Notice } from '../../lib/useTimedNotice';
 import { Alert } from './Alert';
 
@@ -15,10 +16,11 @@ export function NoticeBar({ notice, onDismiss }: NoticeBarProps) {
                 <m.div
                     key={notice.text}
                     className="notice-bar"
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.2 }}
+                    /* The Alert already animates in; this only handles leaving */
+                    initial={false}
+                    variants={feedbackVariants}
+                    animate="animate"
+                    exit="exit"
                 >
                     <Alert tone={notice.tone}>
             <span className="notice-bar__content">

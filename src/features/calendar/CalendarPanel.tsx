@@ -6,7 +6,7 @@ import { RefreshIcon } from '../../components/icons';
 import { Alert, Button, Card, IconButton, NoticeBar, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { pageVariants, staggerContainer, staggerItem } from '../../lib/motion';
+import { disclosureVariants, staggerContainer, staggerItem } from '../../lib/motion';
 import { useTimedNotice, type Notice } from '../../lib/useTimedNotice';
 import { AddEventForm } from './AddEventForm';
 import {
@@ -236,7 +236,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                     {showForm && (
                         <m.div
                             key="event-form"
-                            variants={pageVariants}
+                            variants={disclosureVariants}
                             initial="initial"
                             animate="animate"
                             exit="exit"

@@ -1,6 +1,7 @@
 import { m, type HTMLMotionProps } from 'motion/react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { feedbackTransition, hoverLift, press } from '../../lib/motion';
 import { Spinner } from './Spinner';
 
 export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
@@ -33,9 +34,9 @@ export function Button({
                 fullWidth && 'btn--block',
                 className,
             )}
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.97 }}
-            transition={{ duration: 0.15 }}
+            whileHover={hoverLift}
+            whileTap={press}
+            transition={feedbackTransition}
             {...props}
         >
             {loading && <Spinner size="sm" />}

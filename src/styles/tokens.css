@@ -117,6 +117,7 @@
     /* Motion timing (mirrors src/lib/motion.ts) */
     --duration-fast: 150ms;
     --duration-base: 250ms;
+    --duration-slow: 350ms;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -159,5 +160,6 @@
     :root {
         --duration-fast: 0ms;
         --duration-base: 0ms;
+        --duration-slow: 0ms;
     }
 }

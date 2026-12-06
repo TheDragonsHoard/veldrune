@@ -1,5 +1,5 @@
 import { m } from 'motion/react';
-import { easeOut } from '../../lib/motion';
+import { duration, easeOut } from '../../lib/motion';
 import { cn } from '../../lib/cn';
 
 interface CrestProps {
@@ -14,7 +14,7 @@ export function Crest({ className }: CrestProps) {
             className={cn('crest', className)}
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.6, ease: easeOut }}
+            transition={{ duration: duration.slow, ease: easeOut }}
         />
     );
 }

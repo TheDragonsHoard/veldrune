@@ -2,7 +2,7 @@ import { AnimatePresence, m } from 'motion/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
-import { easeOut } from '../../lib/motion';
+import { monthVariants } from '../../lib/motion';
 import type { ForecastDay } from '../weather/weatherMath';
 import { WeatherIcon } from '../weather/WeatherIcon';
 import type { CalendarEvent } from './calendarApi';
@@ -81,10 +81,10 @@ export function MonthGrid({
                 <m.div
                     key={monthId}
                     className="calendar__grid"
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2, ease: easeOut }}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    variants={monthVariants}
                 >
                     {cells.map((cell) => {
                         const count = eventsByDay.get(cell.key)?.length ?? 0;

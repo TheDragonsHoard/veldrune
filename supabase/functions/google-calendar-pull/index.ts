@@ -75,9 +75,9 @@ Deno.serve(async (req) => {
             .maybeSingle();
         if (!person) return json({ error: 'Create a household first.' }, 400);
 
-        // Opened often, the sync pauses quietly until the window passes
+        // Opened often, the sync stops until the window passes and says why
         if (!(await takeRateLimit(admin, person.id, 'google_calendar_pull', 120, 3600))) {
-            return json({ created: 0, updated: 0, removed: 0, pushed: 0 });
+            return json({ error: 'The calendar synced a lot this hour. Try again soon.' }, 429);
         }
 
         const { data: conn } = await admin

@@ -6,6 +6,19 @@
 
 const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 
+/**
+ * The IPv4 address inside an IPv4-mapped IPv6 address, or null. Browsers write
+ * [::ffff:127.0.0.1] as [::ffff:7f00:1] once the URL is parsed, so the hex
+ * form has to be read too, not just the dotted one.
+ */
+function mappedIpv4(rest: string): string | null {
+    if (IPV4.test(rest)) return rest;
+    const hex = rest.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (!hex) return null;
+    const value = (Number.parseInt(hex[1], 16) << 16) | Number.parseInt(hex[2], 16);
+    return [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255].join('.');
+}
+
 /** An address in the link, rather than a name to look up. */
 export function isAddressLiteral(hostname: string): boolean {
     const host = hostname.toLowerCase().replace(/^\[|\]$/g, '');
@@ -36,7 +49,12 @@ export function isPrivateAddress(hostname: string): boolean {
     if (!host.includes(':')) return false;
 
     // An IPv4 address written inside IPv6, such as ::ffff:127.0.0.1
-    if (host.startsWith('::ffff:')) return isPrivateAddress(host.slice(7));
+    // (the browser writes it ::ffff:7f00:1) or ::ffff:0:0
+    if (host.startsWith('::ffff:')) {
+        const mapped = mappedIpv4(host.slice(7));
+        // An address that can't be read could still point somewhere private
+        return mapped === null ? true : isPrivateAddress(mapped);
+    }
 
     return (
         host === '::' ||

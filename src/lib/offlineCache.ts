@@ -7,9 +7,9 @@ import { queryClient } from './queryClient';
  * AuthProvider restores it only for that person and forgets it on sign-out or
  * when someone else signs in.
  *
- * The queries whose data changed are saved together in IndexedDB two seconds
- * after they settle, and only when their data changed (a spinner starting or
- * stopping isn't worth a write), so a busy session writes far less often.
+ * The queries that finish loading are saved together in IndexedDB two seconds
+ * after they settle (a spinner starting or stopping isn't worth a write), so a
+ * busy session writes far less often.
  * Map/Set values need no tagging, since IndexedDB keeps them as they are. Data
  * that's only useful for a moment (search results, previews in dialogs) isn't
  * saved, and nothing older than a week is restored. Bump SCHEMA when cached
@@ -181,8 +181,8 @@ export function startSavingCache(userId: string): () => void {
         if (event.type !== 'updated') return;
 
         const query = event.query;
-        // Only a change to the data is worth a write; a spinner starting or
-        // stopping, or a refetch that returned the same data, isn't
+        // Only a finished load is worth a write; a spinner starting or
+        // stopping isn't
         if (!worthKeeping(query) || written.get(query.queryHash) === query.state.dataUpdatedAt) {
             pending.delete(query.queryHash);
             return;

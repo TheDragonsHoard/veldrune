@@ -368,6 +368,23 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await admin.auth.getUser(jwt);
     if (userError || !userData.user) return json({ error: 'Please sign in first.' }, 401);
 
+    // The body and the link are checked before the person is looked up and
+    // counted, so a typo or a private link doesn't spend the hour's imports
+    let body: { url?: unknown };
+    try {
+        body = await req.json();
+    } catch {
+        return json({ error: 'Invalid request.' }, 400);
+    }
+    if (typeof body.url !== 'string') {
+        return json({ error: 'Paste a link to a recipe.' }, 400);
+    }
+
+    const start = parseTarget(body.url);
+    if (!start) {
+        return json({ error: "That link can't be opened. Use a full http or https address." }, 400);
+    }
+
     // Rate-limited per person, so one sign-in can't hammer recipe sites
     const { data: person } = await admin
         .from('people')
@@ -383,21 +400,6 @@ Deno.serve(async (req) => {
         // Never log the address someone pasted; its error message can carry the link
         console.error('Rate limit check failed:', err instanceof Error ? err.name : typeof err);
         return json({ error: 'Something went wrong importing that recipe.' }, 500);
-    }
-
-    let body: { url?: unknown };
-    try {
-        body = await req.json();
-    } catch {
-        return json({ error: 'Invalid request.' }, 400);
-    }
-    if (typeof body.url !== 'string') {
-        return json({ error: 'Paste a link to a recipe.' }, 400);
-    }
-
-    const start = parseTarget(body.url);
-    if (!start) {
-        return json({ error: "That link can't be opened. Use a full http or https address." }, 400);
     }
 
     try {

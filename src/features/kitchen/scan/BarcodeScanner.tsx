@@ -25,7 +25,6 @@ interface BarcodeScannerProps {
 export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps) {
     const isCard = kind === 'card';
     const videoRef = useRef<HTMLVideoElement>(null);
-    const kindRef = useRef(kind);
     const onCodeRef = useRef(onCode);
     const [status, setStatus] = useState<'starting' | 'scanning' | 'no-camera'>('starting');
     const [cameraError, setCameraError] = useState<string | null>(null);
@@ -37,8 +36,8 @@ export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps
     }, [onCode]);
 
     useEffect(() => {
-        // The kind is fixed for the scanner's life, so the camera opens once
-        const scanKind = kindRef.current;
+        // The camera opens again if the kind changes, so the modes never mix
+        const scanKind = kind;
         const typeIt = scanKind === 'card' ? 'Type the number on the card instead.' : 'Type the barcode below.';
         let stopped = false;
         let stream: MediaStream | null = null;
@@ -98,7 +97,7 @@ export function BarcodeScanner({ onCode, kind = 'grocery' }: BarcodeScannerProps
             clearTimeout(timer);
             stream?.getTracks().forEach((track) => track.stop());
         };
-    }, []);
+    }, [kind]);
 
     function handleTyped(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();

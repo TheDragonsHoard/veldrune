@@ -50,6 +50,27 @@ describe('addresses import-recipe refuses to reach', () => {
         expect(isAddressLiteral('[::1]')).toBe(true);
         expect(isAddressLiteral('example.com')).toBe(false);
     });
+
+    // A browser rewrites an IPv4-mapped IPv6 address in hex, so the dotted
+    // form above never reaches the function; these are the forms it does see.
+    it.each([
+        ['http://[::ffff:127.0.0.1]/recipe', '[::ffff:7f00:1]'],
+        ['http://[::ffff:169.254.169.254]/recipe', '[::ffff:a9fe:a9fe]'],
+        ['http://[::ffff:10.0.0.1]/recipe', '[::ffff:a00:1]'],
+        ['http://[::ffff:192.168.1.1]/recipe', '[::ffff:c0a8:101]'],
+        ['http://[::ffff:0:0]/recipe', '[::ffff:0:0]'],
+    ])('refuses %s, in the form the browser writes it', (link, host) => {
+        expect(new URL(link).hostname).toBe(host);
+        expect(isPrivateAddress(host)).toBe(true);
+        expect(parseTarget(link)).toBeNull();
+    });
+
+    it('still allows a public address written inside IPv6', () => {
+        const link = 'https://[::ffff:8.8.8.8]/recipe';
+        expect(new URL(link).hostname).toBe('[::ffff:808:808]');
+        expect(isPrivateAddress('[::ffff:808:808]')).toBe(false);
+        expect(parseTarget(link)).not.toBeNull();
+    });
 });
 
 describe('links import-recipe opens', () => {

@@ -33,8 +33,6 @@ const MAX_ASSETS = 150;
  */
 const MATCH = { ignoreVary: true };
 
-
-
 self.addEventListener('install', (event) => {
     event.waitUntil(saveShell().catch(() => undefined));
     self.skipWaiting();
@@ -78,24 +76,27 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
     if (event.data?.type !== 'save-files' || !Array.isArray(event.data.urls)) return;
     event.waitUntil(
-        Promise.all(
-            event.data.urls.map(async (raw) => {
-                let url;
-                try {
-                    url = new URL(raw, self.location.origin);
-                } catch {
-                    return;
-                }
-                const ours = url.origin === self.location.origin;
-                if (!ours) return;
-                const built = url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/');
-                const cache = await caches.open(built ? ASSETS : STATIC);
-                const key = url.pathname + url.search;
-                if (await cache.match(key, MATCH)) return;
-                const file = await fetch(key).catch(() => undefined);
-                if (file?.ok) await cache.put(key, file);
-            }),
-        ),
+        (async () => {
+            await Promise.all(
+                event.data.urls.map(async (raw) => {
+                    let url;
+                    try {
+                        url = new URL(raw, self.location.origin);
+                    } catch {
+                        return;
+                    }
+                    if (url.origin !== self.location.origin) return;
+                    const built = url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/');
+                    const cache = await caches.open(built ? ASSETS : STATIC);
+                    const key = url.pathname + url.search;
+                    if (await cache.match(key, MATCH)) return;
+                    const file = await fetch(key).catch(() => undefined);
+                    if (file?.ok) await cache.put(key, file);
+                }),
+            );
+            // The startup files can push the cache past its limit
+            await trim(await caches.open(ASSETS), MAX_ASSETS);
+        })(),
     );
 });
 

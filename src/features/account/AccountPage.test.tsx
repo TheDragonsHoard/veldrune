@@ -91,6 +91,29 @@ describe('AccountPage deleting an account', () => {
         expect(await screen.findByText('No export available.')).toBeTruthy();
     });
 
+    it('keeps the danger Delete button busy while the account is removed', async () => {
+        let finish!: () => void;
+        deleteMyAccount.mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    finish = resolve;
+                }),
+        );
+
+        renderPage();
+
+        fireEvent.change(await screen.findByLabelText(/Type DELETE to confirm/), { target: { value: 'DELETE' } });
+        const button = (await screen.findByRole('button', { name: 'Delete my account' })) as HTMLButtonElement;
+        expect(button.className).toContain('btn--danger');
+
+        fireEvent.click(button);
+        expect(deleteMyAccount).toHaveBeenCalledOnce();
+        expect(button.disabled).toBe(true);
+
+        finish();
+        expect(await screen.findByText('Sign in')).toBeTruthy();
+    });
+
     it('shows why the deletion failed and keeps the page', async () => {
         deleteMyAccount.mockRejectedValue(
             new Error("You're the only Host of a household where others have logins. Make someone else Host first."),

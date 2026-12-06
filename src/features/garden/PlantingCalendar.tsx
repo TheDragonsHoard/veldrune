@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Card, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { revealRow } from '../../lib/listReveal';
 import type { GardenSettings } from './gardenApi';
 import { dateRange, localToday } from './gardenText';
 import { CROPS, cropTasks, type Crop, type GardenTask, type TaskKind } from './guide';
@@ -122,7 +123,7 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
                             </div>
                         </div>
                         {rows.map(({ crop, tasks }) => (
-                            <div key={crop.key} className="garden-chart__row">
+                            <div key={crop.key} ref={revealRow} className="garden-chart__row">
                                 <Link to={`/h/${householdId}/garden/${crop.key}`} className="garden-chart__name link">
                                     {crop.name}
                                 </Link>

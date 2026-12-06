@@ -12,6 +12,7 @@ import {
     pageVariants,
     press,
     pressIcon,
+    rowReveal,
     staggerContainer,
     staggerItem,
 } from './motion';
@@ -56,7 +57,7 @@ describe('motion standards', () => {
     it('turns CSS motion off when the device asks for less', () => {
         const reduced = tokensCss.match(/@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/);
         expect(reduced).not.toBeNull();
-        for (const name of ['duration-fast', 'duration-base', 'duration-slow']) {
+        for (const name of ['duration-fast', 'duration-base', 'duration-slow', 'duration-reveal']) {
             expect(reduced?.[1]).toContain(`--${name}: 0ms`);
         }
     });
@@ -65,6 +66,17 @@ describe('motion standards', () => {
         const match = tokensCss.match(/--ease-out:\s*cubic-bezier\(([^)]+)\)/);
         expect(match).not.toBeNull();
         expect(match?.[1].split(',').map(Number)).toEqual(easeOut);
+    });
+
+    it('lets long-list rows settle on their own gentler, slower curve', () => {
+        expect(tokenMs('duration-reveal')).toBe(rowReveal.duration * 1000);
+        // Slower than a page arriving: the row's short rise is meant to be seen
+        expect(tokenMs('duration-reveal')!).toBeGreaterThan(tokenMs('duration-slow')!);
+        const match = tokensCss.match(/--ease-reveal:\s*cubic-bezier\(([^)]+)\)/);
+        expect(match).not.toBeNull();
+        expect(match?.[1].split(',').map(Number)).toEqual(rowReveal.ease);
+        // Gentler than the page's ease, which starts at its fastest
+        expect(rowReveal.ease[0]).toBeGreaterThan(easeOut[0]);
     });
 
     it('moves only opacity and transforms, never the layout', () => {

@@ -119,6 +119,11 @@
     --duration-base: 250ms;
     --duration-slow: 300ms;
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    /* Long-list rows (lib/listReveal.ts) settle on their own curve: a page's
+       ease is so front-loaded that a 12px rise finishes before the eye catches it,
+       so rows get an even, gentler rise and a little longer to make it */
+    --duration-reveal: 400ms;
+    --ease-reveal: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Night mode: the crest on forest ground */
@@ -161,5 +166,6 @@
         --duration-fast: 0ms;
         --duration-base: 0ms;
         --duration-slow: 0ms;
+        --duration-reveal: 0ms;
     }
 }

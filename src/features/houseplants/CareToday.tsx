@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, Button, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { revealRow } from '../../lib/listReveal';
 import { logCare, usePlantPeople, useHouseplants } from './houseplantApi';
 import { careLabel, dueToday, plantName } from './houseplantMath';
 import { PlantWeatherTips } from './PlantWeatherTips';
@@ -61,7 +62,7 @@ export function CareToday({ householdId, compact = false }: Props) {
             ) : (
                 <ul className="list-reset care-list">
                     {due.map(({ routine, plant, late }) => (
-                        <li key={routine.id} className="care-item">
+                        <li key={routine.id} ref={revealRow} className="care-item">
                             <span className="care-item__text">
                                 <strong>{careLabel(routine)}</strong>{' '}
                                 <Link to={`/h/${householdId}/plants/${plant.id}`} className="link">

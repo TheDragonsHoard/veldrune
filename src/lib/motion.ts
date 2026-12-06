@@ -17,6 +17,14 @@ export const duration = {
 /** The same curve as --ease-out: quick to start, gentle to settle. */
 export const easeOut: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
+/**
+ * Long-list rows (lib/listReveal.ts, styled by .row-reveal in components.css).
+ * They settle on their own curve, as --ease-reveal and --duration-reveal: a
+ * page's ease is so front-loaded that the short rise is over before the eye
+ * catches it, so rows get an even, gentler rise and a little longer to make.
+ */
+export const rowReveal = { duration: 0.4, ease: [0.4, 0, 0.2, 1] as [number, number, number, number] };
+
 /* Pressing and hovering: feedback only, so it stays small and quick. */
 export const hoverLift = { y: -1 };
 export const press = { scale: 0.97 };

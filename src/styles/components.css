@@ -228,10 +228,12 @@
     transform: translateY(12px);
 }
 
-/* The transition starts here, so a waiting row never slides down first */
+/* The transition starts here, so a waiting row never slides down first. Rows use
+   their own gentler, longer curve, so the short rise is seen as a settle rather
+   than a snap the eye misses. */
 .row-reveal--in {
     transform: none;
-    transition: transform var(--duration-base) var(--ease-out);
+    transition: transform var(--duration-reveal) var(--ease-reveal);
 }
 
 @media (prefers-reduced-motion: reduce) {

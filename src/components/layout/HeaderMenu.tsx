@@ -53,6 +53,9 @@ export function HeaderMenu({ email, signingOut, onSignOut }: HeaderMenuProps) {
                     <Link to="/account" className="link">
                         Your profile
                     </Link>
+                    <Link to="/account/reports" className="link">
+                        Report a problem
+                    </Link>
                     <Button variant="secondary" size="sm" loading={signingOut} onClick={onSignOut}>
                         Sign out
                     </Button>

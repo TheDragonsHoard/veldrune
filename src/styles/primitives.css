@@ -1,0 +1,361 @@
+/*
+  PRIMITIVES
+  The design system's building blocks (Dec 6, 2026, The Estate Ledger): the page
+  frame, ruled rows, real tables and summary figures. Components in
+  src/components/ui use these classes; pages should use the components rather
+  than these selectors, so the rhythm stays one thing.
+
+  Rules of the house:
+    - Only overlays (dialog, popover, the phone sheet) are raised. Panels are
+      ruled, not shadowed.
+    - Engraved caps are for the page's one title and small labels, never for a
+      section heading.
+    - Figures line up: tabular numerals, right-aligned in tables.
+    - A ruled row is cheaper and easier to scan than another card.
+*/
+
+/* ---------- The page frame (Page.tsx) ---------- */
+
+.page {
+    display: grid;
+    gap: var(--block-gap);
+    min-width: 0;
+}
+
+.page--read { max-width: var(--frame-read); }
+.page--work { max-width: var(--frame-work); }
+.page--wide { max-width: var(--frame-wide); }
+
+.page__body {
+    display: grid;
+    gap: var(--block-gap);
+    min-width: 0;
+}
+
+/*
+  A page's blocks never widen the page. A grid item's min-width is its content,
+  so one wide child (a four-tab bar, a chart) used to push the whole page into a
+  sideways scroll; each block scrolls inside its own box instead.
+*/
+.page__body > * {
+    min-width: 0;
+}
+
+.page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: var(--space-2) var(--space-4);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.page-head__text {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.page-head__title {
+    margin: 0;
+    font-size: var(--text-display);
+    line-height: var(--leading-display);
+    /* A long household or recipe name wraps instead of running past the gutter */
+    overflow-wrap: anywhere;
+}
+
+.page-head__purpose {
+    max-width: 60ch;
+    color: var(--color-ink-2);
+}
+
+.page-head__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* Room beside the title for the page's buttons */
+@media (min-width: 700px) {
+    .page-head {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .page-head__actions {
+        padding-bottom: var(--space-1);
+    }
+}
+
+/* ---------- A section: a heading and its rows, ruled, never boxed ---------- */
+
+.section {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-rule-strong);
+}
+
+.section-head__title {
+    margin: 0;
+    font-size: var(--text-h2);
+}
+
+/* A heading inside a section, one step down: a day within This week */
+.section-head--sub {
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.section-head--sub .section-head__title {
+    font-size: var(--text-h3);
+    color: var(--color-ink-2);
+}
+
+.section-head__figure {
+    color: var(--color-index);
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.section > .empty-line,
+.section > p {
+    margin: 0;
+}
+
+/* A line saying what a section's rows are from, under its heading */
+.section__note {
+    margin: 0;
+    max-width: var(--measure-read);
+    color: var(--color-ink-2);
+    font-size: var(--text-meta);
+}
+
+/* A form or a lone button that belongs to the section above it */
+.section__form {
+    padding-top: var(--space-2);
+}
+
+.section__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+}
+
+/* ---------- Ruled rows (Row.tsx, RowList) ---------- */
+
+.ledger-list {
+    display: grid;
+}
+
+.ledger-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    min-height: var(--row-h);
+    padding: var(--row-pad-y) 0;
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.ledger-row:last-child {
+    border-bottom: 0;
+}
+
+.ledger-row__leading {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+}
+
+.ledger-row__body {
+    display: grid;
+    flex: 1 1 12rem;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.ledger-row__title {
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+}
+
+/* A row whose text toggles its own checkbox */
+.ledger-row__title label {
+    cursor: pointer;
+}
+
+.ledger-row__meta {
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
+    overflow-wrap: anywhere;
+}
+
+.ledger-row__figure {
+    margin-left: auto;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Kept with the figure: when the row wraps on a phone, the buttons stay right */
+.ledger-row__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+/* The month being lived in, marked in the index colour */
+.ledger-row--current .ledger-row__title {
+    color: var(--color-index);
+}
+
+/*
+  A row holding a form, or a folded panel (an appointment's details), takes the
+  full width of the list instead of laying its contents out in columns.
+*/
+.ledger-row--stack {
+    display: block;
+}
+
+.ledger-row--stack > summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    cursor: pointer;
+}
+
+.ledger-row--stack .ledger-row__actions {
+    padding-top: var(--space-2);
+}
+
+/* Done rows go quiet, they never fade (opacity cannot hold AA) */
+.ledger-row--done .ledger-row__title,
+.ledger-row--done .ledger-row__figure {
+    color: var(--color-text-muted);
+}
+
+/* Touch: a row is at least as tall as a tap target */
+@media (pointer: coarse) {
+    .ledger-row {
+        min-height: var(--tap-min);
+    }
+}
+
+/* ---------- Tables (Ledger.tsx) ---------- */
+
+.ledger-wrap {
+    /* A grid item's min-width is its content, so a wide table would push the
+       page into a sideways scroll instead of scrolling inside its own box */
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.ledger {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger caption {
+    padding-bottom: var(--space-2);
+    color: var(--color-ink-3);
+    font-size: var(--text-meta);
+    text-align: left;
+}
+
+.ledger thead th {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-rule-strong);
+    color: var(--color-index);
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.ledger td,
+.ledger tbody th {
+    padding: var(--row-pad-y) var(--space-3);
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
+    vertical-align: baseline;
+}
+
+.ledger tbody th {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+.ledger tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+.ledger__num {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger tfoot td,
+.ledger tfoot th {
+    border-bottom: 0;
+    border-top: 1px solid var(--color-rule-strong);
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+/* ---------- Summary figures (Stat.tsx, StatStrip) ---------- */
+
+.stat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-6);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.stat {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 6rem;
+}
+
+.stat__label {
+    color: var(--color-index);
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.stat__value {
+    color: var(--color-ink);
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-tight);
+}
+
+.stat__hint {
+    color: var(--color-ink-3);
+    font-size: var(--text-meta);
+}

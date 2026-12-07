@@ -71,9 +71,13 @@
     color: var(--color-text);
 }
 
+/* Tinted rather than solid: in the dark schemes --color-danger is a light red
+   (it is a text colour), so white on it failed AA. The tint plus the border
+   keeps the danger look at 4.5:1 in every palette and contrast level. */
 .btn--danger {
-    background: var(--color-danger);
-    color: #fff;
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+    border-color: var(--color-danger);
 }
 
 .btn--block {
@@ -243,3 +247,4 @@
         transition: none;
     }
 }
+

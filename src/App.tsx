@@ -2,6 +2,8 @@ import { lazy, useEffect, type ComponentType } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell, AuthLayout, LegalLayout } from './components/layout';
 import { RequireAuth } from './features/auth/RequireAuth';
+import { AdminShell } from './features/admin/AdminShell';
+import { RequirePlatformAdmin } from './features/admin/RequirePlatformAdmin';
 
 /*
   Each page is its own download, fetched the first time it's opened, so a phone
@@ -41,6 +43,13 @@ const pageLoaders = {
     HouseplantPage: () => import('./features/houseplants/HouseplantPage'),
     SpeciesPage: () => import('./features/houseplants/SpeciesPage'),
     AccountPage: () => import('./features/account/AccountPage'),
+    ReportProblemPage: () => import('./features/account/ReportProblemPage'),
+    AdminOverviewPage: () => import('./features/admin/AdminOverviewPage'),
+    AdminUsersPage: () => import('./features/admin/AdminUsersPage'),
+    AdminHouseholdsPage: () => import('./features/admin/AdminHouseholdsPage'),
+    AdminIssuesPage: () => import('./features/admin/AdminIssuesPage'),
+    AdminIntegrationsPage: () => import('./features/admin/AdminIntegrationsPage'),
+    AdminAuditPage: () => import('./features/admin/AdminAuditPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
     TermsPage: () => import('./features/legal/TermsPage'),
     ContactPage: () => import('./features/legal/ContactPage'),
@@ -145,6 +154,13 @@ const HouseplantPage = page('HouseplantPage');
 const SpeciesPage = page('SpeciesPage');
 const HealthPage = page('HealthPage');
 const AccountPage = page('AccountPage');
+const ReportProblemPage = page('ReportProblemPage');
+const AdminOverviewPage = page('AdminOverviewPage');
+const AdminUsersPage = page('AdminUsersPage');
+const AdminHouseholdsPage = page('AdminHouseholdsPage');
+const AdminIssuesPage = page('AdminIssuesPage');
+const AdminIntegrationsPage = page('AdminIntegrationsPage');
+const AdminAuditPage = page('AdminAuditPage');
 const PrivacyPage = page('PrivacyPage');
 const TermsPage = page('TermsPage');
 const ContactPage = page('ContactPage');
@@ -230,8 +246,28 @@ export default function App() {
                     <Route path="/h/:householdId/meds" element={<MovedMeds />} />
                     <Route path="/new-household" element={<NewHouseholdPage />} />
                     <Route path="/account" element={<AccountPage />} />
+                <Route path="/account/reports" element={<ReportProblemPage />} />
                     {/* Where the "Save to Veldrune" bookmark button lands */}
                     <Route path="/save-recipe" element={<SaveRecipeRedirect />} />
+                </Route>
+            </Route>
+
+            {/* The platform admin dashboard: its own frame, gated by the database */}
+            <Route element={<RequireAuth />}>
+                <Route
+                    path="/admin"
+                    element={
+                        <RequirePlatformAdmin>
+                            <AdminShell />
+                        </RequirePlatformAdmin>
+                    }
+                >
+                    <Route index element={<AdminOverviewPage />} />
+                    <Route path="users" element={<AdminUsersPage />} />
+                    <Route path="households" element={<AdminHouseholdsPage />} />
+                    <Route path="issues" element={<AdminIssuesPage />} />
+                    <Route path="integrations" element={<AdminIntegrationsPage />} />
+                    <Route path="audit" element={<AdminAuditPage />} />
                 </Route>
             </Route>
 

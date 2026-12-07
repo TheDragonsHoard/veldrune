@@ -39,6 +39,7 @@ declare
   pet2_routine uuid;
   new_pet uuid;
   med_ana uuid;
+  admin_issue uuid;
   med_kit uuid;
   book uuid;
   book2 uuid;
@@ -214,6 +215,16 @@ begin
     select 'A member sees who asked for a store', count(*) = 1
       from flipp_store_requests where household_id = hid;
   begin
+    perform set_flipp_branch(hid, 'Kroger', '01400511', 'Kroger Hermitage');
+    insert into results (test, passed) values ('A member can pick the store branch', true);
+  exception when others then
+    insert into results (test, passed) values ('A member can pick the store branch', false);
+  end;
+  insert into results (test, passed)
+    select 'The branch picked is the store the prices come from', count(*) = 1
+      from deal_settings
+     where household_id = hid and kroger_location_id = '01400511';
+  begin
     perform request_flipp_store(hid, 'Probe Store');
     insert into results (test, passed) values ('A member can ask for a store', true);
   exception when others then
@@ -236,6 +247,12 @@ begin
     insert into results (test, passed) values ('An outsider cannot ask for a store', true);
   end;
   begin
+    perform set_flipp_branch(hid, 'Kroger', '01400511', 'Kroger Hermitage');
+    insert into results (test, passed) values ('An outsider cannot pick a store branch', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot pick a store branch', true);
+  end;
+  begin
     perform set_flipp_stores(hid, array['Food Lion']);
     insert into results (test, passed) values ('An outsider cannot choose the flyer stores', false);
   exception when others then
@@ -256,6 +273,98 @@ begin
   insert into results (test, passed)
     select 'Nobody signed out can turn flyers on',
            not has_function_privilege('anon', 'set_flipp_settings(uuid, boolean, text)', 'execute');
+
+  -- ---------- The admin dashboard (admin_dashboard_phase9, Dec 7, 2026) ----------
+  -- Ana is the Host of a household but not a platform admin; Mia is made one.
+  reset role;
+  perform set_config('request.jwt.claims', '{"role":"postgres"}', true);
+  insert into platform_admins (user_id) values ('00000000-0000-4000-8000-00000000000d');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed) values ('A Host is not a platform admin', is_platform_admin() = false);
+  insert into results (test, passed)
+    select 'A Host reads no admin users', count(*) = 0 from admin_users(null, null, 50);
+  insert into results (test, passed)
+    select 'A Host reads no admin households', count(*) = 0 from admin_households(null, false);
+  insert into results (test, passed)
+    select 'A Host reads no audit log', count(*) = 0 from admin_audit(null, 10);
+  insert into results (test, passed)
+    select 'A Host cannot see who is an admin', count(*) = 0 from platform_admins;
+  begin
+    insert into admin_audit_log (admin_user_id, action, target_kind, target_id, reason)
+      values ('00000000-0000-4000-8000-00000000000a', 'probe', 'user', 'x', 'A reason long enough');
+    insert into results (test, passed) values ('Nobody writes the audit log directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody writes the audit log directly', true);
+  end;
+  begin
+    perform admin_log('probe', 'user', 'x', 'A reason long enough');
+    insert into results (test, passed) values ('A Host cannot log an admin action', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot log an admin action', true);
+  end;
+  begin
+    update admin_audit_log set reason = 'changed';
+    get diagnostics changed = row_count;
+    insert into results (test, passed) values ('The audit log cannot be edited', changed = 0);
+  exception when others then
+    insert into results (test, passed) values ('The audit log cannot be edited', true);
+  end;
+  admin_issue := report_issue(hid, 'Shopping total is wrong', 'The total under the list doubled after a tick.');
+  insert into results (test, passed) values ('A member can report a problem', admin_issue is not null);
+  insert into results (test, passed)
+    select 'A person sees their own report', count(*) = 1 from my_issues();
+  reset role;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Someone else''s report is not listed', count(*) = 0 from my_issues();
+  insert into results (test, passed)
+    select 'A member cannot read the support queue', count(*) = 0 from admin_issues(null, null);
+  reset role;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed) values ('A platform admin is recognised', is_platform_admin() = true);
+  insert into results (test, passed)
+    select 'A platform admin reads every account', count(*) >= 4 from admin_users(null, null, 50);
+  insert into results (test, passed)
+    select 'A platform admin reads every household', count(*) >= 2 from admin_households(null, false);
+  insert into results (test, passed)
+    select 'A platform admin reads the support queue', count(*) >= 1 from admin_issues(null, null);
+  insert into results (test, passed)
+    select 'A platform admin reads the calendar view', count(*) >= 1 from admin_calendar();
+  perform admin_issue_set_status(admin_issue, 'in_progress', 'Looking into the total with the reporter');
+  insert into results (test, passed)
+    select 'An admin action is in the audit log', count(*) = 1 from admin_audit_log;
+  insert into results (test, passed)
+    select 'The audit log keeps the reason', count(*) = 1
+      from admin_audit_log where reason like 'Looking into the total%';
+  begin
+    perform admin_issue_set_status(admin_issue, 'resolved', 'no');
+    insert into results (test, passed) values ('An admin action needs a real reason', false);
+  exception when others then
+    insert into results (test, passed) values ('An admin action needs a real reason', true);
+  end;
+  perform admin_issue_reply(admin_issue, 'We found the doubling and fixed it.', 'Replying after fixing the total');
+  insert into results (test, passed)
+    select 'The reply reaches the reporter', count(*) = 1 from admin_issues(null, null)
+      where id = admin_issue and status = 'in_progress';
+  reset role;
+  insert into results (test, passed)
+    select 'A reply is a notification for the reporter', count(*) = 1
+      from notifications where kind = 'issue_reply' and person_id = ana;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Nobody signed out can run an admin function',
+           not has_function_privilege('anon', 'admin_users(text, text, integer)', 'execute');
+  insert into results (test, passed)
+    select 'Nobody signed out can write the log',
+           not has_function_privilege('anon', 'admin_log(text, text, text, text, jsonb)', 'execute');
+  reset role;
 
   -- =====================================================================
   -- Ana, the Host

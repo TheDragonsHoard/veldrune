@@ -1,0 +1,267 @@
+import { supabase } from '../../lib/supabase';
+import { sqlNull } from '../../lib/sql';
+
+/*
+  The admin dashboard's data (admin_dashboard_phase9, Dec 7, 2026).
+
+  Every read is a function that checks is_platform_admin() itself and returns
+  nothing for anyone else, so a non-admin sees an empty page rather than an
+  error. No function here returns a message body, an event title, a recipe note,
+  a pet's health details, a refresh token or an invitation token.
+
+  Writes take a reason and write admin_audit_log first, inside the function.
+*/
+
+export interface AdminOverview {
+    accounts: number;
+    households: number;
+    open_issues: number;
+    failed_syncs: number;
+    recent_signups: { email: string; created_at: string }[];
+}
+
+export interface AdminUser {
+    user_id: string;
+    email: string;
+    display_name: string | null;
+    created_at: string;
+    last_sign_in_at: string | null;
+    confirmed: boolean;
+    disabled: boolean;
+    households: { id: string; name: string; role: string; person_id: string }[];
+}
+
+export interface AdminHousehold {
+    id: string;
+    name: string;
+    created_at: string;
+    archived_at: string | null;
+    host_name: string | null;
+    host_email: string | null;
+    members: number;
+    shopping: number;
+    recipes: number;
+    chores: number;
+    pets: number;
+}
+
+export interface AdminMember {
+    membership_id: string;
+    person_id: string;
+    display_name: string;
+    email: string | null;
+    role_id: string;
+    role_name: string;
+    has_login: boolean;
+    started_on: string;
+}
+
+export interface AdminIssue {
+    id: string;
+    title: string;
+    description: string;
+    status: 'open' | 'in_progress' | 'resolved';
+    created_at: string;
+    updated_at: string;
+    reporter_name: string;
+    reporter_email: string | null;
+    household_name: string;
+    event_count: number;
+}
+
+export interface AdminIssueEvent {
+    id: string;
+    kind: 'note' | 'reply' | 'status';
+    body: string | null;
+    status: string | null;
+    admin_email: string | null;
+    created_at: string;
+}
+
+export interface AdminCalendarRow {
+    household_id: string;
+    household_name: string;
+    member_name: string | null;
+    google_email: string | null;
+    connected_at: string | null;
+    last_synced_at: string | null;
+    last_error: string | null;
+    last_error_at: string | null;
+    last_error_function: string | null;
+    failed_24h: number;
+    resync_asked_at: string | null;
+}
+
+export interface AdminAuditRow {
+    id: number;
+    admin_email: string | null;
+    action: string;
+    target_kind: string;
+    target_id: string;
+    reason: string;
+    detail: Record<string, unknown> | null;
+    created_at: string;
+}
+
+export interface MyIssue {
+    id: string;
+    title: string;
+    status: 'open' | 'in_progress' | 'resolved';
+    created_at: string;
+    updated_at: string;
+    household_name: string;
+}
+
+/**
+ * The few actions that need Supabase's Auth admin API (disable a login, resend a
+ * sign-up or an invitation). The function checks the caller is a platform admin
+ * itself, then uses the service role; nothing here holds that key.
+ */
+export async function callAdminAction(payload: {
+    action: 'disable_user' | 'enable_user' | 'resend_signup' | 'resend_invite';
+    userId?: string;
+    email?: string;
+    reason: string;
+}): Promise<void> {
+    const { data, error } = await supabase.functions.invoke('admin-actions', { body: payload });
+    if (error) throw error;
+    const answer = data as { error?: string } | null;
+    if (answer?.error) throw new Error(answer.error);
+}
+
+/** True when this signed-in account is a platform admin. */
+export async function fetchIsPlatformAdmin(): Promise<boolean> {
+    const { data, error } = await supabase.rpc('is_platform_admin');
+    if (error) throw error;
+    return Boolean(data);
+}
+
+export async function fetchAdminOverview(): Promise<AdminOverview> {
+    const { data, error } = await supabase.rpc('admin_overview');
+    if (error) throw error;
+    const row = (Array.isArray(data) ? data[0] : data) as AdminOverview | undefined;
+    return row ?? { accounts: 0, households: 0, open_issues: 0, failed_syncs: 0, recent_signups: [] };
+}
+
+export async function fetchAdminUsers(search: string, status: string): Promise<AdminUser[]> {
+    const { data, error } = await supabase.rpc('admin_users', {
+        p_search: search.trim() ? search.trim() : sqlNull(undefined),
+        p_status: status ? status : sqlNull(undefined),
+        p_limit: 100,
+    });
+    if (error) throw error;
+    return (data ?? []) as AdminUser[];
+}
+
+export async function fetchAdminHouseholds(search: string, archived: boolean): Promise<AdminHousehold[]> {
+    const { data, error } = await supabase.rpc('admin_households', {
+        p_search: search.trim() ? search.trim() : sqlNull(undefined),
+        p_archived: archived,
+    });
+    if (error) throw error;
+    return (data ?? []) as AdminHousehold[];
+}
+
+export async function fetchAdminHouseholdMembers(householdId: string): Promise<AdminMember[]> {
+    const { data, error } = await supabase.rpc('admin_household_members', { p_household: householdId });
+    if (error) throw error;
+    return (data ?? []) as AdminMember[];
+}
+
+export async function fetchAdminHouseholdRoles(householdId: string): Promise<{ id: string; name: string }[]> {
+    const { data, error } = await supabase.rpc('admin_household_roles', { p_household: householdId });
+    if (error) throw error;
+    return (data ?? []) as { id: string; name: string }[];
+}
+
+export async function fetchAdminIssues(status: string, search: string): Promise<AdminIssue[]> {
+    const { data, error } = await supabase.rpc('admin_issues', {
+        p_status: status ? status : sqlNull(undefined),
+        p_search: search.trim() ? search.trim() : sqlNull(undefined),
+    });
+    if (error) throw error;
+    return (data ?? []) as AdminIssue[];
+}
+
+export async function fetchAdminIssueEvents(issueId: string): Promise<AdminIssueEvent[]> {
+    const { data, error } = await supabase.rpc('admin_issue_events', { p_issue: issueId });
+    if (error) throw error;
+    return (data ?? []) as AdminIssueEvent[];
+}
+
+export async function fetchAdminCalendar(): Promise<AdminCalendarRow[]> {
+    const { data, error } = await supabase.rpc('admin_calendar');
+    if (error) throw error;
+    return (data ?? []) as AdminCalendarRow[];
+}
+
+export async function fetchAdminAudit(search: string): Promise<AdminAuditRow[]> {
+    const { data, error } = await supabase.rpc('admin_audit', {
+        p_search: search.trim() ? search.trim() : sqlNull(undefined),
+        p_limit: 200,
+    });
+    if (error) throw error;
+    return (data ?? []) as AdminAuditRow[];
+}
+
+export async function fetchMyIssues(): Promise<MyIssue[]> {
+    const { data, error } = await supabase.rpc('my_issues');
+    if (error) throw error;
+    return (data ?? []) as MyIssue[];
+}
+
+export async function reportIssue(householdId: string, title: string, description: string): Promise<void> {
+    const { error } = await supabase.rpc('report_issue', {
+        p_household: householdId,
+        p_title: title.trim(),
+        p_description: description.trim(),
+    });
+    if (error) throw error;
+}
+
+/* ---- writes: each needs a reason, which the database checks and logs ---- */
+
+export async function adminSetIssueStatus(issueId: string, status: string, reason: string) {
+    const { error } = await supabase.rpc('admin_issue_set_status', { p_issue: issueId, p_status: status, p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminAddIssueNote(issueId: string, body: string, reason: string) {
+    const { error } = await supabase.rpc('admin_issue_note', { p_issue: issueId, p_body: body.trim(), p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminReplyToIssue(issueId: string, body: string, reason: string) {
+    const { error } = await supabase.rpc('admin_issue_reply', { p_issue: issueId, p_body: body.trim(), p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminRemoveMember(membershipId: string, reason: string) {
+    const { error } = await supabase.rpc('admin_member_remove', { p_membership: membershipId, p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminSetMemberRole(membershipId: string, roleId: string, reason: string) {
+    const { error } = await supabase.rpc('admin_member_role', { p_membership: membershipId, p_role: roleId, p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminRenameHousehold(householdId: string, name: string, reason: string) {
+    const { error } = await supabase.rpc('admin_household_rename', { p_household: householdId, p_name: name.trim(), p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminArchiveHousehold(householdId: string, archived: boolean, reason: string) {
+    const { error } = await supabase.rpc('admin_household_archive', { p_household: householdId, p_archived: archived, p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminDisconnectCalendar(householdId: string, reason: string) {
+    const { error } = await supabase.rpc('admin_calendar_disconnect', { p_household: householdId, p_reason: reason.trim() });
+    if (error) throw error;
+}
+
+export async function adminQueueResync(householdId: string, reason: string) {
+    const { error } = await supabase.rpc('admin_calendar_resync', { p_household: householdId, p_reason: reason.trim() });
+    if (error) throw error;
+}

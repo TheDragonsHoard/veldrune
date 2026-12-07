@@ -1,0 +1,108 @@
+# The platform admin dashboard
+
+Dec 7, 2026 · `admin_dashboard_phase9` (migration), `admin-actions` (Edge Function)
+
+A place to run the service: accounts, households, support reports and Google Calendar health. It is not a window into
+households. Every page shows metadata — counts, dates, status, who did what — and never message bodies, calendar event
+contents, recipe notes or a pet's health details. `src/features/admin/AdminHiddenNote.tsx` says so on every page.
+
+## How access works
+
+- `platform_admins(user_id)` lists the accounts that may use `/admin`. It is separate from a household's Host: a Host
+  runs one household, a platform admin runs the service, and neither implies the other.
+- `is_platform_admin()` is a `security definer` function that answers from that table.
+- Adds and removals are deliberate SQL by the owner. Nothing in the app can make someone an admin.
+- Every read is a function named `admin_*` that returns nothing for a non-admin, so a non-admin sees an empty page
+  rather than an error, and a non-admin gets zero rows rather than a hint about what exists.
+
+## Adding the first admin
+
+```sql
+insert into platform_admins (user_id)
+select id from auth.users where email = 'you@example.com';
+```
+
+## What is where
+
+| Page | Route | Reads | Writes |
+| --- | --- | --- | --- |
+| Overview | `/admin` | `admin_overview()` | — |
+| Users | `/admin/users` | `admin_users(search, status)` | `admin-actions` (disable, enable, resend sign-up) |
+| Households | `/admin/households` | `admin_households`, `admin_household_members`, `admin_household_roles` | `admin_member_remove`, `admin_member_role`, `admin_household_rename`, `admin_household_archive` |
+| Issues | `/admin/issues` | `admin_issues`, `admin_issue_events` | `admin_issue_set_status`, `admin_issue_note`, `admin_issue_reply` |
+| Integrations | `/admin/integrations` | `admin_calendar()` | `admin_calendar_resync`, `admin_calendar_disconnect` |
+| Audit log | `/admin/audit` | `admin_audit(search)` | — (append-only) |
+
+## The audit log
+
+`admin_audit_log` has a select policy for platform admins and no other policy, and no table grant for insert, update or
+delete. The only writers are `admin_log()` (signed-in admins) and `admin_log_service()` (the Edge Function, service
+role only). Every admin write calls one of them **before** it acts, and each requires a reason of at least 10
+characters, so an action that can't be recorded doesn't happen.
+
+## Google Calendar
+
+`calendar_sync_runs` records one row per pull or push attempt, written by the Google functions with the service role
+through `log_calendar_sync()`. The dashboard shows connected or not, `last_synced_at`, the last failure and which
+function reported it, and a count for the last 24 hours. Refresh tokens and sync tokens are never selected.
+
+- **Queue a re-sync** can't pull for a household (the pull runs as that household), so it records the request in
+  `calendar_resync_requests`, notifies the household's Hosts, and the next successful pull marks it done.
+- **Disconnect** removes the household's `calendar_connections` row, as the Host's own disconnect does.
+
+## Support queue
+
+- A person reports from `/account/reports` (the phone menu's "Report a problem"): household, a short title, what
+  happened. `report_issue()` keeps them to five open reports.
+- Statuses: open, in progress, resolved. Internal notes are for admins only. A reply writes `issue_events` and inserts
+  a notification for the reporter (kind `issue_reply`), so it reaches their bell and their phone if they turned that
+  on; they never read the internal thread.
+- `my_issues()` is what a person sees of their own reports: title, status, dates, household.
+
+## Check queries
+
+Run after applying the migration:
+
+```sql
+-- 1. The tables exist with RLS on, and the log has no write policy.
+select c.relname, c.relrowsecurity as rls, (select count(*) from pg_policies p where p.tablename = c.relname) as policies
+  from pg_class c
+ where c.relname in ('platform_admins','admin_audit_log','issues','issue_events','calendar_sync_runs','calendar_resync_requests')
+ order by 1;
+-- expect: every row rls = true; admin_audit_log 1 policy; calendar_sync_runs 0
+
+-- 2. Nobody but a platform admin reads the queue (replace the uuid with a non-admin account).
+select count(*) from admin_users(null, null, 50);   -- 0
+select count(*) from admin_audit_log;               -- 0
+
+-- 3. The audit log cannot be changed.
+select has_table_privilege('authenticated', 'admin_audit_log', 'update');   -- false
+select has_table_privilege('authenticated', 'admin_audit_log', 'delete');   -- false
+
+-- 4. A reply reaches the reporter.
+select kind, title from notifications where kind = 'issue_reply' order by created_at desc limit 5;
+```
+
+`npm run test:security` covers all of this with real claims: a Host is not an admin, a Host reads no admin rows and
+cannot write the log, a platform admin reads every account and household, an admin action needs a real reason and
+lands in the log, a reply becomes the reporter's notification, and nobody signed out can run an admin function.
+
+## Deploying
+
+```bash
+npx supabase functions deploy admin-actions --no-verify-jwt
+```
+
+It checks the caller's own JWT, then `platform_admins`, and only then uses the service role. Its only secret needs are
+the ones Supabase provides (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) plus `APP_URL` for the
+invitation redirect.
+
+## Known limits
+
+- The dashboard's pages are in `npm run check:pages` (`Admin overview`, `Admin users`, `Admin households`, `Admin
+  households archived`, `Admin issues`, `Admin integrations`, `Admin audit`, and `Report a problem`). The sample
+  stand-in answers `is_platform_admin` with `true` and returns metadata rows for every `admin_*` function, so the three
+  widths and the axe scan cover them. That is a development convenience only: the real gate is the database's.
+- `people` has no disabled flag: disabling a login sets `auth.users.banned_until` through the Auth admin API and
+  leaves the household's data alone.
+- The audit log is shown newest first, searchable, capped at 500 rows per look.

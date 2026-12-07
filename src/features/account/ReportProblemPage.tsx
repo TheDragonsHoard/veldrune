@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import { Alert, Button, FormField, Input, Page, Spinner, Stack } from '../../components/ui';
+import { getErrorMessage } from '../../lib/auth';
+import { useAsyncData } from '../../lib/useAsyncData';
+import { useHouseholds } from '../households';
+import { fetchMyIssues, reportIssue } from '../admin/adminApi';
+
+/**
+ * "Report a problem" (admin_dashboard_phase9, Dec 7, 2026): the person's side of
+ * the support queue. A report carries their household and a short description,
+ * and its status is theirs to watch: open, in progress, resolved. Replies arrive
+ * as notifications, not by reading the internal thread.
+ */
+export function ReportProblemPage() {
+    const { households, loading: loadingHouses } = useHouseholds();
+    const issues = useAsyncData(['my-issues'], fetchMyIssues);
+
+    const [householdId, setHouseholdId] = useState('');
+    const [title, setTitle] = useState('');
+    const [description, setDescription] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [sent, setSent] = useState(false);
+
+    const household = householdId || households[0]?.id || '';
+    const ready = title.trim().length >= 3 && description.trim().length >= 10 && household !== '';
+
+    async function send() {
+        if (!ready) return;
+        setBusy(true);
+        setError(null);
+        try {
+            await reportIssue(household, title, description);
+            setTitle('');
+            setDescription('');
+            setSent(true);
+            await issues.refresh();
+        } catch (err) {
+            setError(getErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <Page
+            eyebrow="Your profile"
+            title="Report a problem"
+            purpose="Tell us what went wrong. We'll reply in your notifications."
+            frame="read"
+        >
+            {sent && <Alert tone="success">Thank you. Your report is in the queue.</Alert>}
+            {error && <Alert tone="error">{error}</Alert>}
+
+            <form
+                className="section__form"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    void send();
+                }}
+            >
+                <Stack>
+                    {loadingHouses ? (
+                        <Spinner />
+                    ) : (
+                        <FormField label="Household" htmlFor="report-household">
+                            <select
+                                id="report-household"
+                                className="input"
+                                value={household}
+                                onChange={(e) => setHouseholdId(e.target.value)}
+                            >
+                                {households.map((house) => (
+                                    <option key={house.id} value={house.id}>
+                                        {house.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </FormField>
+                    )}
+                    <FormField label="What went wrong?" htmlFor="report-title" hint="A few words, like “Shopping total is wrong”.">
+                        <Input id="report-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+                    </FormField>
+                    <FormField label="What happened?" htmlFor="report-description" hint="At least a sentence. Don't paste passwords or anything private you don't want read.">
+                        <textarea
+                            id="report-description"
+                            className="input admin-action__body"
+                            rows={5}
+                            maxLength={4000}
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                        />
+                    </FormField>
+                    <Button type="submit" loading={busy} disabled={!ready}>
+                        Send the report
+                    </Button>
+                    <p className="muted">
+                        Your household&rsquo;s name and your words go to the people who run Veldrune. Nothing else
+                        from your household is attached.
+                    </p>
+                </Stack>
+            </form>
+
+            <section className="admin-section">
+                <h2 className="admin-section__title">Your reports</h2>
+                {issues.error && <Alert tone="error">{issues.error}</Alert>}
+                {issues.loading && !issues.data && <Spinner />}
+                {issues.data && issues.data.length === 0 && <p className="muted">You haven&rsquo;t reported anything.</p>}
+                <ul className="admin-list">
+                    {(issues.data ?? []).map((issue) => (
+                        <li key={issue.id} className="admin-row">
+                            <span className="admin-row__main">{issue.title}</span>
+                            <span className="admin-row__meta muted">
+                                {issue.status.replace('_', ' ')} · {new Date(issue.created_at).toLocaleDateString()}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        </Page>
+    );
+}

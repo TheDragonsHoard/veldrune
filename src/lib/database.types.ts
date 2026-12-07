@@ -14,6 +14,43 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_log: {
+        Row: {
+          action: string
+          admin_email: string | null
+          admin_user_id: string
+          created_at: string
+          detail: Json | null
+          id: number
+          reason: string
+          target_id: string
+          target_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          admin_email?: string | null
+          admin_user_id: string
+          created_at?: string
+          detail?: Json | null
+          id?: number
+          reason: string
+          target_id: string
+          target_kind: string
+        }
+        Update: {
+          action?: string
+          admin_email?: string | null
+          admin_user_id?: string
+          created_at?: string
+          detail?: Json | null
+          id?: number
+          reason?: string
+          target_id?: string
+          target_kind?: string
+        }
+        Relationships: []
+      }
       allowance_settings: {
         Row: {
           household_id: string
@@ -497,6 +534,88 @@ export type Database = {
             foreignKeyName: "calendar_connections_person_id_fkey"
             columns: ["person_id"]
             isOneToOne: true
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_resync_requests: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          household_id: string
+          id: number
+          requested_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          household_id: string
+          id?: number
+          requested_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          household_id?: string
+          id?: number
+          requested_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_resync_requests_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_sync_runs: {
+        Row: {
+          created_at: string
+          error: string | null
+          fn: string | null
+          household_id: string
+          id: number
+          kind: string
+          ok: boolean
+          person_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          fn?: string | null
+          household_id: string
+          id?: number
+          kind: string
+          ok: boolean
+          person_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          fn?: string | null
+          household_id?: string
+          id?: number
+          kind?: string
+          ok?: boolean
+          person_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_sync_runs_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_sync_runs_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
           },
@@ -1411,6 +1530,58 @@ export type Database = {
           },
         ]
       }
+      flipp_store_locations: {
+        Row: {
+          address: string | null
+          household_id: string
+          location_id: string | null
+          location_label: string | null
+          merchant: string
+          postal_code: string | null
+          store_name: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          household_id: string
+          location_id?: string | null
+          location_label?: string | null
+          merchant: string
+          postal_code?: string | null
+          store_name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          address?: string | null
+          household_id?: string
+          location_id?: string | null
+          location_label?: string | null
+          merchant?: string
+          postal_code?: string | null
+          store_name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flipp_store_locations_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flipp_store_locations_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flipp_store_requests: {
         Row: {
           created_at: string
@@ -2155,17 +2326,20 @@ export type Database = {
       }
       households: {
         Row: {
+          archived_at: string | null
           created_at: string
           id: string
           name: string
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           name: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -2486,6 +2660,97 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      issue_events: {
+        Row: {
+          admin_user_id: string | null
+          body: string | null
+          created_at: string
+          id: string
+          issue_id: string
+          kind: string
+          status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          issue_id: string
+          kind: string
+          status?: string | null
+        }
+        Update: {
+          admin_user_id?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          issue_id?: string
+          kind?: string
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issue_events_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "issues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      issues: {
+        Row: {
+          created_at: string
+          description: string
+          household_id: string
+          id: string
+          reporter_person_id: string
+          reporter_user_id: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          household_id: string
+          id?: string
+          reporter_person_id: string
+          reporter_user_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          household_id?: string
+          id?: string
+          reporter_person_id?: string
+          reporter_user_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "issues_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issues_reporter_person_id_fkey"
+            columns: ["reporter_person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
             referencedColumns: ["id"]
           },
         ]
@@ -4090,6 +4355,25 @@ export type Database = {
           },
         ]
       }
+      platform_admins: {
+        Row: {
+          created_at: string
+          note: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          note?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          note?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       points_ledger: {
         Row: {
           amount: number
@@ -5342,6 +5626,177 @@ export type Database = {
           partly_stocked: number
         }[]
       }
+      admin_audit: {
+        Args: { p_limit?: number; p_search?: string }
+        Returns: {
+          action: string
+          admin_email: string
+          created_at: string
+          detail: Json
+          id: number
+          reason: string
+          target_id: string
+          target_kind: string
+        }[]
+      }
+      admin_calendar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          connected_at: string
+          failed_24h: number
+          google_email: string
+          household_id: string
+          household_name: string
+          last_error: string
+          last_error_at: string
+          last_error_function: string
+          last_synced_at: string
+          member_name: string
+          resync_asked_at: string
+        }[]
+      }
+      admin_calendar_disconnect: {
+        Args: { p_household: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_calendar_resync: {
+        Args: { p_household: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_household_archive: {
+        Args: { p_archived: boolean; p_household: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_household_members: {
+        Args: { p_household: string }
+        Returns: {
+          display_name: string
+          email: string
+          has_login: boolean
+          membership_id: string
+          person_id: string
+          role_id: string
+          role_name: string
+          started_on: string
+        }[]
+      }
+      admin_household_rename: {
+        Args: { p_household: string; p_name: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_household_roles: {
+        Args: { p_household: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
+      admin_households: {
+        Args: { p_archived?: boolean; p_search?: string }
+        Returns: {
+          archived_at: string
+          chores: number
+          created_at: string
+          host_email: string
+          host_name: string
+          id: string
+          members: number
+          name: string
+          pets: number
+          recipes: number
+          shopping: number
+        }[]
+      }
+      admin_issue_events: {
+        Args: { p_issue: string }
+        Returns: {
+          admin_email: string
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          status: string
+        }[]
+      }
+      admin_issue_note: {
+        Args: { p_body: string; p_issue: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_issue_reply: {
+        Args: { p_body: string; p_issue: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_issue_set_status: {
+        Args: { p_issue: string; p_reason: string; p_status: string }
+        Returns: undefined
+      }
+      admin_issues: {
+        Args: { p_search?: string; p_status?: string }
+        Returns: {
+          created_at: string
+          description: string
+          event_count: number
+          household_name: string
+          id: string
+          reporter_email: string
+          reporter_name: string
+          status: string
+          title: string
+          updated_at: string
+        }[]
+      }
+      admin_log: {
+        Args: {
+          p_action: string
+          p_detail?: Json
+          p_reason: string
+          p_target_id: string
+          p_target_kind: string
+        }
+        Returns: number
+      }
+      admin_log_service: {
+        Args: {
+          p_action: string
+          p_admin_user: string
+          p_detail?: Json
+          p_reason: string
+          p_target_id: string
+          p_target_kind: string
+        }
+        Returns: number
+      }
+      admin_member_remove: {
+        Args: { p_membership: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_member_role: {
+        Args: { p_membership: string; p_reason: string; p_role: string }
+        Returns: undefined
+      }
+      admin_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accounts: number
+          failed_syncs: number
+          households: number
+          open_issues: number
+          recent_signups: Json
+        }[]
+      }
+      admin_users: {
+        Args: { p_limit?: number; p_search?: string; p_status?: string }
+        Returns: {
+          confirmed: boolean
+          created_at: string
+          disabled: boolean
+          display_name: string
+          email: string
+          households: Json
+          last_sign_in_at: string
+          user_id: string
+        }[]
+      }
       allowance_is_on: { Args: { hid: string }; Returns: boolean }
       approve_schedule: { Args: { sched_id: string }; Returns: number }
       are_connected: { Args: { a: string; b: string }; Returns: boolean }
@@ -5672,6 +6127,7 @@ export type Database = {
       is_active_member: { Args: { hid: string }; Returns: boolean }
       is_host: { Args: { hid: string }; Returns: boolean }
       is_in_unit: { Args: { uid: string }; Returns: boolean }
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       list_household_members: {
         Args: { hid: string }
         Returns: {
@@ -5692,6 +6148,17 @@ export type Database = {
           person_id: string
           status: Database["public"]["Enums"]["connection_status"]
         }[]
+      }
+      log_calendar_sync: {
+        Args: {
+          p_error?: string
+          p_fn?: string
+          p_household: string
+          p_kind: string
+          p_ok: boolean
+          p_person: string
+        }
+        Returns: undefined
       }
       log_extra_pet_feeding: {
         Args: {
@@ -5727,6 +6194,10 @@ export type Database = {
           routine_id_input: string
         }
         Returns: string
+      }
+      mark_calendar_resync_done: {
+        Args: { p_household: string }
+        Returns: undefined
       }
       mark_conversation_read: { Args: { cid: string }; Returns: undefined }
       mark_notifications_read: {
@@ -5768,6 +6239,17 @@ export type Database = {
         Returns: {
           google_email: string
           last_synced_at: string
+        }[]
+      }
+      my_issues: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          household_name: string
+          id: string
+          status: string
+          title: string
+          updated_at: string
         }[]
       }
       my_pending_invitations: {
@@ -5964,6 +6446,10 @@ export type Database = {
           stack_input?: string
         }
         Returns: undefined
+      }
+      report_issue: {
+        Args: { p_description: string; p_household: string; p_title: string }
+        Returns: string
       }
       request_connection: { Args: { target_handle: string }; Returns: string }
       request_flipp_store: {
@@ -6311,6 +6797,15 @@ export type Database = {
           household_id_input: string
           label_input: string
           location_id_input: string
+        }
+        Returns: undefined
+      }
+      set_flipp_branch: {
+        Args: {
+          p_household: string
+          p_location_id: string
+          p_location_label: string
+          p_merchant: string
         }
         Returns: undefined
       }

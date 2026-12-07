@@ -86,6 +86,16 @@ const ALL_PAGES = [
     ['Profile notifications', '/account?tab=notifications', '.push-kinds__list'],
     ['Profile household', '/account?tab=household', '.profile-setting'],
     ['Account', '/account?tab=account', '#confirm-delete'],
+    // Your side of the support queue, and the platform admin dashboard (its own shell).
+    // The stand-in answers is_platform_admin with true so these pages can be checked.
+    ['Report a problem', '/account/reports', '.admin-list'],
+    ['Admin overview', '/admin', '.admin-figure'],
+    ['Admin users', '/admin/users', '.admin-card'],
+    ['Admin households', '/admin/households', '.admin-card'],
+    ['Admin households archived', '/admin/households?archived=1', '.admin-card'],
+    ['Admin issues', '/admin/issues', '.admin-card'],
+    ['Admin integrations', '/admin/integrations', '.admin-card'],
+    ['Admin audit', '/admin/audit', '.admin-card'],
     ['Welcome', '/welcome', '.welcome'],
     ['Privacy', '/privacy', '.legal'],
     ['Terms', '/terms', '.legal'],

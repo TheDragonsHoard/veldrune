@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react';
+import { cn } from '../../lib/cn';
+
+export interface LedgerColumn {
+    /** A stable key, used for the React key of the heading cell. */
+    key: string;
+    label: string;
+    /** Right-aligned, for money, counts and sizes. */
+    numeric?: boolean;
+}
+
+interface LedgerProps {
+    columns: LedgerColumn[];
+    /** Says what the table is, for screen readers and print. */
+    caption?: string;
+    className?: string;
+    children: ReactNode;
+}
+
+/**
+ * A real table for figures (Dec 6, 2026). The app had seven tables and dozens of
+ * rows pretending to be tables, so nothing lined up. Cells are written by the
+ * caller, which keeps each one readable; give a numeric column `ledger__num`
+ * and it lines up on the right, in tabular figures.
+ */
+export function Ledger({ columns, caption, className, children }: LedgerProps) {
+    return (
+        <div className="ledger-wrap">
+            <table className={cn('ledger', className)}>
+                {caption && <caption>{caption}</caption>}
+                <thead>
+                    <tr>
+                        {columns.map((column) => (
+                            <th key={column.key} scope="col" className={column.numeric ? 'ledger__num' : undefined}>
+                                {column.label}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody>{children}</tbody>
+            </table>
+        </div>
+    );
+}

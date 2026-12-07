@@ -370,7 +370,14 @@ Deno.serve(async (req) => {
 
     if (body.action === 'locations') {
         if (typeof body.zip !== 'string' || !/^\d{5}$/.test(body.zip)) return json({ error: 'Enter a 5-digit ZIP code.' }, 400);
-        if (!krogerKeys()) return json({ error: 'Kroger deals are not set up yet.' }, 400);
+        if (!krogerKeys())
+            return json(
+                {
+                    error: "Kroger's free API isn't turned on yet: KROGER_CLIENT_ID and KROGER_CLIENT_SECRET are not set on the project.",
+                    configured: false,
+                },
+                400,
+            );
         try {
             return json({ stores: await krogerStores(body.zip) });
         } catch {

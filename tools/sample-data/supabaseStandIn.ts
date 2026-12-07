@@ -266,6 +266,9 @@ const tables: Record<string, Row[]> = {
         { household_id: H, flyer_id: 8235736, merchant: 'ALDI', merchant_logo: null, thumbnail: photo('#1a3a6a', '#70a0e0'), valid_from: iso(-4), valid_to: iso(3), item_count: 2, fetched_at: iso(0, 6) },
         { household_id: H, flyer_id: 8250001, merchant: 'Publix', merchant_logo: null, thumbnail: photo('#2a6a3a', '#80d090'), valid_from: iso(-4), valid_to: iso(1), item_count: 2, fetched_at: iso(0, 6) },
     ],
+    flipp_store_locations: [
+        { household_id: H, merchant: 'Kroger', store_name: 'Kroger Hermitage', address: '2101 Old Hickory Blvd', postal_code: '37076', updated_at: iso(-2) },
+    ],
     flipp_items: [
         { household_id: H, item_id: 9001, flyer_id: 8249434, name: 'Tropical Fruit Bowl', brand: null, price_cents: 399, image_url: photo('#a8502a', '#e8a060'), valid_from: iso(-4), valid_to: iso(3) },
         { household_id: H, item_id: 9002, flyer_id: 8249434, name: 'Whole Milk, Gallon', brand: 'Food Lion', price_cents: 249, image_url: null, valid_from: iso(-4), valid_to: iso(3) },
@@ -455,6 +458,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     replace_household_flipp: () => ({ flyers: 2, items: 6 }),
     set_flipp_stores: () => null,
     request_flipp_store: () => null,
+    set_flipp_branch: () => null,
     // The health journal's whose-journal picker: Philip's, and Ana's as his caregiver
     health_journal_people: () => [
         { person_id: 'p1', display_name: 'Philip', is_me: true, can_edit: true, morning_nudge: true },

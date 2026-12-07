@@ -17,6 +17,7 @@ import {
     type FlyerItem,
 } from './flippApi';
 import { storeForMerchant } from './storeMatch';
+import { StoreLocations } from './StoreLocations';
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
@@ -314,6 +315,7 @@ export function FlyersSection({ householdId, stores }: Props) {
                             Show every store
                         </Button>
                     </div>
+                    <StoreLocations householdId={householdId} merchants={draft} zip={data.zip} />
                 </div>
             )}
 

@@ -37,6 +37,42 @@
     gap: var(--space-2);
 }
 
+.flyer-picker,
+.flyer-ask {
+    margin-block: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.flyer-picker__title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-base);
+    font-weight: 600;
+}
+
+.flyer-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-block: var(--space-3);
+}
+
+.flyer-head__thumb {
+    width: 4rem;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
+    background: var(--color-well);
+}
+
+.flyer-head__store {
+    margin: 0;
+    font-weight: 600;
+}
+
 .deals-stores {
     display: flex;
     flex-direction: column;

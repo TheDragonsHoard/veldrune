@@ -7,6 +7,7 @@ import { revealRow } from '../../../lib/listReveal';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { adLinks } from './adLinks';
+import { FlyersSection } from './FlyersSection';
 import { AD_DEPARTMENTS, refreshWeeklyAd, useWeeklyAd, type AdItem } from './weeklyAdApi';
 
 /** Cards shown at first, and how many more each "Show more" adds. */
@@ -214,6 +215,8 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                     <p className="muted">No sales were found at your store this time. Try Refresh later.</p>
                 </Card>
             )}
+
+            <FlyersSection householdId={householdId} stores={stores} />
 
             <section className="deals-section" aria-labelledby="ad-links">
                 <h3 id="ad-links" className="deals-section__title">

@@ -943,6 +943,10 @@ export type Database = {
           ad_location_id: string | null
           ad_run_at: string | null
           ad_store_label: string | null
+          flipp_error: string | null
+          flipp_flyers: number
+          flipp_items: number
+          flipp_run_at: string | null
           household_id: string
           items_checked: number
           last_error: string | null
@@ -956,6 +960,10 @@ export type Database = {
           ad_location_id?: string | null
           ad_run_at?: string | null
           ad_store_label?: string | null
+          flipp_error?: string | null
+          flipp_flyers?: number
+          flipp_items?: number
+          flipp_run_at?: string | null
           household_id: string
           items_checked?: number
           last_error?: string | null
@@ -968,6 +976,10 @@ export type Database = {
           ad_location_id?: string | null
           ad_run_at?: string | null
           ad_store_label?: string | null
+          flipp_error?: string | null
+          flipp_flyers?: number
+          flipp_items?: number
+          flipp_run_at?: string | null
           household_id?: string
           items_checked?: number
           last_error?: string | null
@@ -1272,6 +1284,172 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flipp_flyers: {
+        Row: {
+          fetched_at: string
+          flyer_id: number
+          household_id: string
+          item_count: number
+          merchant: string
+          merchant_logo: string | null
+          thumbnail: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          fetched_at?: string
+          flyer_id: number
+          household_id: string
+          item_count?: number
+          merchant: string
+          merchant_logo?: string | null
+          thumbnail?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          fetched_at?: string
+          flyer_id?: number
+          household_id?: string
+          item_count?: number
+          merchant?: string
+          merchant_logo?: string | null
+          thumbnail?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flipp_flyers_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flipp_items: {
+        Row: {
+          brand: string | null
+          flyer_id: number
+          household_id: string
+          image_url: string | null
+          item_id: number
+          name: string
+          price_cents: number
+          valid_from: string | null
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brand?: string | null
+          flyer_id: number
+          household_id: string
+          image_url?: string | null
+          item_id: number
+          name: string
+          price_cents: number
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          brand?: string | null
+          flyer_id?: number
+          household_id?: string
+          image_url?: string | null
+          item_id?: number
+          name?: string
+          price_cents?: number
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flipp_items_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flipp_settings: {
+        Row: {
+          enabled: boolean
+          household_id: string
+          merchants: string[]
+          updated_at: string
+          zip: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          household_id: string
+          merchants?: string[]
+          updated_at?: string
+          zip?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          household_id?: string
+          merchants?: string[]
+          updated_at?: string
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flipp_settings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flipp_store_requests: {
+        Row: {
+          created_at: string
+          household_id: string
+          id: string
+          merchant: string
+          note: string | null
+          requested_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          household_id: string
+          id?: string
+          merchant: string
+          note?: string | null
+          requested_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          household_id?: string
+          id?: string
+          merchant?: string
+          note?: string | null
+          requested_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flipp_store_requests_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flipp_store_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "people"
             referencedColumns: ["id"]
           },
         ]
@@ -5764,6 +5942,14 @@ export type Database = {
         Args: { household_id_input: string; rows_input: Json }
         Returns: number
       }
+      replace_household_flipp: {
+        Args: {
+          flyers_input: Json
+          household_id_input: string
+          items_input: Json
+        }
+        Returns: Json
+      }
       replace_weekly_ad: {
         Args: { household_id_input: string; rows_input: Json }
         Returns: number
@@ -5780,6 +5966,14 @@ export type Database = {
         Returns: undefined
       }
       request_connection: { Args: { target_handle: string }; Returns: string }
+      request_flipp_store: {
+        Args: {
+          household_id_input: string
+          merchant_input: string
+          note_input?: string
+        }
+        Returns: undefined
+      }
       request_reward: {
         Args: { person_id_input: string; reward_id_input: string }
         Returns: string
@@ -6118,6 +6312,18 @@ export type Database = {
           label_input: string
           location_id_input: string
         }
+        Returns: undefined
+      }
+      set_flipp_settings: {
+        Args: {
+          enabled_input: boolean
+          household_id_input: string
+          zip_input: string
+        }
+        Returns: undefined
+      }
+      set_flipp_stores: {
+        Args: { household_id_input: string; merchants_input: string[] }
         Returns: undefined
       }
       set_garden_location: {

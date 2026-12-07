@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { flyersFrom, groceryFlyers, itemsFrom, priceCents } from './flippRead';
+
+/** The shape of a live flyer answer for ZIP 37203, trimmed to what is read. */
+const ANSWER = {
+    flyers: [
+        {
+            id: 8249434,
+            merchant: 'Food Lion',
+            categories: ['All Flyers', 'Groceries'],
+            valid_from: '2026-12-02T01:00:00-05:00',
+            valid_to: '2026-12-08T23:59:59-05:00',
+            merchant_logo: 'https://images.wishabi.net/merchants/2100/large',
+            thumbnail_url: 'https://f.wishabi.net/flyers/8249434/web_premium/1.jpg',
+        },
+        { id: 8235736, merchant: 'ALDI', categories: ['All Flyers', 'Groceries'], valid_from: null, valid_to: null },
+        { id: 8256691, merchant: "Dick's Sporting Goods", categories: ['All Flyers', 'Specialty'] },
+        // A store name without an id, which would be nothing to file items under
+        { id: null, merchant: 'Phantom Market', categories: ['Groceries'] },
+    ],
+    coupons: [{ id: 1, name: 'A coupon, not a flyer' }],
+};
+
+describe('flyersFrom', () => {
+    it('reads every flyer with an id and a store name', () => {
+        const flyers = flyersFrom(ANSWER);
+        expect(flyers.map((f) => f.merchant)).toEqual(['Food Lion', 'ALDI', "Dick's Sporting Goods"]);
+        expect(flyers[0]).toMatchObject({
+            id: 8249434,
+            categories: ['All Flyers', 'Groceries'],
+            thumbnail: 'https://f.wishabi.net/flyers/8249434/web_premium/1.jpg',
+        });
+    });
+
+    it('answers nothing for an answer it does not recognise', () => {
+        expect(flyersFrom(null)).toEqual([]);
+        expect(flyersFrom({})).toEqual([]);
+        expect(flyersFrom('nonsense')).toEqual([]);
+        expect(flyersFrom({ flyers: 'nonsense' })).toEqual([]);
+    });
+});
+
+describe('groceryFlyers', () => {
+    it('keeps only the grocery flyers', () => {
+        expect(groceryFlyers(flyersFrom(ANSWER)).map((f) => f.merchant)).toEqual(['Food Lion', 'ALDI']);
+    });
+
+    it('narrows to the household’s stores, ignoring case and punctuation', () => {
+        const flyers = flyersFrom({
+            flyers: [
+                { id: 1, merchant: 'H.G. Hill Food Stores', categories: ['Groceries'] },
+                { id: 2, merchant: 'Kroger', categories: ['Groceries'] },
+                { id: 3, merchant: 'Publix', categories: ['Groceries'] },
+            ],
+        });
+        expect(groceryFlyers(flyers, ['H.G. Hill']).map((f) => f.merchant)).toEqual(['H.G. Hill Food Stores']);
+        expect(groceryFlyers(flyers, ['kroger', 'publix']).map((f) => f.merchant)).toEqual(['Kroger', 'Publix']);
+        expect(groceryFlyers(flyers, ['Aldi'])).toEqual([]);
+    });
+});
+
+describe('priceCents', () => {
+    it('reads a plain price, with or without a dollar sign', () => {
+        expect(priceCents('3.99')).toBe(399);
+        expect(priceCents('$2.50')).toBe(250);
+        expect(priceCents('10')).toBe(1000);
+        expect(priceCents(4.25)).toBe(425);
+    });
+
+    it('leaves anything that is not one number uncounted', () => {
+        expect(priceCents('2/$5')).toBeNull();
+        expect(priceCents('3 for 5.00')).toBeNull();
+        expect(priceCents('Free')).toBeNull();
+        expect(priceCents('')).toBeNull();
+        expect(priceCents(null)).toBeNull();
+        expect(priceCents(0)).toBeNull();
+    });
+});
+
+describe('itemsFrom', () => {
+    const items = [
+        { id: 1, name: 'Tropical Fruit Bowl', price: '3.99', brand: null, cutout_image_url: 'https://f.wishabi.net/page_items/1/x.jpg' },
+        { id: 2, name: 'Whole Milk', price: '2.49', brand: 'Food Lion' },
+        // No price to show
+        { id: 3, name: 'Something by weight', price: null },
+        // A multi-buy, which is left out rather than guessed at
+        { id: 4, name: 'Soda', price: '2/$5' },
+        // Named twice in one answer
+        { id: 1, name: 'Tropical Fruit Bowl', price: '3.99' },
+        { id: 5, price: '1.00' },
+    ];
+
+    it('keeps the named, priced items once each', () => {
+        const read = itemsFrom(items, 8249434);
+        expect(read.map((i) => i.name)).toEqual(['Tropical Fruit Bowl', 'Whole Milk']);
+        expect(read[0]).toMatchObject({ flyerId: 8249434, priceCents: 399, brand: null });
+        expect(read[1].brand).toBe('Food Lion');
+    });
+
+    it('reads an answer that wraps its items as well as a bare list', () => {
+        expect(itemsFrom({ items }, 1)).toHaveLength(2);
+        expect(itemsFrom({}, 1)).toEqual([]);
+        expect(itemsFrom(null, 1)).toEqual([]);
+    });
+
+    it('stops at the limit the tab asks for', () => {
+        expect(itemsFrom(items, 1, 1).map((i) => i.name)).toEqual(['Tropical Fruit Bowl']);
+    });
+});

@@ -1,0 +1,144 @@
+/**
+ * Reading Flipp's flyer answers (Dec 7, 2026).
+ *
+ * Flipp is the flyer aggregator behind most grocery stores' weekly ad pages,
+ * and its JSON is undocumented: the shape below was read from live answers for
+ * US ZIPs (37203, 90210) and a Canadian postal code, so every reader here is
+ * defensive about what it is handed. Kept free of fetch and the database so it
+ * can be tested; the calls belong in supabase/functions/flipp-flyers, the way
+ * find-deals talks to Kroger. The app reads the same rules through
+ * src/features/shopping/deals/flippRead.ts.
+ *
+ * What a flyer answer looks like (the parts used here):
+ *   { flyers: [{ id, merchant, categories: ['All Flyers','Groceries'], … }], coupons: […] }
+ * and a flyer's items are a bare array of
+ *   { id, flyer_id, name, brand, price: '3.99', cutout_image_url, valid_from, valid_to }
+ */
+
+export interface FlippFlyer {
+    id: number;
+    merchant: string;
+    categories: string[];
+    validFrom: string | null;
+    validTo: string | null;
+    merchantLogo: string | null;
+    thumbnail: string | null;
+}
+
+export interface FlippItem {
+    id: number;
+    flyerId: number;
+    name: string;
+    brand: string | null;
+    priceCents: number;
+    imageUrl: string | null;
+    validFrom: string | null;
+    validTo: string | null;
+}
+
+/** Flipp's own name for the grocery flyers, the ones a shopping list cares about. */
+export const GROCERY_CATEGORY = 'Groceries';
+
+const text = (value: unknown): string | null =>
+    typeof value === 'string' && value.trim() ? value.trim() : null;
+
+const number = (value: unknown): number | null => {
+    const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+    return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/**
+ * "3.99" and "$3.99" are 399 cents. A multi-buy ("2/$5", "3 for 5.00") is left
+ * uncounted rather than guessed at: a price the app shows has to be one number.
+ */
+export function priceCents(price: unknown): number | null {
+    if (typeof price === 'number') {
+        const cents = Math.round(price * 100);
+        return Number.isFinite(cents) && cents > 0 ? cents : null;
+    }
+    const raw = text(price)?.replace(/^\$/, '');
+    if (!raw || !/^\d+(?:\.\d{1,2})?$/.test(raw)) return null;
+    const cents = Math.round(Number(raw) * 100);
+    return Number.isFinite(cents) && cents > 0 ? cents : null;
+}
+
+/** Every flyer in an answer, dropping any entry without an id or a store name. */
+export function flyersFrom(answer: unknown): FlippFlyer[] {
+    const list = (answer as { flyers?: unknown })?.flyers;
+    if (!Array.isArray(list)) return [];
+
+    const flyers: FlippFlyer[] = [];
+    for (const entry of list) {
+        const raw = entry as Record<string, unknown>;
+        const id = number(raw.id);
+        const merchant = text(raw.merchant);
+        if (id === null || !merchant) continue;
+        const categories = Array.isArray(raw.categories)
+            ? raw.categories.filter((c): c is string => typeof c === 'string')
+            : [];
+        flyers.push({
+            id,
+            merchant,
+            categories,
+            validFrom: text(raw.valid_from),
+            validTo: text(raw.valid_to),
+            merchantLogo: text(raw.merchant_logo),
+            thumbnail: text(raw.thumbnail_url) ?? text(raw.mobile_thumbnail_url),
+        });
+    }
+    return flyers;
+}
+
+/**
+ * The grocery flyers, optionally narrowed to the stores a household shops.
+ * Matching ignores case and spacing, so "H.G. Hill" finds "H.G. Hill Food Stores".
+ */
+export function groceryFlyers(flyers: FlippFlyer[], stores: readonly string[] = []): FlippFlyer[] {
+    const wanted = stores.map((s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean);
+    return flyers.filter((flyer) => {
+        if (!flyer.categories.some((c) => c.toLowerCase() === GROCERY_CATEGORY.toLowerCase())) return false;
+        if (wanted.length === 0) return true;
+        const name = flyer.merchant.toLowerCase().replace(/[^a-z0-9]/g, '');
+        return wanted.some((store) => name.includes(store) || store.includes(name));
+    });
+}
+
+/**
+ * One flyer's items: only the ones with a name and an affordable price, each
+ * once. A flyer with hundreds of pages' worth of items is capped, since the tab
+ * shows a store's flyer a page at a time.
+ */
+export function itemsFrom(answer: unknown, flyerId: number, limit = 400): FlippItem[] {
+    const list = Array.isArray(answer) ? answer : (answer as { items?: unknown })?.items;
+    if (!Array.isArray(list)) return [];
+
+    const seen = new Set<number>();
+    const items: FlippItem[] = [];
+    for (const entry of list) {
+        const raw = entry as Record<string, unknown>;
+        const id = number(raw.id);
+        const name = text(raw.name);
+        const cents = priceCents(raw.price);
+        if (id === null || !name || cents === null || seen.has(id)) continue;
+        seen.add(id);
+        items.push({
+            id,
+            flyerId,
+            name,
+            brand: text(raw.brand),
+            priceCents: cents,
+            imageUrl: text(raw.cutout_image_url),
+            validFrom: text(raw.valid_from),
+            validTo: text(raw.valid_to),
+        });
+        if (items.length >= limit) break;
+    }
+    return items;
+}
+
+/*
+  Only Flipp's own thumbnails and item cutouts can be shown: a flyer's page
+  images answer 403 to anyone outside the reader, so there is no page-by-page
+  view to build. A store's flyer is therefore its thumbnail, its dates and the
+  priced items cut out of it.
+*/

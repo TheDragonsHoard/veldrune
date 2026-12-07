@@ -68,17 +68,28 @@ sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
   replaces the household's rows in one transaction
   (`replace_household_flipp()`). The browser never calls Flipp (CORS, and the
   ZIP would then leave from every phone).
-- **The household picks its stores.** Flipp answers with every flyer near the
-  ZIP (a dozen grocery chains), which is not the same as the stores a household
-  shops. `flipp_settings.merchants` holds the stores it chose — the Host taps
-  chips under "Stores to show" and saves — and an empty list means every flyer,
-  which is how it behaves until someone picks. The function still saves every
-  grocery flyer, so switching a store on shows it at once.
+- **Anyone in the household picks its stores.** Flipp answers with every flyer
+  near the ZIP (a dozen grocery chains), which is not the same as the stores a
+  household shops. `flipp_settings.merchants` holds the stores it chose —
+  anyone taps chips under "Stores to show" and saves
+  (`flipp_stores_anyone_phase70`: choosing stores is a preference, not a
+  permission; the on/off switch and the ZIP stay the Host's) — and an empty
+  list means every flyer. The picker opens with all of them ticked, and the
+  function saves every grocery flyer, so unticking or reticking a store shows
+  it at once without another fetch.
 - **A store Flipp doesn't carry** can be asked for: the tab's "Don't see your
   store?" form records it in `flipp_store_requests` (one row per household per
   store, any member may ask, the row names who), and the tab lists what has
-  been asked for. Asking cannot make Flipp carry a flyer, so the tab says it
-  appears by itself once Flipp has it, rather than promising more.
+  been asked for. The request goes through `flipp-flyers` `{action:'request'}`,
+  so the first ask for a store can also email the owner (Resend;
+  `RESEND_API_KEY` and `OWNER_EMAIL`, with `RESEND_FROM` once a domain is
+  verified). With no key it is recorded and shown, exactly as before.
+  Asking cannot make Flipp carry a flyer, so the tab says it appears by
+  itself once Flipp has it, rather than promising more.
+- **Opening the tab looks by itself.** The first time the Weekly ad tab is
+  opened in a session, if the household has no flyers or its look is over 20
+  hours old, the app asks for a refresh once (`useFlyersOnOpen`); the button is
+  still there for a second look, twice an hour.
 - **Every grocery flyer is saved, one per store.** The function never narrows
   Flipp's answer to the household's own store rows: those are the handful it
   listed (often only the one whose ad it picked), and cutting the answer to
@@ -105,11 +116,13 @@ sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
 
 ## Still to do
 
-1. **Requests reach nobody yet.** `flipp_store_requests` records what a
-   household asked for and shows it back on the tab, but nothing tells the
-   owner a store was asked for. Turning that into an email needs the mail
-   provider the auth email already plans for (see `docs/auth-email.md`), and
-   the request could ride the same sender.
+1. **The owner email is off until its key is set.** `flipp_store_requests`
+   records every ask. The email goes through Resend (`RESEND_API_KEY`,
+   `OWNER_EMAIL`, optional `RESEND_FROM`), the same provider the auth email
+   plans for (see `docs/auth-email.md`); without those secrets the request is
+   recorded and shown on the tab and nothing is sent, which is how it runs
+   today. `onboarding@resend.dev` only reaches the Resend account's own address,
+   so a verified domain is needed before it reaches anything else.
 2. **A store's page art** would need Flipp's own viewer; its page images answer
    403, so the tab shows thumbnails and item cutouts only, as now.
 3. **Adding to the list under the household's store** goes through

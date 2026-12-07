@@ -206,9 +206,9 @@ begin
   end;
   begin
     perform set_flipp_stores(hid, array['Food Lion']);
-    insert into results (test, passed) values ('A member cannot choose the flyer stores', false);
+    insert into results (test, passed) values ('A member can choose the flyer stores', true);
   exception when others then
-    insert into results (test, passed) values ('A member cannot choose the flyer stores', true);
+    insert into results (test, passed) values ('A member can choose the flyer stores', false);
   end;
   insert into results (test, passed)
     select 'A member sees who asked for a store', count(*) = 1
@@ -234,6 +234,12 @@ begin
     insert into results (test, passed) values ('An outsider cannot ask for a store', false);
   exception when others then
     insert into results (test, passed) values ('An outsider cannot ask for a store', true);
+  end;
+  begin
+    perform set_flipp_stores(hid, array['Food Lion']);
+    insert into results (test, passed) values ('An outsider cannot choose the flyer stores', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot choose the flyer stores', true);
   end;
   begin
     insert into flipp_items (household_id, item_id, flyer_id, name, price_cents)

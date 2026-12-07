@@ -18,6 +18,9 @@
     { action: 'set', householdId, enabled, zip? }
                                         the Host: turn flyers on or off
     { action: 'refresh', householdId }  a member: look now (twice an hour)
+    { action: 'request', householdId, merchant, note }   a member: ask for a store
+                                 Flipp doesn't carry (recorded, and the owner is
+                                 emailed once per store when mail is set up)
     { action: 'all' } + x-flipp-secret  the daily job: every household that is
                                         on, when its look is more than 20 hours old
   Deployed with --no-verify-jwt: 'all' checks FLIPP_HOOK_SECRET, and the others
@@ -39,11 +42,14 @@ const DATA = 'https://flyers-ng.flippback.com/api/flipp/data';
 const ITEMS = 'https://flyers-ng.flippback.com/api/flipp/flyers';
 const TIMEOUT_MS = 8_000;
 /** Flyers asked about in one look, and at once, so Flipp is never hammered. */
-const MAX_FLYERS = 12;
+const MAX_FLYERS = 20;
 const AT_ONCE = 3;
 /** How often a household can ask by hand, and how old the daily job lets a look get. */
 const MANUAL_PER_HOUR = 2;
 const DAILY_MS = 20 * 60 * 60_000;
+/** Requests for a store are a few a day; the owner hears about each store once. */
+const REQUEST_PER_DAY = 5;
+const MAIL_TIMEOUT_MS = 10_000;
 
 interface Settings {
     enabled: boolean;
@@ -204,13 +210,58 @@ async function look(admin: SupabaseClient, householdId: string): Promise<LookRes
     return { flyers, items, error };
 }
 
+// ---------- Telling the owner ----------
+
+/**
+ * Emails the owner that a household asked for a store Flipp doesn't carry.
+ *
+ * Resend (free, 3,000 a month) needs RESEND_API_KEY; OWNER_EMAIL says who is
+ * told, and RESEND_FROM overrides the sender once a domain is verified (until
+ * then onboarding@resend.dev only reaches the account's own address). Without
+ * the first two the request is still recorded and the tab still shows it, so
+ * the feature works with nothing set: the answer says emailed:false.
+ */
+async function tellOwner(householdName: string, merchant: string, note: string): Promise<boolean> {
+    const key = Deno.env.get('RESEND_API_KEY');
+    const to = Deno.env.get('OWNER_EMAIL');
+    if (!key || !to) return false;
+
+    const text = [
+        `${householdName} asked for a store Flipp doesn't carry.`,
+        '',
+        `Store: ${merchant}`,
+        note ? `Note: ${note}` : '',
+        '',
+        'It stays on their Weekly ad tab as "Asked for". Nothing else was sent.',
+    ]
+        .filter((line, index, all) => line !== '' || all[index - 1] !== '')
+        .join('\n');
+
+    try {
+        const response = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                from: Deno.env.get('RESEND_FROM') ?? 'Veldrune <onboarding@resend.dev>',
+                to: [to],
+                subject: `Veldrune: ${householdName} asked for ${merchant}`,
+                text,
+            }),
+            signal: AbortSignal.timeout(MAIL_TIMEOUT_MS),
+        });
+        return response.ok;
+    } catch {
+        return false;
+    }
+}
+
 // ---------- Requests ----------
 
 Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
 
-    let body: { action?: string; householdId?: unknown; enabled?: unknown; zip?: unknown };
+    let body: { action?: string; householdId?: unknown; enabled?: unknown; zip?: unknown; merchant?: unknown; note?: unknown };
     try {
         body = await req.json();
     } catch {
@@ -256,7 +307,7 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/i.test(householdId)) return json({ error: 'No household' }, 400);
 
     // Row-level security answers whether this person belongs here at all
-    const { data: household } = await caller.from('households').select('id').eq('id', householdId).maybeSingle();
+    const { data: household } = await caller.from('households').select('id, name').eq('id', householdId).maybeSingle();
     if (!household) return json({ error: 'Not your household' }, 403);
 
     if (body.action === 'set') {
@@ -301,6 +352,36 @@ Deno.serve(async (req) => {
         } catch (err) {
             return json({ error: err instanceof Error ? err.message : 'The flyers could not be fetched.' }, 500);
         }
+    }
+
+    // Asking for a store Flipp doesn't carry (flipp_stores_anyone_phase70)
+    if (body.action === 'request') {
+        const merchant = typeof body.merchant === 'string' ? body.merchant.trim().slice(0, 80) : '';
+        const note = typeof body.note === 'string' ? body.note.trim().slice(0, 300) : '';
+        if (merchant.length < 2) return json({ error: 'Name the store' }, 400);
+
+        const allowed = await takeRateLimit(admin, personId, 'flipp-request', REQUEST_PER_DAY, 86_400);
+        if (!allowed) return json({ error: 'That is a few stores today. Try again tomorrow.' }, 429);
+
+        // Only the first ask for a store tells the owner; the rest just record
+        const { data: already } = await admin
+            .from('flipp_store_requests')
+            .select('id')
+            .eq('household_id', householdId)
+            .ilike('merchant', merchant)
+            .maybeSingle();
+
+        // Runs as the caller, so request_flipp_store() checks the membership itself
+        const { error } = await caller.rpc('request_flipp_store', {
+            household_id_input: householdId,
+            merchant_input: merchant,
+            note_input: note,
+        });
+        if (error) return json({ error: error.message }, 400);
+        if (already) return json({ requested: true, emailed: false, again: true });
+
+        const emailed = await tellOwner((household as { name?: string }).name ?? 'A household', merchant, note);
+        return json({ requested: true, emailed });
     }
 
     return json({ error: 'Unknown action' }, 400);

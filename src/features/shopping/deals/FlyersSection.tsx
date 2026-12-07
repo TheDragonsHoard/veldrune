@@ -12,6 +12,7 @@ import {
     setFlippStores,
     setFlyers,
     useFlipp,
+    useFlyersOnOpen,
     type Flyer,
     type FlyerItem,
 } from './flippApi';
@@ -55,6 +56,9 @@ export function FlyersSection({ householdId, stores }: Props) {
     /** The stores being picked, before Save; null means "as saved". */
     const [pick, setPick] = useState<string[] | null>(null);
     const [asked, setAsked] = useState('');
+
+    // Missing, or older than the daily job's own 20 hours: look once, on opening
+    useFlyersOnOpen(householdId, Boolean(data?.enabled), data?.run.at ?? null, (data?.flyers.length ?? 0) > 0);
 
     const allFlyers = useMemo(() => data?.flyers ?? [], [data]);
     const items = useMemo(() => data?.items ?? [], [data]);
@@ -280,9 +284,8 @@ export function FlyersSection({ householdId, stores }: Props) {
                         Stores to show ({draft.length} of {allMerchants.length})
                     </h3>
                     <p className="section__note">
-                        {isHost
-                            ? 'Every store Flipp found near you starts picked. Untick the ones you never shop, then save.'
-                            : 'The stores this household sees flyers for. The Host can change the list.'}
+                        Every store Flipp found near you starts picked. Untick the ones you never shop, then save;
+                        everyone in the household sees the same list.
                     </p>
                     <div className="ad-departments" role="group" aria-label="Stores to show">
                         {allMerchants.map((merchant) => (
@@ -291,29 +294,26 @@ export function FlyersSection({ householdId, stores }: Props) {
                                 type="button"
                                 className="ad-chip"
                                 aria-pressed={draft.includes(merchant)}
-                                disabled={!isHost}
                                 onClick={() => toggleStore(merchant)}
                             >
                                 {merchant}
                             </button>
                         ))}
                     </div>
-                    {isHost && (
-                        <div className="section__actions">
-                            <Button size="sm" loading={busy === 'stores'} onClick={() => void handleSaveStores(draft)}>
-                                Save stores
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                loading={busy === 'stores'}
-                                disabled={draft.length === allMerchants.length}
-                                onClick={() => void handleSaveStores([])}
-                            >
-                                Show every store
-                            </Button>
-                        </div>
-                    )}
+                    <div className="section__actions">
+                        <Button size="sm" loading={busy === 'stores'} onClick={() => void handleSaveStores(draft)}>
+                            Save stores
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            loading={busy === 'stores'}
+                            disabled={draft.length === allMerchants.length}
+                            onClick={() => void handleSaveStores([])}
+                        >
+                            Show every store
+                        </Button>
+                    </div>
                 </div>
             )}
 
@@ -321,7 +321,9 @@ export function FlyersSection({ householdId, stores }: Props) {
                 <p className="empty-line">
                     {allFlyers.length
                         ? 'None of your stores has a flyer right now. Pick another store above, or get the flyers again.'
-                        : 'No flyers came back. Try again later, or check the ZIP code.'}
+                        : data.run.at
+                          ? 'No flyers came back. Try again later, or check the ZIP code.'
+                          : `Looking for flyers near ${data.zip ?? 'you'}…`}
                 </p>
             ) : (
                 <>

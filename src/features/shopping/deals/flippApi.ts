@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { queryClient } from '../../../lib/queryClient';
 import { supabase } from '../../../lib/supabase';
 import { useAsyncData } from '../../../lib/useAsyncData';
@@ -168,13 +168,42 @@ export async function setFlippStores(householdId: string, merchants: string[]) {
     refreshFlipp(householdId);
 }
 
-/** Any member asks for a store Flipp doesn't list. */
+/**
+ * Any member asks for a store Flipp doesn't list. The request is recorded by the
+ * function, which also emails the owner the first time a store is asked for
+ * (when RESEND_API_KEY and OWNER_EMAIL are set; otherwise it is just recorded).
+ */
 export async function requestFlippStore(householdId: string, merchant: string, note: string) {
-    const { error } = await supabase.rpc('request_flipp_store', {
-        household_id_input: householdId,
-        merchant_input: merchant,
-        note_input: note,
+    const { data, error } = await supabase.functions.invoke<{ requested?: boolean; emailed?: boolean }>('flipp-flyers', {
+        body: { action: 'request', householdId, merchant, note },
     });
-    if (error) throw error;
+    if (error) {
+        if (error instanceof FunctionsHttpError) {
+            const detail = (await error.context.json().catch(() => null)) as { error?: string } | null;
+            throw new Error(detail?.error ?? error.message);
+        }
+        throw error;
+    }
     refreshFlipp(householdId);
+    return data ?? {};
+}
+
+/** Households already looked at this session, so opening the tab never loops. */
+const opened = new Set<string>();
+
+/**
+ * Looks for flyers when the tab is first opened, instead of waiting for the
+ * button: once per household a session, and only when what it has is missing
+ * or older than the daily job's own 20 hours. A household that asked by hand
+ * already has fresh flyers, so nothing happens.
+ */
+export function useFlyersOnOpen(householdId: string, enabled: boolean, runAt: string | null, hasFlyers: boolean): void {
+    useEffect(() => {
+        if (!householdId || !enabled) return;
+        const lookedRecently = runAt ? Date.now() - new Date(runAt).getTime() < 20 * 60 * 60_000 : false;
+        if (hasFlyers && lookedRecently) return;
+        if (opened.has(householdId)) return;
+        opened.add(householdId);
+        refreshFlyers(householdId).catch(() => undefined);
+    }, [householdId, enabled, runAt, hasFlyers]);
 }

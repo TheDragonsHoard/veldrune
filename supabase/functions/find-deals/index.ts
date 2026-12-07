@@ -27,7 +27,8 @@
     { action: 'ad', householdId }            a member: fetch the weekly ad (at most hourly)
     { action: 'all' } + x-deals-secret       the daily pg_cron job (run_deal_check): every
                                              household, then the daily digest, then
-                                             each weekly ad older than 20 hours
+                                             each weekly ad older than 20 hours, then
+                                             the Flipp flyers (flipp-flyers 'all')
   Deployed with --no-verify-jwt: 'all' checks DEALS_HOOK_SECRET, and the
   others check the caller's own sign-in below.
 */
@@ -54,6 +55,8 @@ const AT_ONCE = 4;
 /** How often a household can ask for a fresh weekly ad, and how old the daily job lets it get. */
 const AD_EVERY_MS = 60 * 60_000;
 const AD_DAILY_MS = 20 * 60 * 60_000;
+/** Fetching a household's flyers takes longer than a price lookup, so give it room. */
+const FLIPP_TIMEOUT_MS = 120_000;
 
 function json(body: unknown, status = 200): Response {
     return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -272,6 +275,33 @@ async function checkHousehold(admin: SupabaseClient, householdId: string, watche
     return { checked: watched.length, found: rows.length, sources, error: lastError };
 }
 
+// ---------- Flipp flyers ----------
+
+/**
+ * The daily job also refreshes the flyers of households that turned them on
+ * (flipp_flyers_phase68, Dec 7, 2026). The work lives in flipp-flyers, which
+ * skips any household looked at in the past 20 hours; it is called here rather
+ * than fetched directly so the ZIP and Flipp's answers stay in one place.
+ * Without FLIPP_HOOK_SECRET nothing happens, as with the other secrets.
+ */
+async function refreshFlipp(url: string): Promise<{ looked?: number; error?: string; skipped?: string }> {
+    const secret = Deno.env.get('FLIPP_HOOK_SECRET');
+    if (!secret) return { skipped: 'FLIPP_HOOK_SECRET is not set' };
+    try {
+        const response = await fetch(`${url}/functions/v1/flipp-flyers`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-flipp-secret': secret },
+            body: JSON.stringify({ action: 'all' }),
+            signal: AbortSignal.timeout(FLIPP_TIMEOUT_MS),
+        });
+        const answer = (await response.json().catch(() => null)) as { looked?: number; error?: string } | null;
+        if (!response.ok) return { error: answer?.error ?? `flipp-flyers answered ${response.status}` };
+        return { looked: answer?.looked ?? 0 };
+    } catch (err) {
+        return { error: err instanceof Error ? err.message : 'The flyer refresh failed' };
+    }
+}
+
 // ---------- Requests ----------
 
 Deno.serve(async (req) => {
@@ -320,7 +350,9 @@ Deno.serve(async (req) => {
                 // One household's failure doesn't stop the rest
             }
         }
-        return json({ households: summary.length, summary, ads });
+        // Then the flyers, for the households that turned them on
+        const flipp = await refreshFlipp(url);
+        return json({ households: summary.length, summary, ads, flipp });
     }
 
     // Everything else is for someone signed in, acting as themselves

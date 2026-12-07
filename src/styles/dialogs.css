@@ -11,7 +11,7 @@
 .dialog-overlay {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: var(--z-dialog);
     background: var(--color-scrim);
     animation: overlay-in var(--duration-base) var(--ease-out);
 }
@@ -35,7 +35,7 @@
     position: fixed;
     top: 50%;
     left: 50%;
-    z-index: 61;
+    z-index: var(--z-dialog-content);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -81,7 +81,7 @@
 /* ---------- Popovers ---------- */
 
 .popover {
-    z-index: 40;
+    z-index: var(--z-popover);
     transform-origin: var(--radix-popover-content-transform-origin);
     animation: popover-in var(--duration-fast) var(--ease-out);
 }

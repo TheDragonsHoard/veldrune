@@ -21,14 +21,9 @@ export function centsToInput(cents: number | null): string {
     return cents === null ? '' : (cents / 100).toFixed(2);
 }
 
-function todayIso(): string {
-    const d = new Date();
-    return localDay(d);
-}
-
 /** A coupon counts until the end of its last day. One without a date never expires. */
 export function couponExpired(item: ShoppingItem): boolean {
-    return item.coupon_expires_on !== null && item.coupon_expires_on < todayIso();
+    return item.coupon_expires_on !== null && item.coupon_expires_on < localDay();
 }
 
 /** What a coupon takes off, or 0 if there isn't one or it has expired. */

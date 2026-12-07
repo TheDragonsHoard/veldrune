@@ -1,3 +1,5 @@
+import { daysBetween } from '../../../lib/dates';
+
 /**
  * Rewards card maths with no database import, so tests can load it: what a
  * card's barcode encodes and in which format, and the short lines shown on it.
@@ -81,9 +83,7 @@ export function pointsText(card: Pick<CardLike, 'points' | 'points_label'>): str
 
 /** Days from today (yyyy-mm-dd, local) to the card's expiry date; negative once past. */
 export function daysUntil(dateText: string, today: string): number {
-    const [y1, m1, d1] = today.split('-').map(Number);
-    const [y2, m2, d2] = dateText.split('-').map(Number);
-    return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+    return daysBetween(today, dateText);
 }
 
 /** "Expired", "Expires today", "Expires in 5 days", or the date when further off. */

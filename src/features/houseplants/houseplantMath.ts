@@ -1,3 +1,4 @@
+import { addDays, daysBetween } from '../../lib/dates';
 import type { CareKind } from './houseplantCare';
 
 /*
@@ -42,17 +43,7 @@ function parts(day: string): [number, number, number] {
     return [y, m, d];
 }
 
-export function addDays(day: string, n: number): string {
-    const [y, m, d] = parts(day);
-    const t = new Date(Date.UTC(y, m - 1, d) + n * 86_400_000);
-    return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
-}
-
-export function daysBetween(a: string, b: string): number {
-    const [ay, am, ad] = parts(a);
-    const [by, bm, bd] = parts(b);
-    return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86_400_000);
-}
+export { addDays, daysBetween };
 
 /** Days until the next one from a day, as houseplant_interval() works it out: half again in Nov to Feb when it slows in winter. */
 export function intervalFrom(r: Pick<CareRoutine, 'every_days' | 'winter_slower'>, day: string): number {

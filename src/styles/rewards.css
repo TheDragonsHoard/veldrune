@@ -10,7 +10,7 @@
 
 .reward-soon {
     color: var(--color-danger);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .reward-form__scan {
@@ -55,7 +55,7 @@
 .checkout-card__points {
     margin: 0;
     text-align: center;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .card-barcode {

@@ -1,3 +1,4 @@
+import { formatMomentDateTime } from '../../lib/dates';
 import * as Popover from '@radix-ui/react-popover';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -5,9 +6,6 @@ import { cn } from '../../lib/cn';
 import { AttachmentList } from './AttachmentList';
 import { previewOf, REACTIONS, type Message } from './messagesApi';
 
-function formatWhen(iso: string): string {
-    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
 
 /** Where a shared card opens. */
 function sharedLink(m: Message): string | null {
@@ -111,8 +109,8 @@ export function MessageBubble(props: Props) {
                 )}
 
                 <span className="bubble__meta">
-                    {formatWhen(message.created_at)}
-                    {message.edited_at && <span title={`Edited ${formatWhen(message.edited_at)}`}>(edited)</span>}
+                    {formatMomentDateTime(message.created_at)}
+                    {message.edited_at && <span title={`Edited ${formatMomentDateTime(message.edited_at)}`}>(edited)</span>}
                     {editing && (
                         <>
                             <button type="button" className="bubble__delete" disabled={props.savingEdit || !props.canSaveEdit} onClick={props.onSaveEdit}>

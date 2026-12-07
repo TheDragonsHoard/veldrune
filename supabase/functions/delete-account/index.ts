@@ -17,16 +17,7 @@
   step fails, calling it again finishes the job.
 */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-}
+import { corsHeaders, json } from '../_shared/http.ts';
 
 /** Every file under a folder, however deep (Storage lists one level at a time). */
 async function filesUnder(admin: SupabaseClient, bucket: string, prefix: string): Promise<string[]> {

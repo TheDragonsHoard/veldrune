@@ -1,4 +1,4 @@
-import { localMonth } from '../../lib/dates';
+import { localDay, localMonth } from '../../lib/dates';
 
 /**
  * Budget maths: months, how well a charge is covered, a month's totals for one
@@ -81,11 +81,6 @@ export function isMonthKey(value: string | null): value is string {
     return value !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 }
 
-function todayIso(): string {
-    const d = new Date();
-    return `${monthKeyOf(d)}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 // ---------- One charge ----------
 
 export interface Coverage {
@@ -113,7 +108,7 @@ export function coverageOf(charge: BudgetCharge): Coverage {
         split: gap === 0 ? 'even' : gap < 0 ? 'under' : 'over',
         splitGap: Math.abs(gap),
         payment,
-        overdue: payment !== 'paid' && charge.due_on < todayIso(),
+        overdue: payment !== 'paid' && charge.due_on < localDay(),
     };
 }
 

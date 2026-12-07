@@ -1,6 +1,7 @@
 import type { Profile } from '../health/rules';
 import { recipeFit, type RecipeFit } from '../health/tailor';
 import { gramsOf, matchFood, nameKey, recipeNutrition, type Food, type NamedFood, type Nutrition } from '../nutrition/nutritionMath';
+import { daysBetween } from '../../lib/dates';
 import { formatCents } from '../shopping/money';
 import { itemKey } from '../shopping/deals/dealMath';
 
@@ -112,10 +113,6 @@ function keysFor(name: string, food: Food | null, foods: NamedFood[]): string[] 
     return [...new Set(keys)];
 }
 
-function daysUntil(from: string, to: string): number {
-    return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
-
 function wordIn(text: string, word: string): boolean {
     const w = word.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`(^|[^a-z])${w}(s|es)?($|[^a-z])`).test(text.toLowerCase());
@@ -170,7 +167,7 @@ export function suggest(candidate: Candidate, ctx: SuggestContext): Suggestion |
                 covered += 1;
                 fromPantry.push(ing.name);
                 if (inStock.expiresOn) {
-                    const days = daysUntil(ctx.today, inStock.expiresOn);
+                    const days = daysBetween(ctx.today, inStock.expiresOn);
                     if (days >= 0 && days <= EXPIRING_DAYS) expiring.push(ing.name);
                 }
             }

@@ -4,7 +4,7 @@
 
 .taxon-ladder { display: grid; gap: var(--space-2); }
 
-.taxon-ladder__ranks { margin: 0; display: grid; gap: 2px; }
+.taxon-ladder__ranks { margin: 0; display: grid; gap: var(--space-hair); }
 
 .taxon-ladder__row {
     display: grid;
@@ -23,7 +23,7 @@
 
 .taxon-ladder__row dd { margin: 0; overflow-wrap: anywhere; }
 
-.taxon-ladder__row:last-child dd { font-weight: 600; }
+.taxon-ladder__row:last-child dd { font-weight: var(--weight-semibold); }
 
 .taxon-ladder__author { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
 
@@ -64,7 +64,7 @@
 
 .taxon-result__photo--empty { display: block; }
 
-.taxon-result__text { display: grid; gap: 2px; min-width: 0; }
+.taxon-result__text { display: grid; gap: var(--space-hair); min-width: 0; }
 
 .taxon-result__name { overflow-wrap: anywhere; }
 
@@ -121,9 +121,9 @@
 
 .plant-card__photo--empty { display: block; }
 
-.plant-card__text { display: grid; gap: 2px; min-width: 0; }
+.plant-card__text { display: grid; gap: var(--space-hair); min-width: 0; }
 
-.plant-card__name { font-weight: 600; overflow-wrap: anywhere; }
+.plant-card__name { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 
 .plant-card__botanical { font-size: var(--text-sm); overflow-wrap: anywhere; }
 
@@ -167,7 +167,7 @@
     gap: var(--space-2);
 }
 
-.care-guide dt { font-weight: 600; font-size: var(--text-sm); }
+.care-guide dt { font-weight: var(--weight-semibold); font-size: var(--text-sm); }
 
 .care-guide dd { margin: 0; }
 
@@ -175,7 +175,7 @@
 
 .guide-item {
     display: grid;
-    gap: 2px;
+    gap: var(--space-hair);
     padding-bottom: var(--space-3);
     border-bottom: 1px solid var(--color-border);
 }
@@ -297,7 +297,7 @@
 
 .plant-weather__tip {
     display: grid;
-    gap: 2px;
+    gap: var(--space-hair);
     padding: var(--space-2) var(--space-3);
     border-left: 3px solid var(--color-border-strong);
     background: var(--color-surface-muted);

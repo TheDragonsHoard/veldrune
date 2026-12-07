@@ -7,7 +7,7 @@
 /* Chores are ruled rows (Row) now; this title is still used inside the Home
    upkeep list, where a job carries more lines than a Row holds. */
 .chore-row__title {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -46,7 +46,7 @@
 }
 
 .schedule-row__title {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -132,7 +132,7 @@
 }
 
 .library-item__name {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 /* ---------- Notifications bell ---------- */
@@ -167,7 +167,7 @@
     color: var(--color-forest-ink);
     border-radius: var(--radius-pill);
     font-size: var(--text-badge);
-    font-weight: 700;
+    font-weight: var(--weight-bold);
 }
 
 .bell__panel {

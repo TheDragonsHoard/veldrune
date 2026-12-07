@@ -1,3 +1,4 @@
+import { formatMomentDateTime } from '../../lib/dates';
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Alert, Button, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
@@ -23,14 +24,6 @@ interface RecipeDiscussionProps {
 
 const NO_COMMENTS: RecipeComment[] = [];
 
-function formatWhen(iso: string): string {
-    return new Date(iso).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
-}
 
 export function RecipeDiscussion({ recipeId, recipeTitle, names, myPersonId, canModerate }: RecipeDiscussionProps) {
     const confirm = useConfirm();
@@ -131,7 +124,7 @@ export function RecipeDiscussion({ recipeId, recipeTitle, names, myPersonId, can
                                 <div className="remark__head">
                                     <span className="remark__author">{names.get(comment.person_id) ?? 'Someone'}</span>
                                     <span className="remark__when">
-                                        {formatWhen(comment.created_at)}
+                                        {formatMomentDateTime(comment.created_at)}
                                         {comment.edited_at && ' · edited'}
                                     </span>
                                 </div>

@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders, json } from '../_shared/http.ts';
 import { getAccessToken } from '../_shared/google.ts';
 import { listGoogleEvents, type GoogleEvent } from '../_shared/googlePull.ts';
 import { pushEventToCalendar } from '../_shared/householdPush.ts';
@@ -7,19 +8,6 @@ import { takeRateLimit } from '../_shared/rateLimit.ts';
 const DAY = 24 * 60 * 60 * 1000;
 const WINDOW_BACK_DAYS = 30;
 const WINDOW_AHEAD_DAYS = 180;
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-}
 
 interface EventRange {
     starts_at: string;

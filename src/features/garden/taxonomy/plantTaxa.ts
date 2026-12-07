@@ -77,11 +77,6 @@ export function rankLabel(rank: string): string {
     return RANK_LABELS[rank] ?? rank.charAt(0).toUpperCase() + rank.slice(1);
 }
 
-/** Below species: shown with its rank word ("Cattleya dowiana var. aurea"). */
-export function isBelowSpecies(rank: string): boolean {
-    return ['subspecies', 'variety', 'form', 'infrahybrid'].includes(rank);
-}
-
 /**
  * The botanical way to write a name: iNaturalist gives "Phalaenopsis amabilis
  * amabilis" for a subspecies; botanists write "subsp.", "var." and "f.".

@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { throwFunctionError } from '../../../lib/functionError';
 import { useCallback } from 'react';
 import { queryClient } from '../../../lib/queryClient';
 import { supabase } from '../../../lib/supabase';
@@ -72,13 +72,7 @@ export interface AdResult {
 /** Fetch this week's sales now. A household can ask at most once an hour. */
 export async function refreshWeeklyAd(householdId: string): Promise<AdResult> {
     const { data, error } = await supabase.functions.invoke<AdResult>('find-deals', { body: { action: 'ad', householdId } });
-    if (error) {
-        if (error instanceof FunctionsHttpError) {
-            const detail = (await error.context.json().catch(() => null)) as { error?: string } | null;
-            throw new Error(detail?.error ?? error.message);
-        }
-        throw error;
-    }
+    if (error) return throwFunctionError(error);
     await queryClient.invalidateQueries({ queryKey: ['weekly-ad', householdId] });
     return data ?? {};
 }

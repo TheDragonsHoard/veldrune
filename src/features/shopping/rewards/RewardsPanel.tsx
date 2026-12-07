@@ -23,11 +23,6 @@ import { deleteRewardCard, saveRewardCard, setCardShared, useRewardCards, type R
 import { cardCode, expiryText, pointsText, sortCards } from './rewardsCards';
 import { localDay } from '../../../lib/dates';
 
-function todayText(): string {
-    const d = new Date();
-    return localDay(d);
-}
-
 interface RewardsPanelProps {
     householdId: string;
     stores: Store[];
@@ -152,7 +147,7 @@ function RewardRow({ card, householdId, stores, ownerName, onChanged }: RewardRo
     const isMine = ownerName === null;
     const store = stores.find((s) => s.id === card.store_id);
     const points = pointsText(card);
-    const expiry = expiryText(card.expires_on, todayText());
+    const expiry = expiryText(card.expires_on, localDay());
 
     async function run(action: () => Promise<void>) {
         setBusy(true);

@@ -24,7 +24,7 @@
 }
 
 .forecast-day__high {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .forecast-day__low {
@@ -52,7 +52,7 @@
 .calendar__weather {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-hair);
     font-size: var(--text-xs);
     line-height: 1;
     color: var(--color-ink-3);

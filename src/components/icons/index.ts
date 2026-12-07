@@ -32,10 +32,6 @@ export {
     Sun as SunIcon,
     Moon as MoonIcon,
     Umbrella as UmbrellaIcon,
-    // Houseplants
-    Droplets as WaterIcon,
-    Sprout as PlantIcon,
-    CalendarDays as CalendarIcon,
     Mic as MicIcon,
     Square as StopIcon,
     // Emergency info

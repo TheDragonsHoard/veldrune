@@ -1,9 +1,9 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
-import { useCallback, useEffect, useMemo } from 'react';
+import { throwFunctionError } from '../../lib/functionError';
+import { useCallback, useEffect } from 'react';
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { emptyNutrition, nameKey, NUTRIENTS, recipeNutrition, type Food, type Grams, type NamedFood, type Nutrition, type RecipeNutrition } from './nutritionMath';
+import { emptyNutrition, nameKey, NUTRIENTS, type Food, type Grams, type NamedFood, type Nutrition } from './nutritionMath';
 
 const NO_FOODS: NamedFood[] = [];
 const NO_MATCHES = new Map<string, Food | null>();
@@ -49,25 +49,13 @@ export function useNutritionData(householdId: string, enabled = true) {
     return foods && matches ? { foods, matches } : null;
 }
 
-/** One recipe's nutrition, or null while the foods load. */
-export function useRecipeNutrition(householdId: string, ingredients: { name: string; quantity: string | null }[], servings: number | null): RecipeNutrition | null {
-    const data = useNutritionData(householdId);
-    return useMemo(() => (data ? recipeNutrition(ingredients, servings, data.foods, data.matches) : null), [data, ingredients, servings]);
-}
-
 export function refreshNutritionMatches(householdId: string): Promise<void> {
     return queryClient.invalidateQueries({ queryKey: ['nutrition-matches', householdId] });
 }
 
 async function callLookup<T>(body: Record<string, unknown>): Promise<T> {
     const { data, error } = await supabase.functions.invoke<T & { error?: string }>('nutrition-lookup', { body });
-    if (error) {
-        if (error instanceof FunctionsHttpError) {
-            const detail = (await error.context.json().catch(() => null)) as { error?: string } | null;
-            throw new Error(detail?.error ?? error.message);
-        }
-        throw error;
-    }
+    if (error) return throwFunctionError(error);
     if (!data) throw new Error('USDA lookup gave no answer.');
     return data;
 }

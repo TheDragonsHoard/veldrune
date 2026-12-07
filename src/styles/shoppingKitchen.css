@@ -42,7 +42,7 @@
 
 .household-nav__link {
     padding: var(--space-2) var(--space-3);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--color-ink-2);
     text-decoration: none;
     border-bottom: 2px solid transparent;
@@ -109,7 +109,7 @@
 .household-more__link--active {
     border-left-color: var(--color-index);
     color: var(--color-index);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 /* ---------- The Kitchen tab's overview ---------- */
@@ -160,7 +160,7 @@
     border-radius: var(--radius-pill);
     font-family: var(--font-display);
     font-size: var(--text-badge);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     letter-spacing: 0.12em;
     text-transform: uppercase;
     vertical-align: middle;
@@ -313,7 +313,7 @@
     background: none;
     border: none;
     padding: 0 var(--space-1);
-    font-size: 1rem;
+    font-size: var(--text-md);
     line-height: 1;
     color: var(--color-text-muted);
     cursor: pointer;
@@ -364,7 +364,7 @@
 }
 
 .pantry-item__name {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -425,7 +425,7 @@
     color: var(--color-ink-2);
     font-family: var(--font-display);
     font-size: var(--text-meta);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -550,7 +550,7 @@
 }
 
 .cook-row__name {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -591,7 +591,7 @@
 }
 
 .cooked__title {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -696,7 +696,7 @@
 }
 
 .restock-row__name {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -757,7 +757,7 @@
 
 .spend-table tbody th {
     color: var(--color-ink);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 /* Figures line up at the right of each line of a trip's items */
@@ -797,7 +797,7 @@
 }
 
 .spend-trip__title {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .spend-trip__total {
@@ -902,7 +902,7 @@
 }
 
 .scan-added__title {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--color-success);
 }
 
@@ -932,7 +932,7 @@
 }
 
 .scan-review__match {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--color-primary);
 }
 

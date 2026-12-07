@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders, json } from '../_shared/http.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
 import {
     isAddressLiteral,
@@ -7,25 +8,12 @@ import {
     parseTarget,
 } from '../_shared/importTarget.ts';
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
 const MAX_BYTES = 2_000_000;
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 8_000;
 
 /** Errors whose messages are safe to show to the person who pasted the link. */
 class PageError extends Error {}
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-}
 
 const DNS_TYPES = ['A', 'AAAA'] as const;
 

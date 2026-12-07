@@ -72,3 +72,32 @@ export function formatTime(time: string): string {
 export function formatMomentTime(iso: string): string {
     return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
+
+/** A moment as a short date and time in the browser's own clock: "Dec 7, 3:05 PM". */
+export function formatMomentDateTime(iso: string): string {
+    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+const DAY_MS = 86_400_000;
+
+function dayParts(day: string): [number, number, number] {
+    const [y, m, d] = day.split('-').map(Number);
+    return [y, m, d];
+}
+
+/**
+ * A YYYY-MM-DD day moved by whole days. Worked in UTC on the day's own numbers,
+ * so a daylight-saving change never lands it on the wrong date.
+ */
+export function addDays(day: string, n: number): string {
+    const [y, m, d] = dayParts(day);
+    const t = new Date(Date.UTC(y, m - 1, d) + n * DAY_MS);
+    return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** Whole days from YYYY-MM-DD day a to day b (b later is positive). */
+export function daysBetween(a: string, b: string): number {
+    const [ay, am, ad] = dayParts(a);
+    const [by, bm, bd] = dayParts(b);
+    return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / DAY_MS);
+}

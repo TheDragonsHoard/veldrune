@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { readFunctionError } from '../../lib/functionError';
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -85,12 +85,6 @@ async function loadMyPersonId(): Promise<string> {
     return data.id;
 }
 
-export async function fetchIsAdmin(householdId: string): Promise<boolean> {
-    const { data, error } = await supabase.rpc('is_active_admin', { hid: householdId });
-    if (error) throw error;
-    return Boolean(data);
-}
-
 /**
  * Saves the event, then sends it to the household's Google calendar.
  * The event is kept even if Google can't be reached; the next calendar sync retries it.
@@ -159,14 +153,6 @@ export async function updateAppointment(id: string, input: { title: string; star
     } catch {
         return { status: 'error' };
     }
-}
-
-async function readFunctionError(error: unknown): Promise<string> {
-    if (error instanceof FunctionsHttpError) {
-        const body = (await error.context.json().catch(() => null)) as { error?: string } | null;
-        return body?.error ?? error.message;
-    }
-    return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
 /** Sends one household event to the household's Google calendar. */

@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { readFunctionError } from '../../lib/functionError';
 import { supabase } from '../../lib/supabase';
 
 export interface CalendarStatus {
@@ -12,14 +12,6 @@ export async function fetchCalendarStatus(): Promise<CalendarStatus | null> {
     if (error) throw error;
     const rows = data as CalendarStatus[];
     return rows[0] ?? null;
-}
-
-async function readFunctionError(error: unknown): Promise<string> {
-    if (error instanceof FunctionsHttpError) {
-        const body = (await error.context.json().catch(() => null)) as { error?: string } | null;
-        return body?.error ?? error.message;
-    }
-    return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
 /** Asks the server for a Google sign-in URL. Only the household host gets one. */

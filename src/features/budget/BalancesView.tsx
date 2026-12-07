@@ -3,19 +3,10 @@ import { Alert, Button, FormField, Input, Row, RowList, Spinner, Stack, useConfi
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { HouseholdMember } from '../members/memberApi';
-import { formatCents, parseDollars } from '../shopping/money';
+import { centsToInput, formatCents, parseDollars } from '../shopping/money';
 import { deleteSettlement, recordSettlement } from './budgetApi';
 import { useBudgetBalances, useSettlements } from './useBudget';
 import { formatMonthDayYear, localDay } from '../../lib/dates';
-
-function formatDay(iso: string): string {
-    return formatMonthDayYear(iso);
-}
-
-function todayIso(): string {
-    const d = new Date();
-    return localDay(d);
-}
 
 interface BalancesViewProps {
     householdId: string;
@@ -146,7 +137,7 @@ export function BalancesView({ householdId, me, isHost, members, nameOf, private
                                         <strong>{s.to_person === me ? 'you' : nameOf(s.to_person)}</strong>
                                     </>
                                 }
-                                meta={[formatDay(s.settled_on), s.note].filter(Boolean).join(' · ')}
+                                meta={[formatMonthDayYear(s.settled_on), s.note].filter(Boolean).join(' · ')}
                                 figure={formatCents(s.amount_cents)}
                                 actions={
                                     (s.recorded_by === me || isHost) && (
@@ -177,9 +168,9 @@ function SettlementForm({ householdId, me, isHost, members, prefill, onDone }: S
     const others = members.filter((m) => m.person_id !== me);
     const [from, setFrom] = useState(prefill?.from ?? me ?? '');
     const [to, setTo] = useState(prefill?.to ?? others[0]?.person_id ?? '');
-    const [amount, setAmount] = useState(prefill ? (prefill.amount / 100).toFixed(2) : '');
+    const [amount, setAmount] = useState(prefill ? centsToInput(prefill.amount) : '');
     const [note, setNote] = useState('');
-    const [day, setDay] = useState(todayIso());
+    const [day, setDay] = useState(localDay());
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState<string | null>(null);

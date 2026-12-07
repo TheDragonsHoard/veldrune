@@ -79,10 +79,6 @@ export function useIngredientsOf(recipeIds: string[], enabled: boolean, staleTim
     return query.data ?? NO_INGREDIENTS;
 }
 
-export function refreshProfiles(householdId: string): Promise<void> {
-    return queryClient.invalidateQueries({ queryKey: ['profiles', householdId] });
-}
-
 /** After changing someone's diet or health: every household's copy, and your own profile. */
 export async function refreshAllProfiles(): Promise<void> {
     await Promise.all([

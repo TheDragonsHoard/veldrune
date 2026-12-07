@@ -11,7 +11,7 @@ import { matchFood, nameKey } from '../nutrition/nutritionMath';
 import { itemKey } from '../shopping/deals/dealMath';
 import { useSaleTags } from '../shopping/deals/dealsApi';
 import { rankSuggestions, type Candidate, type MealKind, type PricePoint, type SuggestContext, type Suggestion } from './suggestMath';
-import { localDay } from '../../lib/dates';
+import { addDays, localDay } from '../../lib/dates';
 
 /*
   Gathers what recipe suggestions need (suggestMath.ts ranks them): the book,
@@ -24,10 +24,6 @@ import { localDay } from '../../lib/dates';
 const LIBRARY = 'https://www.themealdb.com/api/json/v1/1';
 const HALF_DAY = 12 * 60 * 60_000;
 const NO_RECENT = new Set<string>();
-
-function toIso(date: Date): string {
-    return localDay(date);
-}
 
 const loadTypical = () => import('./typicalPrices').then((m) => m.TYPICAL_CENTS_PER_100G);
 
@@ -73,7 +69,7 @@ function useHarvest(householdId: string, today: string) {
 
 /** Everything suggestions are ranked against; null until it's all in. */
 export function useSuggestContext(householdId: string, options: { eating?: Profile[] | null; recent?: Set<string> } = {}): SuggestContext | null {
-    const today = toIso(new Date());
+    const today = localDay();
     const nutrition = useNutritionData(householdId);
     const typical = useAsyncData(['suggest-typical'], loadTypical, undefined, { staleTime: Infinity, refetchOnWindowFocus: false }).data;
     const pantry = usePantry(householdId);
@@ -168,12 +164,6 @@ export function librarySeeds(ctx: SuggestContext): string[] {
     const names = [...soon, ...ctx.harvest, ...ctx.sales.map((s) => s.name), ...rest];
     // The built-in food's name is the plain one ("chicken thigh" for "boneless skinless chicken thighs")
     return [...new Set(names.map((n) => matchFood(n, ctx.foods)?.names[0] ?? nameKey(n)))];
-}
-
-function addDays(iso: string, days: number): string {
-    const d = new Date(`${iso}T12:00:00`);
-    d.setDate(d.getDate() + days);
-    return toIso(d);
 }
 
 /** Up to three seeds the library knows by name. */

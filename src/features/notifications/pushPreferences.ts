@@ -17,8 +17,6 @@ export const PUSH_KINDS = [
     { key: 'digest', label: 'Sunday summary of the week ahead' },
 ] as const;
 
-export type PushKind = (typeof PUSH_KINDS)[number]['key'];
-
 export async function fetchPushMuted(): Promise<string[]> {
     // Row-level security returns only the signed-in person's row
     const { data, error } = await supabase.from('push_preferences').select('muted').maybeSingle();

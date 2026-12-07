@@ -19,7 +19,7 @@
     margin: 0;
     min-width: 11rem;
     text-align: center;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .budget-overdue {

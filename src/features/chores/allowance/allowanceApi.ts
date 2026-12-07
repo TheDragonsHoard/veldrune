@@ -153,9 +153,6 @@ export const setOneOffPoints = (householdId: string, oneOffId: string, points: n
 export const addPoints = (householdId: string, personId: string, amount: number, kind: 'bonus' | 'payout' | 'adjust', note: string) =>
     call(householdId, supabase.rpc('add_points', { hid: householdId, person_id_input: personId, amount_input: amount, kind_input: kind, note_input: note }));
 
-export const deletePointsEntry = (householdId: string, entryId: string) =>
-    call(householdId, supabase.rpc('delete_points_entry', { entry_id: entryId }));
-
 export const saveReward = (householdId: string, id: string | null, title: string, description: string, cost: number, active: boolean) =>
     call(
         householdId,

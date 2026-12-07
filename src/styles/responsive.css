@@ -221,7 +221,7 @@
         gap: var(--space-2);
         position: sticky;
         top: var(--header-height);
-        z-index: 9;
+        z-index: var(--z-context);
         margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-4)) 0;
         padding: var(--space-2) var(--space-4);
         background: var(--color-ground);
@@ -247,7 +247,7 @@
         position: fixed;
         inset-inline: 0;
         bottom: 0;
-        z-index: 25;
+        z-index: var(--z-tabbar);
         flex-wrap: nowrap;
         justify-content: space-between;
         gap: 0;
@@ -409,38 +409,38 @@
       background is left off the sheet. Ink goes black, rules grey, panels white.
     */
     html {
-        --color-bg: #ffffff !important;
-        --color-ground: #ffffff !important;
-        --color-surface: #ffffff !important;
-        --color-panel: #ffffff !important;
-        --color-raised: #ffffff !important;
-        --color-well: #ffffff !important;
-        --color-surface-muted: #ffffff !important;
-        --color-parchment: #ffffff !important;
-        --color-parchment-deep: #ffffff !important;
-        --color-text: #000000 !important;
-        --color-ink: #000000 !important;
-        --color-ink-2: #1a1a1a !important;
-        --color-text-muted: #333333 !important;
-        --color-ink-3: #333333 !important;
-        --color-index: #000000 !important;
-        --color-gold-text: #000000 !important;
-        --color-primary: #000000 !important;
-        --color-primary-strong: #000000 !important;
+        --color-bg: var(--print-paper) !important;
+        --color-ground: var(--print-paper) !important;
+        --color-surface: var(--print-paper) !important;
+        --color-panel: var(--print-paper) !important;
+        --color-raised: var(--print-paper) !important;
+        --color-well: var(--print-paper) !important;
+        --color-surface-muted: var(--print-paper) !important;
+        --color-parchment: var(--print-paper) !important;
+        --color-parchment-deep: var(--print-paper) !important;
+        --color-text: var(--print-ink) !important;
+        --color-ink: var(--print-ink) !important;
+        --color-ink-2: var(--print-ink-2) !important;
+        --color-text-muted: var(--print-ink-3) !important;
+        --color-ink-3: var(--print-ink-3) !important;
+        --color-index: var(--print-ink) !important;
+        --color-gold-text: var(--print-ink) !important;
+        --color-primary: var(--print-ink) !important;
+        --color-primary-strong: var(--print-ink) !important;
         /* A badge whose fill the browser leaves off the sheet keeps readable text */
-        --color-on-accent: #000000 !important;
-        --color-on-primary: #000000 !important;
-        --color-border: #8a8a8a !important;
-        --color-rule: #8a8a8a !important;
-        --color-rule-strong: #000000 !important;
-        --color-border-strong: #000000 !important;
-        --color-focus: #000000 !important;
-        --color-scrim: #000000 !important;
+        --color-on-accent: var(--print-ink) !important;
+        --color-on-primary: var(--print-ink) !important;
+        --color-border: var(--print-rule) !important;
+        --color-rule: var(--print-rule) !important;
+        --color-rule-strong: var(--print-ink) !important;
+        --color-border-strong: var(--print-ink) !important;
+        --color-focus: var(--print-ink) !important;
+        --color-scrim: var(--print-ink) !important;
     }
 
     body {
-        background: #ffffff !important;
-        color: #000000 !important;
+        background: var(--print-paper) !important;
+        color: var(--print-ink) !important;
     }
 
     .tabs,

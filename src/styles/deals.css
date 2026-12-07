@@ -37,7 +37,7 @@
 .flyer-picker__title {
     margin: 0 0 var(--space-1);
     font-size: var(--text-base);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .flyer-head {
@@ -58,7 +58,7 @@
 
 .flyer-head__store {
     margin: 0;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .deals-stores {
@@ -82,7 +82,7 @@
 /* An item on the shopping list that's on sale somewhere, in its row's meta line */
 .shop-item__sale {
     color: var(--color-success);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 /* ---------- Filtering the weekly ad ---------- */

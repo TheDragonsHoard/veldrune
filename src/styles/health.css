@@ -56,7 +56,7 @@
 .diet-checks__heading {
     margin: var(--space-2) 0 0;
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--color-text-muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -262,7 +262,7 @@
     padding: 0 var(--space-2);
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     white-space: nowrap;
 }
 
@@ -297,7 +297,7 @@
 .swap-tag {
     display: block;
     width: fit-content;
-    margin-top: 2px;
+    margin-top: var(--space-hair);
     font-size: var(--text-xs);
     font-style: normal;
 }
@@ -384,11 +384,11 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .swap-option__amount {
-    font-weight: 400;
+    font-weight: var(--weight-regular);
     font-style: italic;
     color: var(--color-text-muted);
 }
@@ -433,7 +433,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
-    margin-top: 2px;
+    margin-top: var(--space-hair);
 }
 
 .meal-fit__link {
@@ -537,12 +537,12 @@
         left: 0;
         top: 0;
         width: 100%;
-        color: #000;
+        color: var(--print-ink);
     }
 
     body:has(.visit-summary) .visit-summary,
     body:has(.visit-summary) .visit-summary * {
-        color: #000 !important;
+        color: var(--print-ink) !important;
     }
 
     .visit-summary__actions {
@@ -550,7 +550,7 @@
     }
 
     body:has(.visit-summary) {
-        background: #fff;
+        background: var(--print-paper);
     }
 }
 
@@ -565,7 +565,7 @@
 
 .health-journal__pick legend {
     padding: 0;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .health-journal__appointment .health-journal__pick {

@@ -21,23 +21,14 @@
                                                     fdcId null means "don't count it"
 */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders, json } from '../_shared/http.ts';
 import { bestFdcMatch, fdcGrams, fdcNutrition, nameKey, usdaQuery, type FdcFood } from '../_shared/nutritionMath.ts';
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
 
 const FDC = 'https://api.nal.usda.gov/fdc/v1';
 const USER_AGENT = 'Veldrune/1.0 (household app)';
 const TIMEOUT_MS = 8_000;
 const MAX_NAMES = 12;
 const DATA_TYPES = ['Foundation', 'SR Legacy'];
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-}
 
 function apiKey(): string {
     return Deno.env.get('USDA_API_KEY') || 'DEMO_KEY';

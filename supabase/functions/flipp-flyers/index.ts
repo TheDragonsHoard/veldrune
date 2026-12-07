@@ -28,15 +28,10 @@
   set_flipp_settings, which runs as the caller).
 */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders, json } from '../_shared/http.ts';
 import { flyersFrom, groceryFlyers, itemsFrom, onePerMerchant, type FlippFlyer, type FlippItem } from '../_shared/flippRead.ts';
 import { sameSecret } from '../_shared/secret.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
 
 const DATA = 'https://flyers-ng.flippback.com/api/flipp/data';
 const ITEMS = 'https://flyers-ng.flippback.com/api/flipp/flyers';
@@ -54,10 +49,6 @@ const MAIL_TIMEOUT_MS = 10_000;
 interface Settings {
     enabled: boolean;
     zip: string | null;
-}
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 }
 
 /** Flipp's own session id: sixteen digits, a fresh one for each call. */

@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { readFunctionError } from '../../lib/functionError';
 import { asRows, sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -271,11 +271,6 @@ export async function setRecipeStatus(recipeId: string, status: RecipeStatus): P
     if (error) throw error;
 }
 
-export async function setRecipeCourse(recipeId: string, course: Course | null): Promise<void> {
-    const { error } = await supabase.from('recipes').update({ course }).eq('id', recipeId);
-    if (error) throw error;
-}
-
 /** Deletes the recipe, then its photo file. Its comments go with it. */
 export async function deleteRecipe(recipe: Pick<Recipe, 'id' | 'photo_path'>): Promise<void> {
     const { error } = await supabase.from('recipes').delete().eq('id', recipe.id);
@@ -305,14 +300,6 @@ export async function addRecipeToShopping(
         alreadyListed: row?.already_listed ?? 0,
         partlyStocked: row?.partly_stocked ?? 0,
     };
-}
-
-async function readFunctionError(error: unknown): Promise<string> {
-    if (error instanceof FunctionsHttpError) {
-        const body = (await error.context.json().catch(() => null)) as { error?: string } | null;
-        return body?.error ?? error.message;
-    }
-    return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
 /** Reads a recipe from a web page. Nothing is saved until the person presses Save. */

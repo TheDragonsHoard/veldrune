@@ -1,4 +1,4 @@
-import { localDay } from '../../lib/dates';
+import { addDays, localDay } from '../../lib/dates';
 
 /**
  * Meal planning rules with no database import, so tests can load them: weeks,
@@ -38,15 +38,7 @@ function parse(iso: string): Date {
     return new Date(y, m - 1, d);
 }
 
-export function toIso(date: Date): string {
-    return localDay(date);
-}
-
-export function addDays(iso: string, days: number): string {
-    const date = parse(iso);
-    date.setDate(date.getDate() + days);
-    return toIso(date);
-}
+export { addDays, localDay as toIso };
 
 export function weekdayOf(iso: string): number {
     return parse(iso).getDay();

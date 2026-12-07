@@ -12,10 +12,6 @@ import {
 } from './money';
 import { setItemPricing, type ShoppingItem, type Store } from './shoppingApi';
 
-function formatDay(iso: string): string {
-    return formatMonthDay(iso);
-}
-
 // ---------- The price button and its editor ----------
 
 interface PriceButtonProps {
@@ -207,8 +203,8 @@ export function CouponLine({ item }: { item: ShoppingItem }) {
         item.coupon_cents !== null ? `saves ${formatCents(item.coupon_cents)}` : null,
         item.coupon_expires_on
             ? expired
-                ? `expired ${formatDay(item.coupon_expires_on)}`
-                : `until ${formatDay(item.coupon_expires_on)}`
+                ? `expired ${formatMonthDay(item.coupon_expires_on)}`
+                : `until ${formatMonthDay(item.coupon_expires_on)}`
             : null,
     ].filter(Boolean);
 

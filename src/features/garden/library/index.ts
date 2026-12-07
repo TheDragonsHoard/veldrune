@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useAsyncData } from '../../../lib/useAsyncData';
-import type { CropInfo, Library } from './types';
+import type { Library } from './types';
 
 export type { AnimalSafety, CropInfo, Evidence, Library, Variety } from './types';
 
@@ -23,8 +23,4 @@ export function useLibrary() {
     const load = useCallback(() => loadLibrary(), []);
     const query = useAsyncData(['garden-library'], load, undefined, { staleTime: Infinity, refetchOnWindowFocus: false });
     return { library: query.data, loading: query.loading, error: query.error };
-}
-
-export function infoFor(library: Library | null | undefined, key: string): CropInfo | undefined {
-    return library?.[key];
 }

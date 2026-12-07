@@ -2,10 +2,7 @@ import { localDay, localMonth } from '../../lib/dates';
 
 /** Small date helpers for the Garden tab, in the viewer's own calendar. */
 
-export function localToday(): string {
-    const d = new Date();
-    return localDay(d);
-}
+export { localDay as localToday };
 
 function parse(iso: string): Date {
     const [y, m, d] = iso.split('-').map(Number);

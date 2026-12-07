@@ -31,10 +31,6 @@ interface MadeItGalleryProps {
     onCoverChanged: () => Promise<void>;
 }
 
-function formatDay(iso: string): string {
-    return formatMonthDayYear(iso);
-}
-
 export function MadeItGallery({
     householdId,
     recipeId,
@@ -207,7 +203,7 @@ export function MadeItGallery({
                                     {photo.storage_path === coverPath && <span className="plate__seal">Cover</span>}
                                 </button>
                                 <span className="made-it__byline">
-                                    {who} · {formatDay(photo.created_at)}
+                                    {who} · {formatMonthDayYear(photo.created_at)}
                                 </span>
                                 {photo.caption && <span className="made-it__caption">{photo.caption}</span>}
                             </li>
@@ -235,7 +231,7 @@ export function MadeItGallery({
                             {viewingUrl && <img src={viewingUrl} alt={viewing.caption ?? `${recipeTitle}, as made by the household`} />}
                             <div className="lightbox__caption">
                                 <span>
-                                    <strong>{names.get(viewing.person_id) ?? 'Someone'}</strong> · {formatDay(viewing.created_at)}
+                                    <strong>{names.get(viewing.person_id) ?? 'Someone'}</strong> · {formatMonthDayYear(viewing.created_at)}
                                     {viewing.caption && <> · {viewing.caption}</>}
                                 </span>
                                 <span className="lightbox__actions">

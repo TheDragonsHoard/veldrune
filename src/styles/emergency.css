@@ -42,7 +42,7 @@
 
 .emergency-card__pronouns {
     font-size: var(--text-sm);
-    font-weight: 400;
+    font-weight: var(--weight-regular);
     color: var(--color-text-muted);
 }
 
@@ -64,7 +64,7 @@
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     white-space: nowrap;
 }
 
@@ -96,7 +96,7 @@
 }
 
 .emergency-card__row dt {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .emergency-card__row dd {
@@ -123,7 +123,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     color: var(--color-primary);
     text-decoration: none;
 }
@@ -219,15 +219,15 @@
     }
 
     body {
-        background: #fff;
-        color: #000;
+        background: var(--print-paper);
+        color: var(--print-ink);
     }
 
     /* Every colour on the card prints black, whatever the screen theme */
     .emergency-list,
     .emergency-card,
     .emergency-card * {
-        color: #000 !important;
+        color: var(--print-ink) !important;
     }
 
     .emergency-list {
@@ -236,27 +236,27 @@
     }
 
     .emergency-card {
-        border: 1px solid #000;
+        border: 1px solid var(--print-ink);
         border-radius: 0;
-        background: #fff;
+        background: var(--print-paper);
         box-shadow: none;
         break-inside: avoid;
         page-break-inside: avoid;
     }
 
     .emergency-card__allergies {
-        border: 1px solid #000;
+        border: 1px solid var(--print-ink);
         background: none;
-        color: #000;
+        color: var(--print-ink);
     }
 
     .emergency-badge {
-        border-color: #000;
+        border-color: var(--print-ink);
         background: none;
     }
 
     .emergency-card__call {
-        color: #000;
+        color: var(--print-ink);
         text-decoration: underline;
     }
 

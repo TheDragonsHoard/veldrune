@@ -112,7 +112,7 @@
 
 .meals-item__title {
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -185,7 +185,7 @@
 
 .meals-slots-table tbody th {
     text-align: left;
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .meals-slots-table abbr {

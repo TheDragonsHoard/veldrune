@@ -33,16 +33,11 @@
   others check the caller's own sign-in below.
 */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders, json } from '../_shared/http.ts';
 import { krogerDeal, openPricesDeal, bestDeal, searchTerm, type FoundDeal, type KrogerProduct, type OpenPrice } from '../_shared/dealsMatch.ts';
 import { AD_SEARCHES, mergeAd, type AdItem, type AdProduct } from '../_shared/weeklyAd.ts';
 import { sameSecret } from '../_shared/secret.ts';
 import { adRow, dealRow } from '../_shared/dealRows.ts';
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
 
 const KROGER = 'https://api.kroger.com/v1';
 const OPEN_PRICES = 'https://prices.openfoodfacts.org/api/v1/prices';
@@ -57,10 +52,6 @@ const AD_EVERY_MS = 60 * 60_000;
 const AD_DAILY_MS = 20 * 60 * 60_000;
 /** Fetching a household's flyers takes longer than a price lookup, so give it room. */
 const FLIPP_TIMEOUT_MS = 120_000;
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-}
 
 async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
     const response = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });

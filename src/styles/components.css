@@ -24,7 +24,7 @@
     border: 1px solid transparent;
     border-radius: var(--radius-md);
     font-family: var(--font-body);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     letter-spacing: 0.02em;
     text-decoration: none;
     cursor: pointer;
@@ -116,7 +116,7 @@
 
 .field__label {
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .field__hint {
@@ -207,7 +207,7 @@
 
 .link {
     color: var(--color-primary);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     /* Underlined, so a link in running text doesn't rely on colour alone (WCAG 1.4.1) */
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -248,3 +248,24 @@
     }
 }
 
+/* A link-looking button: Clear, Remove, Change, Show as table. Used across the app. */
+.text-button {
+    padding: 0;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.text-button:hover {
+    color: var(--color-primary);
+}
+
+.text-button:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}

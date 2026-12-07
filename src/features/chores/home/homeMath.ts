@@ -4,7 +4,7 @@
   today comes from lib/dates rather than a second copy of the rule (M1).
 */
 
-import { localDay } from '../../../lib/dates';
+import { addDays, daysBetween, localDay } from '../../../lib/dates';
 
 export type RepeatFrom = 'done' | 'schedule';
 
@@ -27,7 +27,6 @@ export const HOME_CATEGORIES = [
     'Other',
 ] as const;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function parts(iso: string): [number, number, number] {
     const [y, m, d] = iso.split('-').map(Number);
@@ -38,22 +37,7 @@ function iso(y: number, m: number, d: number): string {
     return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-export function localToday(now = new Date()): string {
-    return localDay(now);
-}
-
-/** Whole days from a to b (b later is positive). */
-export function daysBetween(a: string, b: string): number {
-    const [ay, am, ad] = parts(a);
-    const [by, bm, bd] = parts(b);
-    return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / DAY_MS);
-}
-
-export function addDays(day: string, n: number): string {
-    const [y, m, d] = parts(day);
-    const t = new Date(Date.UTC(y, m - 1, d) + n * DAY_MS);
-    return iso(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
-}
+export { addDays, daysBetween, localDay as localToday };
 
 /** Months added the way Postgres does: the 31st becomes the month's last day. */
 export function addMonths(day: string, months: number): string {

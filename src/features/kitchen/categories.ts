@@ -74,8 +74,6 @@ export const TIME_FILTERS = [
     { key: '120', label: 'Two hours or less', max: 120 },
 ] as const;
 
-export type TimeFilterKey = (typeof TIME_FILTERS)[number]['key'];
-
 export function isCuisine(value: string | null): value is Cuisine {
     return value !== null && (CUISINES as readonly string[]).includes(value);
 }

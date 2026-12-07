@@ -14,11 +14,6 @@ import { READERS } from './readers';
 import { saveReceipt } from './receiptsApi';
 import { localDay } from '../../../lib/dates';
 
-function todayIso(): string {
-    const d = new Date();
-    return localDay(d);
-}
-
 interface ReceiptDialogProps {
     householdId: string;
     stores: Store[];
@@ -162,7 +157,7 @@ function ReviewReceipt({
 }: ReceiptDialogProps & { parsed: ParsedReceipt; source: 'device' | 'ai' | 'manual'; onCancel: () => void }) {
     const matchedStore = stores.find((s) => s.name === parsed.storeName);
     const [storeId, setStoreId] = useState(matchedStore?.id ?? '');
-    const [date, setDate] = useState(parsed.date ?? todayIso());
+    const [date, setDate] = useState(parsed.date ?? localDay());
     const [paidBy, setPaidBy] = useState(me ?? '');
     const [tax, setTax] = useState(parsed.taxCents !== null ? centsToInput(parsed.taxCents) : '');
     const [total, setTotal] = useState(parsed.totalCents !== null ? centsToInput(parsed.totalCents) : '');

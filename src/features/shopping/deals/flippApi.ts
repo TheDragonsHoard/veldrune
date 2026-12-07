@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { throwFunctionError } from '../../../lib/functionError';
 import { useCallback, useEffect } from 'react';
 import { queryClient } from '../../../lib/queryClient';
 import { supabase } from '../../../lib/supabase';
@@ -134,13 +134,7 @@ export interface FlippResult {
 
 async function invokeFlipp(body: Record<string, unknown>): Promise<FlippResult> {
     const { data, error } = await supabase.functions.invoke<FlippResult>('flipp-flyers', { body });
-    if (error) {
-        if (error instanceof FunctionsHttpError) {
-            const detail = (await error.context.json().catch(() => null)) as { error?: string } | null;
-            throw new Error(detail?.error ?? error.message);
-        }
-        throw error;
-    }
+    if (error) return throwFunctionError(error);
     return data ?? {};
 }
 
@@ -235,13 +229,7 @@ export async function requestFlippStore(householdId: string, merchant: string, n
     const { data, error } = await supabase.functions.invoke<{ requested?: boolean; emailed?: boolean }>('flipp-flyers', {
         body: { action: 'request', householdId, merchant, note },
     });
-    if (error) {
-        if (error instanceof FunctionsHttpError) {
-            const detail = (await error.context.json().catch(() => null)) as { error?: string } | null;
-            throw new Error(detail?.error ?? error.message);
-        }
-        throw error;
-    }
+    if (error) return throwFunctionError(error);
     refreshFlipp(householdId);
     return data ?? {};
 }

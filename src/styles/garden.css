@@ -103,7 +103,7 @@
 
 .garden-chart__name {
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -137,7 +137,7 @@
     bottom: 3px;
     border: 0 solid var(--color-surface);
     border-inline-width: 1px;
-    border-radius: 4px;
+    border-radius: var(--radius-sm);
     background-clip: padding-box;
     cursor: default;
 }
@@ -236,7 +236,7 @@
 .library-card {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-hair);
     height: 100%;
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-border);
@@ -257,7 +257,7 @@
 }
 
 .library-card__name {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .library-card__botanical {
@@ -325,7 +325,7 @@
 }
 
 .crop-facts dt {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .crop-facts dd {
@@ -369,7 +369,7 @@
     padding: 0 var(--space-2);
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     white-space: nowrap;
 }
 
@@ -428,7 +428,7 @@
 .variety {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-hair);
     min-width: 0;
     padding: var(--space-3);
     background: var(--color-surface-muted);
@@ -444,7 +444,7 @@
 }
 
 .variety__name {
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
     overflow-wrap: anywhere;
 }
 
@@ -460,7 +460,7 @@
 
 .variety__kind--heirloom {
     color: var(--color-primary);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .variety__meta,
@@ -476,7 +476,7 @@
     background: var(--color-danger-bg);
     color: var(--color-danger);
     font-size: var(--text-xs);
-    font-weight: 600;
+    font-weight: var(--weight-semibold);
 }
 
 .variety__legend,

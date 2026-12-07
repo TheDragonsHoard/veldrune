@@ -233,11 +233,6 @@ interface BillFormProps {
     onDone: () => void;
 }
 
-function todayIso(): string {
-    const d = new Date();
-    return localDay(d);
-}
-
 /** The Host's form for a bill or expense: what it is, when it's due, and who pays what. */
 function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
     const [name, setName] = useState(bill?.name ?? '');
@@ -246,7 +241,7 @@ function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
     const [frequency, setFrequency] = useState<Frequency>(bill?.frequency ?? 'monthly');
     const [dueDay, setDueDay] = useState(String(bill?.due_day ?? 1));
     const [dueMonth, setDueMonth] = useState(String(bill?.due_month ?? new Date().getMonth() + 1));
-    const [dueOn, setDueOn] = useState(bill?.due_on ?? todayIso());
+    const [dueOn, setDueOn] = useState(bill?.due_on ?? localDay());
     const [notes, setNotes] = useState(bill?.notes ?? '');
     const [active, setActive] = useState(bill?.active ?? true);
     const [shares, setShares] = useState<Record<string, string>>(() =>

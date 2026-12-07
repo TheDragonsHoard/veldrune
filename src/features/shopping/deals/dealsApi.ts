@@ -1,4 +1,4 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { throwFunctionError } from '../../../lib/functionError';
 import { useCallback } from 'react';
 import { queryClient } from '../../../lib/queryClient';
 import { supabase } from '../../../lib/supabase';
@@ -125,13 +125,7 @@ export async function setDealStore(householdId: string, locationId: string | nul
 
 async function callFindDeals<T>(body: Record<string, unknown>): Promise<T> {
     const { data, error } = await supabase.functions.invoke<T>('find-deals', { body });
-    if (error) {
-        if (error instanceof FunctionsHttpError) {
-            const detail = (await error.context.json().catch(() => null)) as { error?: string } | null;
-            throw new Error(detail?.error ?? error.message);
-        }
-        throw error;
-    }
+    if (error) return throwFunctionError(error);
     return data as T;
 }
 

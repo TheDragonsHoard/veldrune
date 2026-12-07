@@ -1,3 +1,4 @@
+import { formatMomentDateTime } from '../../lib/dates';
 import * as Popover from '@radix-ui/react-popover';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -18,14 +19,6 @@ const NO_ITEMS: AppNotification[] = [];
 /** A burst of changes (several people read or write at once) reloads once. */
 const LIVE_RELOAD_DELAY_MS = 300;
 
-function formatWhen(iso: string): string {
-    return new Date(iso).toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-    });
-}
 
 export function NotificationBell() {
     const [open, setOpen] = useState(false);
@@ -100,7 +93,7 @@ export function NotificationBell() {
                                 <>
                                     <strong>{item.title}</strong>
                                     {item.body && <div className="bell__body">{item.body}</div>}
-                                    <div className="muted">{formatWhen(item.created_at)}</div>
+                                    <div className="muted">{formatMomentDateTime(item.created_at)}</div>
                                 </>
                             );
 

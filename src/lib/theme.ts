@@ -465,6 +465,20 @@ function withContrast(scheme: Scheme, mode: ResolvedMode, contrast: ContrastId):
     return scheme;
 }
 
+/** The colour roles the design system names, which must always be present. */
+export const SEMANTIC_ROLES = [
+    'ground',
+    'panel',
+    'raised',
+    'well',
+    'rule',
+    'rule-strong',
+    'index',
+    'ink',
+    'ink-2',
+    'ink-3',
+] as const;
+
 /** The CSS variables for one palette, mode and contrast level. */
 export function themeTokens(
     paletteId: string,
@@ -486,6 +500,28 @@ export function themeTokens(
         '--color-text-muted': scheme.muted,
         '--color-border': scheme.line,
         '--color-border-strong': scheme.accent,
+
+        /*
+          The Estate Ledger's roles (Dec 6, 2026): ground, panel and well are
+          layers; raised is for overlays only; rule and rule-strong are the
+          hairlines; index is the accent when it carries structure or figures,
+          so it is always the text-safe accent. ink-2 and ink-3 are the second
+          and third voices of text. theme.test.ts proves all three voices and
+          the index meet AA on every surface.
+        */
+        '--color-ground': scheme.background,
+        '--color-panel': scheme.surface,
+        '--color-raised':
+            mode === 'light'
+                ? mix(scheme.surface, '#ffffff', 0.6)
+                : mix(scheme.surface, '#ffffff', contrast === 'high' ? 0.08 : 0.05),
+        '--color-well': surfaceMuted,
+        '--color-rule': scheme.line,
+        '--color-rule-strong': mix(scheme.line, scheme.ink, 0.35),
+        '--color-index': scheme.accentText,
+        '--color-ink': scheme.ink,
+        '--color-ink-2': mix(scheme.ink, scheme.background, 0.15),
+        '--color-ink-3': scheme.muted,
 
         '--color-primary': scheme.primary,
         '--color-primary-strong':

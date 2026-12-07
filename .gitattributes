@@ -1,0 +1,21 @@
+# One line-ending rule for every machine: git stores LF and checks out LF,
+# whatever core.autocrlf says. Exceptions are named below.
+* text=auto eol=lf
+
+# Windows batch files: cmd.exe expects CRLF
+*.cmd text eol=crlf
+
+# Assets: never convert or diff these as text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.wasm binary
+*.gz binary
+*.zip binary
+*.pdf binary

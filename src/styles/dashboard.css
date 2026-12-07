@@ -1,0 +1,214 @@
+/*
+  THE OVERVIEW (Stage 4, Dec 6, 2026)
+  The reference page for The Estate Ledger: one panel for the day itself, then
+  ruled blocks beside it for the work. No grid of equal cards, no nested boxes;
+  the page reads top to bottom like a page of a ledger, and the weather is the
+  one place colour is spent.
+*/
+
+.overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: var(--block-gap);
+    align-items: start;
+}
+
+.overview-main,
+.overview-side {
+    min-width: 0;
+}
+
+.overview-side {
+    display: grid;
+    gap: var(--block-gap);
+    align-content: start;
+}
+
+@media (max-width: 960px) {
+    .overview {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- The day: the page's one panel ---------- */
+
+.today-card {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-panel);
+}
+
+@media (min-width: 960px) {
+    .today-card {
+        padding: var(--space-5);
+    }
+}
+
+/* ---------- Weather ---------- */
+
+/* The block: the forecast link, then the place and wind under it */
+.weather {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.weather__link {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-control);
+}
+
+.weather__link:hover .weather__open,
+.weather__link:focus-visible .weather__open {
+    text-decoration-thickness: 2px;
+}
+
+.weather__icon {
+    color: var(--color-primary);
+    font-size: 2.4rem;
+    line-height: 1;
+}
+
+.weather__main {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.weather__temps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+}
+
+.weather__temp {
+    color: var(--color-ink);
+    font-size: var(--text-2xl);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.weather__temp--low {
+    color: var(--color-ink-3);
+    font-size: var(--text-xl);
+}
+
+.weather__words {
+    color: var(--color-ink-2);
+    overflow-wrap: anywhere;
+}
+
+.weather__open {
+    color: var(--color-index);
+    font-size: var(--text-meta);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.weather__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    color: var(--color-ink-3);
+    font-size: var(--text-meta);
+}
+
+.weather__meta a {
+    color: var(--color-index);
+}
+
+.weather__empty {
+    color: var(--color-ink-3);
+}
+
+/* ---------- A ruled block of the day, or of the side column ---------- */
+
+.dash-block {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-rule);
+}
+
+.dash-block:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* The same ruled head as every section: a rule under the title, the figure at
+   the end. The overview reads as the ledger's opening page, not a card grid. */
+.dash-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--color-rule-strong);
+}
+
+.dash-head__title {
+    margin: 0;
+    font-size: var(--text-h3);
+}
+
+.dash-head__more {
+    font-size: var(--text-meta);
+}
+
+/* A figure in the heading: "3 today", "12 items" */
+.dash-head__figure {
+    color: var(--color-index);
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* An empty state: one quiet sentence, no box */
+.empty-line {
+    margin: 0;
+    color: var(--color-ink-3);
+}
+
+/* ---------- Side column ---------- */
+
+.dash-note {
+    margin: 0;
+    color: var(--color-ink-2);
+    font-size: var(--text-sm);
+}
+
+.dash-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+/* The chores rows: a tick box at the start, the day's work in the middle */
+.ledger-row__leading input[type='checkbox'] {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    accent-color: var(--color-primary);
+}
+
+@media (pointer: coarse) {
+    .ledger-row__leading {
+        display: inline-flex;
+        align-items: center;
+        min-width: var(--tap-min);
+        min-height: var(--tap-min);
+        margin-block: calc(-1 * (var(--tap-min) - 1.15rem) / 2);
+    }
+}

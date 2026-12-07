@@ -36,6 +36,24 @@
     /* Dims the page behind a full-size photo */
     --color-scrim: rgb(15 34 22 / 0.82);
 
+    /*
+      The Estate Ledger's colour roles (Dec 6, 2026). These are first-paint
+      values for Deep Forest only: lib/theme.ts derives every one of them for
+      each palette, mode and contrast level, and theme.test.ts proves the text
+      ones meet AA. Use these names in new work, not the older ones.
+    */
+    --color-ground: #f5f0e1;
+    --color-panel: #fbf8ef;
+    --color-raised: #fdfcf9;
+    --color-well: #e3e0d1;
+    --color-rule: #d6cba9;
+    --color-rule-strong: #909076;
+    /* A text-safe accent: section rules, active markers, figures */
+    --color-index: #785c30;
+    --color-ink: #0f2216;
+    --color-ink-2: #324134;
+    --color-ink-3: #556459;
+
     /* Chart series (Trends). Checked with the dataviz validator against --color-surface:
        lightness, chroma, colour-blind separation and contrast. Use them in this order.
        Series 3 is under 3:1 on parchment, so its values are always written out too. */
@@ -91,6 +109,43 @@
     --leading-tight: 1.2;
     --leading-body: 1.6;
     --tracking-display: 0.08em;
+
+    /*
+      THE ESTATE LEDGER (Dec 6, 2026)
+      Type roles, so a level of the page always reads the same. The older
+      --text-* tokens above stay for the stylesheets that use them; new work
+      uses these.
+        display  the page's one title (Cinzel, caps)
+        h2       a section heading (Lora, sentence case, over a rule)
+        h3       a label within a section (Lora, semibold)
+        body     running text and fields
+        meta     timestamps, counts, units (13px; never smaller on a phone)
+    */
+    --text-display: clamp(1.75rem, 1.2rem + 1.6vw, 2.4rem);
+    --text-h2: 1.25rem;
+    --text-h3: 1rem;
+    --text-body: 1rem;
+    --text-meta: 0.8125rem;
+    --leading-display: 1.08;
+    --leading-snug: 1.35;
+    --measure-read: 44rem;
+
+    /* Page frames: how wide a page's content sits, by what it is for */
+    --frame-read: 44rem;
+    --frame-work: 72rem;
+    --frame-wide: 88rem;
+    --gutter: var(--space-4);
+    --gutter-wide: var(--space-5);
+    --block-gap: var(--space-5);
+    --section-gap: var(--space-6);
+
+    /* Rows: one height for every ruled list, so columns line up across pages */
+    --row-h: 2.5rem;
+    --row-pad-y: var(--space-2);
+
+    /* Panels are ruled, not raised; only overlays are raised */
+    --radius-panel: 10px;
+    --radius-control: 8px;
 
     /* Layout */
     --container-max: 1320px;
@@ -148,6 +203,18 @@
         --color-focus: var(--color-gold-bright);
         --color-gold-text: var(--color-gold-bright);
         --color-scrim: rgb(0 0 0 / 0.85);
+
+        /* The Estate Ledger roles, dark (see the light block above) */
+        --color-ground: #0f2216;
+        --color-panel: #163121;
+        --color-raised: #223b2c;
+        --color-well: #233c2c;
+        --color-rule: #2c4d37;
+        --color-rule-strong: #70836d;
+        --color-index: #e3c28a;
+        --color-ink: #efe8d2;
+        --color-ink-2: #cdcab6;
+        --color-ink-3: #a7b5a6;
 
         --color-danger: #e7a093;
         --color-danger-bg: #3a2019;

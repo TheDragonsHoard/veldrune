@@ -1,0 +1,200 @@
+# Veldrune engineering audit — December 6, 2026
+
+A baseline assessment of the codebase as it stands, with a prioritised plan.
+Findings are recorded as found; the *Applied* table below says what has since been
+fixed, so this stays an honest record rather than a wish list.
+
+## How the audit was run
+
+Measured rather than assumed:
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Types | `npx tsc -b` | 0 errors (strict, both projects) |
+| Lint | `npm run lint` | 0 problems |
+| Unit tests | `npm test` | 645 tests, 43 files, all pass |
+| Build | `npm run build` | passes in ~2 s; first download 24.6 kB gzip + react 82 kB + supabase 57 kB + ui-kit 43 kB |
+| Pages | `npm run check:pages -- --build` | 64 pages × 3 widths, no console errors, no sideways scroll |
+| Accessibility | same run (axe-core) | 0 problems, desktop width, light and dark |
+| Smoke | `npm run check:smoke -- --build` | 19/19 paths |
+| Dependencies | `npm audit --omit=dev` | 0 vulnerabilities |
+| Stack | `package.json`, tsconfig, `vite.config.ts` | Vite 8.4, React 19.3, TS 6.0.3, React Router 7.18, TanStack Query 5.107, Supabase JS 2.120; all versions pinned exactly |
+
+Scale: 388 TypeScript files / ~58,700 lines, 11,055 lines of CSS, 93 migrations,
+100 tables, 192 RLS policies, 273 `security definer` functions, 10 Edge Functions.
+
+## Applied since the assessment (Dec 6, 2026)
+
+| Finding | What changed | Verified by |
+| --- | --- | --- |
+| H2 (partly) | `check.mjs` now scans every page at **desktop and phone width** in light and dark (the same page is resized, not reloaded); `smoke.mjs` gained two keyboard steps: the first Tab is Skip to content and moves focus to `#main`, and a dialog takes focus and returns it on Escape | full `check:pages -- --build`, `check:smoke -- --build` 21/21 |
+| M2 | One exact Node version everywhere: `.nvmrc` at `24.14.0`, `engines: {"node": "24.14.0"}` in `package.json`, and `node-version: 24.14.0` in both CI jobs. This PC was on 25.8.1; `nvm use 24.14.0` moved the nvm symlink (`C:\nvm4w\nodejs`) to it | `node -v` → v24.14.0; `npm run build` and `npm test` (658/658) on it; `engines` and workflow read back after the edit. A CI run is still needed to confirm the pinned image |
+| M3 | `npm audit --omit=dev --audit-level=high` as a CI step | CI run |
+| M2 (follow-up) | `.editorconfig` (four spaces, LF, UTF-8, final newline; two spaces for JSON and YAML) and `.gitattributes` (`* text=auto eol=lf`, CRLF only for `*.cmd`, binaries marked) declare the style the code already followed, so editors and checkouts agree without relying on each machine's `core.autocrlf`. `.npmrc` sets `engine-strict=true`, making the Node pin a hard install gate | `git check-attr` on text, `.cmd` and `.png` paths; `npm config get engine-strict` → true; `npm install --dry-run` on 24.14.0 (exit 0, no dependency engine conflict); file census (no tabs in 600 text files, one asset without a final newline) |
+| H1 | `HealthJournal.tsx` reduced from 1,300 lines to a page shell; entries, the entry editor, appointments, the visit summary and the text helpers now live in `src/features/health/journal/` | `tsc`, `lint`, focused page checks (journal and visit summary, both widths and schemes), smoke |
+| H3 (partly) | The first three data-layer hook tests: `useShopping.test.ts`, `useBudget.test.ts` and `usePets.test.ts` under happy-dom, with each `*Api.ts` module mocked the way `useMessageEditing.test.ts` does. They cover the cache key, one request shared between consumers, the derived values (today's pushed pet chores), the once-per-burst live reload, month switching and the error path. `npm test` is now 658 tests in 46 files | `npm test`, `tsc`, `lint` |
+| M1 | The five hand-rolled `YYYY-MM-DD` builders (`calendarUtils`, `choreUtils`, `journalText`, `budgetApi`, `homeMath`) and `trendsApi` now call `localDay` / `localMonth`; `utcDayKey` stays UTC and says why | `tsc`, `npm test` |
+| M5 | One `formatTime`, `formatMomentTime` and three `format*Day` helpers in `lib/dates.ts`, taking a day string or a `Date`; the per-feature copies in meds, the journal, `PetsBoard`, `MembersPanel`, the emergency card and the visit summary are gone | `tsc`, `npm test` |
+
+## What is already strong (verified, not assumed)
+
+- **Database is the permission boundary.** 192 row-level security policies, and
+  136 rules exercised through `supabase/tests/security_rules.sql` that act as
+  each kind of person and roll back. The UI only hides controls; it is never the
+  check. This is the right architecture and the hardest part to retrofit.
+- **Migrations are append-only and numbered**, with the hosted project's history
+  recorded. Types are generated from the live schema.
+- **Type discipline is real**: `strict`, no suppressions (`0` `@ts-ignore`),
+  `0` `eslint-disable`, only 2 `any` in the source tree.
+- **No obvious injection surface**: `0` `dangerouslySetInnerHTML`, `0` `eval`,
+  `0` `window.confirm`, `0` secrets in tracked files; every `target="_blank"`
+  (13) has a `rel`.
+- **Errors are observable in production** (`report_app_error`, release-stamped,
+  scrubbed) and never contain the person or household.
+- **Loading, empty and error states are consistent**, data loads through one
+  cache layer (`useAsyncData`), and pages are code-split.
+- **Accessibility is structural, not appended**: one `h1` per page, tab bars from
+  Radix, "Skip to content" as the first Tab stop, AA enforced at the token level
+  for 12 palettes × 2 modes × 3 contrasts, with a test proving every combination.
+
+## Findings
+
+### Critical
+
+None found. There is no evidence of an exploitable vulnerability, data-loss path
+or broken authorization in the code as it stands. This is a statement about
+what was examined (frontend, migrations, policies, functions, headers, deps), not
+a penetration test.
+
+### High
+
+**H1. `HealthJournal.tsx` is 1,300 lines in one component.**
+*What:* journal entries, appointments, the visit summary, printing and the
+morning-nudge settings live in one file with one large render tree (next largest
+file is 517 lines).
+*Why it matters:* every change to any of those five concerns risks the others,
+and it is the hardest file for a new developer to enter.
+*Where:* `src/features/health/HealthJournal.tsx`; the pure rules already live in
+`health/*Math.ts`.
+*Change:* split along the seams that already exist — `JournalEntries`,
+`Appointments`, `VisitSummary`, `NudgeSettings`, each with the hook that owns its
+state, the way `useRecipeReader` does for the recipe page.
+*Risk:* behaviour drift during extraction; do it in one concern per commit.
+*Verify:* `tsc`, `lint`, focused page check (`Health journal`, `Health visit`),
+smoke step, and the printed summary in light and dark (the checker already prints
+the emergency cards; add the summary the same way).
+
+**H2. Accessibility evidence stops at desktop width and at automated checks.**
+*What:* axe runs at 1280 px only (light and dark); phone and tablet widths are
+checked for layout, not contrast; there is no automated keyboard or focus test;
+no screen-reader pass is recorded.
+*Why it matters:* phone-only styles (44 px targets, 16 px fields, single-pane
+messages) are exactly where contrast and target-size regressions hide, and the
+brief asks for WCAG 2.2 AA evidence rather than an intention.
+*Change:* scan axe at phone width too (one extra pass in `check.mjs`; `--dark`
+already exists for shots), and add a short keyboard smoke: skip link focuses
+`#main`, a dialog traps and restores focus, Escape closes it, tabs respond to
+arrow keys.
+*Verify:* the extended `check:pages` run itself; a failing palette then shows up
+before deploy.
+
+**H3. Tests cover the maths, not the data layer.**
+*What:* 645 tests, but zero in `auth`, `calendar`, `households`, `lists`,
+`members`, `notifications`, `dashboard` and `legal`; every `*Api.ts` is untested
+because it imports `lib/supabase.ts` at module scope.
+*Why it matters:* permission-aware reads and cache keys are where real defects
+land (the handoff already records one: `useEvents` calling permissions inside its
+own load).
+*Change:* follow the pattern that already works (`useMessageEditing.test.ts`
+mocks its API module under happy-dom) for the two or three hooks with the most
+branching (`useShopping`, `useBudget`, `usePets`), then add one test per new
+policy-sensitive loader as a standing rule.
+*Verify:* `npm test`; no `.env` dependency (`vitest.config.ts` keeps `envDir`
+clean, so this stays CI-safe).
+
+**H4. Security headers end at three, with no Content-Security-Policy.**
+*What:* `vercel.json` sets `nosniff`, `X-Frame-Options: DENY` and a referrer
+policy; there is no CSP, and no `Permissions-Policy`.
+*Why it matters:* a CSP is the last line of defence if any user-supplied text
+ever reaches an HTML sink; frame and referrer policy alone do not bound where
+scripts may load from.
+*Change (needs approval — it changes deployment):* ship `Content-Security-Policy`
+in report-only first, collecting violations, then enforce. It must allow
+Supabase HTTPS/WSS, Google Fonts, `blob:` workers (OCR, barcode writer), and the
+inline style variables `ThemeProvider` writes onto `<html>`.
+*Verify:* production build, every page check, sign-in, a receipt OCR read, a
+barcode scan, push registration.
+
+### Medium
+
+**M1. Local date formatting is hand-rolled in five places beside `lib/dates.ts`.**
+`calendarUtils.ts`, `choreUtils.ts`, `HealthJournal.tsx:63`, `budgetApi.ts:130`
+and `homeMath.ts` each build `YYYY-MM-DD` themselves. The values are correct
+today (`utcDayKey` is deliberately UTC), but this is precisely the class of bug
+the handoff records fixing once already (evening → tomorrow in UTC). Route them
+through `lib/dates.ts`.
+
+**M2. Local and CI Node versions differ, and nothing declares one.**
+Local v25.8.1, CI `node-version: 24`, no `engines` field. Add `engines` and pin
+CI to the same major, or add `.nvmrc`. *(Applied Dec 6, 2026: one exact version
+in all three places, and this PC switched to it — see the table below.)*
+
+**M3. CI does not fail on a vulnerable dependency.** `npm audit` is available and
+currently clean; adding `npm audit --omit=dev --audit-level=high` to the `app`
+job costs seconds and makes the clean state enforceable.
+
+**M4. 257 type assertions, with no stated rule.** They are concentrated in the
+`sql.ts` helpers and typed-row reads, which is defensible, but "when is `as`
+allowed" is tribal knowledge. Write it in `CLAUDE.md`; consider
+`@typescript-eslint/consistent-type-assertions` to keep new ones deliberate.
+
+**M5. Duplicated small helpers.** `formatTime` is re-declared per feature
+(`PetsBoard`, journal, meds). One `formatTime` in `lib/dates.ts` would remove the
+drift risk.
+
+**M6. Colour literals outside the theme.** 13 hex values in stylesheets: most are
+print rules (`#000` on white for the emergency card and the visit summary), which
+is correct; `components.css` using `#fff` on a primary button is not — that
+letter's contrast depends on the palette's `primaryText`.
+
+**M7. Dead CSS accumulates between passes.** This session removed `.my-chore*`,
+`.chore-def*`, `.routine-row` boxes and others. There is no unused-rule check; a
+`stylelint` pass (dev-only, pinned) would catch the next batch cheaply.
+
+**M8. `tools/sample-data/check.mjs` is a 500-line bespoke harness.** It earns its
+keep, but the page list is maintained by hand; keep the rule that a new page is
+added there in the same commit.
+
+### Low
+
+- 12 inline `style={{}}` — charts, the planting calendar and the taxonomy ladder
+  pass computed geometry, which is legitimate; the rest are one-off sizing.
+- One `console.*` and one `TODO` in the whole tree.
+- `page-heading` (legacy) still appears inside a few nested blocks; it is a
+  heading group, not a page title, so it is not a hierarchy bug — rename it when
+  those blocks are next touched.
+
+## Roadmap
+
+| Batch | Work | Why now | Verify |
+| --- | --- | --- | --- |
+| 1 | Phone-width axe pass + keyboard smoke (H2) | Cheapest real increase in accessibility evidence; catches the class of bug the palette tests cannot | `check:pages`, `check:smoke` |
+| 2 | `engines`/`.nvmrc`, `npm audit` in CI (M2, M3) | One-line changes that make the current clean state enforced | CI run, `npm ci` |
+| 3 | Date helpers consolidated (M1, M5) | Small, mechanical, retires a known bug class | `npm test`, page checks |
+| 4 | Three data-layer hook tests (H3) | Locks in the cache-key and permission behaviour the handoff keeps patching | `npm test` |
+| 5 | `HealthJournal` split (H1) | Largest maintainability liability; no behaviour change intended | focused page check, smoke, print |
+| 6 | CSP in report-only, then enforce (H4) | Needs deployment approval and an observation window | production build + manual pass |
+
+Not recommended: a stylesheet rewrite, a state-management replacement, or a
+test-coverage percentage target. None of the three has a measured problem behind
+it, and each would cost more than it returns at this size.
+
+## Limits of this audit
+
+- No live penetration test, and the security tests were not re-run in this pass
+  (they need the linked CLI project, not available in CI).
+- Axe cannot judge reading order, focus behaviour or screen-reader output; those
+  remain manual (H2).
+- Performance is reported from build output and request counts (200 requests in a
+  typical session), not from field Core Web Vitals, which need production traffic.
+- Deno-side functions were type-checked by CI's `deno check`, not executed here.

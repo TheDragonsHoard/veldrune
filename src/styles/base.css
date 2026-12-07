@@ -30,21 +30,36 @@ body {
     background-attachment: fixed;
 }
 
+/*
+  Type roles (Dec 6, 2026). The engraved capitals are for the page's one title;
+  section headings are set in the text face, in sentence case, so hierarchy
+  comes from size and weight instead of one texture repeated at every level.
+*/
 h1,
 h2,
 h3 {
     margin: 0;
-    line-height: var(--leading-tight);
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     font-weight: 600;
+    line-height: var(--leading-snug);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink);
+}
+
+h1 {
+    font-family: var(--font-display);
+    font-size: var(--text-display);
+    font-weight: 600;
+    line-height: var(--leading-display);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
     color: var(--color-primary);
 }
 
-h1 { font-size: var(--text-2xl); }
-h2 { font-size: var(--text-xl); }
-h3 { font-size: var(--text-lg); }
+h2 { font-size: var(--text-h2); }
+h3 { font-size: var(--text-h3); }
+h4 { font-size: var(--text-md); }
 
 p {
     margin: 0;

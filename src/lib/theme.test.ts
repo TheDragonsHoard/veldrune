@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CONTRASTS, DEFAULT_CHOICE, PALETTES, contrastRatio, normalizeChoice, paletteById, themeTokens } from './theme';
+import {
+    CONTRASTS,
+    DEFAULT_CHOICE,
+    PALETTES,
+    SEMANTIC_ROLES,
+    contrastRatio,
+    normalizeChoice,
+    paletteById,
+    themeTokens,
+} from './theme';
 
 const MODES = ['light', 'dark'] as const;
 
@@ -77,6 +86,51 @@ describe('theme contrast', () => {
                         expect(contrastRatio(tokens['--color-text'], tokens['--color-bg'])).toBeGreaterThanOrEqual(7);
                     });
                 }
+            }
+        }
+    }
+});
+
+describe('the design system roles', () => {
+    it('names every role the stylesheets use', () => {
+        expect([...SEMANTIC_ROLES]).toEqual([
+            'ground',
+            'panel',
+            'raised',
+            'well',
+            'rule',
+            'rule-strong',
+            'index',
+            'ink',
+            'ink-2',
+            'ink-3',
+        ]);
+    });
+
+    for (const palette of PALETTES) {
+        for (const mode of MODES) {
+            for (const level of CONTRASTS) {
+                it(`${palette.name}, ${mode}, ${level.name}: every role is a colour`, () => {
+                    const tokens = tokensFor(palette.id, mode, level.id);
+                    for (const role of SEMANTIC_ROLES) {
+                        expect(tokens[`--color-${role}`], role).toMatch(/^(#[0-9a-f]{6}|rgb)/i);
+                    }
+                });
+
+                it(`${palette.name}, ${mode}, ${level.name}: all three voices of text meet AA on every layer`, () => {
+                    const tokens = tokensFor(palette.id, mode, level.id);
+                    const layers = ['ground', 'panel', 'raised', 'well'].map(
+                        (role) => tokens[`--color-${role}`],
+                    );
+                    for (const layer of layers) {
+                        for (const role of ['ink', 'ink-2', 'ink-3', 'index']) {
+                            expect(
+                                contrastRatio(tokens[`--color-${role}`], layer),
+                                `${role} on ${layer}`,
+                            ).toBeGreaterThanOrEqual(4.5);
+                        }
+                    }
+                });
             }
         }
     }

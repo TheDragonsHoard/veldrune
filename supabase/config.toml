@@ -229,7 +229,10 @@ enabled = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+# On since Dec 7, 2026: an account made with an email and password can't sign in
+# until its confirmation link has been opened. Turn this on in the hosted project
+# too (Authentication > Sign In / Providers > Email > Confirm email).
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # If enabled, users will need to provide their current password to change their password, unless
@@ -242,15 +245,22 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# Auth mail through Resend (docs/auth-email.md). This block is for the local
+# stack only: the hosted project's SMTP lives in the Supabase dashboard, because
+# `supabase config push` would also overwrite its Site URL with this file's
+# localhost one. To try the real sender locally, set SUPABASE_AUTH_SMTP_PASS in
+# supabase/.env (gitignored), put the address on your verified domain in
+# admin_email, and set enabled = true. The key is never written in this file.
+[auth.email.smtp]
+enabled = false
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(SUPABASE_AUTH_SMTP_PASS)"
+# Resend's test sender, which reaches only the address on the Resend account.
+# Replace with an address on the verified domain once there is one.
+admin_email = "onboarding@resend.dev"
+sender_name = "Veldrune"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

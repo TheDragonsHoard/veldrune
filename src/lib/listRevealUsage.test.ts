@@ -13,7 +13,7 @@ const REVEALED = [
     'features/chores/ChoreListTab.tsx',
     'features/garden/LibraryView.tsx',
     'features/garden/PlantingCalendar.tsx',
-    'features/health/HealthJournal.tsx',
+    'features/health/journal/EntryRows.tsx',
     'features/houseplants/CareToday.tsx',
     'features/houseplants/PlantPhotos.tsx',
     'features/kitchen/PantryTab.tsx',
@@ -50,7 +50,10 @@ describe('long-list reveal', () => {
     });
 
     it('names every component that uses the reveal', () => {
-        const using = components().filter((file) => read(file).includes('lib/listReveal')).sort();
+        // The import, not a mention in a comment
+        const using = components()
+            .filter((file) => /from '[^']*lib\/listReveal'/.test(read(file)))
+            .sort();
         expect(using).toEqual([...REVEALED].sort());
     });
 });

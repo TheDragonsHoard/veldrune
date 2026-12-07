@@ -2,6 +2,9 @@
 .branches
 .temp
 
+# Local secrets for the stack: the auth SMTP password lives here (docs/auth-email.md)
+.env
+
 # dotenvx
 .env.keys
 .env.local

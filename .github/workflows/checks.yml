@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 24.14.0
           cache: npm
       - run: npm ci
       - name: Type check
@@ -32,6 +32,10 @@ jobs:
         run: npm run lint
       - name: Tests
         run: npm test
+      - name: Dependency audit
+        # Runtime dependencies only, and only high and above: the build tools' own
+        # advisories are not shipped to a browser, and this must stay a real signal
+        run: npm audit --omit=dev --audit-level=high
       - name: Production build
         run: npm run build
 
@@ -60,7 +64,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 24.14.0
           cache: npm
       - run: npm ci
       - name: Install Chromium

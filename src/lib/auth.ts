@@ -40,6 +40,27 @@ export async function signUpWithEmail(input: {
     return data;
 }
 
+/**
+ * Sends the confirmation link again, to the app once it is opened. Supabase's own
+ * mail service allows only a few emails an hour, so the button is the person's to
+ * press: nothing here retries on its own.
+ */
+export async function resendConfirmation(email: string) {
+    const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${origin()}/app` },
+    });
+    if (error) throw error;
+}
+
+/** The signed-in person as the server has them now (used after confirming an email). */
+export async function fetchSignedInUser() {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) throw error;
+    return data.user;
+}
+
 export async function signInWithEmail(email: string, password: string) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;

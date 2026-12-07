@@ -1,0 +1,23 @@
+# Shared editor settings, matching the code already in the repo: four spaces,
+# LF, UTF-8 and a final newline. See .gitattributes for how git stores them.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# JSON, YAML and the web manifest are written with two spaces
+[*.{json,yml,yaml,webmanifest}]
+indent_size = 2
+
+[*.md]
+# Two trailing spaces are Markdown's hard line break, so keep them
+trim_trailing_whitespace = false
+
+[*.cmd]
+# cmd.exe runs these, and expects CRLF (see .gitattributes)
+end_of_line = crlf

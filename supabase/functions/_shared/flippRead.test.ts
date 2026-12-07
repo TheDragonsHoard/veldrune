@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flyersFrom, groceryFlyers, itemsFrom, priceCents } from './flippRead';
+import { flyersFrom, groceryFlyers, itemsFrom, onePerMerchant, priceCents } from './flippRead';
 
 /** The shape of a live flyer answer for ZIP 37203, trimmed to what is read. */
 const ANSWER = {
@@ -45,17 +45,58 @@ describe('groceryFlyers', () => {
         expect(groceryFlyers(flyersFrom(ANSWER)).map((f) => f.merchant)).toEqual(['Food Lion', 'ALDI']);
     });
 
-    it('narrows to the household’s stores, ignoring case and punctuation', () => {
+    it('keeps every grocery store, not just the ones a household listed', () => {
         const flyers = flyersFrom({
             flyers: [
-                { id: 1, merchant: 'H.G. Hill Food Stores', categories: ['Groceries'] },
+                { id: 1, merchant: 'Food Lion', categories: ['Groceries'] },
                 { id: 2, merchant: 'Kroger', categories: ['Groceries'] },
                 { id: 3, merchant: 'Publix', categories: ['Groceries'] },
+                { id: 4, merchant: 'Sprouts Farmers Market', categories: ['Groceries'] },
+                { id: 5, merchant: 'Dollar General', categories: ['Groceries'] },
+                { id: 6, merchant: 'GameStop', categories: ['Electronics'] },
             ],
         });
-        expect(groceryFlyers(flyers, ['H.G. Hill']).map((f) => f.merchant)).toEqual(['H.G. Hill Food Stores']);
-        expect(groceryFlyers(flyers, ['kroger', 'publix']).map((f) => f.merchant)).toEqual(['Kroger', 'Publix']);
-        expect(groceryFlyers(flyers, ['Aldi'])).toEqual([]);
+        expect(groceryFlyers(flyers).map((f) => f.merchant)).toEqual([
+            'Food Lion',
+            'Kroger',
+            'Publix',
+            'Sprouts Farmers Market',
+            'Dollar General',
+        ]);
+    });
+});
+
+describe('onePerMerchant', () => {
+    const flyer = (id: number, merchant: string, validTo: string | null = null) => ({
+        id,
+        merchant,
+        categories: ['Groceries'],
+        validFrom: null,
+        validTo,
+        merchantLogo: null,
+        thumbnail: null,
+    });
+    const items = (count: number) => Array.from({ length: count }, (_, i) => i);
+
+    it('keeps one flyer per store: the one with the most items', () => {
+        const entries = [
+            { flyer: flyer(1, 'ALDI'), items: items(3) },
+            { flyer: flyer(2, 'Kroger'), items: items(5) },
+            { flyer: flyer(3, 'aldi'), items: items(9) },
+        ];
+        const kept = onePerMerchant(entries);
+        expect(kept.map((e) => e.flyer.id).sort()).toEqual([2, 3]);
+    });
+
+    it('breaks a tie with the flyer that runs latest, then the higher id', () => {
+        expect(onePerMerchant([
+            { flyer: flyer(1, 'Publix', '2026-12-08T00:00:00-05:00'), items: items(4) },
+            { flyer: flyer(2, 'Publix', '2026-12-15T00:00:00-05:00'), items: items(4) },
+        ])[0].flyer.id).toBe(2);
+        expect(onePerMerchant([
+            { flyer: flyer(7, 'Target'), items: items(4) },
+            { flyer: flyer(8, 'Target'), items: items(4) },
+        ])[0].flyer.id).toBe(8);
     });
 });
 

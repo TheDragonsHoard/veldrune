@@ -59,14 +59,26 @@ export function FlyersSection({ householdId, stores }: Props) {
     const allFlyers = useMemo(() => data?.flyers ?? [], [data]);
     const items = useMemo(() => data?.items ?? [], [data]);
     const chosen = useMemo(() => data?.merchants ?? [], [data]);
-    const draft = pick ?? chosen;
+    /** Every store Flipp answered with, so the picker opens with all of them ticked. */
+    const allMerchants = useMemo(() => [...new Set(allFlyers.map((flyer) => flyer.merchant))], [allFlyers]);
+    const draft = pick ?? (chosen.length ? chosen : allMerchants);
 
     const flyers = useMemo(
         () => (chosen.length ? allFlyers.filter((flyer) => chosen.includes(flyer.merchant)) : allFlyers),
         [allFlyers, chosen],
     );
-    const shown = Number(params.get('flyer')) || flyers[0]?.flyerId || null;
-    const flyer = flyers.find((f) => f.flyerId === shown) ?? flyers[0] ?? null;
+    /** One chip per store: a store that sent two books shows the bigger one. */
+    const storeFlyers = useMemo(() => {
+        const best = new Map<string, Flyer>();
+        for (const candidate of flyers) {
+            const key = candidate.merchant.toLowerCase();
+            const held = best.get(key);
+            if (!held || candidate.itemCount > held.itemCount) best.set(key, candidate);
+        }
+        return [...best.values()];
+    }, [flyers]);
+    const shown = Number(params.get('flyer')) || storeFlyers[0]?.flyerId || null;
+    const flyer = storeFlyers.find((f) => f.flyerId === shown) ?? storeFlyers[0] ?? null;
 
     const flyerItems = useMemo(
         () => (flyer ? items.filter((item) => item.flyerId === flyer.flyerId) : []),
@@ -82,7 +94,7 @@ export function FlyersSection({ householdId, stores }: Props) {
         setParams(
             (prev) => {
                 const next = new URLSearchParams(prev);
-                if (flyerId === flyers[0]?.flyerId) next.delete('flyer');
+                if (flyerId === storeFlyers[0]?.flyerId) next.delete('flyer');
                 else next.set('flyer', String(flyerId));
                 return next;
             },
@@ -92,7 +104,7 @@ export function FlyersSection({ householdId, stores }: Props) {
 
     function toggleStore(merchant: string) {
         setPick((current) => {
-            const list = current ?? chosen;
+            const list = current ?? (chosen.length ? chosen : allMerchants);
             return list.includes(merchant) ? list.filter((m) => m !== merchant) : [...list, merchant];
         });
     }
@@ -240,7 +252,7 @@ export function FlyersSection({ householdId, stores }: Props) {
                     Flyers near you
                 </h2>
                 <span className="section-head__figure">
-                    {flyers.length} {flyers.length === 1 ? 'store' : 'stores'} · {items.length} items
+                    {storeFlyers.length} {storeFlyers.length === 1 ? 'store' : 'stores'} · {items.length} items
                 </span>
             </div>
             <p className="section__note">
@@ -262,41 +274,50 @@ export function FlyersSection({ householdId, stores }: Props) {
                 )}
             </div>
 
-            {isHost && allFlyers.length > 0 && (
+            {allMerchants.length > 0 && (
                 <div className="flyer-picker">
                     <h3 className="flyer-picker__title">
-                        Stores to show ({draft.length || 'all'})
+                        Stores to show ({draft.length} of {allMerchants.length})
                     </h3>
                     <p className="section__note">
-                        Pick the stores you shop. With none picked, every store Flipp lists near you is shown.
+                        {isHost
+                            ? 'Every store Flipp found near you starts picked. Untick the ones you never shop, then save.'
+                            : 'The stores this household sees flyers for. The Host can change the list.'}
                     </p>
                     <div className="ad-departments" role="group" aria-label="Stores to show">
-                        {allFlyers.map((storeFlyer) => (
+                        {allMerchants.map((merchant) => (
                             <button
-                                key={storeFlyer.flyerId}
+                                key={merchant}
                                 type="button"
                                 className="ad-chip"
-                                aria-pressed={draft.includes(storeFlyer.merchant)}
-                                onClick={() => toggleStore(storeFlyer.merchant)}
+                                aria-pressed={draft.includes(merchant)}
+                                disabled={!isHost}
+                                onClick={() => toggleStore(merchant)}
                             >
-                                {storeFlyer.merchant}
+                                {merchant}
                             </button>
                         ))}
                     </div>
-                    <div className="section__actions">
-                        <Button size="sm" loading={busy === 'stores'} onClick={() => void handleSaveStores(draft)}>
-                            Save stores
-                        </Button>
-                        {draft.length > 0 && (
-                            <Button size="sm" variant="ghost" loading={busy === 'stores'} onClick={() => void handleSaveStores([])}>
-                                Show all
+                    {isHost && (
+                        <div className="section__actions">
+                            <Button size="sm" loading={busy === 'stores'} onClick={() => void handleSaveStores(draft)}>
+                                Save stores
                             </Button>
-                        )}
-                    </div>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                loading={busy === 'stores'}
+                                disabled={draft.length === allMerchants.length}
+                                onClick={() => void handleSaveStores([])}
+                            >
+                                Show every store
+                            </Button>
+                        </div>
+                    )}
                 </div>
             )}
 
-            {flyers.length === 0 ? (
+            {storeFlyers.length === 0 ? (
                 <p className="empty-line">
                     {allFlyers.length
                         ? 'None of your stores has a flyer right now. Pick another store above, or get the flyers again.'
@@ -305,7 +326,7 @@ export function FlyersSection({ householdId, stores }: Props) {
             ) : (
                 <>
                     <div className="ad-departments" role="group" aria-label="Store flyer">
-                        {flyers.map((storeFlyer) => (
+                        {storeFlyers.map((storeFlyer) => (
                             <button
                                 key={storeFlyer.flyerId}
                                 type="button"

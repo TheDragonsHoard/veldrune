@@ -254,7 +254,7 @@ const tables: Record<string, Row[]> = {
         { id: 'gp3', household_id: H, bed_id: 'gb2', crop_key: 'lettuce', variety: null, method: 'direct_sown', planted_on: day(-80), quantity: null, harvest_from: day(-35), harvest_to: day(-20), status: 'harvested', harvested_on: day(-25), notes: null, created_by: 'p1', created_at: iso(-80) },
     ],
     deal_settings: [{ household_id: H, kroger_location_id: '02600845', kroger_store_label: 'Kroger, 2201 21st Ave S, Nashville' }],
-    deal_runs: [{ household_id: H, last_run_at: iso(0, 6), items_checked: 14, sources: ['kroger', 'open_prices'], last_error: null, ad_run_at: iso(0, 6), ad_location_id: '02600845', ad_store_label: 'Kroger, 2201 21st Ave S, Nashville', ad_items: 59, ad_error: null, flipp_run_at: iso(0, 6), flipp_flyers: 2, flipp_items: 6, flipp_error: null }],
+    deal_runs: [{ household_id: H, last_run_at: iso(0, 6), items_checked: 14, sources: ['kroger', 'open_prices'], last_error: null, ad_run_at: iso(0, 6), ad_location_id: '02600845', ad_store_label: 'Kroger, 2201 21st Ave S, Nashville', ad_items: 59, ad_error: null, flipp_run_at: iso(0, 6), flipp_flyers: 2, flipp_items: 10, flipp_error: null }],
     // Flipp flyers (flipp_flyers_phase68): the Weekly ad tab's Flyers near you
     flipp_settings: [{ household_id: H, enabled: true, zip: '37203', merchants: [], updated_at: iso(0, 6) }],
     flipp_store_requests: [
@@ -263,6 +263,8 @@ const tables: Record<string, Row[]> = {
     flipp_flyers: [
         { household_id: H, flyer_id: 8249434, merchant: 'Food Lion', merchant_logo: null, thumbnail: photo('#7a2a2a', '#e08070'), valid_from: iso(-4), valid_to: iso(3), item_count: 3, fetched_at: iso(0, 6) },
         { household_id: H, flyer_id: 8239019, merchant: 'Kroger', merchant_logo: null, thumbnail: photo('#2a4a2a', '#90c080'), valid_from: iso(-4), valid_to: iso(2), item_count: 3, fetched_at: iso(0, 6) },
+        { household_id: H, flyer_id: 8235736, merchant: 'ALDI', merchant_logo: null, thumbnail: photo('#1a3a6a', '#70a0e0'), valid_from: iso(-4), valid_to: iso(3), item_count: 2, fetched_at: iso(0, 6) },
+        { household_id: H, flyer_id: 8250001, merchant: 'Publix', merchant_logo: null, thumbnail: photo('#2a6a3a', '#80d090'), valid_from: iso(-4), valid_to: iso(1), item_count: 2, fetched_at: iso(0, 6) },
     ],
     flipp_items: [
         { household_id: H, item_id: 9001, flyer_id: 8249434, name: 'Tropical Fruit Bowl', brand: null, price_cents: 399, image_url: photo('#a8502a', '#e8a060'), valid_from: iso(-4), valid_to: iso(3) },
@@ -271,6 +273,10 @@ const tables: Record<string, Row[]> = {
         { household_id: H, item_id: 9004, flyer_id: 8239019, name: 'Boneless Skinless Chicken Breast, per lb', brand: 'Kroger', price_cents: 199, image_url: photo('#6a5a3a', '#d0b080'), valid_from: iso(-4), valid_to: iso(2) },
         { household_id: H, item_id: 9005, flyer_id: 8239019, name: 'Hass Avocados, 4 ct bag', brand: null, price_cents: 349, image_url: null, valid_from: iso(-4), valid_to: iso(2) },
         { household_id: H, item_id: 9006, flyer_id: 8239019, name: 'Sparkling Water, 12 pk', brand: 'LaCroix', price_cents: 499, image_url: null, valid_from: iso(-4), valid_to: iso(2) },
+        { household_id: H, item_id: 9007, flyer_id: 8235736, name: 'Cheddar Cheese Block, 8 oz', brand: 'Happy Farms', price_cents: 189, image_url: null, valid_from: iso(-4), valid_to: iso(3) },
+        { household_id: H, item_id: 9008, flyer_id: 8235736, name: 'Frozen Blueberries, 16 oz', brand: "Season's Choice", price_cents: 279, image_url: null, valid_from: iso(-4), valid_to: iso(3) },
+        { household_id: H, item_id: 9009, flyer_id: 8250001, name: 'Ribeye Steak, per lb', brand: 'Publix', price_cents: 999, image_url: photo('#6a2a2a', '#d08080'), valid_from: iso(-4), valid_to: iso(1) },
+        { household_id: H, item_id: 9010, flyer_id: 8250001, name: 'Orange Juice, 52 oz', brand: 'Publix', price_cents: 349, image_url: null, valid_from: iso(-4), valid_to: iso(1) },
     ],
     weekly_ad_items: [
         { id: 'wa1', household_id: H, product_id: '0001', department: 'Produce', name: 'Fresh Strawberries', brand: null, size: '1 lb', sale_cents: 199, regular_cents: 399, image_url: photo('#a8302a', '#e8705a'), link: 'https://www.kroger.com/search?query=Fresh%20Strawberries' },
@@ -734,7 +740,7 @@ function functionAnswer(name: string, body: Row): unknown {
             { fdcId: 1002, description: `${String(body.query)}, prepared`, dataType: 'Foundation', per100: { kcal: 180 } },
         ] };
     }
-    if (name === 'flipp-flyers') return { enabled: true, flyers: 2, items: 6, error: null };
+    if (name === 'flipp-flyers') return { enabled: true, flyers: 4, items: 10, error: null };
     if (name === 'nutrition-lookup') return { matches: [], failed: [], match: null };
     return null;
 }

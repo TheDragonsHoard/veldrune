@@ -90,17 +90,45 @@ export function flyersFrom(answer: unknown): FlippFlyer[] {
 }
 
 /**
- * The grocery flyers, optionally narrowed to the stores a household shops.
- * Matching ignores case and spacing, so "H.G. Hill" finds "H.G. Hill Food Stores".
+ * The grocery flyers, every store Flipp found. What a household sees is its own
+ * choice in the tab (`flipp_settings.merchants`), never a narrowing here: a
+ * household's store rows are the handful it listed (often only the one whose ad
+ * it picked), and cutting Flipp's answer down to them would hide every other chain.
  */
-export function groceryFlyers(flyers: FlippFlyer[], stores: readonly string[] = []): FlippFlyer[] {
-    const wanted = stores.map((s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean);
-    return flyers.filter((flyer) => {
-        if (!flyer.categories.some((c) => c.toLowerCase() === GROCERY_CATEGORY.toLowerCase())) return false;
-        if (wanted.length === 0) return true;
-        const name = flyer.merchant.toLowerCase().replace(/[^a-z0-9]/g, '');
-        return wanted.some((store) => name.includes(store) || store.includes(name));
-    });
+export function groceryFlyers(flyers: FlippFlyer[]): FlippFlyer[] {
+    return flyers.filter((flyer) =>
+        flyer.categories.some((c) => c.toLowerCase() === GROCERY_CATEGORY.toLowerCase()),
+    );
+}
+
+export interface FlyerWithItems<Item> {
+    flyer: FlippFlyer;
+    items: Item[];
+}
+
+/**
+ * One flyer per store. A store can send more than one book (ALDI and Publix each
+ * answered twice for 37203): the biggest one wins, then the one that runs latest,
+ * then the higher id, so the tab shows one chip per store.
+ */
+export function onePerMerchant<Item>(entries: FlyerWithItems<Item>[]): FlyerWithItems<Item>[] {
+    const best = new Map<string, FlyerWithItems<Item>>();
+    for (const entry of entries) {
+        const key = entry.flyer.merchant
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '');
+        const held = best.get(key);
+        if (!held || better(entry, held)) best.set(key, entry);
+    }
+    return [...best.values()];
+}
+
+function better<Item>(candidate: FlyerWithItems<Item>, held: FlyerWithItems<Item>): boolean {
+    if (candidate.items.length !== held.items.length) return candidate.items.length > held.items.length;
+    const candidateTo = candidate.flyer.validTo ? Date.parse(candidate.flyer.validTo) : 0;
+    const heldTo = held.flyer.validTo ? Date.parse(held.flyer.validTo) : 0;
+    if (candidateTo !== heldTo) return candidateTo > heldTo;
+    return candidate.flyer.id > held.flyer.id;
 }
 
 /**

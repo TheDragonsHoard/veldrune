@@ -25,7 +25,7 @@
   set_flipp_settings, which runs as the caller).
 */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { flyersFrom, groceryFlyers, itemsFrom, type FlippFlyer, type FlippItem } from '../_shared/flippRead.ts';
+import { flyersFrom, groceryFlyers, itemsFrom, onePerMerchant, type FlippFlyer, type FlippItem } from '../_shared/flippRead.ts';
 import { sameSecret } from '../_shared/secret.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
 
@@ -126,9 +126,14 @@ interface LookResult {
 }
 
 /**
- * One look for one household: the grocery flyers near its ZIP, narrowed to the
- * stores it shops, and their priced items. Replaces the household's rows in one
- * transaction, so a failure keeps the last good set.
+ * One look for one household: every grocery flyer near its ZIP, one per store,
+ * and their priced items. Replaces the household's rows in one transaction, so a
+ * failure keeps the last good set.
+ *
+ * Every store is saved, not just the ones the household already lists: the tab's
+ * "Stores to show" picker offers what Flipp has, so narrowing here to a
+ * household's handful of store rows (often only Kroger, from the ad) would hide
+ * every other chain from the picker.
  */
 async function look(admin: SupabaseClient, householdId: string): Promise<LookResult> {
     const settings = await householdSettings(admin, householdId);
@@ -143,13 +148,10 @@ async function look(admin: SupabaseClient, householdId: string): Promise<LookRes
         return { flyers: 0, items: 0, error: 'Add a ZIP code in Garden, then try again.' };
     }
 
-    const { data: storeRows } = await admin.from('stores').select('name').eq('household_id', householdId);
-    const stores = (storeRows ?? []).map((s) => String(s.name));
-
     let near: FlippFlyer[];
     try {
         const answer = await getJson(`${DATA}?locale=en&postal_code=${encodeURIComponent(zip)}&sid=${sessionId()}`);
-        near = groceryFlyers(flyersFrom(answer), stores);
+        near = groceryFlyers(flyersFrom(answer));
     } catch (err) {
         const message = err instanceof Error ? err.message : 'Flipp did not answer.';
         await admin.from('deal_runs').upsert({ household_id: householdId, flipp_error: message.slice(0, 300) });
@@ -172,7 +174,7 @@ async function look(admin: SupabaseClient, householdId: string): Promise<LookRes
         }
     });
 
-    const withItems = looked.filter((entry) => entry.items.length > 0);
+    const withItems = onePerMerchant(looked.filter((entry) => entry.items.length > 0));
     const error = failed ? `${failed} of ${chosen.length} flyers didn't answer.` : null;
 
     if (withItems.length === 0) {

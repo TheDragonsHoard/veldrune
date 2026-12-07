@@ -79,6 +79,11 @@ sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
   store, any member may ask, the row names who), and the tab lists what has
   been asked for. Asking cannot make Flipp carry a flyer, so the tab says it
   appears by itself once Flipp has it, rather than promising more.
+- **Every grocery flyer is saved, one per store.** The function never narrows
+  Flipp's answer to the household's own store rows: those are the handful it
+  listed (often only the one whose ad it picked), and cutting the answer to
+  them hid every other chain from the picker. A store that sends two books
+  (ALDI and Publix each did for 37203) keeps the one with the most items.
 - **Tables**: `flipp_settings` (the household's switch, ZIP and chosen stores),
   `flipp_flyers` (Flipp's flyer id, merchant, logo, thumbnail, valid from/to,
   item count) and `flipp_items` (flyer, Flipp's item id, name, brand, price in

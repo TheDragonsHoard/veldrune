@@ -74,6 +74,10 @@ export function PrivacyPage() {
                 <li>USDA FoodData Central: ingredient names, for nutrition.</li>
                 <li>Kroger: item names and your chosen Kroger store number, for deals and the weekly ad.</li>
                 <li>The USDA plant hardiness zone map: your household's ZIP code, and your own if you choose one for your weather. The National Weather Service: the map location of the household, of your own ZIP, or, if you choose "Where I am", of this device (rounded to about a kilometre, asked for by your browser first, and never saved), for frost warnings, houseplant advice and the weather on the overview.</li>
+                <li>
+                    Flipp: your household's ZIP code, for the stores' sale flyers on the Weekly ad tab, only after a Host
+                    turns flyers on. The flyers and their prices are Flipp's and the stores'.
+                </li>
                 <li>Wikidata: crop names, to find more varieties.</li>
                 <li>Your browser's speech recognition, when you use Say it on the shopping list: what you say. Chrome and Edge send the recording to Google or Microsoft to turn it into text; Safari may do it on your device. Veldrune only receives the words.</li>
                 <li>iNaturalist and GBIF: plant names you look up or add, and the names of the garden's crops, to find their full classification and photos.</li>

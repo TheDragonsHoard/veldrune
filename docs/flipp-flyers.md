@@ -1,0 +1,118 @@
+# Flipp flyers and deals
+
+Dec 7, 2026. What Flipp is, what was checked against the live service, what is
+built, and what it costs to keep true.
+
+## Status
+
+Built and working (Dec 7, 2026): the tables and functions
+(`20261207120000_flipp_flyers_phase68.sql`,
+`20261207130000_flipp_settings_revoke.sql` and
+`20261207140000_flipp_stores_phase69.sql`), the `flipp-flyers` Edge Function
+(deployed), and Shopping > Weekly ad > **Flyers near you**. Off until a Host
+turns it on.
+
+The daily refresh runs: `FLIPP_HOOK_SECRET` is set on the project, and
+`find-deals` — which pg_cron already runs every day at 12:00 UTC — calls
+`flipp-flyers` `{action:'all'}` at the end, with `x-flipp-secret`. That action
+refreshes every household with flyers on whose last look is over 20 hours old,
+so each household's flyers come back once a day without anyone pressing a
+button. The hand refresh (twice an hour per person) still works alongside it.
+
+## What Flipp is, and what flippscrape does
+
+Flipp is the flyer aggregator behind most grocery stores' weekly ad pages.
+`github.com/Kiizon/flippscrape` is a small Python script that calls two of
+Flipp's own JSON endpoints and writes a CSV. It is **not** a library: it holds
+two URLs, a 16-digit session id and a postal-code prompt. It also has **no
+licence file** (`license: null` on GitHub), so its code can't be copied into
+this repository. What it documents — the endpoints, and the shape of what they
+return — is all that is reused here, reimplemented in TypeScript
+(`supabase/functions/_shared/flippRead.ts`, re-exported for the app by
+`src/features/shopping/deals/flippRead.ts`).
+
+**This is an undocumented endpoint, and the data belongs to Flipp and the
+stores.** The script's own README says it is for educational use and to respect
+Flipp's terms. So the feature stays a switch that is off until the owner turns
+it on, sends nothing but a ZIP code, keeps its requests to one hand refresh an
+hour, and shows the merchant's own name and flyer thumbnail rather than storing
+or rehosting the artwork.
+
+## What was checked, live (Dec 7, 2026)
+
+| Check | Result |
+| --- | --- |
+| `GET https://flyers-ng.flippback.com/api/flipp/data?locale=en&postal_code=37203&sid=<16 digits>` | 200; 51 flyers, 12 of them filed under `Groceries` |
+| Same with `postal_code=M5V2H1` (Canada) | 200; the Canadian flyers |
+| Same with `postal_code=90210` | 200 |
+| Grocery stores returned for 37203 | Food Lion, Family Dollar, Publix, Costco, Kroger, ALDI, Sprouts — the stores this app already lists, so the Weekly ad tab gains real sales for the ones that only had links |
+| `GET …/flyers/<id>/flyer_items?locale=en&sid=…` | 200; a bare array of 231 items, each `{ id, flyer_id, name, brand, price: '3.99', cutout_image_url, valid_from, valid_to }` |
+| Flyer thumbnail (`thumbnail_url`) and item cutout image | 200, publicly fetchable |
+| Flyer **page** images | 403 — Flipp's page art is not served to outsiders, so there is no page-by-page viewer to build |
+
+The answer's own fields: a flyer has `id`, `merchant`, `merchant_logo`,
+`thumbnail_url`, `categories` (with `Groceries` on the grocery ones),
+`valid_from`, `valid_to`, and `path`. Items carry a price as a string, which is
+sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
+
+## How it works
+
+- **One new source, not a new Shopping page.** Shopping already has Deals
+  (`?tab=deals`) and Weekly ad (`?tab=ad`). Flipp is a second source for the
+  Weekly ad tab: "Flyers near you" sits above the Kroger listings, with a chip
+  per store flyer (merchant and item count), the flyer's thumbnail and dates,
+  and its priced items, each with Add to list — the same button the Kroger
+  cards use (`?flyer=<Flipp id>` keeps the open flyer across a refresh).
+- **Fetching is in an Edge Function**, like `find-deals`: `flipp-flyers` takes
+  the household's ZIP (its own, or the garden's), calls the two endpoints, and
+  replaces the household's rows in one transaction
+  (`replace_household_flipp()`). The browser never calls Flipp (CORS, and the
+  ZIP would then leave from every phone).
+- **The household picks its stores.** Flipp answers with every flyer near the
+  ZIP (a dozen grocery chains), which is not the same as the stores a household
+  shops. `flipp_settings.merchants` holds the stores it chose — the Host taps
+  chips under "Stores to show" and saves — and an empty list means every flyer,
+  which is how it behaves until someone picks. The function still saves every
+  grocery flyer, so switching a store on shows it at once.
+- **A store Flipp doesn't carry** can be asked for: the tab's "Don't see your
+  store?" form records it in `flipp_store_requests` (one row per household per
+  store, any member may ask, the row names who), and the tab lists what has
+  been asked for. Asking cannot make Flipp carry a flyer, so the tab says it
+  appears by itself once Flipp has it, rather than promising more.
+- **Tables**: `flipp_settings` (the household's switch, ZIP and chosen stores),
+  `flipp_flyers` (Flipp's flyer id, merchant, logo, thumbnail, valid from/to,
+  item count) and `flipp_items` (flyer, Flipp's item id, name, brand, price in
+  cents, image, valid dates). All three are select-only for members
+  (`is_active_member(household_id)`); only the function writes, and only the
+  Host changes the settings, through `set_flipp_settings()`. `deal_runs` keeps
+  when it last ran, how many flyers and items came back, and what failed.
+- **Refresh**: by hand, twice an hour per person, and off until the Host turns
+  it on with a ZIP. Turning it off deletes what was fetched.
+- **Privacy**: the Privacy page's "What leaves Veldrune" carries the Flipp line
+  (the household's ZIP, only after a Host turns flyers on).
+- **Sample data**: `tools/sample-data/supabaseStandIn.ts` answers the three
+  tables and the function, so the Weekly ad page check and axe scan cover the
+  section.
+- **Security tests**: `supabase/tests/security_rules.sql` proves a member reads
+  the flyers and items, a Manager can't turn them off, an outsider sees none
+  and can't insert, `replace_household_flipp()` is the service role's alone,
+  and nobody signed out can call `set_flipp_settings()`.
+
+## Still to do
+
+1. **Requests reach nobody yet.** `flipp_store_requests` records what a
+   household asked for and shows it back on the tab, but nothing tells the
+   owner a store was asked for. Turning that into an email needs the mail
+   provider the auth email already plans for (see `docs/auth-email.md`), and
+   the request could ride the same sender.
+2. **A store's page art** would need Flipp's own viewer; its page images answer
+   403, so the tab shows thumbnails and item cutouts only, as now.
+3. **Adding to the list under the household's store** goes through
+   `storeMatch.ts`, which pairs Flipp's merchant names with the household's
+   ("Walmart Supercenter" with "Walmart", "Sprouts Farmers Market" with
+   "Sprouts"). A chain the household names very differently will go on the list
+   without a store; the rules are one small file, easy to extend with an alias.
+4. **The daily call's budget**: `find-deals` waits up to two minutes for
+   `flipp-flyers`, which fetches each household's flyers in turn. At a few
+   households that is quick; if it ever grows past the function's wall clock,
+   the flyer refresh should move to its own cron entry.

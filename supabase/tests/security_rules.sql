@@ -169,6 +169,88 @@ begin
   insert into results (test, passed) values ('Owner can share their own rewards card', changed = 1);
   reset role;
 
+  -- ---------- Flipp flyers (flipp_flyers_phase68, Dec 7, 2026) ----------
+  -- Back to the owner: the rate-limit tests above end signed in
+  reset role;
+  perform set_config('request.jwt.claims', '{"role":"postgres"}', true);
+
+  -- A flyer and an item as the owner, then what each person may do with them
+  insert into flipp_settings (household_id, enabled) values (hid, true)
+    on conflict (household_id) do update set enabled = true;
+  insert into flipp_flyers (household_id, flyer_id, merchant, thumbnail, item_count)
+    values (hid, 900000001, 'Food Lion', 'https://example.invalid/flyer.jpg', 1);
+  insert into flipp_items (household_id, item_id, flyer_id, name, price_cents)
+    values (hid, 900000002, 900000001, 'Whole Milk', 249);
+  insert into flipp_store_requests (household_id, merchant, requested_by)
+    values (hid, 'Probe Market', ana);
+
+  insert into results (test, passed)
+    select 'The flyer was saved for the household', count(*) = 1
+      from flipp_flyers where household_id = hid;
+
+  -- A Manager (Mia) reads the flyers but has no Household settings, so she cannot
+  -- turn them off: only the Host can.
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A member sees the household''s flyers', count(*) = 1
+      from flipp_flyers where household_id = hid;
+  insert into results (test, passed)
+    select 'A member sees a flyer''s items', count(*) = 1
+      from flipp_items where household_id = hid;
+  begin
+    perform set_flipp_settings(hid, false, null);
+    insert into results (test, passed) values ('A member cannot turn flyers off', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot turn flyers off', true);
+  end;
+  begin
+    perform set_flipp_stores(hid, array['Food Lion']);
+    insert into results (test, passed) values ('A member cannot choose the flyer stores', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot choose the flyer stores', true);
+  end;
+  insert into results (test, passed)
+    select 'A member sees who asked for a store', count(*) = 1
+      from flipp_store_requests where household_id = hid;
+  begin
+    perform request_flipp_store(hid, 'Probe Store');
+    insert into results (test, passed) values ('A member can ask for a store', true);
+  exception when others then
+    insert into results (test, passed) values ('A member can ask for a store', false);
+  end;
+  reset role;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'An outsider sees no flyers', count(*) = 0 from flipp_flyers;
+  insert into results (test, passed)
+    select 'An outsider sees no flyer items', count(*) = 0 from flipp_items;
+  insert into results (test, passed)
+    select 'An outsider sees no store requests', count(*) = 0 from flipp_store_requests;
+  begin
+    perform request_flipp_store(hid, 'Outsider Store');
+    insert into results (test, passed) values ('An outsider cannot ask for a store', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot ask for a store', true);
+  end;
+  begin
+    insert into flipp_items (household_id, item_id, flyer_id, name, price_cents)
+      values (hid, 900000003, 900000001, 'Fake price', 1);
+    insert into results (test, passed) values ('Nobody writes flyer items directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody writes flyer items directly', true);
+  end;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Only the function replaces the flyers',
+           not has_function_privilege('authenticated', 'replace_household_flipp(uuid, jsonb, jsonb)', 'execute');
+  insert into results (test, passed)
+    select 'Nobody signed out can turn flyers on',
+           not has_function_privilege('anon', 'set_flipp_settings(uuid, boolean, text)', 'execute');
+
   -- =====================================================================
   -- Ana, the Host
   -- =====================================================================

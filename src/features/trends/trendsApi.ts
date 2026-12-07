@@ -3,7 +3,7 @@ import { asRows } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import type { TrendBill, TrendCook, TrendPurchase, TrendUse } from './trendsMath';
-import { localDay } from '../../lib/dates';
+import { localDay, localMonth } from '../../lib/dates';
 
 /** How far back trends look. */
 export const TREND_MONTHS = 12;
@@ -27,7 +27,7 @@ function windowStart(): Date {
  */
 export async function fetchTrendData(householdId: string): Promise<TrendData> {
     const since = windowStart();
-    const sinceDay = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, '0')}-01`;
+    const sinceDay = `${localMonth(since)}-01`;
     const today = new Date();
     const todayDay = localDay(today);
 

@@ -91,7 +91,7 @@ function CookNow({ householdId }: { householdId: string }) {
             <Stack gap="lg">
                 <header className="page-heading">
                     <p className="eyebrow">Kitchen</p>
-                    <h2>What can I make?</h2>
+                    <h1>What can I make?</h1>
                     <p className="muted">
                         Recipes from your book and the recipe library, checked against the pantry and what's ready in the garden,
                         for everyone in the household. Salt, pepper and oil are taken as given. Amounts aren't compared here; each

@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { formatMomentTime } from '../../lib/dates';
 import { revealRow } from '../../lib/listReveal';
 import { todayIso } from '../chores/choreUtils';
 import { pushOneOff } from '../chores/oneOffApi';
@@ -61,10 +62,6 @@ function nowTime(): string {
 /** True when the time is later than now, allowing for clocks that don't quite agree. */
 function isInTheFuture(time: Date): boolean {
     return time.getTime() > Date.now() + CLOCK_TOLERANCE_MS;
-}
-
-function formatTime(iso: string): string {
-    return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 /** The chore name used when a pet task is pushed, like "Luna: Morning pill". */
@@ -186,7 +183,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
 
             const prior = latestFor(routine.id);
             const who = nameOf(prior?.done_by ?? null);
-            const when = prior ? ` at ${formatTime(prior.done_at)}` : '';
+            const when = prior ? ` at ${formatMomentTime(prior.done_at)}` : '';
             const again = await confirm(
                 `${routine.title} was already logged today by ${who}${when}. Log it again anyway?`,
             );
@@ -227,7 +224,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                     label: draft.label,
                     note: draft.note.trim() || null,
                 }),
-            `${draft.label} logged for ${pet.name} at ${formatTime(doneAt.toISOString())}.`,
+            `${draft.label} logged for ${pet.name} at ${formatMomentTime(doneAt.toISOString())}.`,
         );
 
         if (ok) setDrafts((prev) => ({ ...prev, [pet.id]: blankDraft() }));
@@ -263,7 +260,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                         {usesLine(routine) && <span className="muted routine-row__detail">{usesLine(routine)}</span>}
                         {latest && (
                             <span className="muted routine-row__status">
-              Done by {nameOf(latest.done_by)} at {formatTime(latest.done_at)}
+              Done by {nameOf(latest.done_by)} at {formatMomentTime(latest.done_at)}
             </span>
                         )}
                         {pushed && (
@@ -410,7 +407,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
         const moreNames = medicalNames.length - shownNames.length;
 
         return (
-            <Card key={pet.id} elevated>
+            <section key={pet.id} className="section pet-card">
                 <Stack gap="md">
                     <header className="pet-head">
                         <div className="page-heading">
@@ -440,7 +437,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                             <ul className="list-reset feed-list">
                                 {feeds.map((log) => (
                                     <li key={log.id} className="feed-item">
-                                        <span className="feed-item__time">{formatTime(log.done_at)}</span>
+                                        <span className="feed-item__time">{formatMomentTime(log.done_at)}</span>
                                         <span className="feed-item__title">{log.title}</span>
                                         <span className="muted">by {nameOf(log.done_by)}</span>
                                         {log.note && <span className="muted">· {log.note}</span>}
@@ -496,15 +493,15 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                         <p className="muted">Nothing scheduled for {pet.name} today.</p>
                     )}
                 </Stack>
-            </Card>
+            </section>
         );
     }
 
     if (data.pets.length === 0) {
         return (
-            <Card elevated>
+            <section className="section">
                 <p className="muted">No pets yet. A manager can set them up from the Routines tab.</p>
-            </Card>
+            </section>
         );
     }
 

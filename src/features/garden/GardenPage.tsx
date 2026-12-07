@@ -1,5 +1,5 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { Alert, Card, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { Alert, Page, Spinner, Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { useGarden } from './gardenApi';
@@ -52,42 +52,34 @@ function GardenBoard({ householdId }: { householdId: string }) {
     const settings = data.settings;
 
     return (
-        <Stack gap="lg">
-            <Card elevated>
-                <Stack gap="sm">
-                    <header className="page-heading">
-                        <p className="eyebrow">The almanac</p>
-                        <h2>Garden</h2>
-                    </header>
-                    {settings ? (
-                        <div className="garden-place">
-                            <p className="garden-place__text">
-                                <strong>Zone {settings.zone ?? '?'}</strong> · ZIP {settings.zip}
-                                {settings.last_frost && settings.first_frost ? (
-                                    <>
-                                        {' '}
-                                        · Last spring frost about <strong>{monthDay(settings.last_frost)}</strong>, first fall frost about{' '}
-                                        <strong>{monthDay(settings.first_frost)}</strong>
-                                        {settings.frost_estimated ? ' (estimated from your zone)' : ''}
-                                    </>
-                                ) : (
-                                    ' · Frost is rare here'
-                                )}
-                            </p>
-                            {isHost && <LocationDialog householdId={householdId} settings={settings} />}
-                        </div>
-                    ) : isHost ? (
-                        <div className="garden-place">
-                            <p className="garden-place__text">
-                                Tell Veldrune where the garden is, and it will work out your growing zone, frost dates and what to plant when.
-                            </p>
-                            <LocationDialog householdId={householdId} settings={null} />
-                        </div>
+        <Page
+            eyebrow="The almanac"
+            title="Garden"
+            purpose="What to plant when, what's growing, and what the sky is doing."
+            frame="wide"
+            actions={isHost ? <LocationDialog householdId={householdId} settings={settings} /> : undefined}
+        >
+            {settings ? (
+                <p className="garden-place__text">
+                    <strong>Zone {settings.zone ?? '?'}</strong> · ZIP {settings.zip}
+                    {settings.last_frost && settings.first_frost ? (
+                        <>
+                            {' '}
+                            · Last spring frost about <strong>{monthDay(settings.last_frost)}</strong>, first fall frost about{' '}
+                            <strong>{monthDay(settings.first_frost)}</strong>
+                            {settings.frost_estimated ? ' (estimated from your zone)' : ''}
+                        </>
                     ) : (
-                        <Alert tone="info">The Host hasn't set where the garden is yet. Once they do, this tab fills in for your area.</Alert>
+                        ' · Frost is rare here'
                     )}
-                </Stack>
-            </Card>
+                </p>
+            ) : isHost ? (
+                <p className="section__note">
+                    Tell Veldrune where the garden is, and it will work out your growing zone, frost dates and what to plant when.
+                </p>
+            ) : (
+                <Alert tone="info">The Host hasn't set where the garden is yet. Once they do, this tab fills in for your area.</Alert>
+            )}
 
             <Tabs
                 label="Garden sections"
@@ -111,6 +103,6 @@ function GardenBoard({ householdId }: { householdId: string }) {
                     <MonthView householdId={householdId} data={data} />
                 )}
             </Tabs>
-        </Stack>
+        </Page>
     );
 }

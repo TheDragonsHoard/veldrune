@@ -9,11 +9,7 @@ import { CalendarPanel } from './CalendarPanel';
 export function CalendarPage() {
     return (
         <HouseholdShell>
-            {(household) => (
-                <div className="calendar-page">
-                    <CalendarPanel householdId={household.id} />
-                </div>
-            )}
+            {(household) => <CalendarPanel householdId={household.id} />}
         </HouseholdShell>
     );
 }

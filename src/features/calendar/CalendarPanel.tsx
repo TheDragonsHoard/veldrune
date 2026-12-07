@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ShareDialog } from '../messages/ShareDialog';
 import { RefreshIcon } from '../../components/icons';
-import { Alert, Button, Card, IconButton, NoticeBar, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, IconButton, NoticeBar, Page, Row, RowList, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { disclosureVariants, staggerContainer, staggerItem } from '../../lib/motion';
+import { disclosureVariants } from '../../lib/motion';
 import { useTimedNotice, type Notice } from '../../lib/useTimedNotice';
 import { AddEventForm } from './AddEventForm';
 import {
@@ -201,14 +201,13 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
     }
 
     return (
-        <Card elevated className="calendar-section">
-            <Stack gap="lg">
-                <header className="page-heading">
-                    <p className="eyebrow">Shared calendar</p>
-                    <h2>Household calendar</h2>
-                </header>
-
-                <div className="calendar-actions">
+        <Page
+            eyebrow="Shared calendar"
+            title="Calendar"
+            purpose="Everything the household has planned, and the days ahead."
+            frame="read"
+            actions={
+                <>
                     <IconButton
                         label="Refresh calendar"
                         size="md"
@@ -228,19 +227,25 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                             onError={(text) => syncMessage.show({ tone: 'error', text })}
                         />
                     )}
-                </div>
-
-                {isAdmin && <HostCalendarBar status={status} />}
+                </>
+            }
+        >
+            {isAdmin && <HostCalendarBar status={status} />}
 
                 <AnimatePresence initial={false}>
                     {showForm && (
                         <m.div
                             key="event-form"
+                            className="section"
                             variants={disclosureVariants}
                             initial="initial"
                             animate="animate"
                             exit="exit"
                         >
+                            <div className="section-head">
+                                <h2 className="section-head__title">Add an event</h2>
+                                <span className="section-head__figure">New</span>
+                            </div>
                             <AddEventForm householdId={householdId} onCreated={handleCreated} />
                         </m.div>
                     )}
@@ -262,28 +267,33 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                     onToday={() => handleSelect(today)}
                 />
 
-                <section className="day-panel" aria-label="Events on the selected day">
-                    <h3 className="day-panel__title">{formatDayLabel(selectedDate)}</h3>
+                <section className="section day-panel" aria-label="Events on the selected day">
+                    <div className="section-head">
+                        <h2 className="section-head__title">{formatDayLabel(selectedDate)}</h2>
+                    </div>
 
                     {actionError && <Alert tone="error">{actionError}</Alert>}
 
                     {selectedMeals.length > 0 && (
-                        <ul className="day-meals list-reset" aria-label="Meals planned">
+                        <RowList label="Meals planned">
                             {selectedMeals.map(({ meal, item }) => (
-                                <li key={item.id} className="day-meals__item">
-                                    <span className="day-meals__meal">{MEAL_LABELS[meal]}</span>
-                                    {item.recipe_id ? (
-                                        <Link to={`/h/${householdId}/kitchen/${item.recipe_id}`} className="link">
-                                            {item.title}
-                                        </Link>
-                                    ) : (
-                                        <Link to={`/h/${householdId}/kitchen?tab=meals&week=${selectedKey}`} className="link">
-                                            {item.title}
-                                        </Link>
-                                    )}
-                                </li>
+                                <Row
+                                    key={item.id}
+                                    title={
+                                        item.recipe_id ? (
+                                            <Link to={`/h/${householdId}/kitchen/${item.recipe_id}`} className="link">
+                                                {item.title}
+                                            </Link>
+                                        ) : (
+                                            <Link to={`/h/${householdId}/kitchen?tab=meals&week=${selectedKey}`} className="link">
+                                                {item.title}
+                                            </Link>
+                                        )
+                                    }
+                                    meta={MEAL_LABELS[meal]}
+                                />
                             ))}
-                        </ul>
+                        </RowList>
                     )}
 
                     {loading ? (
@@ -295,23 +305,15 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                             <p className="muted">Nothing on this day.</p>
                         )
                     ) : (
-                        <m.ul
-                            className="day-events list-reset"
-                            variants={staggerContainer}
-                            initial="initial"
-                            animate="animate"
-                        >
-                            {selectedEvents.map((event) => {
-                                return (
-                                    <m.li key={event.id} className={event.id === eventParam ? 'event-item event-item--shared' : 'event-item'} variants={staggerItem}>
-                                        <div className="event-item__body">
-                                            <span className="event-item__title">{event.title}</span>
-                                            <span className="event-item__time">
-                        {formatEventTime(event)}
-                      </span>
-                                        </div>
-
-                                        <div className="event-item__actions">
+                        <RowList label="Events">
+                            {selectedEvents.map((event) => (
+                                <Row
+                                    key={event.id}
+                                    className={event.id === eventParam ? 'ledger-row--current' : undefined}
+                                    title={event.title}
+                                    meta={formatEventTime(event)}
+                                    actions={
+                                        <>
                                             <ShareDialog kind="event" id={event.id} title={event.title} />
                                             {(event.created_by === myPersonId || canManageContent) && (
                                                 <Button
@@ -323,14 +325,13 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                                                     Delete
                                                 </Button>
                                             )}
-                                        </div>
-                                    </m.li>
-                                );
-                            })}
-                        </m.ul>
+                                        </>
+                                    }
+                                />
+                            ))}
+                        </RowList>
                     )}
                 </section>
-            </Stack>
-        </Card>
+        </Page>
     );
 }

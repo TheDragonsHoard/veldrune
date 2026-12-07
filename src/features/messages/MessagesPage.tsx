@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Spinner, Stack, Tabs } from '../../components/ui';
+import { ChevronLeftIcon } from '../../components/icons';
+import { Alert, Button, Page, Row, RowList, Spinner, Tabs } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -94,12 +95,12 @@ export function MessagesPage() {
     const incomingCount = connections.filter((c) => c.status === 'pending' && c.incoming).length;
 
     return (
-        <Stack gap="lg">
-            <header className="page-heading">
-                <p className="eyebrow">Connect</p>
-                <h1>Messages</h1>
-            </header>
-
+        <Page
+            eyebrow="Connect"
+            title="Messages"
+            purpose="Conversations with your household, and with the people you've connected to."
+            frame="wide"
+        >
             <Tabs
                 label="Message sections"
                 items={[
@@ -142,55 +143,59 @@ export function MessagesPage() {
                             {query ? (
                                 <MessageSearchResults query={query} inbox={inbox} activeMessageId={focusMessageId} />
                             ) : inbox.length === 0 ? (
-                                <p className="muted">
+                                <p className="empty-line">
                                     No conversations yet. Start one, or connect with someone first.
                                 </p>
                             ) : (
-                                <ul className="list-reset inbox-list">
+                                <RowList label="Conversations" className="inbox-list">
                                     {inbox.map((item) => {
                                         // The open conversation is being read, so it never shows a count
                                         const unread = item.id === conversationId ? 0 : item.unread;
 
                                         return (
-                                        <li key={item.id}>
-                                            <Link
-                                                to={`/messages/${item.id}`}
+                                            <Row
+                                                key={item.id}
                                                 className={cn(
-                                                    'inbox-item',
-                                                    item.id === conversationId && 'inbox-item--active',
-                                                    unread > 0 && 'inbox-item--unread',
+                                                    'inbox-row',
+                                                    unread > 0 && 'inbox-row--unread',
+                                                    item.id === conversationId && 'ledger-row--current',
                                                 )}
-                                                aria-label={unread > 0 ? `${item.label} ${unread} unread` : undefined}
-                                            >
-                                                <span className="inbox-item__top">
-                                                    <span className="inbox-item__label">{item.label}</span>
-                                                    {unread > 0 && (
+                                                title={
+                                                    <Link
+                                                        to={`/messages/${item.id}`}
+                                                        className="inbox-row__link"
+                                                        aria-label={unread > 0 ? `${item.label} ${unread} unread` : undefined}
+                                                    >
+                                                        {item.label}
+                                                    </Link>
+                                                }
+                                                meta={item.lastBody ?? 'No messages yet'}
+                                                figure={
+                                                    unread > 0 ? (
                                                         <span className="unread-badge" aria-hidden="true">
                                                             {unread > 99 ? '99+' : unread}
                                                         </span>
-                                                    )}
-                                                </span>
-                                                <span className="inbox-item__preview muted">
-                            {item.lastBody ?? 'No messages yet'}
-                          </span>
-                                            </Link>
-                                        </li>
+                                                    ) : undefined
+                                                }
+                                            />
                                         );
                                     })}
-                                </ul>
+                                </RowList>
                             )}
                         </aside>
 
                         <section className="thread-pane">
                             {conversationId && (
-                                <Link to={query ? `/messages?q=${encodeURIComponent(query)}` : '/messages'} className="link messages-back">
-                                    ← {query ? 'Search results' : 'All conversations'}
+                                <Link
+                                    to={query ? `/messages?q=${encodeURIComponent(query)}` : '/messages'}
+                                    className="link messages-back"
+                                >
+                                    <ChevronLeftIcon />
+                                    {query ? 'Search results' : 'All conversations'}
                                 </Link>
                             )}
                             {!conversationId ? (
-                                <Card>
-                                    <p className="muted">Pick a conversation to read it.</p>
-                                </Card>
+                                <p className="empty-line">Pick a conversation to read it.</p>
                             ) : !active || myPersonId === null ? (
                                 <Alert tone="error">That conversation isn't available to you.</Alert>
                             ) : (
@@ -207,6 +212,6 @@ export function MessagesPage() {
                     </div>
                 )}
             </Tabs>
-        </Stack>
+        </Page>
     );
 }

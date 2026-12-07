@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Stack } from '../../components/ui';
+import { Page } from '../../components/ui';
 import { CreateHouseholdForm } from './CreateHouseholdForm';
 import { rememberHousehold } from './lastHousehold';
 
@@ -12,13 +12,13 @@ export function NewHouseholdPage() {
     }
 
     return (
-        <Stack gap="xl">
-            <header className="page-heading">
-                <p className="eyebrow">New household</p>
-                <h1>Start another household</h1>
-                <p className="muted">Keep a separate calendar and lists for a different home or group.</p>
-            </header>
+        <Page
+            eyebrow="New household"
+            title="Start another household"
+            purpose="Keep a separate calendar and lists for a different home or group."
+            frame="read"
+        >
             <CreateHouseholdForm onCreated={handleCreated} />
-        </Stack>
+        </Page>
     );
 }

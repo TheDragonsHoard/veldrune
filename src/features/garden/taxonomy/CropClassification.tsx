@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Card, Spinner, Stack } from '../../../components/ui';
+import { Spinner, Stack } from '../../../components/ui';
 import { botanicalName, botanicalNames, fullClassification, italicRank } from './plantTaxa';
 import { useTaxonByName } from './plantTaxaApi';
 import { TaxonLadder } from './TaxonLadder';
@@ -12,14 +12,16 @@ import { TaxonLadder } from './TaxonLadder';
 export function CropClassification({ householdId, botanical }: { householdId: string; botanical: string }) {
     const names = botanicalNames(botanical).slice(0, 4);
     return (
-        <Card elevated className="crop-card">
+        <section className="section crop-card">
+            <div className="section-head">
+                <h2 className="section-head__title">Classification</h2>
+            </div>
             <Stack gap="sm">
-                <h3>Classification</h3>
                 {names.map((name) => (
                     <OneName key={name} householdId={householdId} name={name} several={names.length > 1} />
                 ))}
             </Stack>
-        </Card>
+        </section>
     );
 }
 

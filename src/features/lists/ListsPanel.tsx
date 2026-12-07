@@ -1,7 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ShareDialog } from '../messages/ShareDialog';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
+import {
+    Alert,
+    Button,
+    FormField,
+    Input,
+    Page,
+    Row,
+    RowList,
+    Spinner,
+    useConfirm,
+} from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { revealRow } from '../../lib/listReveal';
@@ -74,17 +84,13 @@ export function ListsPanel({ householdId }: { householdId: string }) {
         items.filter((i) => i.list_id === listId && !i.checked_at).length;
 
     return (
-        <Stack gap="lg">
-            <Card elevated>
-                <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">Shared</p>
-                        <h2>Lists</h2>
-                        <p className="muted">
-                            Anything that isn't a shopping trip: packing, errands, gift ideas.
-                        </p>
-                    </header>
-
+        <Page
+            eyebrow="Shopping"
+            title="Lists"
+            purpose="Anything that isn't a shopping trip: packing, errands, gift ideas."
+            frame="work"
+        >
+            <section className="section" aria-label="Your lists">
                     {error && <Alert tone="error">{error}</Alert>}
                     {actionError && <Alert tone="error">{actionError}</Alert>}
 
@@ -107,8 +113,7 @@ export function ListsPanel({ householdId }: { householdId: string }) {
                             ))}
                         </nav>
                     )}
-                </Stack>
-            </Card>
+            </section>
 
             {loading ? (
                 <div className="center">
@@ -127,7 +132,7 @@ export function ListsPanel({ householdId }: { householdId: string }) {
                     onDeleted={() => selectList(null)}
                 />
             )}
-        </Stack>
+        </Page>
     );
 }
 
@@ -222,8 +227,7 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
     }
 
     return (
-        <Card>
-            <Stack gap="md">
+        <section className="section" aria-labelledby={`list-${list.id}`}>
                 {renaming ? (
                     <RenameForm
                         initial={list.name}
@@ -237,7 +241,9 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                 ) : (
                     <div className="list-card__header">
                         <div className="list-card__title">
-                            <h3>{list.name}</h3>
+                            <h2 className="section-head__title" id={`list-${list.id}`}>
+                                {list.name}
+                            </h2>
                             <p className="muted list-card__scope">
                                 {priv ? 'Private. Only you can see this list.' : 'Shared with the household.'}
                             </p>
@@ -266,9 +272,9 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                 <AddItemForm onAdd={(text) => run(() => addListItem(list.id, text))} />
 
                 {items.length === 0 ? (
-                    <p className="muted">Nothing on this list yet.</p>
+                    <p className="empty-line">Nothing on this list yet.</p>
                 ) : (
-                    <ul className="list-reset shop-list">
+                    <RowList label={list.name}>
                         {[...open, ...checked].map((item) => (
                             <ListRow
                                 key={item.id}
@@ -278,7 +284,7 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                                 onDelete={() => run(() => deleteListItem(item.id))}
                             />
                         ))}
-                    </ul>
+                    </RowList>
                 )}
 
                 {ownsList && checked.length > 0 && (
@@ -288,8 +294,7 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                         </Button>
                     </div>
                 )}
-            </Stack>
-        </Card>
+        </section>
     );
 }
 
@@ -373,25 +378,28 @@ interface ListRowProps {
 function ListRow({ item, canDelete, onToggle, onDelete }: ListRowProps) {
     const done = Boolean(item.checked_at);
 
+    const inputId = `list-item-${item.id}`;
+
     return (
-        <li
+        <Row
             ref={revealRow}
-            className={cn('shop-item', done && 'shop-item--done')}
-        >
-            <label className="shop-item__check">
+            done={done}
+            leading={
                 <input
+                    id={inputId}
                     type="checkbox"
                     checked={done}
                     onChange={(e) => void onToggle(e.target.checked)}
                 />
-                <span className="shop-item__name">{item.text}</span>
-            </label>
-
-            {canDelete && (
-                <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
-                    Remove
-                </Button>
-            )}
-        </li>
+            }
+            title={<label htmlFor={inputId}>{item.text}</label>}
+            actions={
+                canDelete ? (
+                    <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
+                        Remove
+                    </Button>
+                ) : undefined
+            }
+        />
     );
 }

@@ -12,13 +12,15 @@
     align-items: start;
 }
 
+/* A card is a plate: the one place besides overlays where a frame is the point
+   (it may be cut out or stuck to a fridge), so it keeps a rule rather than a shadow. */
 .emergency-card {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 0;
     background: var(--color-surface);
     break-inside: avoid;
 }
@@ -207,9 +209,9 @@
     .app-header,
     .household-nav,
     .offline-bar,
-    .emergency-page__actions,
+    .page-head__actions,
     .emergency-card__badges button,
-    .emergency-intro,
+    .page-head__purpose,
     /* An open editor is never what someone meant to print */
     .dialog-overlay,
     [role='dialog'] {

@@ -1,4 +1,4 @@
-import { Alert, Card, Stack } from '../../components/ui';
+import { Alert, Stack } from '../../components/ui';
 import type { HouseholdPet } from '../garden/gardenApi';
 import { LIGHT_LABELS, type CareGuide } from './houseplantCare';
 import { describeEveryDays } from './houseplantMath';
@@ -10,9 +10,11 @@ const HUMIDITY: Record<string, string> = { low: 'Dry air is fine', average: 'Ord
 export function CareGuideCard({ guide, pets }: { guide: CareGuide; pets: HouseholdPet[] }) {
     const risky = pets.filter((p) => (p.species === 'dog' && guide.dogs === 'toxic') || (p.species === 'cat' && guide.cats === 'toxic'));
     return (
-        <Card elevated className="crop-card">
+        <section className="section crop-card">
+            <div className="section-head">
+                <h2 className="section-head__title">Care guide: {guide.name}</h2>
+            </div>
             <Stack gap="sm">
-                <h3>Care guide: {guide.name}</h3>
                 {risky.length > 0 && (
                     <Alert tone="error">
                         <strong>Toxic for {risky.map((p) => p.name).join(' and ')}.</strong> {guide.petNote} If a pet eats some, call your vet or the ASPCA Animal Poison
@@ -69,6 +71,6 @@ export function CareGuideCard({ guide, pets }: { guide: CareGuide; pets: Househo
                 </dl>
                 <p className="muted crop-tip">Tip: {guide.tip}</p>
             </Stack>
-        </Card>
+        </section>
     );
 }

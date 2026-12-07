@@ -192,7 +192,7 @@ export function RecipeBook({ householdId, householdName }: { householdId: string
         <Stack gap="lg">
             <header className="book-title">
                 <p className="book-title__owner">The {householdName}</p>
-                <h2 className="book-title__name">Recipe Book</h2>
+                <h1 className="book-title__name">Recipe Book</h1>
                 <span className="book-title__rule" aria-hidden="true" />
                 <p className="book-title__count">
                     {data.recipes.length} recipe{data.recipes.length === 1 ? '' : 's'} · {houseCount} house ·{' '}

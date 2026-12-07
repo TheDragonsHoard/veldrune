@@ -3,13 +3,15 @@
 
     npm run check:pages               every check, prints a report
     npm run check:pages -- --shots    also saves a screenshot of every page at every width
+    npm run check:pages -- --shots --dark   saves the same pages in the dark scheme
     npm run check:pages -- --headed   shows the browser while it runs
     npm run check:pages -- --build    checks a production build, split into files as deployed
 
   1. Pages: every page at phone, tablet and desktop width shows its main content,
      logs no errors, and doesn't scroll sideways.
-  2. Accessibility: every page at desktop width, in light and dark mode, scanned
-     with axe-core for WCAG 2.1 A and AA problems (contrast, labels, names, roles).
+  2. Accessibility: every page at desktop and phone width, in light and dark mode,
+     scanned with axe-core for WCAG 2.1 A and AA problems (contrast, labels, names,
+     roles). The phone pass covers the styles no desktop scan ever sees.
   3. Requests: clicks through a typical session (overview, then each section and back)
      and counts the database requests, so a change that adds requests shows up.
 
@@ -25,18 +27,22 @@ import { build, createServer, preview } from 'vite';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
 const SHOTS = args.has('--shots') ? path.join(here, 'shots') : null;
+/** Saves and checks the pages in the dark scheme, for looking at a night-time screen. */
+const DARK = args.has('--dark');
 
 /** Each page, and an element that only appears once its content has loaded. */
 const ALL_PAGES = [
     ['Dashboard', '/app', '.app-header'],
+    // The gate RequireAuth shows an account that hasn't opened its confirmation link
+    ['Confirm email', '/app?unconfirmed=1', '.auth-page'],
     ['Overview', '/h/h1', '.today-card'],
     ['Calendar', '/h/h1/calendar', '.calendar'],
     ['Forecast', '/h/h1/calendar/forecast', '.forecast-day'],
-    ['Shopping', '/h/h1/shopping', '.shop-item'],
-    ['Spending', '/h/h1/shopping?tab=spending', '.spend-hero'],
-    ['Deals', '/h/h1/shopping?tab=deals', '.deal-card'],
-    ['Weekly ad', '/h/h1/shopping?tab=ad', '.ad-card'],
-    ['Rewards', '/h/h1/shopping?tab=rewards', '.reward-card'],
+    ['Shopping', '/h/h1/shopping', '.ledger-row'],
+    ['Spending', '/h/h1/shopping?tab=spending', '.ledger-row'],
+    ['Deals', '/h/h1/shopping?tab=deals', '.ledger-row'],
+    ['Weekly ad', '/h/h1/shopping?tab=ad', '.ledger-row'],
+    ['Rewards', '/h/h1/shopping?tab=rewards', '.ledger-row'],
     ['Lists', '/h/h1/shopping?tab=lists', '.list-tab'],
     ['Lists (old link)', '/h/h1/lists', '.list-tab'],
     ['Kitchen overview', '/h/h1/kitchen', '.kitchen-overview'],
@@ -47,11 +53,12 @@ const ALL_PAGES = [
     ['What can I make', '/h/h1/kitchen/now', '.cook-now__filters'],
     ['Kitchen meals', '/h/h1/kitchen?tab=meals', '.meals-item'],
     ['Kitchen pantry', '/h/h1/kitchen?tab=pantry', '.pantry-item'],
-    ['Chores', '/h/h1/chores', '.tabs'],
-    ['Chore schedule', '/h/h1/chores?tab=schedule', '.tabs'],
+    ['Chores', '/h/h1/chores', '.ledger-row'],
+    ['Chore schedule', '/h/h1/chores?tab=schedule', '.page-head__title'],
+    ['Chore list', '/h/h1/chores?tab=list', '.ledger-row'],
     ['Pets', '/h/h1/pets', '.routine-row'],
     ['Pets manager', '/h/h1/pets?tab=pets', '.pet-manage'],
-    ['Pet routines', '/h/h1/pets?tab=routines', '.tabs'],
+    ['Pet routines', '/h/h1/pets?tab=routines', '.ledger-row'],
     ['Garden', '/h/h1/garden', '.garden-month-nav'],
     ['Garden calendar', '/h/h1/garden?tab=calendar', '.garden-bar'],
     ['Our garden', '/h/h1/garden?tab=garden', '.garden-planting'],
@@ -60,17 +67,17 @@ const ALL_PAGES = [
     ['Houseplants', '/h/h1/plants', '.plant-card'],
     ['Houseplant', '/h/h1/plants/hp1', '.plant-photos .made-it__thumb img'],
     ['Plant library', '/h/h1/plants/library/128931', '.taxon-ladder'],
-    ['Allowance', '/h/h1/chores?tab=allowance', '.allowance-balance'],
+    ['Allowance', '/h/h1/chores?tab=allowance', '.stat'],
     ['Home jobs', '/h/h1/chores?tab=home', '.home-job'],
-    ['Health', '/h/h1/health', '.med-dose'],
-    ['Health medicines', '/h/h1/health?tab=meds&meds=list', '.med-card'],
-    ['Health caregivers', '/h/h1/health?tab=meds&meds=care', '.med-care'],
-    ['Health journal', '/h/h1/health?tab=journal', '.health-journal'],
+    ['Health', '/h/h1/health', '.ledger-row'],
+    ['Health medicines', '/h/h1/health?tab=meds&meds=list', '.ledger-row'],
+    ['Health caregivers', '/h/h1/health?tab=meds&meds=care', '.ledger-row'],
+    ['Health journal', '/h/h1/health?tab=journal', '#journal-new'],
     ['Health visit summary', '/h/h1/health?tab=journal&summary=e1', '.visit-summary'],
     ['Health emergency', '/h/h1/health?tab=emergency', '.emergency-card'],
-    ['Meds (old link)', '/h/h1/meds', '.med-dose'],
+    ['Meds (old link)', '/h/h1/meds', '.ledger-row'],
     ['Messages', '/messages/cv1', '.bubble'],
-    ['Budget', '/h/h1/budget', '.budget-charge'],
+    ['Budget', '/h/h1/budget', '.budget-month-nav'],
     ['Budget balances', '/h/h1/budget?tab=balances', '.budget-owe'],
     ['Budget bills', '/h/h1/budget?tab=bills', '.budget-bill'],
     ['Trends', '/h/h1/budget?tab=trends', '.chart__columns'],
@@ -236,6 +243,8 @@ async function checkPages(context, base) {
 
     for (const [width, w, h] of WIDTHS) {
         await page.setViewportSize({ width: w, height: h });
+    // A device asking for dark: the theme follows it unless one was chosen on this device
+    await page.emulateMedia({ colorScheme: DARK ? 'dark' : 'light' });
         const line = [];
         for (const [name, url, selector] of PAGES) {
             errors = [];
@@ -259,7 +268,10 @@ async function checkPages(context, base) {
             if (overflow > 1) problems.push(`scrolls sideways by ${overflow}px`);
             for (const e of errors) problems.push(`error: ${e}`);
 
-            if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `${width}-${slug(name)}.png`), fullPage: true });
+            if (SHOTS) {
+                const suffix = DARK ? '-dark' : '';
+                await page.screenshot({ path: path.join(SHOTS, `${width}-${slug(name)}${suffix}.png`), fullPage: true });
+            }
             if (problems.length) failures.push({ name, width, problems });
             line.push(problems.length ? `✗ ${name}` : `✓ ${name}`);
         }
@@ -299,11 +311,21 @@ async function scanAccessibility(page) {
     return new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 }
 
-/** Every page in light and dark mode; problems grouped by rule, with where each was found. */
+const DESKTOP = { width: 1280, height: 900 };
+/** A modern phone: the narrow column where the phone styles apply. */
+const PHONE = { width: 390, height: 844 };
+
+/**
+ * Every page in light and dark mode, at desktop and phone width; problems grouped
+ * by rule, with where each was found. The phone pass matters because touch sizing,
+ * the single-pane lists and the phone header are styles no desktop scan ever sees.
+ * The same page is resized instead of reloaded, so the extra pass costs a scan, not
+ * a visit.
+ */
 async function checkAccessibility(browser, base) {
     const byRule = new Map();
     for (const scheme of ['light', 'dark']) {
-        const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1280, height: 900 } });
+        const context = await browser.newContext({ colorScheme: scheme, viewport: DESKTOP });
         await standInLibrary(context);
         await standInWeather(context);
         await standInPlants(context);
@@ -312,11 +334,17 @@ async function checkAccessibility(browser, base) {
             await page.goto(base + url);
             await page.waitForSelector(selector, { state: 'attached', timeout: 15000 }).catch(() => null);
             await settled(page);
-            const { violations } = await scanAccessibility(page);
-            for (const v of violations) {
-                const entry = byRule.get(v.id) ?? { help: v.help, impact: v.impact, where: [] };
-                for (const node of v.nodes.slice(0, 3)) entry.where.push(`${name} (${scheme}): ${node.target.join(' ')}`);
-                byRule.set(v.id, entry);
+            for (const [label, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+                await page.setViewportSize(viewport);
+                await settled(page);
+                const { violations } = await scanAccessibility(page);
+                for (const v of violations) {
+                    const entry = byRule.get(v.id) ?? { help: v.help, impact: v.impact, where: [] };
+                    for (const node of v.nodes.slice(0, 3)) {
+                        entry.where.push(`${name} (${label}, ${scheme}): ${node.target.join(' ')}`);
+                    }
+                    byRule.set(v.id, entry);
+                }
             }
         }
         await context.close();
@@ -344,13 +372,54 @@ async function checkEmergencyPrint(browser, base) {
             const text = card.querySelector('.emergency-card__list dd') ?? card.querySelector('.emergency-card__name');
             const style = (el) => (el ? getComputedStyle(el) : null);
             if (style(text)?.color !== 'rgb(0, 0, 0)') found.push(`card text is ${style(text)?.color}, not black`);
-            const intro = document.querySelector('.emergency-intro');
+            const intro = document.querySelector('.page-head__purpose');
             if (intro && style(intro).display !== 'none') found.push('the page description prints');
             const header = document.querySelector('.app-header');
             if (header && style(header).display !== 'none') found.push('the app header prints');
             if (style(card).breakInside !== 'avoid') found.push('a card may split across pages');
             const badge = card.querySelector('.emergency-badge');
             if (badge && style(badge).borderTopColor !== 'rgb(0, 0, 0)') found.push(`a badge border is ${style(badge).borderTopColor}`);
+            return found;
+        });
+        for (const problem of problems) failures.push(`${scheme}: ${problem}`);
+        await context.close();
+    }
+    return failures;
+}
+
+/**
+ * The printed visit summary is a page to take to a doctor: black on white in
+ * either theme, alone on the paper, and without its Back and Print buttons. The
+ * emergency card is checked the same way.
+ */
+async function checkVisitSummaryPrint(browser, base) {
+    const failures = [];
+    for (const scheme of ['light', 'dark']) {
+        const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1024, height: 900 } });
+        const page = await context.newPage();
+        await page.goto(`${base}/h/h1/health?tab=journal&summary=e1`);
+        await page.waitForSelector('.visit-summary', { timeout: 15000 }).catch(() => null);
+        await page.emulateMedia({ media: 'print' });
+        const problems = await page.evaluate(() => {
+            const summary = document.querySelector('.visit-summary');
+            if (!summary) return ['no visit summary showed'];
+            const found = [];
+            const style = (el) => (el ? getComputedStyle(el) : null);
+            const heading = summary.querySelector('h1');
+            if (style(heading)?.color !== 'rgb(0, 0, 0)') found.push(`the heading is ${style(heading)?.color}, not black`);
+            const entry = summary.querySelector('.visit-summary__list li');
+            if (entry && style(entry).color !== 'rgb(0, 0, 0)') found.push(`an entry is ${style(entry).color}, not black`);
+            if (style(summary).visibility !== 'visible') found.push('the summary is hidden on paper');
+            const actions = summary.querySelector('.visit-summary__actions');
+            if (actions && style(actions).display !== 'none') found.push('the Back and Print buttons print');
+            // Everything else on the page is off the paper, including the journal behind it
+            const behind = document.querySelector('.page-head');
+            if (behind && style(behind).visibility !== 'hidden') found.push('the page behind the summary prints');
+            const header = document.querySelector('.app-header');
+            if (header && style(header).visibility !== 'hidden') found.push('the app header prints');
+            if (style(document.body).backgroundColor !== 'rgb(255, 255, 255)') {
+                found.push(`the page is ${style(document.body).backgroundColor}, not white`);
+            }
             return found;
         });
         for (const problem of problems) failures.push(`${scheme}: ${problem}`);
@@ -373,7 +442,7 @@ async function countRequests(context, base) {
     };
     // A typical session: each main tab, then the kitchen's book and pantry
     for (const [name, selector] of [
-        ['Shopping', '.shop-item'],
+        ['Shopping', '.ledger-row'],
         ['Chores', '.tabs'],
         ['Kitchen', '.kitchen-overview'],
         ['Pets', '.routine-row'],
@@ -443,6 +512,7 @@ async function main() {
 
     let browser;
     let printProblems = [];
+    let summaryProblems = [];
     let deletionProblems = [];
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
@@ -466,7 +536,9 @@ async function main() {
             for (const p of f.problems) console.log(`      ${p}`);
         }
 
-        console.log(`\nAccessibility (${PAGES.length} pages, light and dark, WCAG 2.1 A and AA)`);
+        console.log(
+            `\nAccessibility (${PAGES.length} pages, desktop and phone, light and dark, WCAG 2.1 A and AA)`,
+        );
         const a11y = await checkAccessibility(browser, base);
         if (a11y.size === 0) console.log('  no problems found');
         for (const [id, v] of a11y) {
@@ -480,6 +552,11 @@ async function main() {
             printProblems = await checkEmergencyPrint(browser, base);
             if (printProblems.length === 0) console.log('  black on white, cards whole, chrome left off');
             for (const p of printProblems) console.log(`  ✗ ${p}`);
+
+            console.log('\nPrinted visit summary (light and dark, print media)');
+            summaryProblems = await checkVisitSummaryPrint(browser, base);
+            if (summaryProblems.length === 0) console.log('  black on white, alone on the page, buttons left off');
+            for (const p of summaryProblems) console.log(`  ✗ ${p}`);
         }
 
         if (!ONLY || ONLY.includes('account')) {
@@ -506,7 +583,7 @@ async function main() {
 
         if (retried.length) console.log(`\nShowed only after a reload: ${retried.join(', ')}`);
         if (SHOTS) console.log(`\nScreenshots: ${SHOTS}`);
-        const failed = failures.length + a11y.size + printProblems.length + deletionProblems.length;
+        const failed = failures.length + a11y.size + printProblems.length + summaryProblems.length + deletionProblems.length;
         console.log(failed ? `\n${failures.length} page check(s) and ${a11y.size} accessibility rule(s) failed.\n` : '\nAll page checks passed.\n');
         process.exitCode = failed ? 1 : 0;
     } finally {

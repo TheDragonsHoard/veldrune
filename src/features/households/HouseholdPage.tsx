@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { m } from 'motion/react';
+import { Page } from '../../components/ui';
 import { ChoresTile } from '../chores';
 import { ShoppingTile } from '../shopping';
 import { ReceiptTile } from '../shopping/receipts/ReceiptTile';
@@ -12,46 +14,57 @@ export function HouseholdPage() {
     return (
         <HouseholdShell>
             {(household) => (
-                <>
-                    <SetupGuide householdId={household.id} />
-                    <Overview householdId={household.id} />
-                </>
+                <Overview householdId={household.id} guidance={<SetupGuide householdId={household.id} />} />
             )}
         </HouseholdShell>
     );
 }
 
-/**
- * The overview (owner, Dec 2, 2026; reworked Dec 4, 2026): Today (weather, the
- * day's events, medicines and houseplant care) beside your chores, shopping and
- * Scan a receipt. The kitchen, with its own overview, is the Kitchen tab.
- */
-function Overview({ householdId }: { householdId: string }) {
-    return (
-        <m.section
-            className="overview"
-            aria-label="Today, your chores and shopping"
-            variants={staggerContainer}
-            initial="initial"
-            animate="animate"
-        >
-            <m.div className="overview-main" variants={staggerItem}>
-                <TodayCard householdId={householdId}>
-                    <CareToday householdId={householdId} compact />
-                </TodayCard>
-            </m.div>
+/** The date is the page's title: the overview is about this day. */
+function longToday(): string {
+    return new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
 
-            <div className="overview-side">
-                <m.div variants={staggerItem}>
-                    <ChoresTile householdId={householdId} />
+/**
+ * The overview (rebuilt Dec 6, 2026 on The Estate Ledger): the day itself — the
+ * weather, the calendar, medicines, houseplant care — in the page's one panel,
+ * beside ruled blocks for your chores, the shopping list and the receipt you
+ * have just scanned. The kitchen, with its own overview, is the Kitchen tab.
+ */
+function Overview({ householdId, guidance }: { householdId: string; guidance: ReactNode }) {
+    return (
+        <Page
+            frame="wide"
+            eyebrow="Today"
+            title={longToday()}
+            purpose="The day at a glance, and what needs doing."
+        >
+            {guidance}
+            <m.section
+                className="overview"
+                aria-label="The day, your chores and shopping"
+                variants={staggerContainer}
+                initial="initial"
+                animate="animate"
+            >
+                <m.div className="overview-main" variants={staggerItem}>
+                    <TodayCard householdId={householdId}>
+                        <CareToday householdId={householdId} compact />
+                    </TodayCard>
                 </m.div>
-                <m.div variants={staggerItem}>
-                    <ShoppingTile householdId={householdId} />
-                </m.div>
-                <m.div variants={staggerItem}>
-                    <ReceiptTile householdId={householdId} />
-                </m.div>
-            </div>
-        </m.section>
+
+                <div className="overview-side">
+                    <m.div variants={staggerItem}>
+                        <ChoresTile householdId={householdId} />
+                    </m.div>
+                    <m.div variants={staggerItem}>
+                        <ShoppingTile householdId={householdId} />
+                    </m.div>
+                    <m.div variants={staggerItem}>
+                        <ReceiptTile householdId={householdId} />
+                    </m.div>
+                </div>
+            </m.section>
+        </Page>
     );
 }

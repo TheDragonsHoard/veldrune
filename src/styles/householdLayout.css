@@ -54,10 +54,12 @@
 }
 
 /* First-run setup on the overview (SetupGuide.tsx) */
+/* First-run setup: a ruled block in the page, not a framed card on top of it */
 .setup-guide {
     display: grid;
     gap: var(--space-3);
-    margin-bottom: var(--space-5);
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .setup-guide__head {
@@ -69,136 +71,24 @@
 
 .setup-guide__head h2 {
     margin: 0;
-    font-size: var(--text-lg);
+    font-size: var(--text-h2);
 }
 
 .setup-guide__head p {
     margin: var(--space-1) 0 0;
 }
 
-.setup-guide__steps {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: var(--space-3) var(--space-5);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.setup-step {
-    display: flex;
-    gap: var(--space-2);
-    align-items: flex-start;
-}
-
 .setup-step__mark {
-    flex: none;
-    color: var(--color-text-muted);
+    display: inline-flex;
+    color: var(--color-ink-3);
     line-height: 1.4;
 }
 
-.setup-step--done .setup-step__mark {
-    color: var(--color-primary);
-}
-
-.setup-step__text {
-    display: grid;
-    gap: var(--space-1);
-}
-
-.setup-step__title {
-    font-weight: 600;
-}
-
-.setup-step--done .setup-step__title {
-    color: var(--color-text-muted);
-    font-weight: 400;
-}
-
-.setup-step__how {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-}
-
-/* ---------- The Calendar tab (Dec 4, 2026): the month calendar on its own ---------- */
-
-.calendar-page > .calendar-section,
-.calendar-page .calendar,
-.calendar-page .day-panel {
-    width: 100%;
-    max-width: none;
-    margin-inline: 0;
+.setup-step__mark--done {
+    color: var(--color-index);
 }
 
 /* ---------- The overview's Today card ---------- */
-
-.today-card__header { display: grid; gap: var(--space-1); }
-.today-card__header .eyebrow { margin: 0; }
-.today-card__date { margin: 0; font-size: var(--text-xl); }
-
-.today-weather {
-    display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-}
-
-/* The forecast block opens the full forecast, for the same spot */
-.today-weather__link {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-3);
-    color: inherit;
-    text-decoration: none;
-    border-radius: var(--radius-sm);
-}
-
-.today-weather__open {
-    width: fit-content;
-    color: var(--color-primary);
-    font-size: var(--text-sm);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-}
-
-.today-weather__link:hover .today-weather__words,
-.today-weather__link:hover .today-weather__open {
-    text-decoration: underline;
-}
-
-.today-weather__link:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 3px;
-}
-
-.today-weather--empty { display: block; }
-
-.today-weather__icon { font-size: 2rem; line-height: 1; color: var(--color-primary); }
-.today-weather__main { display: grid; gap: var(--space-1); min-width: 0; }
-.today-weather__temps { display: flex; flex-wrap: wrap; gap: var(--space-3); font-weight: 600; font-size: var(--text-lg); }
-.today-weather__words { overflow-wrap: anywhere; }
-.today-weather__place {
-    padding-left: calc(2rem + var(--space-3));
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
-}
-
-.today-weather__more {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    padding-left: calc(2rem + var(--space-3));
-    font-size: var(--text-sm);
-}
-
-@media (max-width: 600px) {
-    .today-weather__place,
-    .today-weather__more {
-        padding-left: 0;
-    }
-}
 
 .today-section { display: grid; gap: var(--space-2); }
 
@@ -219,36 +109,4 @@
     color: var(--color-gold-text);
 }
 
-.today-section__more { font-size: var(--text-sm); }
-
 .today-events { display: grid; gap: var(--space-1); }
-
-.today-event {
-    display: grid;
-    grid-template-columns: 6.5rem minmax(0, 1fr);
-    gap: var(--space-2);
-    align-items: baseline;
-}
-
-.today-event__time { font-size: var(--text-sm); color: var(--color-text-muted); }
-.today-event__title { overflow-wrap: anywhere; }
-
-.today-appointment {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
-    font-size: var(--text-sm);
-}
-
-.today-medicines {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    font-size: var(--text-sm);
-}
-
-.today-medicines__what {
-    overflow-wrap: anywhere;
-}

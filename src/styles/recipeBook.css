@@ -99,20 +99,16 @@
 
 /* ---------- Title page ---------- */
 
+/* The book's title page: engraved between two rules, not framed in a box */
 .book-title {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-2);
-    padding: var(--space-6) var(--space-4) var(--space-5);
+    padding: var(--space-6) 0 var(--space-5);
     text-align: center;
-    background: var(--color-surface);
-    border: var(--book-rule);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-    /* A second, inset rule gives the page a bound, framed look */
-    outline: 1px solid var(--color-border);
-    outline-offset: -0.6rem;
+    border-top: var(--book-rule);
+    border-bottom: var(--book-rule);
 }
 
 .book-title__owner {
@@ -129,6 +125,8 @@
     font-size: var(--text-3xl);
     font-weight: 600;
     letter-spacing: var(--tracking-display);
+    /* A book's own title is a name, not a section label: it keeps its case */
+    text-transform: none;
     color: var(--color-primary);
 }
 
@@ -169,10 +167,9 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    padding: var(--space-4) 0;
+    border-top: 1px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .book-filters__search .input {
@@ -187,37 +184,40 @@
     gap: var(--space-3);
 }
 
+/* A segmented filter keeps its choices, in the system's ruled voice */
 .book-filters__status {
     display: inline-flex;
+    gap: var(--space-3);
     margin-left: auto;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
-    overflow: hidden;
 }
 
 .book-toggle {
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-1) 0;
     font: inherit;
-    font-size: var(--text-sm);
-    color: var(--color-text);
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-2);
     background: transparent;
     border: none;
+    border-bottom: 2px solid transparent;
     cursor: pointer;
 }
 
-.book-toggle + .book-toggle {
-    border-left: 1px solid var(--color-border);
+.book-toggle:hover {
+    color: var(--color-ink);
 }
 
 .book-toggle--on,
 .book-toggle[data-state="active"] {
-    color: var(--color-on-primary);
-    background: var(--color-primary);
+    color: var(--color-index);
+    border-bottom-color: var(--color-index);
 }
 
 .book-toggle:focus-visible {
     outline: 2px solid var(--color-focus);
-    outline-offset: -2px;
+    outline-offset: 2px;
 }
 
 .book-filters__diets {
@@ -264,8 +264,7 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: var(--space-4) var(--space-3);
-    background: var(--color-surface);
+    padding: var(--space-3) 0;
     border-top: var(--book-rule);
     border-bottom: var(--book-rule);
 }
@@ -508,9 +507,12 @@
     overflow: hidden;
 }
 
+/* align-items keeps the fit badge a badge: a column would otherwise stretch it
+   across the whole plate, where it read as a band cut off by the rounded corners */
 .plate__footer {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: var(--space-1);
     margin-top: auto;
     padding-top: var(--space-2);
@@ -1062,10 +1064,9 @@
 
 .find-tabs {
     display: inline-flex;
+    gap: var(--space-3);
     align-self: center;
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
-    overflow: hidden;
+    border-bottom: 1px solid var(--color-rule-strong);
 }
 
 .find-panel {
@@ -1112,10 +1113,6 @@
 /* Library results look like the book's cards but aren't links */
 .plate--static:hover {
     transform: none;
-}
-
-.plate--static .plate__footer {
-    align-items: flex-start;
 }
 
 .find-review__head p {

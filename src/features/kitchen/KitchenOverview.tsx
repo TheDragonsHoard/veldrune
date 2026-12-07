@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Card } from '../../components/ui';
+import { Page, Row, RowList } from '../../components/ui';
 import { TodayMealsTile } from '../meals/TodayMealsTile';
 import { useRecipeBooks } from './booksApi';
 import { PantryQuickLink } from './PantryQuickLink';
@@ -11,18 +11,12 @@ function counted(n: number, one: string, many: string): string {
 }
 
 /**
- * The Kitchen tab's overview (owner, Dec 4, 2026): the three parts of the
- * kitchen at a glance, each a card that opens its section. Suggested meals
- * shows today's plan and dinner ideas, the recipe book its counts, and the
- * pantry what's stocked and low.
+ * The Kitchen tab's overview (owner, Dec 4, 2026): the kitchen's contents as a
+ * ledger index. Today's meals come first, then the recipe book, the ways to
+ * find a recipe and the pantry, each on its own rule (Dec 6, 2026, The Estate
+ * Ledger) rather than three identical raised cards.
  */
-export function KitchenOverview({
-    householdId,
-    householdName,
-}: {
-    householdId: string;
-    householdName: string;
-}) {
+export function KitchenOverview({ householdId }: { householdId: string }) {
     const { recipes, loading, error } = useRecipeRows(householdId);
     const { books } = useRecipeBooks(householdId);
     const house = recipes.filter((recipe) => recipe.status === 'house').length;
@@ -35,63 +29,95 @@ export function KitchenOverview({
     } else if (recipes.length === 0) {
         bookLine = 'The pages are blank. Add your first recipe.';
     } else {
-        const parts = [
-            counted(recipes.length, 'recipe', 'recipes'),
-            `${house} house`,
-            `${recipes.length - house} to try`,
-        ];
-        if (books.length > 0) parts.push(counted(books.length, 'book', 'books'));
-        bookLine = parts.join(' · ');
+        bookLine = [counted(house, 'house recipe', 'house recipes'), counted(recipes.length - house, 'to try', 'to try')].join(' · ');
+        if (books.length > 0) bookLine += ` · ${counted(books.length, 'book', 'books')}`;
     }
 
     return (
-        <section className="kitchen-overview" aria-labelledby="kitchen-overview-title">
-            <header className="kitchen-overview__head">
-                <p className="eyebrow">Kitchen</p>
-                <h2 id="kitchen-overview-title">The {householdName} kitchen</h2>
-                <p className="muted">
-                    What's cooking today, what's in the pantry, and the whole recipe book.
-                </p>
-            </header>
-
-            <div className="kitchen-overview__grid">
-                <div className="kitchen-overview__main">
-                    <TodayMealsTile householdId={householdId} />
+        <Page
+            className="kitchen-overview"
+            eyebrow="Kitchen"
+            title="Overview"
+            purpose="What's cooking today, what's in the pantry, and the whole recipe book."
+        >
+            <section className="section" aria-labelledby="kitchen-today">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="kitchen-today">
+                        Suggested meals
+                    </h2>
+                    <Link to={`/h/${householdId}/kitchen?tab=meals`} className="link">
+                        Plan the week
+                    </Link>
                 </div>
+                <TodayMealsTile householdId={householdId} />
+            </section>
 
-                <div className="kitchen-overview__side">
-                    <Card elevated>
-                        <p className="eyebrow">Recipes</p>
-                        <h3>Recipe book</h3>
-                        <p className="muted">{bookLine}</p>
-                        <Link to={`/h/${householdId}/kitchen?tab=book`} className="link">
-                            Open the recipe book
-                        </Link>
-                    </Card>
+            <section className="section" aria-labelledby="kitchen-book">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="kitchen-book">
+                        The recipe book
+                    </h2>
+                    {!loading && !error && (
+                        <span className="section-head__figure">{counted(recipes.length, 'recipe', 'recipes')}</span>
+                    )}
+                </div>
+                <p className="section__note">{bookLine}</p>
+                <RowList label="The recipe book">
+                    <Row
+                        title={
+                            <Link to={`/h/${householdId}/kitchen?tab=book`} className="link">
+                                Open the recipe book
+                            </Link>
+                        }
+                        meta="Contents by course, every plate, and your own books"
+                    />
+                </RowList>
+            </section>
 
-                    <Card elevated>
-                        <p className="eyebrow">Find more</p>
-                        <h3>Find a recipe</h3>
-                        <p className="muted">
-                            Search the web for a recipe and save it to one of your books, browse the
-                            free recipe library, or see what the pantry can make.
-                        </p>
-                        <div className="kitchen-overview__links">
+            <section className="section" aria-labelledby="kitchen-find">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="kitchen-find">
+                        Find a recipe
+                    </h2>
+                </div>
+                <RowList label="Find a recipe">
+                    <Row
+                        title={
                             <Link to={`/h/${householdId}/kitchen/find?tab=web`} className="link">
                                 Search the web
                             </Link>
+                        }
+                        meta="A link, or the Save to Veldrune bookmarklet, reviewed before it's saved"
+                    />
+                    <Row
+                        title={
                             <Link to={`/h/${householdId}/kitchen/find`} className="link">
                                 Recipe library
                             </Link>
+                        }
+                        meta="Free recipes from TheMealDB, opened for review"
+                    />
+                    <Row
+                        title={
                             <Link to={`/h/${householdId}/kitchen/now`} className="link">
                                 What can I make?
                             </Link>
-                        </div>
-                    </Card>
+                        }
+                        meta="Recipes the pantry nearly covers"
+                    />
+                </RowList>
+            </section>
 
-                    <PantryQuickLink householdId={householdId} />
+            <section className="section" aria-labelledby="kitchen-pantry">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="kitchen-pantry">
+                        Pantry
+                    </h2>
                 </div>
-            </div>
-        </section>
+                <RowList label="Pantry">
+                    <PantryQuickLink householdId={householdId} />
+                </RowList>
+            </section>
+        </Page>
     );
 }

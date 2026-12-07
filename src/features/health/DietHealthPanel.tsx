@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import { Alert, Button, Card, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { ConditionSearch } from './ConditionSearch';
 import { refreshAllProfiles, saveDiet, saveHealth, useProfiles, type MemberProfile } from './healthApi';
@@ -19,41 +19,41 @@ export function DietHealthPanel({ householdId }: { householdId: string }) {
     const { profiles, loading, error } = useProfiles(householdId);
 
     return (
-        <Card elevated>
-            <Stack gap="md">
-                <header className="page-heading">
-                    <p className="eyebrow">Tailoring</p>
-                    <h2>Diet and health</h2>
-                    <p className="muted">
-                        Diets and allergies are shared with the household so whoever cooks can plan. Health conditions stay private unless you share
-                        them. They tailor recipes, the meal plan and the garden.
-                    </p>
-                </header>
-                {error && <Alert tone="error">{error}</Alert>}
-                {loading ? (
-                    <Spinner />
-                ) : (
-                    <ul className="list-reset diet-people">
-                        {profiles.map((p) => (
-                            <li key={p.personId} className="diet-person">
-                                <div className="diet-person__head">
-                                    <strong>
-                                        {p.name}
-                                        {p.isSelf ? ' (you)' : ''}
-                                    </strong>
-                                    {p.canEdit && <ProfileDialog profile={p} />}
-                                </div>
-                                <Summary profile={p} />
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                <p className="muted diet-disclaimer">
-                    Veldrune reads ingredient names, so it can miss what only a label shows (gluten in a broth, say). For allergies and medical diets,
-                    check labels, and follow your doctor or dietitian.
-                </p>
-            </Stack>
-        </Card>
+        <section className="section" aria-labelledby="manage-diet">
+            <header className="section-head">
+                <h2 id="manage-diet" className="section-head__title">Diet and health</h2>
+                <span className="section-head__figure">
+                    {profiles.length === 1 ? '1 person' : `${profiles.length} people`}
+                </span>
+            </header>
+            <p className="section__note">
+                Diets and allergies are shared with the household so whoever cooks can plan. Health conditions stay private unless you share
+                them. They tailor recipes, the meal plan and the garden.
+            </p>
+            {error && <Alert tone="error">{error}</Alert>}
+            {loading ? (
+                <Spinner />
+            ) : (
+                <ul className="list-reset diet-people">
+                    {profiles.map((p) => (
+                        <li key={p.personId} className="diet-person">
+                            <div className="diet-person__head">
+                                <strong>
+                                    {p.name}
+                                    {p.isSelf ? ' (you)' : ''}
+                                </strong>
+                                {p.canEdit && <ProfileDialog profile={p} />}
+                            </div>
+                            <Summary profile={p} />
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <p className="muted diet-disclaimer">
+                Veldrune reads ingredient names, so it can miss what only a label shows (gluten in a broth, say). For allergies and medical diets,
+                check labels, and follow your doctor or dietitian.
+            </p>
+        </section>
     );
 }
 

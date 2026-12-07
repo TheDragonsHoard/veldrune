@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
-import { Card } from '../../components/ui';
+import { Page } from '../../components/ui';
 
 /*
   The public introduction, /welcome: what Veldrune is, what it keeps, and why it's
   safe to invite people to. Keep it true to PrivacyPage: when a feature or a free
-  service changes, update the card or the note here too.
+  service changes, update the list or the note here too.
+
+  Laid out as the ledger's first page (Dec 6, 2026): one title, ruled lists, no
+  frames around each feature.
 */
 
 const FEATURES = [
@@ -77,14 +80,15 @@ const QUESTIONS = [
 
 export function WelcomePage() {
     return (
-        <article className="welcome">
-            <header className="welcome__hero">
-                <p className="eyebrow">For families, roommates and multigenerational homes</p>
-                <h1>One calm place for everything your household runs on.</h1>
-                <p className="welcome__lede">
-                    Veldrune brings the calendar, the shopping list, the recipe book, the chores, the pets, the
-                    garden, the budget and the messages into one home — and keeps them private to your household.
-                </p>
+        <div className="welcome">
+            <Page
+                eyebrow="For families, roommates and multigenerational homes"
+                title="One calm place for everything your household runs on."
+                purpose="Veldrune brings the calendar, the shopping list, the recipe book, the chores, the pets, the garden, the budget and the messages into one home — and keeps them private to your household."
+                frame="read"
+            >
+                {/* Under the lede, not beside the title: two long buttons would
+                    squeeze a large title into a column */}
                 <div className="welcome__actions">
                     <Link className="btn btn--primary btn--lg" to="/app">
                         Open Veldrune
@@ -94,112 +98,112 @@ export function WelcomePage() {
                     </Link>
                 </div>
                 <p className="welcome__note">Free to use. No ads, no tracking, and no selling your information.</p>
-            </header>
 
-            <section aria-labelledby="welcome-everything">
-                <h2 id="welcome-everything">Everything a household juggles, in one place.</h2>
-                <div className="welcome-grid">
-                    {FEATURES.map((feature) => (
-                        <Card key={feature.title}>
-                            <h3>{feature.title}</h3>
-                            <p className="muted">{feature.text}</p>
-                        </Card>
-                    ))}
-                </div>
-            </section>
+                <section className="welcome-section" aria-labelledby="welcome-everything">
+                    <h2 id="welcome-everything">Everything a household juggles, in one place.</h2>
+                    <ul className="list-reset welcome-list">
+                        {FEATURES.map((feature) => (
+                            <li key={feature.title} className="welcome-item">
+                                <h3>{feature.title}</h3>
+                                <p>{feature.text}</p>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
 
-            <section aria-labelledby="welcome-private">
-                <h2 id="welcome-private">Your household’s business stays your household’s.</h2>
-                <ul>
-                    <li>
-                        What you add is seen by your household, as the roles and permissions the Host sets allow.
-                        Private lists, rewards cards and health conditions are yours alone unless you share them.
-                    </li>
-                    <li>
-                        These rules are enforced by the database itself, not just hidden in the app, and they’re tested
-                        automatically.
-                    </li>
-                    <li>
-                        No ads, no selling or renting your information, and no tracking across other sites. A few free
-                        services are asked a question when a feature needs it — a barcode, a ZIP code, a plant name — and
-                        they’re never told who is asking. The{' '}
+                <section className="welcome-section" aria-labelledby="welcome-private">
+                    <h2 id="welcome-private">Your household’s business stays your household’s.</h2>
+                    <ul>
+                        <li>
+                            What you add is seen by your household, as the roles and permissions the Host sets allow.
+                            Private lists, rewards cards and health conditions are yours alone unless you share them.
+                        </li>
+                        <li>
+                            These rules are enforced by the database itself, not just hidden in the app, and they’re tested
+                            automatically.
+                        </li>
+                        <li>
+                            No ads, no selling or renting your information, and no tracking across other sites. A few free
+                            services are asked a question when a feature needs it — a barcode, a ZIP code, a plant name — and
+                            they’re never told who is asking. The{' '}
+                            <Link className="link" to="/privacy">
+                                Privacy page
+                            </Link>{' '}
+                            lists every one.
+                        </li>
+                        <li>Download everything about you, or delete your account, at any time on the Account page.</li>
+                    </ul>
+                </section>
+
+                <section className="welcome-section" aria-labelledby="welcome-free">
+                    <h2 id="welcome-free">Free to use, and free of ads.</h2>
+                    <p>
+                        The data behind the weather, nutrition, recipes, deals and plant guides comes from free public
+                        services: the National Weather Service and the USDA plant hardiness zone map, Open Food Facts and Open
+                        Prices, TheMealDB, USDA FoodData Central, iNaturalist, GBIF and Wikidata, Kroger’s free official API,
+                        and each store’s own weekly ad page. No ad networks, and no paid search.
+                    </p>
+                </section>
+
+                <section className="welcome-section" aria-labelledby="welcome-where">
+                    <h2 id="welcome-where">On your phone, and on a bad signal.</h2>
+                    <ul>
+                        <li>Add Veldrune to your home screen and it opens full screen, like an app.</li>
+                        <li>
+                            It keeps working offline: pages you’ve opened still read, and shopping list ticks are saved and
+                            sent when the signal returns.
+                        </li>
+                        <li>
+                            Turn on phone notifications for messages, chores, bills, appointments, frost warnings and more —
+                            and choose exactly what buzzes.
+                        </li>
+                    </ul>
+                </section>
+
+                <section className="welcome-section" aria-labelledby="welcome-how">
+                    <h2 id="welcome-how">How it works</h2>
+                    <ol className="welcome-steps">
+                        {STEPS.map((step) => (
+                            <li key={step}>{step}</li>
+                        ))}
+                    </ol>
+                </section>
+
+                <section className="welcome-section" aria-labelledby="welcome-questions">
+                    <h2 id="welcome-questions">Questions</h2>
+                    <ul className="list-reset welcome-list">
+                        {QUESTIONS.map((item) => (
+                            <li key={item.question} className="welcome-item">
+                                <h3>{item.question}</h3>
+                                <p>{item.answer}</p>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+
+                <footer className="welcome__footer">
+                    <p>Ready when you are.</p>
+                    <div className="welcome__actions">
+                        <Link className="btn btn--primary btn--md" to="/app">
+                            Open Veldrune
+                        </Link>
+                        <Link className="btn btn--ghost btn--md" to="/contact">
+                            Contact
+                        </Link>
+                    </div>
+                    <p className="welcome__note">
+                        See also the{' '}
                         <Link className="link" to="/privacy">
-                            Privacy page
+                            Privacy
                         </Link>{' '}
-                        lists every one.
-                    </li>
-                    <li>Download everything about you, or delete your account, at any time on the Account page.</li>
-                </ul>
-            </section>
-
-            <section aria-labelledby="welcome-free">
-                <h2 id="welcome-free">Free to use, and free of ads.</h2>
-                <p>
-                    The data behind the weather, nutrition, recipes, deals and plant guides comes from free public
-                    services: the National Weather Service and the USDA plant hardiness zone map, Open Food Facts and Open
-                    Prices, TheMealDB, USDA FoodData Central, iNaturalist, GBIF and Wikidata, Kroger’s free official API,
-                    and each store’s own weekly ad page. No ad networks, and no paid search.
-                </p>
-            </section>
-
-            <section aria-labelledby="welcome-where">
-                <h2 id="welcome-where">On your phone, and on a bad signal.</h2>
-                <ul>
-                    <li>Add Veldrune to your home screen and it opens full screen, like an app.</li>
-                    <li>
-                        It keeps working offline: pages you’ve opened still read, and shopping list ticks are saved and
-                        sent when the signal returns.
-                    </li>
-                    <li>
-                        Turn on phone notifications for messages, chores, bills, appointments, frost warnings and more —
-                        and choose exactly what buzzes.
-                    </li>
-                </ul>
-            </section>
-
-            <section aria-labelledby="welcome-how">
-                <h2 id="welcome-how">How it works</h2>
-                <ol className="welcome-steps">
-                    {STEPS.map((step) => (
-                        <li key={step}>{step}</li>
-                    ))}
-                </ol>
-            </section>
-
-            <section aria-labelledby="welcome-questions">
-                <h2 id="welcome-questions">Questions</h2>
-                <div className="welcome-faq">
-                    {QUESTIONS.map((item) => (
-                        <div key={item.question}>
-                            <h3>{item.question}</h3>
-                            <p className="muted">{item.answer}</p>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            <footer className="welcome__footer">
-                <p>Ready when you are.</p>
-                <div className="welcome__actions">
-                    <Link className="btn btn--primary" to="/app">
-                        Open Veldrune
-                    </Link>
-                    <Link className="btn btn--ghost" to="/contact">
-                        Contact
-                    </Link>
-                </div>
-                <p className="welcome__note">
-                    See also the{' '}
-                    <Link className="link" to="/privacy">
-                        Privacy
-                    </Link>{' '}
-                    and{' '}
-                    <Link className="link" to="/terms">
-                        Terms
-                    </Link>
-                    .
-                </p>
-            </footer>
-        </article>
+                        and{' '}
+                        <Link className="link" to="/terms">
+                            Terms
+                        </Link>
+                        .
+                    </p>
+                </footer>
+            </Page>
+        </div>
     );
 }

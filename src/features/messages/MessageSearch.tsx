@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SearchIcon } from '../../components/icons';
-import { Alert, Input, Spinner } from '../../components/ui';
+import { Alert, Input, Row, RowList, Spinner } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
 import type { InboxItem } from './messagesApi';
@@ -75,29 +75,31 @@ export function MessageSearchResults({ query, inbox, activeMessageId }: { query:
     const hits = data ?? [];
     return (
         <div className="search-results">
-            <p className="muted search-results__count" aria-live="polite">
+            <p className="section__note search-results__count" aria-live="polite">
                 {hits.length === 0 ? 'No messages match.' : hits.length === 50 ? 'The 50 newest matches' : `${hits.length} match${hits.length === 1 ? '' : 'es'}`}
             </p>
-            <ul className="list-reset inbox-list">
+            <RowList label="Search results" className="search-results__list">
                 {hits.map((hit) => (
-                    <li key={hit.id}>
-                        <Link
-                            to={`/messages/${hit.conversation_id}?q=${encodeURIComponent(query)}&m=${hit.id}`}
-                            className={cn('inbox-item', hit.id === activeMessageId && 'inbox-item--active')}
-                        >
-                            <span className="inbox-item__top">
-                                <span className="inbox-item__label">{labels.get(hit.conversation_id) ?? 'Conversation'}</span>
-                                <span className="muted search-results__when">
-                                    {new Date(hit.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                                </span>
+                    <Row
+                        key={hit.id}
+                        className={cn('search-result', hit.id === activeMessageId && 'ledger-row--current')}
+                        title={
+                            <Link
+                                to={`/messages/${hit.conversation_id}?q=${encodeURIComponent(query)}&m=${hit.id}`}
+                                className="search-result__link"
+                            >
+                                {labels.get(hit.conversation_id) ?? 'Conversation'}
+                            </Link>
+                        }
+                        meta={<Highlighted text={snippet(hit.body, query)} query={query} />}
+                        figure={
+                            <span className="search-results__when">
+                                {new Date(hit.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                             </span>
-                            <span className="search-results__text">
-                                <Highlighted text={snippet(hit.body, query)} query={query} />
-                            </span>
-                        </Link>
-                    </li>
+                        }
+                    />
                 ))}
-            </ul>
+            </RowList>
         </div>
     );
 }

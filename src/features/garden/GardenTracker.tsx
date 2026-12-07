@@ -1,9 +1,8 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, DialogCloseButton, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Row, RowList, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { cn } from '../../lib/cn';
 import {
     addCrop,
     addPlanting,
@@ -58,59 +57,59 @@ export function GardenTracker({ householdId, data }: GardenTrackerProps) {
     const unbedded = data.plantings.filter((p) => !p.bed_id || !data.beds.some((b) => b.id === p.bed_id));
 
     return (
-        <Stack gap="lg">
+        <>
             {error && <Alert tone="error">{error}</Alert>}
 
-            <Card elevated>
-                <Stack gap="sm">
-                    <h3>Crops we grow</h3>
-                    <p className="muted">These decide the jobs on This month and the garden reminders. Tap to add or remove.</p>
-                    <ul className="list-reset garden-crops" aria-label="Crops">
-                        {CROPS.map((crop) => {
-                            const ours = data.crops.includes(crop.key);
-                            return (
-                                <li key={crop.key}>
-                                    <button
-                                        type="button"
-                                        className={cn('garden-crop', ours && 'garden-crop--ours')}
-                                        aria-pressed={ours}
-                                        onClick={() => void run(() => (ours ? removeCrop(householdId, crop.key) : addCrop(householdId, crop.key)))}
-                                    >
-                                        {crop.name}
-                                    </button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </Stack>
-            </Card>
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">Crops we grow</h2>
+                    <span className="section-head__figure">{data.crops.length}</span>
+                </div>
+                <p className="section__note">These decide the jobs on This month and the garden reminders. Tap to add or remove.</p>
+                <ul className="list-reset garden-crops" aria-label="Crops">
+                    {CROPS.map((crop) => {
+                        const ours = data.crops.includes(crop.key);
+                        return (
+                            <li key={crop.key}>
+                                <button
+                                    type="button"
+                                    className={ours ? 'garden-crop garden-crop--ours' : 'garden-crop'}
+                                    aria-pressed={ours}
+                                    onClick={() => void run(() => (ours ? removeCrop(householdId, crop.key) : addCrop(householdId, crop.key)))}
+                                >
+                                    {crop.name}
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
 
-            <div className="garden-card-head">
-                <h3 className="deals-section__title">Beds and plantings</h3>
-                <PlantingDialog householdId={householdId} data={data} />
-            </div>
-
-            <div className="garden-beds">
-                {data.beds.map((bed) => (
-                    <BedCard
-                        key={bed.id}
-                        householdId={householdId}
-                        bed={bed}
-                        plantings={data.plantings.filter((p) => p.bed_id === bed.id)}
-                        onRemoveBed={() => run(() => deleteBed(bed.id))}
-                        run={run}
-                    />
-                ))}
-                {unbedded.length > 0 && (
-                    <BedCard householdId={householdId} bed={null} plantings={unbedded} run={run} />
-                )}
-                <NewBed onAdd={(name) => run(() => saveBed(householdId, name))} />
-            </div>
-        </Stack>
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">Beds and plantings</h2>
+                    <PlantingDialog householdId={householdId} data={data} />
+                </div>
+                <div className="garden-beds">
+                    {data.beds.map((bed) => (
+                        <BedSection
+                            key={bed.id}
+                            householdId={householdId}
+                            bed={bed}
+                            plantings={data.plantings.filter((p) => p.bed_id === bed.id)}
+                            onRemoveBed={() => run(() => deleteBed(bed.id))}
+                            run={run}
+                        />
+                    ))}
+                    {unbedded.length > 0 && <BedSection householdId={householdId} bed={null} plantings={unbedded} run={run} />}
+                    <NewBed onAdd={(name) => run(() => saveBed(householdId, name))} />
+                </div>
+            </section>
+        </>
     );
 }
 
-interface BedCardProps {
+interface BedSectionProps {
     householdId: string;
     bed: GardenBed | null;
     plantings: Planting[];
@@ -118,7 +117,7 @@ interface BedCardProps {
     run: (action: () => Promise<unknown>) => Promise<void>;
 }
 
-function BedCard({ householdId, bed, plantings, onRemoveBed, run }: BedCardProps) {
+function BedSection({ householdId, bed, plantings, onRemoveBed, run }: BedSectionProps) {
     const confirm = useConfirm();
     const today = localToday();
 
@@ -133,10 +132,12 @@ function BedCard({ householdId, bed, plantings, onRemoveBed, run }: BedCardProps
         await run(() => deletePlanting(p.id));
     }
 
+    const label = bed?.name ?? 'Not in a bed';
+
     return (
-        <section className="garden-bed" aria-label={bed?.name ?? 'Not in a bed'}>
-            <div className="garden-bed__head">
-                <h4>{bed?.name ?? 'Not in a bed'}</h4>
+        <section className="section" aria-label={label}>
+            <div className="section-head section-head--sub">
+                <h3 className="section-head__title">{label}</h3>
                 {bed && (
                     <Button size="sm" variant="ghost" onClick={() => void removeBed()}>
                         Remove bed
@@ -144,53 +145,58 @@ function BedCard({ householdId, bed, plantings, onRemoveBed, run }: BedCardProps
                 )}
             </div>
             {plantings.length === 0 ? (
-                <p className="muted">Nothing planted here yet.</p>
+                <p className="empty-line">Nothing planted here yet.</p>
             ) : (
-                <ul className="list-reset garden-plantings">
+                <RowList label={label}>
                     {plantings.map((p) => {
                         const crop = cropByKey(p.crop_key);
                         const ready = p.status === 'growing' && p.harvest_from && p.harvest_from <= today;
+                        const harvest =
+                            p.status === 'harvested' && p.harvested_on
+                                ? `Harvested ${shortDate(p.harvested_on)}`
+                                : p.harvest_from && p.harvest_to
+                                  ? `Harvest ${dateRange(p.harvest_from, p.harvest_to)}`
+                                  : null;
                         return (
-                            <li key={p.id} className={cn('garden-planting', p.status === 'harvested' && 'garden-planting--done')}>
-                                <span className="garden-planting__name">
-                                    <Link to={`/h/${householdId}/garden/${p.crop_key}`} className="link">
-                                        {crop?.name ?? p.crop_key}
-                                    </Link>
-                                    {p.variety ? ` · ${p.variety}` : ''}
-                                    {p.quantity ? <span className="muted"> · {p.quantity}</span> : null}
-                                </span>
-                                <span className="muted garden-planting__meta">
-                                    {METHOD_LABELS[p.method]} {shortDate(p.planted_on)}
-                                    {p.status === 'harvested' && p.harvested_on
-                                        ? ` · Harvested ${shortDate(p.harvested_on)}`
-                                        : p.harvest_from && p.harvest_to
-                                          ? ` · Harvest ${dateRange(p.harvest_from, p.harvest_to)}`
-                                          : ''}
-                                </span>
-                                {p.notes && <span className="muted garden-planting__meta">{p.notes}</span>}
-                                <span className="garden-planting__actions">
-                                    {p.status === 'growing' && (
-                                        <Button
-                                            size="sm"
-                                            variant={ready ? 'primary' : 'secondary'}
-                                            onClick={() => void run(() => setPlantingStatus(p.id, 'harvested', today))}
-                                        >
-                                            Harvested
+                            <Row
+                                key={p.id}
+                                className="garden-planting"
+                                done={p.status === 'harvested'}
+                                title={
+                                    <>
+                                        <Link to={`/h/${householdId}/garden/${p.crop_key}`} className="link">
+                                            {crop?.name ?? p.crop_key}
+                                        </Link>
+                                        {p.variety ? ` · ${p.variety}` : ''}
+                                        {p.quantity ? ` · ${p.quantity}` : ''}
+                                    </>
+                                }
+                                meta={[`${METHOD_LABELS[p.method]} ${shortDate(p.planted_on)}`, harvest, p.notes].filter(Boolean).join(' · ')}
+                                actions={
+                                    <>
+                                        {p.status === 'growing' && (
+                                            <Button
+                                                size="sm"
+                                                variant={ready ? 'primary' : 'secondary'}
+                                                onClick={() => void run(() => setPlantingStatus(p.id, 'harvested', today))}
+                                            >
+                                                Harvested
+                                            </Button>
+                                        )}
+                                        {p.status === 'harvested' && (
+                                            <Button size="sm" variant="ghost" onClick={() => void run(() => setPlantingStatus(p.id, 'growing', null))}>
+                                                Still growing
+                                            </Button>
+                                        )}
+                                        <Button size="sm" variant="ghost" onClick={() => void removePlanting(p)}>
+                                            Remove
                                         </Button>
-                                    )}
-                                    {p.status === 'harvested' && (
-                                        <Button size="sm" variant="ghost" onClick={() => void run(() => setPlantingStatus(p.id, 'growing', null))}>
-                                            Still growing
-                                        </Button>
-                                    )}
-                                    <Button size="sm" variant="ghost" onClick={() => void removePlanting(p)}>
-                                        Remove
-                                    </Button>
-                                </span>
-                            </li>
+                                    </>
+                                }
+                            />
                         );
                     })}
-                </ul>
+                </RowList>
             )}
         </section>
     );
@@ -205,7 +211,7 @@ function NewBed({ onAdd }: { onAdd: (name: string) => Promise<void> }) {
         setName('');
     }
     return (
-        <form className="garden-bed garden-bed--new deals-zip" onSubmit={(e) => void submit(e)}>
+        <form className="deals-zip garden-bed--new" onSubmit={(e) => void submit(e)}>
             <FormField label="Add a bed or container" htmlFor="gardenBedName">
                 <Input id="gardenBedName" value={name} maxLength={60} placeholder="Raised bed 1, patio pots…" onChange={(e) => setName(e.target.value)} />
             </FormField>
@@ -228,7 +234,9 @@ function PlantingDialog({ householdId, data }: GardenTrackerProps) {
                 <Dialog.Content className="dialog scan-dialog dialog--with-close">
                     <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Log a planting</Dialog.Title>
-                    <Dialog.Description className="dialog__description">What went in, where and when. The harvest estimate comes from the crop guide.</Dialog.Description>
+                    <Dialog.Description className="dialog__description">
+                        What went in, where and when. The harvest estimate comes from the crop guide.
+                    </Dialog.Description>
                     {open && <PlantingForm householdId={householdId} data={data} onDone={() => setOpen(false)} />}
                 </Dialog.Content>
             </Dialog.Portal>
@@ -364,7 +372,10 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
                     {harvest ? (
                         <>
                             {crop.season ? 'First real harvest' : 'Expected harvest'}: <strong>{dateRange(harvest.from, harvest.to)}</strong>
-                            {crop.season && crop.firstHarvestYears ? ` (${crop.firstHarvestYears} year${crop.firstHarvestYears === 1 ? '' : 's'} after planting)` : ''}.{' '}
+                            {crop.season && crop.firstHarvestYears
+                                ? ` (${crop.firstHarvestYears} year${crop.firstHarvestYears === 1 ? '' : 's'} after planting)`
+                                : ''}
+                            .{' '}
                         </>
                     ) : null}
                     {crop.tip}

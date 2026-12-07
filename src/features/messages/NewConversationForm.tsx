@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack, Tabs } from '../../components/ui';
+import { Alert, Button, FormField, Input, Stack, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { createConversation, type Candidate, type ConversationKind } from './messagesApi';
 
@@ -80,13 +80,13 @@ export function NewConversationForm({
     const kindInfo = KINDS.find((k) => k.key === kind);
 
     return (
-        <Card elevated>
-            <form onSubmit={handleSubmit}>
+        <section className="section">
+            <div className="section-head">
+                <h2 className="section-head__title">Start a conversation</h2>
+                <span className="section-head__figure">New</span>
+            </div>
+            <form className="section__form" onSubmit={handleSubmit}>
                 <Stack gap="lg">
-                    <header className="page-heading">
-                        <p className="eyebrow">New conversation</p>
-                        <h2>Start a conversation</h2>
-                    </header>
 
                     <Tabs label="Conversation type" items={KINDS} value={kind} onChange={chooseKind}>
                         <p className="muted">{kindInfo?.blurb}</p>
@@ -167,6 +167,6 @@ export function NewConversationForm({
                     </div>
                 </Stack>
             </form>
-        </Card>
+        </section>
     );
 }

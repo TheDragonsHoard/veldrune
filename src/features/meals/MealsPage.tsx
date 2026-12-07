@@ -101,7 +101,7 @@ function MealsBoard({ householdId }: { householdId: string }) {
                 <Stack gap="md">
                     <header className="page-heading">
                         <p className="eyebrow">Kitchen</p>
-                        <h2>Meal plan</h2>
+                        <h1>Meal plan</h1>
                         <p className="muted">Plan the week together. Recipes from the book can go straight onto the shopping list.</p>
                         {plan?.average && (
                             <p className="meals-week-nutrition">

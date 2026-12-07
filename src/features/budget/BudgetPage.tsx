@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { Alert, Page, Spinner, Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { TrendsPanel } from '../trends/TrendsPanel';
@@ -63,16 +63,17 @@ function BudgetView({ householdId }: { householdId: string }) {
     const billsLink = `/h/${householdId}/budget?tab=bills`;
 
     return (
-        <Stack gap="lg">
-            <header className="page-heading">
-                <p className="eyebrow">Money</p>
-                <h2>Budget</h2>
-                <p className="muted">
+        <Page
+            eyebrow="Money"
+            title="Budget"
+            className="budget-page"
+            purpose={
+                <>
                     Bills, who pays what, and who owes whom.
                     {privateMode && !isHost && " The Host keeps everyone's money private, so you see your own share."}
-                </p>
-            </header>
-
+                </>
+            }
+        >
             {people.error && <Alert tone="error">{people.error}</Alert>}
 
             <Tabs
@@ -116,6 +117,6 @@ function BudgetView({ householdId }: { householdId: string }) {
                     <BudgetSettingsView householdId={householdId} me={people.me} isHost={isHost} members={people.members} />
                 )}
             </Tabs>
-        </Stack>
+        </Page>
     );
 }

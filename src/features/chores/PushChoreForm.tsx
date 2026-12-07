@@ -72,10 +72,9 @@ export function PushChoreForm({ householdId, board }: PushChoreFormProps) {
     return (
         <form className="push-chore" onSubmit={handleSubmit}>
             <Stack gap="md">
-                <header className="page-heading">
-                    <p className="eyebrow">Urgent</p>
-                    <h3>Push a chore</h3>
-                    <p className="muted">
+                <header className="push-chore__head">
+                    <h2 className="section-head__title">Push a chore</h2>
+                    <p className="section__note">
                         For something that needs doing outside the schedule. It goes straight to that person
                         and is not sent for approval.
                     </p>

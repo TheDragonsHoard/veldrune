@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { Page, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { PetsBoard } from './PetsBoard';
@@ -57,31 +57,49 @@ function PetsView({ householdId }: { householdId: string }) {
         );
     }
 
+    const board = (
+        <Page
+            eyebrow="Pets"
+            title="Today"
+            purpose="What each pet needs today. Tick a task off as you do it."
+        >
+            <PetsBoard
+                householdId={householdId}
+                data={data}
+                medical={medical}
+                canManage={canManage}
+            />
+        </Page>
+    );
+
+    // Everyone else sees the board without a tab bar
+    if (!canAddPets) {
+        return (
+            <Stack gap="lg">
+                {data.error && <p className="field__error">{data.error}</p>}
+                {board}
+            </Stack>
+        );
+    }
+
     return (
         <Stack gap="lg">
             {data.error && <p className="field__error">{data.error}</p>}
 
-            {canAddPets ? (
-                <Tabs label="Pet sections" items={tabs} value={activeTab} onChange={selectTab}>
-                    {activeTab === 'today' && (
-                        <PetsBoard householdId={householdId} data={data} medical={medical} canManage={canManage} />
-                    )}
-                    {activeTab === 'pets' && (
-                        <PetsManager
-                            householdId={householdId}
-                            data={data}
-                            canManage={canManage}
-                            canSetOwner={access.can('manage_household')}
-                        />
-                    )}
-                    {canManage && activeTab === 'routines' && (
-                        <RoutinesManager householdId={householdId} data={data} />
-                    )}
-                </Tabs>
-            ) : (
-                // Everyone else sees the board without a tab bar
-                <PetsBoard householdId={householdId} data={data} medical={medical} canManage={canManage} />
-            )}
+            <Tabs label="Pet sections" items={tabs} value={activeTab} onChange={selectTab}>
+                {activeTab === 'today' && board}
+                {activeTab === 'pets' && (
+                    <PetsManager
+                        householdId={householdId}
+                        data={data}
+                        canManage={canManage}
+                        canSetOwner={access.can('manage_household')}
+                    />
+                )}
+                {canManage && activeTab === 'routines' && (
+                    <RoutinesManager householdId={householdId} data={data} />
+                )}
+            </Tabs>
         </Stack>
     );
 }

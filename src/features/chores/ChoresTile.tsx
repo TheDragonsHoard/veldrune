@@ -2,9 +2,8 @@ import * as Popover from '@radix-ui/react-popover';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SettingsIcon } from '../../components/icons';
-import { Alert, Card, IconButton, Stack } from '../../components/ui';
+import { Alert, IconButton, Row, RowList, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { cn } from '../../lib/cn';
 import { useAccess } from '../members';
 import { logRoutine, TIME_LABELS } from '../pets/petsApi';
 import { usePets } from '../pets/usePets';
@@ -89,9 +88,20 @@ export function ChoresTile({ householdId }: { householdId: string }) {
 
     function renderItem(item: CardItem) {
         const who = whoFor(item);
+        const when = [
+            !item.now ? formatDue(item.due) : null,
+            item.timeOfDay && item.timeOfDay !== 'anytime' ? TIME_LABELS[item.timeOfDay] : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+        const meta = [item.overdue ? `Late, from ${formatDue(item.due)}` : when, item.kind === 'pet' ? 'Pet care' : null]
+            .filter(Boolean)
+            .join(' · ');
+
         return (
-            <li key={item.key} className={cn('my-chore', item.overdue && 'my-chore--overdue', item.kind === 'pet' && 'my-chore--pet')}>
-                <label className="my-chore__main">
+            <Row
+                key={item.key}
+                leading={
                     <input
                         type="checkbox"
                         // Ticked at once; the item leaves the list when the save is confirmed
@@ -100,20 +110,11 @@ export function ChoresTile({ householdId }: { householdId: string }) {
                         onChange={() => void tick(item)}
                         aria-label={`Mark ${item.title} done`}
                     />
-                    <span className="my-chore__text">
-                        <span className="my-chore__title">{item.title}</span>
-                        {item.overdue && <span className="my-chore__late">Late, from {formatDue(item.due)}</span>}
-                        {(!item.now || (item.timeOfDay && item.timeOfDay !== 'anytime')) && (
-                            <span className="muted my-chore__when">
-                                {[!item.now ? formatDue(item.due) : null, item.timeOfDay && item.timeOfDay !== 'anytime' ? TIME_LABELS[item.timeOfDay] : null]
-                                    .filter(Boolean)
-                                    .join(' · ')}
-                            </span>
-                        )}
-                    </span>
-                </label>
-                {who && <span className="muted my-chore__who">{who}</span>}
-            </li>
+                }
+                title={item.title}
+                meta={meta || undefined}
+                figure={who ?? undefined}
+            />
         );
     }
 
@@ -121,15 +122,14 @@ export function ChoresTile({ householdId }: { householdId: string }) {
     const loadError = board.error ?? pets.error;
 
     return (
-        <Card elevated>
-            <Stack gap="sm">
-                <div className="my-chores__head">
-                    <div>
-                        <p className="eyebrow">{showAll ? 'Household' : 'Just for you'}</p>
-                        <h3>{showAll ? "Everyone's chores" : 'Your chores'}</h3>
-                    </div>
-                    {isHost && <ChoreViewMenu householdId={householdId} settings={view.settings} onChange={(next) => view.setData(() => next)} onFailed={view.refresh} />}
-                </div>
+        <section className="dash-block" aria-labelledby="overview-chores">
+            <div className="dash-head">
+                <h3 id="overview-chores" className="dash-head__title">
+                    {showAll ? "Everyone's chores" : 'Your chores'}
+                </h3>
+                {items.length > 0 && <span className="dash-head__figure">{items.length} this week</span>}
+                {isHost && <ChoreViewMenu householdId={householdId} settings={view.settings} onChange={(next) => view.setData(() => next)} onFailed={view.refresh} />}
+            </div>
 
                 {loadError ? (
                     <p className="muted">Chores couldn't be loaded.</p>
@@ -142,13 +142,13 @@ export function ChoresTile({ householdId }: { householdId: string }) {
                         {shownNow.length > 0 && (
                             <section className="my-chores__group" aria-label="Today">
                                 <h4 className="chore-group__label">Today</h4>
-                                <ul className="list-reset my-chores__list">{shownNow.map(renderItem)}</ul>
+                                <RowList>{shownNow.map(renderItem)}</RowList>
                             </section>
                         )}
                         {shownLater.length > 0 && (
                             <section className="my-chores__group" aria-label="Later this week">
                                 <h4 className="chore-group__label">Later this week</h4>
-                                <ul className="list-reset my-chores__list">{shownLater.map(renderItem)}</ul>
+                                <RowList>{shownLater.map(renderItem)}</RowList>
                             </section>
                         )}
                         {hidden > 0 && <p className="muted">And {hidden} more on the Chores page.</p>}
@@ -162,11 +162,10 @@ export function ChoresTile({ householdId }: { householdId: string }) {
                     </p>
                 )}
 
-                <Link to={`/h/${householdId}/chores`} className="link">
-                    {showAll ? 'Open chores →' : "Everyone's chores →"}
+                <Link to={`/h/${householdId}/chores`} className="link dash-head__more">
+                    {showAll ? 'Open chores' : "Everyone's chores"}
                 </Link>
-            </Stack>
-        </Card>
+        </section>
     );
 }
 

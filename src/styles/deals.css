@@ -1,34 +1,4 @@
-/* ---------- Shopping > Deals (DealsPanel.tsx) ---------- */
-
-.deals-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.deals-toolbar__when {
-    margin: 0;
-    font-size: var(--text-sm);
-}
-
-.deals-source {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    padding: var(--space-3);
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-md);
-}
-
-.deals-source__text {
-    flex: 1 1 14rem;
-    margin: 0;
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
-}
+/* ---------- Shopping > Deals and Weekly ad (DealsPanel, WeeklyAdPanel) ---------- */
 
 .deals-zip {
     display: flex;
@@ -37,6 +7,24 @@
     gap: var(--space-2);
 }
 
+/* The chosen store: a line of fact between the rules, not a tinted box */
+.deals-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.deals-source__text {
+    flex: 1 1 14rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* A store's flyer at the head of its items (Dec 7, 2026) */
 .flyer-picker,
 .flyer-ask {
     margin-block: var(--space-4);
@@ -74,200 +62,30 @@
 }
 
 .deals-stores {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.deals-stores .meals-match {
-    width: 100%;
-    text-align: left;
-    border-radius: var(--radius-md);
-}
-
-.deals-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.deals-section__title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    letter-spacing: var(--tracking-display);
-}
-
-.deals-section > .muted {
-    margin: 0;
-}
-
-.deals-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-    gap: var(--space-4);
 }
 
-.deal-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    min-width: 0;
-    padding: var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-top: 4px solid var(--color-gold);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
+.deals-stores .text-button {
+    width: 100%;
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-rule);
+    text-align: left;
 }
 
-.deal-card__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.deal-card__head h4 {
-    margin: 0;
-    font-size: var(--text-md);
-    overflow-wrap: anywhere;
-}
-
-.deal-card__reason {
-    flex-shrink: 0;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-muted);
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-}
-
-.deal-card__offers {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.deal-offer {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding-top: var(--space-2);
-    border-top: 1px solid var(--color-border);
-}
-
-.deal-offer:first-child {
-    padding-top: 0;
-    border-top: 0;
-}
-
-.deal-offer__price {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2);
-    font-variant-numeric: tabular-nums;
-}
-
-.deal-offer__price strong {
-    font-size: var(--text-lg);
-    color: var(--color-primary);
-}
-
-.deal-offer__off {
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--color-success-bg);
-    color: var(--color-success);
-    font-size: var(--text-xs);
-    font-weight: 600;
-}
-
-.deal-offer__product {
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
-}
-
-.deal-offer__where {
-    font-size: var(--text-xs);
-    overflow-wrap: anywhere;
-}
-
-/* "View" and its icon stay together, however narrow the row gets */
-.deal-offer__where a,
-.ad-card__view {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    white-space: nowrap;
-}
-
-.deals-cheapest {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-}
-
-.deals-cheapest__row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+/* The regular price beside a sale price */
+.deal-was {
+    margin-left: var(--space-2);
+    color: var(--color-ink-3);
     font-size: var(--text-sm);
 }
 
-.deals-cheapest__name {
-    flex: 0 0 10rem;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.deals-cheapest__stores {
-    flex: 1 1 14rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.deals-cheapest__best {
-    color: var(--color-primary);
-    font-weight: 600;
-}
-
-.deals-pins {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.deals-pin {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 0 0 0 var(--space-3);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-sm);
-}
-
-/* The shopping list: an item that's on sale somewhere */
+/* An item on the shopping list that's on sale somewhere, in its row's meta line */
 .shop-item__sale {
-    display: block;
     color: var(--color-success);
-    font-size: var(--text-xs);
     font-weight: 600;
 }
 
-/* ---------- Shopping > Weekly ad (WeeklyAdPanel.tsx) ---------- */
-
-.ad-error {
-    margin: 0;
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
-}
+/* ---------- Filtering the weekly ad ---------- */
 
 .ad-filters {
     display: flex;
@@ -300,25 +118,28 @@
     width: auto;
 }
 
+/* Departments: small ruled tabs, the chosen one marked in the index colour */
 .ad-departments {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    gap: 0 var(--space-3);
 }
 
 .ad-chip {
-    padding: var(--space-1) var(--space-3);
-    font: inherit;
-    font-size: var(--text-sm);
-    color: var(--color-text);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
+    padding: var(--space-1) 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--color-ink-2);
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     cursor: pointer;
 }
 
 .ad-chip:hover {
-    border-color: var(--color-gold);
+    color: var(--color-ink);
 }
 
 .ad-chip:focus-visible {
@@ -327,126 +148,42 @@
 }
 
 .ad-chip[aria-pressed='true'] {
-    color: var(--color-on-primary);
-    background: var(--color-primary);
-    border-color: var(--color-primary);
+    color: var(--color-index);
+    border-bottom-color: var(--color-index);
 }
 
-.ad-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-    gap: var(--space-3);
-}
-
-.ad-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-}
-
-.ad-card__photo {
-    align-self: center;
-    width: 6.5rem;
-    height: 6.5rem;
-    margin-bottom: var(--space-1);
-    object-fit: contain;
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-muted);
-}
-
-.ad-card__photo--empty {
+/* A product's photo, small enough to sit in a ruled row */
+.ad-thumb {
     display: block;
+    width: 3rem;
+    height: 3rem;
+    object-fit: contain;
+    background: var(--color-well);
+    border: 1px solid var(--color-rule);
 }
 
-.ad-card__price {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-2);
-}
-
-.ad-card__name {
-    font-size: var(--text-sm);
-    overflow-wrap: anywhere;
-}
-
-.ad-card__size {
-    font-size: var(--text-xs);
-}
-
-.ad-card__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-    margin-top: auto;
-    padding-top: var(--space-2);
-}
-
-.ad-card__view {
-    font-size: var(--text-sm);
-}
-
-.ad-count {
-    margin: 0;
-    font-size: var(--text-sm);
-}
-
-.ad-links {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-    gap: var(--space-2);
-}
-
-.ad-link {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+.ad-thumb img {
+    display: block;
+    width: 100%;
     height: 100%;
-    padding: var(--space-3);
-    color: inherit;
-    text-decoration: none;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    object-fit: contain;
 }
 
-.ad-link:hover {
-    border-color: var(--color-gold);
-}
-
-.ad-link:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-}
-
-.ad-link__name {
-    font-weight: 600;
-}
-
-.ad-link__note {
-    font-size: var(--text-xs);
-}
-
-@media (max-width: 600px) {
-    .ad-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--space-2);
-    }
-
-    .ad-card__photo {
-        width: 5rem;
-        height: 5rem;
-    }
+/* The product's name is the way to the store's own page */
+.ad-row__name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    overflow-wrap: anywhere;
 }
 
 @media (pointer: coarse) {
     .ad-chip {
         min-height: var(--tap-min);
+    }
+
+    .ad-thumb {
+        width: 2.5rem;
+        height: 2.5rem;
     }
 }

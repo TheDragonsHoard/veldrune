@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { forgetCache, restoreCache, startSavingCache } from '../../lib/offlineCache';
 import { queryClient } from '../../lib/queryClient';
 import { forgetQueuedTicks } from '../shopping/offlineShopping';
+import { fetchSignedInUser } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { AuthContext, type AuthState } from './authContext';
 
@@ -36,13 +37,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => listener.subscription.unsubscribe();
     }, []);
 
+    // The account as the server has it now, for the confirm screen: confirming an
+    // email in another tab leaves this session's copy of the person out of date
+    const refreshUser = useCallback(async () => {
+        const user = await fetchSignedInUser();
+        if (!user) return;
+        setSession((current) => (current ? { ...current, user } : current));
+    }, []);
+
     // Keep the phone's copy up to date while someone is signed in
     const userId = session?.user.id;
     useEffect(() => (userId ? startSavingCache(userId) : undefined), [userId]);
 
     const value = useMemo<AuthState>(
-        () => ({ session, user: session?.user ?? null, loading }),
-        [session, loading],
+        () => ({ session, user: session?.user ?? null, loading, refreshUser }),
+        [session, loading, refreshUser],
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

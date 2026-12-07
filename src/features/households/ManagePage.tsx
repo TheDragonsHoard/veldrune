@@ -1,5 +1,5 @@
 import { m } from 'motion/react';
-import { Stack } from '../../components/ui';
+import { Page } from '../../components/ui';
 import { staggerContainer, staggerItem } from '../../lib/motion';
 import { DietHealthPanel } from '../health/DietHealthPanel';
 import { MembersPanel, RolesPanel, useAccess } from '../members';
@@ -22,13 +22,11 @@ function Manage({ householdId }: { householdId: string }) {
     const access = useAccess(householdId);
 
     return (
-        <Stack gap="lg">
-            <header className="page-heading">
-                <p className="eyebrow">Household</p>
-                <h2>Manage</h2>
-                <p className="muted">The people in this household, what each role can do, and everyone's diet and health needs.</p>
-            </header>
-
+        <Page
+            eyebrow="Household"
+            title="Manage"
+            purpose="The people in this household, what each role can do, and everyone's diet and health needs."
+        >
             <m.section
                 className="manage-grid"
                 aria-label="People, roles, diet and health"
@@ -48,6 +46,6 @@ function Manage({ householdId }: { householdId: string }) {
                     </m.div>
                 )}
             </m.section>
-        </Stack>
+        </Page>
     );
 }

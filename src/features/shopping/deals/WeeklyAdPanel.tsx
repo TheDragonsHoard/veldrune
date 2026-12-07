@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLinkIcon, SearchIcon } from '../../../components/icons';
-import { Alert, Button, Card, Input, Spinner, Stack } from '../../../components/ui';
+import { Alert, Button, Input, Page, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { revealRow } from '../../../lib/listReveal';
 import { formatCents } from '../money';
@@ -10,7 +10,7 @@ import { adLinks } from './adLinks';
 import { FlyersSection } from './FlyersSection';
 import { AD_DEPARTMENTS, refreshWeeklyAd, useWeeklyAd, type AdItem } from './weeklyAdApi';
 
-/** Cards shown at first, and how many more each "Show more" adds. */
+/** Rows shown at first, and how many more each "Show more" adds. */
 const PAGE = 48;
 
 type Sort = 'off' | 'price' | 'name';
@@ -20,9 +20,8 @@ const SORTS: { key: Sort; label: string }[] = [
     { key: 'name', label: 'Name' },
 ];
 
-function formatWhen(iso: string): string {
-    return new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
+const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+const clockFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
 const offOf = (i: AdItem) => Math.round(((i.regular_cents - i.sale_cents) / i.regular_cents) * 100);
 
@@ -111,47 +110,55 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
     const run = data.run;
     const storeChanged = Boolean(data.locationId && run?.ad_location_id && run.ad_location_id !== data.locationId);
     const label = (storeChanged ? data.storeLabel : (run?.ad_store_label ?? data.storeLabel)) ?? 'your Kroger';
+    const updated = run?.ad_run_at ? new Date(run.ad_run_at) : null;
 
     return (
-        <Stack gap="lg">
-            <Card elevated>
-                <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">This week's sales</p>
-                        <h2>Weekly ad</h2>
-                        <p className="muted">
-                            {data.locationId
-                                ? `Everything on sale at ${label}, found by looking through about 90 kinds of groceries at your store. Kroger's printed ad may have a few more.`
-                                : "Choose your Kroger store on the Deals tab, and everything on sale there shows up here."}
-                        </p>
-                    </header>
-                    {data.locationId ? (
-                        <div className="deals-toolbar">
-                            <p className="muted deals-toolbar__when">
-                                {run?.ad_run_at ? `Updated ${formatWhen(run.ad_run_at)}` : 'Not fetched yet'}
-                                {storeChanged ? ' · for your previous store' : ''}
-                            </p>
-                            <Button onClick={() => void handleRefresh()} loading={busy}>
-                                {run?.ad_run_at && !storeChanged ? 'Refresh' : "Get this week's sales"}
-                            </Button>
-                        </div>
-                    ) : (
-                        <p>
-                            <Link className="link" to="?tab=deals">
-                                Go to Deals
-                            </Link>
-                        </p>
-                    )}
-                    {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-                    {run?.ad_error && !notice && <p className="muted ad-error">Last time some searches failed: {run.ad_error}</p>}
-                </Stack>
-            </Card>
+        <Page
+            eyebrow="Shopping"
+            title="Weekly ad"
+            purpose={
+                data.locationId
+                    ? `Everything on sale at ${label} this week. Kroger's printed ad may have a few more.`
+                    : 'Choose your Kroger store on the Deals tab, and everything on sale there shows up here.'
+            }
+            actions={
+                data.locationId ? (
+                    <Button onClick={() => void handleRefresh()} loading={busy}>
+                        {run?.ad_run_at && !storeChanged ? 'Refresh' : "Get this week's sales"}
+                    </Button>
+                ) : undefined
+            }
+        >
+            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+            {run?.ad_error && !notice && <Alert tone="info">Last time some searches failed: {run.ad_error}</Alert>}
+
+            <StatStrip>
+                <Stat label="On sale" value={data.items.length} hint={data.items.length === 1 ? 'product' : 'products'} />
+                <Stat label="Departments" value={counts.size} hint="to browse" />
+                <Stat
+                    label="Updated"
+                    value={updated ? dayFormat.format(updated) : '—'}
+                    hint={updated ? clockFormat.format(updated) : 'not fetched yet'}
+                />
+            </StatStrip>
+
+            {!data.locationId && (
+                <p className="section__note">
+                    <Link className="link" to="?tab=deals">
+                        Go to Deals
+                    </Link>{' '}
+                    to choose the store.
+                </p>
+            )}
 
             {data.items.length > 0 && (
-                <section className="deals-section" aria-labelledby="ad-items">
-                    <h3 id="ad-items" className="deals-section__title">
-                        On sale at Kroger
-                    </h3>
+                <section className="section" aria-labelledby="ad-items">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="ad-items">
+                            On sale at Kroger
+                        </h2>
+                        <span className="section-head__figure">{list.length} shown</span>
+                    </div>
                     <div className="ad-filters">
                         <label className="ad-search">
                             <SearchIcon />
@@ -185,21 +192,19 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                         ))}
                     </div>
                     {list.length === 0 ? (
-                        <Card>
-                            <p className="muted">Nothing on sale matches that.</p>
-                        </Card>
+                        <p className="empty-line">Nothing on sale matches that.</p>
                     ) : (
                         <>
-                            <ul className="list-reset ad-grid">
+                            <RowList label="On sale at Kroger">
                                 {list.slice(0, shown).map((item) => (
-                                    <AdCard key={item.id} householdId={householdId} item={item} store={krogerStore} />
+                                    <AdRow key={item.id} householdId={householdId} item={item} store={krogerStore} />
                                 ))}
-                            </ul>
-                            <p className="muted ad-count">
+                            </RowList>
+                            <p className="section__note">
                                 Showing {Math.min(shown, list.length)} of {list.length}
                             </p>
                             {shown < list.length && (
-                                <div className="center">
+                                <div className="section__actions">
                                     <Button variant="secondary" onClick={() => setShown((n) => n + PAGE)}>
                                         Show more
                                     </Button>
@@ -211,36 +216,37 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
             )}
 
             {data.locationId && run?.ad_run_at && data.items.length === 0 && (
-                <Card>
-                    <p className="muted">No sales were found at your store this time. Try Refresh later.</p>
-                </Card>
+                <p className="empty-line">No sales were found at your store this time. Try Refresh later.</p>
             )}
 
             <FlyersSection householdId={householdId} stores={stores} />
 
-            <section className="deals-section" aria-labelledby="ad-links">
-                <h3 id="ad-links" className="deals-section__title">
-                    Other stores' ads
-                </h3>
-                <p className="muted">Walmart and Aldi don't share their prices with apps like Veldrune, so these open each store's own ad.</p>
-                <ul className="list-reset ad-links">
+            <section className="section" aria-labelledby="ad-links">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="ad-links">
+                        Other stores' ads
+                    </h2>
+                </div>
+                <p className="section__note">Walmart and Aldi don't share their prices with apps like Veldrune, so these open each store's own ad.</p>
+                <RowList label="Other stores' ads">
                     {links.map((l) => (
-                        <li key={l.name}>
-                            <a className="ad-link" href={l.url} target="_blank" rel="noopener noreferrer">
-                                <span className="ad-link__name">
+                        <Row
+                            key={l.name}
+                            title={
+                                <a className="link" href={l.url} target="_blank" rel="noopener noreferrer">
                                     {l.name} <ExternalLinkIcon />
-                                </span>
-                                {l.note && <span className="muted ad-link__note">{l.note}</span>}
-                            </a>
-                        </li>
+                                </a>
+                            }
+                            meta={l.note ?? undefined}
+                        />
                     ))}
-                </ul>
+                </RowList>
             </section>
-        </Stack>
+        </Page>
     );
 }
 
-function AdCard({ householdId, item, store }: { householdId: string; item: AdItem; store: Store | null }) {
+function AdRow({ householdId, item, store }: { householdId: string; item: AdItem; store: Store | null }) {
     const [busy, setBusy] = useState(false);
     const [added, setAdded] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -264,31 +270,37 @@ function AdCard({ householdId, item, store }: { householdId: string; item: AdIte
         }
     }
 
+    const meta: ReactNode[] = [];
+    if (item.size) meta.push(item.size);
+    meta.push(`was ${formatCents(item.regular_cents)}`);
+    meta.push(`${offOf(item)}% off`);
+    if (error) meta.push(<span className="field__error">{error}</span>);
+
     return (
-        <li className="ad-card" ref={revealRow}>
-            {item.image_url ? (
-                <img className="ad-card__photo" src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-            ) : (
-                <span className="ad-card__photo ad-card__photo--empty" aria-hidden="true" />
-            )}
-            <span className="ad-card__price">
-                <strong>{formatCents(item.sale_cents)}</strong>
-                <s className="muted">{formatCents(item.regular_cents)}</s>
-                <span className="deal-offer__off">{offOf(item)}% off</span>
-            </span>
-            <span className="ad-card__name">{item.name}</span>
-            {item.size && <span className="muted ad-card__size">{item.size}</span>}
-            {error && <span className="field__error">{error}</span>}
-            <span className="ad-card__actions">
+        <Row
+            ref={revealRow}
+            leading={item.image_url ? <img className="ad-thumb" src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" /> : undefined}
+            title={
+                item.link ? (
+                    <a className="link ad-row__name" href={item.link} target="_blank" rel="noopener noreferrer">
+                        {item.name} <ExternalLinkIcon />
+                    </a>
+                ) : (
+                    item.name
+                )
+            }
+            meta={meta.map((part, index) => (
+                <span key={index}>
+                    {index > 0 && ' · '}
+                    {part}
+                </span>
+            ))}
+            figure={formatCents(item.sale_cents)}
+            actions={
                 <Button size="sm" variant="secondary" onClick={() => void add()} loading={busy} disabled={added}>
                     {added ? 'On the list' : 'Add to list'}
                 </Button>
-                {item.link && (
-                    <a className="link ad-card__view" href={item.link} target="_blank" rel="noopener noreferrer">
-                        View <ExternalLinkIcon />
-                    </a>
-                )}
-            </span>
-        </li>
+            }
+        />
     );
 }

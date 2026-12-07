@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CloseIcon } from '../../components/icons';
-import { Alert, Card, Stack, useConfirm } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Alert, IconButton, Page, Row, RowList, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { logRoutine, TIME_LABELS, undoLog } from '../pets/petsApi';
 import { usePets } from '../pets/usePets';
@@ -41,6 +40,12 @@ function byDueThenTitle(a: Row, b: Row): number {
     );
 }
 
+/**
+ * Chores > This week: a day-by-day ledger of what's assigned, with today's pet
+ * care and the manager's Push a chore. Each chore is one ruled row (Dec 6, 2026,
+ * The Estate Ledger); the person's name sits at the end where the figures go on
+ * other pages.
+ */
 export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps) {
     const confirm = useConfirm();
     const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -154,125 +159,124 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
         // Anyone can do a pet task; undoing is for whoever did it, or a manager
         const editable = !done || canManage || task.log?.done_by === board.myPersonId;
         const title = task.pet ? `${task.pet.name}: ${task.routine.title}` : task.routine.title;
+        const inputId = `pet-task-${task.routine.id}`;
         return (
-            <li key={key} className={cn('chore-row', 'chore-row--pet', done && 'chore-row--done')}>
-                <label className="chore-row__main">
+            <Row
+                key={key}
+                done={done}
+                leading={
                     <input
+                        id={inputId}
                         type="checkbox"
                         checked={done}
                         disabled={!editable || busyKey === key}
                         onChange={() => void togglePet(task)}
                     />
-                    <span className="chore-row__text">
-                        <span className="chore-row__title">{title}</span>
-                        <span className="muted chore-row__notes">
-                            {TIME_LABELS[task.routine.time_of_day]}
-                            {task.routine.detail ? ` · ${task.routine.detail}` : ''}
-                        </span>
-                    </span>
-                </label>
-                <span className="chore-row__end">
-                    <span className="muted chore-row__who">
-                        {done ? (names.get(task.log?.done_by ?? '') ?? 'Done') : 'Anyone'}
-                    </span>
-                </span>
-            </li>
+                }
+                title={<label htmlFor={inputId}>{title}</label>}
+                meta={[TIME_LABELS[task.routine.time_of_day], task.routine.detail].filter(Boolean).join(' · ')}
+                figure={done ? (names.get(task.log?.done_by ?? '') ?? 'Done') : 'Anyone'}
+            />
         );
     }
 
-    function renderRow(row: Row) {
+    function renderRow(row: Row, showWho: boolean) {
         const editable = canManage || row.personId === board.myPersonId;
+        const inputId = `chore-${row.key}`;
 
         return (
-            <li
+            <Row
                 key={row.key}
-                className={cn(
-                    'chore-row',
-                    row.done && 'chore-row--done',
-                    row.source === 'pushed' && 'chore-row--pushed',
-                )}
-            >
-                <label className="chore-row__main">
+                done={row.done}
+                leading={
                     <input
+                        id={inputId}
                         type="checkbox"
                         checked={row.done}
                         disabled={!editable || busyKey === row.key}
                         onChange={() => void toggle(row)}
                     />
-                    <span className="chore-row__text">
-            <span className="chore-row__title">
-              {row.title}
-                {row.source === 'pushed' && <span className="pill pill--pushed">Pushed</span>}
-            </span>
-                        {row.notes && <span className="muted chore-row__notes">{row.notes}</span>}
-                        {row.timeOfDay && row.timeOfDay !== 'anytime' && (
-                            <span className="muted chore-row__notes">{TIME_LABELS[row.timeOfDay]}</span>
-                        )}
-          </span>
-                </label>
-
-                <span className="chore-row__end">
-          <span className="muted chore-row__who">{names.get(row.personId) ?? 'Unassigned'}</span>
-                    {row.source === 'pushed' && canManage && (
-                        <button
-                            type="button"
-                            className="store-chip__remove"
-                            aria-label={`Remove ${row.title}`}
-                            onClick={() => remove(row)}
-                        >
-                            <CloseIcon />
-                        </button>
-                    )}
-        </span>
-            </li>
+                }
+                title={
+                    <label htmlFor={inputId}>
+                        {row.title}
+                        {row.source === 'pushed' && <span className="pill pill--pushed">Pushed</span>}
+                    </label>
+                }
+                meta={[row.notes, row.timeOfDay && row.timeOfDay !== 'anytime' ? TIME_LABELS[row.timeOfDay] : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                figure={showWho ? (names.get(row.personId) ?? 'Unassigned') : undefined}
+                actions={
+                    row.source === 'pushed' && canManage ? (
+                        <IconButton label={`Remove ${row.title}`} icon={<CloseIcon />} size="sm" onClick={() => void remove(row)} />
+                    ) : undefined
+                }
+            />
         );
     }
 
     return (
-        <Card elevated>
-            <Stack gap="lg">
-                <header className="page-heading">
-                    <p className="eyebrow">Shared</p>
-                    <h2>This week</h2>
-                    <p className="muted">Check off chores as you finish them.</p>
-                </header>
+        <Page
+            eyebrow="Chores"
+            title="This week"
+            purpose="Check off chores as you finish them, day by day."
+        >
+            {error && <Alert tone="error">{error}</Alert>}
 
-                {error && <Alert tone="error">{error}</Alert>}
+            {canManage && <PushChoreForm householdId={householdId} board={board} />}
 
-                {canManage && <PushChoreForm householdId={householdId} board={board} />}
-
-                <Stack gap="sm">
-                    <h3 className="chore-group__label">Yours</h3>
-                    {mine.length === 0 ? (
-                        <p className="muted">Nothing assigned to you right now.</p>
-                    ) : (
-                        <ul className="list-reset chore-list">{mine.map(renderRow)}</ul>
-                    )}
-                </Stack>
-
-                {petTasks.length > 0 && (
-                    <Stack gap="sm">
-                        <h3 className="chore-group__label">Pet care today</h3>
-                        <ul className="list-reset chore-list">{petTasks.map(renderPetTask)}</ul>
-                    </Stack>
+            <section className="section" aria-labelledby="week-mine">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="week-mine">
+                        Yours
+                    </h2>
+                    {mine.length > 0 && <span className="section-head__figure">{mine.length}</span>}
+                </div>
+                {mine.length === 0 ? (
+                    <p className="empty-line">Nothing assigned to you right now.</p>
+                ) : (
+                    <RowList label="Your chores">{mine.map((row) => renderRow(row, false))}</RowList>
                 )}
+            </section>
 
-                <Stack gap="sm">
-                    <h3 className="chore-group__label">Everyone</h3>
-                    {dayGroups.length === 0 ? (
-                        <p className="muted">
-                            No chores are scheduled yet. Managers can build a schedule from the Schedule tab.
-                        </p>
-                    ) : (
-                        dayGroups.map(([key, items]) => (
-                            <section key={key} className="chore-day">
-                                <h4 className="chore-day__label">{formatDue(key === 'none' ? null : key)}</h4>
-                                <ul className="list-reset chore-list">{items.map(renderRow)}</ul>
+            {petTasks.length > 0 && (
+                <section className="section" aria-labelledby="week-pets">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="week-pets">
+                            Pet care today
+                        </h2>
+                        <span className="section-head__figure">{petTasks.length}</span>
+                    </div>
+                    <RowList label="Pet care today">{petTasks.map(renderPetTask)}</RowList>
+                </section>
+            )}
+
+            <section className="section" aria-labelledby="week-everyone">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="week-everyone">
+                        Everyone
+                    </h2>
+                </div>
+                {dayGroups.length === 0 ? (
+                    <p className="empty-line">
+                        No chores are scheduled yet. Managers can build a schedule from the Schedule tab.
+                    </p>
+                ) : (
+                    dayGroups.map(([key, items]) => {
+                        const label = formatDue(key === 'none' ? null : key);
+                        return (
+                            <section key={key} className="section" aria-label={label}>
+                                <div className="section-head section-head--sub">
+                                    <h3 className="section-head__title">{label}</h3>
+                                    <span className="section-head__figure">{items.length}</span>
+                                </div>
+                                <RowList label={label}>{items.map((row) => renderRow(row, true))}</RowList>
                             </section>
-                        ))
-                    )}
-                </Stack>
-            </Stack>
-        </Card>
+                        );
+                    })
+                )}
+            </section>
+        </Page>
     );
 }

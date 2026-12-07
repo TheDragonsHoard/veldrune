@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
-import { Alert, Button, Card, IconButton, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, IconButton, Input, Ledger, Spinner, Stack, Stat, StatStrip } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { centsToInput, formatCents, parseDollars } from '../shopping/money';
@@ -35,7 +35,12 @@ interface MonthViewProps {
     billsLink: string;
 }
 
-/** One month: what's due, each person's share, and what's been paid. */
+/**
+ * One month: what's due, each person's share, and what's been paid. On The
+ * Estate Ledger (Dec 6, 2026): the month's four figures in a strip, then one
+ * ruled section per charge, with its shares as a real table so the amounts line
+ * up down the page.
+ */
 export function MonthView({ householdId, month, onMonthChange, me, isHost, nameOf, billsLink }: MonthViewProps) {
     const { data, loading, error } = useBudgetMonth(householdId, month);
     const charges = data ?? [];
@@ -46,9 +51,9 @@ export function MonthView({ householdId, month, onMonthChange, me, isHost, nameO
         <Stack gap="lg">
             <div className="budget-month-nav">
                 <IconButton label="Previous month" icon={<ChevronLeftIcon />} size="sm" onClick={() => onMonthChange(shiftMonth(month, -1))} />
-                <h3 className="budget-month-nav__label" aria-live="polite">
+                <p className="budget-month-nav__label" aria-live="polite">
                     {monthLabel(month)}
-                </h3>
+                </p>
                 <IconButton label="Next month" icon={<ChevronRightIcon />} size="sm" onClick={() => onMonthChange(shiftMonth(month, 1))} />
                 {month !== thisMonth && (
                     <button type="button" className="text-button" onClick={() => onMonthChange(thisMonth)}>
@@ -64,69 +69,53 @@ export function MonthView({ householdId, month, onMonthChange, me, isHost, nameO
                     <Spinner size="lg" />
                 </div>
             ) : charges.length === 0 ? (
-                <Card>
-                    <Stack gap="sm">
-                        <h3>Nothing due in {monthLabel(month)}</h3>
-                        <p className="muted">
-                            {isHost ? (
-                                <>
-                                    Add the household's bills on the <Link to={billsLink} className="link">Bills tab</Link>, and
-                                    they'll show up here each month.
-                                </>
-                            ) : (
-                                'Bills the Host adds show up here each month.'
-                            )}
-                        </p>
-                    </Stack>
-                </Card>
+                <section className="section">
+                    <div className="section-head">
+                        <h2 className="section-head__title">Nothing due in {monthLabel(month)}</h2>
+                    </div>
+                    <p className="section__note">
+                        {isHost ? (
+                            <>
+                                Add the household's bills on the <Link to={billsLink} className="link">Bills tab</Link>, and
+                                they'll show up here each month.
+                            </>
+                        ) : (
+                            'Bills the Host adds show up here each month.'
+                        )}
+                    </p>
+                </section>
             ) : (
                 <>
-                    <Card elevated>
-                        <dl className="budget-summary">
-                            <div>
-                                <dt>Due this month</dt>
-                                <dd className="budget-summary__big">{formatCents(summary.total)}</dd>
-                            </div>
-                            <div>
-                                <dt>Paid so far</dt>
-                                <dd>{formatCents(summary.paid)}</dd>
-                            </div>
-                            <div>
-                                <dt>Your share</dt>
-                                <dd>{formatCents(summary.myShare)}</dd>
-                            </div>
-                            <div>
-                                <dt>You've paid</dt>
-                                <dd>{formatCents(summary.myPaid)}</dd>
-                            </div>
-                        </dl>
-                        {summary.overdue > 0 && (
-                            <p className="budget-summary__overdue">
-                                {summary.overdue} {summary.overdue === 1 ? 'bill is' : 'bills are'} past due and not fully paid.
-                            </p>
-                        )}
-                    </Card>
+                    <StatStrip>
+                        <Stat label="Due this month" value={formatCents(summary.total)} />
+                        <Stat label="Paid so far" value={formatCents(summary.paid)} />
+                        <Stat label="Your share" value={formatCents(summary.myShare)} />
+                        <Stat label="You've paid" value={formatCents(summary.myPaid)} />
+                    </StatStrip>
 
-                    <ul className="list-reset budget-charges">
-                        {charges.map((charge) => (
-                            <li key={charge.id}>
-                                <ChargeCard
-                                    householdId={householdId}
-                                    charge={charge}
-                                    me={me}
-                                    isHost={isHost}
-                                    nameOf={nameOf}
-                                />
-                            </li>
-                        ))}
-                    </ul>
+                    {summary.overdue > 0 && (
+                        <p className="budget-overdue">
+                            {summary.overdue} {summary.overdue === 1 ? 'bill is' : 'bills are'} past due and not fully paid.
+                        </p>
+                    )}
+
+                    {charges.map((charge) => (
+                        <ChargeSection
+                            key={charge.id}
+                            householdId={householdId}
+                            charge={charge}
+                            me={me}
+                            isHost={isHost}
+                            nameOf={nameOf}
+                        />
+                    ))}
                 </>
             )}
         </Stack>
     );
 }
 
-interface ChargeCardProps {
+interface ChargeSectionProps {
     householdId: string;
     charge: BudgetCharge;
     me: string | null;
@@ -134,7 +123,7 @@ interface ChargeCardProps {
     nameOf: (personId: string) => string;
 }
 
-function ChargeCard({ householdId, charge, me, isHost, nameOf }: ChargeCardProps) {
+function ChargeSection({ householdId, charge, me, isHost, nameOf }: ChargeSectionProps) {
     const coverage = coverageOf(charge);
     const groceries = charge.kind === 'groceries';
     // Your own row first, then everyone else by name
@@ -142,76 +131,70 @@ function ChargeCard({ householdId, charge, me, isHost, nameOf }: ChargeCardProps
         a.person_id === me ? -1 : b.person_id === me ? 1 : nameOf(a.person_id).localeCompare(nameOf(b.person_id)),
     );
     const mine = charge.shares.find((s) => s.person_id === me);
+    // Only a changeable share gets the column: groceries come from the list, and
+    // someone outside a bill chips in from the line under the table instead
+    const canChange = !groceries && (isHost || (me !== null && rows.some((s) => s.person_id === me)));
+    const status = coverage.overdue
+        ? 'Past due'
+        : coverage.payment === 'paid'
+          ? 'Paid'
+          : coverage.payment === 'part'
+            ? `${formatCents(coverage.paidTotal)} paid`
+            : 'Not paid';
 
     return (
-        <Card className={cn('budget-charge', coverage.overdue && 'budget-charge--overdue')}>
-            <Stack gap="md">
-                <header className="budget-charge__head">
-                    <div>
-                        <h4 className="budget-charge__title">{charge.title}</h4>
-                        <p className="muted budget-charge__meta">
-                            {categoryLabel(charge.category)} · {groceries ? 'this month' : `due ${formatDue(charge.due_on)}`}
-                        </p>
-                    </div>
-                    <div className="budget-charge__amount">
-                        <span>{formatCents(charge.amount_cents)}</span>
-                        <span className={cn('pill', `budget-pill--${coverage.overdue ? 'overdue' : coverage.payment}`)}>
-                            {coverage.overdue
-                                ? 'Past due'
-                                : coverage.payment === 'paid'
-                                  ? 'Paid'
-                                  : coverage.payment === 'part'
-                                    ? `${formatCents(coverage.paidTotal)} paid`
-                                    : 'Not paid'}
-                        </span>
-                    </div>
-                </header>
+        <section className="section">
+            <div className="section-head">
+                <h2 className="section-head__title">{charge.title}</h2>
+                <span className="section-head__figure">{formatCents(charge.amount_cents)}</span>
+            </div>
+            <p className="section__note">
+                {categoryLabel(charge.category)} · {groceries ? 'this month' : `due ${formatDue(charge.due_on)}`} ·{' '}
+                <span className={cn('pill', `budget-pill--${coverage.overdue ? 'overdue' : coverage.payment}`)}>{status}</span>
+            </p>
 
-                {/* Only visible to people who can see every share */}
-                {coverage.split !== 'even' && rows.length === charge.shares.length && (isHost || rows.length > 1) && (
-                    <p className="budget-charge__gap">
-                        Shares come to {formatCents(coverage.splitGap)} {coverage.split === 'under' ? 'less' : 'more'} than the
-                        bill.{isHost ? ' Adjust them below.' : ''}
-                    </p>
-                )}
+            {/* Only visible to people who can see every share */}
+            {coverage.split !== 'even' && rows.length === charge.shares.length && (isHost || rows.length > 1) && (
+                <p className="budget-charge__gap">
+                    Shares come to {formatCents(coverage.splitGap)} {coverage.split === 'under' ? 'less' : 'more'} than the
+                    bill.{isHost ? ' Adjust them below.' : ''}
+                </p>
+            )}
 
-                {groceries && (
-                    <p className="muted budget-charge__note">
-                        From the shopping list: whoever checked items off paid for them. The split is set on the Settings tab.
-                    </p>
-                )}
+            {groceries && (
+                <p className="section__note">
+                    From the shopping list: whoever checked items off paid for them. The split is set on the Settings tab.
+                </p>
+            )}
 
-                {rows.length > 0 && (
-                    <table className="budget-shares">
-                        <caption className="sr-only">Who pays what for {charge.title}</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Person</th>
-                                <th scope="col" className="budget-num">Share</th>
-                                <th scope="col" className="budget-num">Paid</th>
-                                <th scope="col"><span className="sr-only">Change</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((share) => (
-                                <ShareRow
-                                    key={share.person_id}
-                                    householdId={householdId}
-                                    charge={charge}
-                                    share={share}
-                                    name={share.person_id === me ? 'You' : nameOf(share.person_id)}
-                                    canEdit={!groceries && (share.person_id === me || isHost)}
-                                />
-                            ))}
-                        </tbody>
-                    </table>
-                )}
+            {rows.length > 0 && (
+                <Ledger
+                    className="budget-shares-table"
+                    caption={`Who pays what for ${charge.title}`}
+                    columns={[
+                        { key: 'person', label: 'Person' },
+                        { key: 'share', label: 'Share', numeric: true },
+                        { key: 'paid', label: 'Paid', numeric: true },
+                        // The Change link sits right, so its heading does too
+                        ...(canChange ? [{ key: 'change', label: 'Change', numeric: true }] : []),
+                    ]}
+                >
+                    {rows.map((share) => (
+                        <ShareRow
+                            key={share.person_id}
+                            householdId={householdId}
+                            charge={charge}
+                            share={share}
+                            name={share.person_id === me ? 'You' : nameOf(share.person_id)}
+                            canEdit={canChange && (share.person_id === me || isHost)}
+                            showAction={canChange}
+                        />
+                    ))}
+                </Ledger>
+            )}
 
-                {!groceries && !mine && me && (
-                    <AddMyself householdId={householdId} charge={charge} me={me} />
-                )}
-            </Stack>
-        </Card>
+            {!groceries && !mine && me && <AddMyself householdId={householdId} charge={charge} me={me} />}
+        </section>
     );
 }
 
@@ -221,33 +204,36 @@ interface ShareRowProps {
     share: ChargeShare;
     name: string;
     canEdit: boolean;
+    showAction: boolean;
 }
 
-function ShareRow({ householdId, charge, share, name, canEdit }: ShareRowProps) {
+function ShareRow({ householdId, charge, share, name, canEdit, showAction }: ShareRowProps) {
     const [editing, setEditing] = useState(false);
 
     return (
         <>
             <tr>
                 <th scope="row">{name}</th>
-                <td className="budget-num">{formatCents(share.share_cents)}</td>
-                <td className="budget-num">
+                <td className="ledger__num">{formatCents(share.share_cents)}</td>
+                <td className="ledger__num">
                     {formatCents(share.paid_cents)}
                     {share.paid_cents >= share.share_cents && share.share_cents > 0 && (
                         <span className="sr-only"> (share covered)</span>
                     )}
                 </td>
-                <td className="budget-shares__action">
-                    {canEdit && !editing && (
-                        <button type="button" className="text-button" onClick={() => setEditing(true)}>
-                            Change<span className="sr-only"> {name === 'You' ? 'your' : `${name}'s`} share</span>
-                        </button>
-                    )}
-                </td>
+                {showAction && (
+                    <td className="ledger__num">
+                        {canEdit && !editing && (
+                            <button type="button" className="text-button" onClick={() => setEditing(true)}>
+                                Change<span className="sr-only"> {name === 'You' ? 'your' : `${name}'s`} share</span>
+                            </button>
+                        )}
+                    </td>
+                )}
             </tr>
             {editing && (
-                <tr className="budget-shares__editor-row">
-                    <td colSpan={4}>
+                <tr>
+                    <td colSpan={showAction ? 4 : 3}>
                         <ShareEditor
                             householdId={householdId}
                             charge={charge}
@@ -336,7 +322,7 @@ function ShareEditor({ householdId, charge, share, name, onDone }: ShareEditorPr
                 </label>
             </div>
             {currentShare !== null && !Number.isNaN(currentShare) && currentShare !== share.share_cents && (
-                <p className="muted budget-editor__hint">
+                <p className="budget-editor__hint">
                     This changes the share for {charge.title} this month only. Standing shares are on the Bills tab.
                 </p>
             )}
@@ -357,9 +343,11 @@ function AddMyself({ householdId, charge, me }: { householdId: string; charge: B
     const [open, setOpen] = useState(false);
     if (!open) {
         return (
-            <button type="button" className="text-button budget-charge__join" onClick={() => setOpen(true)}>
-                Chip in or log a payment toward this
-            </button>
+            <div className="section__actions">
+                <button type="button" className="text-button" onClick={() => setOpen(true)}>
+                    Chip in or log a payment toward this
+                </button>
+            </div>
         );
     }
     return (

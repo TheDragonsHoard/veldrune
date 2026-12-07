@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Card, Stack } from '../../components/ui';
+import { Stat } from '../../components/ui';
 import { formatCents, totalsFor } from './money';
 import { useShopping } from './useShopping';
 
@@ -11,24 +11,29 @@ export function ShoppingTile({ householdId }: { householdId: string }) {
     // "About $53.47" when any item has a price, counting coupons that are still good
     const cost = totals.subtotal > 0 ? `${totals.estimated ? 'about ' : ''}${formatCents(Math.max(0, totals.subtotal - totals.savings))}` : null;
 
-    const summary = error
-        ? "The shopping list couldn't be loaded."
-        : loading
-            ? 'Loading…'
-            : open === 0
-                ? 'Nothing to get right now.'
-                : `${open} item${open === 1 ? '' : 's'} to get${cost ? `, ${cost}` : ''}`;
-
     return (
-        <Card elevated>
-            <Stack gap="sm">
-                <p className="eyebrow">Shared</p>
-                <h3>Shopping</h3>
-                <p className="muted">{summary}</p>
-                <Link to={`/h/${householdId}/shopping`} className="link">
-                    Open shopping list →
+        <section className="dash-block" aria-labelledby="overview-shopping">
+            <div className="dash-head">
+                <h3 id="overview-shopping" className="dash-head__title">
+                    Shopping
+                </h3>
+                <Link to={`/h/${householdId}/shopping`} className="link dash-head__more">
+                    Open the list
                 </Link>
-            </Stack>
-        </Card>
+            </div>
+            {error ? (
+                <p className="empty-line">The shopping list couldn't be loaded.</p>
+            ) : loading ? (
+                <p className="empty-line">Loading…</p>
+            ) : open === 0 ? (
+                <p className="empty-line">Nothing to get right now.</p>
+            ) : (
+                <Stat
+                    label="To buy"
+                    value={`${open} ${open === 1 ? 'item' : 'items'}`}
+                    hint={cost ? `${cost} after coupons` : 'Add prices as you shop'}
+                />
+            )}
+        </section>
     );
 }

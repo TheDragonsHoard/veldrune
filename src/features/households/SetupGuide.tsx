@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DoneIcon, TodoIcon } from '../../components/icons';
-import { Alert, Button, Card } from '../../components/ui';
+import { Alert, Button, Row, RowList } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { jsonObject } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
@@ -81,7 +81,7 @@ export function SetupGuide({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Card className="setup-guide" aria-labelledby="setup-guide-title">
+        <section className="setup-guide" aria-labelledby="setup-guide-title">
             <div className="setup-guide__head">
                 <div>
                     <h2 id="setup-guide-title">Get your household set up</h2>
@@ -94,27 +94,37 @@ export function SetupGuide({ householdId }: { householdId: string }) {
                 </Button>
             </div>
             {error && <Alert tone="error">{error}</Alert>}
-            <ol className="setup-guide__steps">
+            <RowList label="Setup steps">
                 {list.map((step) => {
                     const isDone = data[step.key];
+                    const state = <span className="sr-only">{isDone ? ' (done)' : ' (to do)'}</span>;
                     return (
-                        <li key={step.key} className={isDone ? 'setup-step setup-step--done' : 'setup-step'}>
-                            <span className="setup-step__mark">{isDone ? <DoneIcon /> : <TodoIcon />}</span>
-                            <span className="setup-step__text">
-                                {step.to && !isDone ? (
-                                    <Link className="link setup-step__title" to={step.to}>
+                        <Row
+                            key={step.key}
+                            done={isDone}
+                            leading={
+                                <span className={isDone ? 'setup-step__mark setup-step__mark--done' : 'setup-step__mark'}>
+                                    {isDone ? <DoneIcon /> : <TodoIcon />}
+                                </span>
+                            }
+                            title={
+                                step.to && !isDone ? (
+                                    <Link className="link" to={step.to}>
                                         {step.title}
+                                        {state}
                                     </Link>
                                 ) : (
-                                    <span className="setup-step__title">{step.title}</span>
-                                )}
-                                <span className="sr-only">{isDone ? ' (done)' : ' (to do)'}</span>
-                                {!isDone && <span className="setup-step__how">{step.how}</span>}
-                            </span>
-                        </li>
+                                    <>
+                                        {step.title}
+                                        {state}
+                                    </>
+                                )
+                            }
+                            meta={!isDone ? step.how : undefined}
+                        />
                     );
                 })}
-            </ol>
-        </Card>
+            </RowList>
+        </section>
     );
 }

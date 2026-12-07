@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeftIcon, ExternalLinkIcon } from '../../components/icons';
-import { Alert, Card, Spinner, Stack } from '../../components/ui';
+import { Alert, Page, Spinner, Stack } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useHouseholdPets } from '../garden/gardenApi';
 import { botanicalName, fullClassification, italicRank, rankLabel, type Taxon } from '../garden/taxonomy/plantTaxa';
@@ -37,27 +37,27 @@ function Species({ householdId }: { householdId: string }) {
 
     if (q.loading && !q.data) {
         return (
-            <Stack gap="md">
+            <div className="page">
                 {back}
                 <div className="center">
                     <Spinner />
                 </div>
-            </Stack>
+            </div>
         );
     }
     if (!q.data) {
         return (
-            <Stack gap="md">
+            <div className="page">
                 {back}
                 <Alert tone="error">{q.error ?? "iNaturalist doesn't know that plant. Try the library search."}</Alert>
-            </Stack>
+            </div>
         );
     }
     return (
-        <Stack gap="lg">
+        <div className="page">
             {back}
             <SpeciesBody householdId={householdId} taxon={q.data} />
-        </Stack>
+        </div>
     );
 }
 
@@ -73,8 +73,26 @@ function SpeciesBody({ householdId, taxon }: { householdId: string; taxon: Taxon
     const children = [...taxon.children].sort((a, b) => a.name.localeCompare(b.name));
 
     return (
-        <>
-            <Card elevated>
+        <Page
+            eyebrow={`Plant library · ${rankLabel(taxon.rank)}`}
+            title={italicRank(taxon.rank) ? <i>{written}</i> : written}
+            purpose={taxon.commonName}
+            actions={
+                <AddHouseplantDialog
+                    householdId={householdId}
+                    taxonId={taxon.inatId}
+                    triggerLabel="Add to our houseplants"
+                    onAdded={(name, newId) => {
+                        setNotice(`${name} added.`);
+                        navigate(`/h/${householdId}/plants/${newId}`);
+                    }}
+                />
+            }
+        >
+            {notice && <Alert tone="success">{notice}</Alert>}
+            {!taxon.active && <Alert tone="info">iNaturalist no longer uses this name; it has been merged into another.</Alert>}
+
+            <section className="section">
                 <div className="plant-head">
                     {taxon.photo && (
                         <figure className="plant-head__photo">
@@ -83,10 +101,6 @@ function SpeciesBody({ householdId, taxon }: { householdId: string; taxon: Taxon
                         </figure>
                     )}
                     <Stack gap="sm">
-                        <p className="eyebrow">Plant library · {rankLabel(taxon.rank)}</p>
-                        <h2 className="crop-title">{italicRank(taxon.rank) ? <i>{written}</i> : written}</h2>
-                        {taxon.commonName && <p className="crop-botanical">{taxon.commonName}</p>}
-                        {!taxon.active && <Alert tone="info">iNaturalist no longer uses this name; it has been merged into another.</Alert>}
                         {taxon.summary && (
                             <p>
                                 {taxon.summary}{' '}
@@ -97,18 +111,6 @@ function SpeciesBody({ householdId, taxon }: { householdId: string; taxon: Taxon
                                 )}
                             </p>
                         )}
-                        <div className="row">
-                            <AddHouseplantDialog
-                                householdId={householdId}
-                                taxonId={taxon.inatId}
-                                triggerLabel="Add to our houseplants"
-                                onAdded={(name, newId) => {
-                                    setNotice(`${name} added.`);
-                                    navigate(`/h/${householdId}/plants/${newId}`);
-                                }}
-                            />
-                        </div>
-                        {notice && <Alert tone="success">{notice}</Alert>}
                         {ours.length > 0 && (
                             <p className="muted">
                                 Ours:{' '}
@@ -124,49 +126,47 @@ function SpeciesBody({ householdId, taxon }: { householdId: string; taxon: Taxon
                         )}
                     </Stack>
                 </div>
-            </Card>
+            </section>
 
             <div className="crop-grid">
-                <Card elevated className="crop-card">
-                    <Stack gap="sm">
-                        <h3>Classification</h3>
-                        <TaxonLadder classification={classification} name={written} inatId={taxon.inatId} />
-                    </Stack>
-                </Card>
+                <section className="section crop-card">
+                    <div className="section-head">
+                        <h2 className="section-head__title">Classification</h2>
+                    </div>
+                    <TaxonLadder classification={classification} name={written} inatId={taxon.inatId} />
+                </section>
                 {children.length > 0 && (
-                    <Card elevated className="crop-card">
-                        <Stack gap="sm">
-                            <h3>Under {italicRank(taxon.rank) ? <i>{written}</i> : written}</h3>
-                            <p className="muted">
-                                {children.length} {children.length === 1 ? 'kind' : 'kinds'} on iNaturalist
-                            </p>
-                            <ul className="list-reset taxon-children">
-                                {children.map((c) => (
-                                    <li key={c.inatId}>
-                                        <Link to={`/h/${householdId}/plants/library/${c.inatId}`} className="link">
-                                            {italicRank(c.rank) ? <i>{botanicalName(c.name, c.rank)}</i> : c.name}
-                                        </Link>{' '}
-                                        <span className="muted">
-                                            {rankLabel(c.rank)}
-                                            {c.commonName ? ` · ${c.commonName}` : ''}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </Stack>
-                    </Card>
+                    <section className="section crop-card">
+                        <div className="section-head">
+                            <h2 className="section-head__title">Under {italicRank(taxon.rank) ? <i>{written}</i> : written}</h2>
+                            <span className="section-head__figure">{children.length}</span>
+                        </div>
+                        <ul className="list-reset taxon-children">
+                            {children.map((c) => (
+                                <li key={c.inatId}>
+                                    <Link to={`/h/${householdId}/plants/library/${c.inatId}`} className="link">
+                                        {italicRank(c.rank) ? <i>{botanicalName(c.name, c.rank)}</i> : c.name}
+                                    </Link>{' '}
+                                    <span className="muted">
+                                        {rankLabel(c.rank)}
+                                        {c.commonName ? ` · ${c.commonName}` : ''}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
                 )}
                 {guide ? (
                     <CareGuideCard guide={guide} pets={pets} />
                 ) : (
-                    <Card elevated className="crop-card">
-                        <Stack gap="sm">
-                            <h3>Care guide</h3>
-                            <p className="muted">Veldrune's care guide doesn't cover this plant yet.</p>
-                        </Stack>
-                    </Card>
+                    <section className="section crop-card">
+                        <div className="section-head">
+                            <h2 className="section-head__title">Care guide</h2>
+                        </div>
+                        <p className="muted">Veldrune's care guide doesn't cover this plant yet.</p>
+                    </section>
                 )}
             </div>
-        </>
+        </Page>
     );
 }

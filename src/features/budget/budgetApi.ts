@@ -1,3 +1,4 @@
+import { localMonth } from '../../lib/dates';
 import { queryClient } from '../../lib/queryClient';
 import { asRows, jsonArg, sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
@@ -127,7 +128,7 @@ export async function fetchSetup(householdId: string): Promise<BudgetSetup> {
         // Not set up yet: shared, starting this month, as the database assumes
         settings: (settings.data as BudgetSettings | null) ?? {
             visibility: 'shared',
-            started_on: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`,
+            started_on: `${localMonth(today)}-01`,
             reminder_days: 3,
             time_zone: timeZone(),
         },

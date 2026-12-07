@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { UmbrellaIcon } from '../../components/icons';
-import { Card, Spinner, Stack } from '../../components/ui';
+import { Row, RowList, Spinner } from '../../components/ui';
 import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarUtils';
 import { useEvents } from '../calendar/useEvents';
 import { doseState, doseSummaryText, formatMoment, tallyDoses } from '../meds/medMath';
@@ -25,9 +25,11 @@ function appointmentWhen(startsAt: string): string {
 }
 
 /**
- * The overview's Today card (owner, Dec 4, 2026): today's date, the weather
- * for today and tonight, today's events, and whatever else the day holds
- * (houseplant care), passed in as children. The full calendar is its own tab.
+ * The overview's Today panel (owner, Dec 4, 2026; rebuilt Dec 6, 2026 on The
+ * Estate Ledger): the weather first, then the day's sections as ruled blocks —
+ * the calendar, medicines, the next health appointment, and whatever else the
+ * day holds (houseplant care), passed in as children. The full calendar is its
+ * own tab.
  */
 export function TodayCard({ householdId, children }: { householdId: string; children?: ReactNode }) {
     const now = useMemo(() => new Date(), []);
@@ -47,88 +49,63 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
     }, [events, now]);
 
     return (
-        <Card elevated className="today-card">
-            <Stack gap="md">
-                <header className="today-card__header">
-                    <p className="eyebrow">Today</p>
-                    <h2 className="today-card__date">{now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h2>
-                </header>
+        <section className="today-card" aria-label="The day">
+            <TodayWeatherLine householdId={householdId} today={today} />
 
-                <TodayWeatherLine householdId={householdId} today={today} />
-
-                <TodaySection
-                    id="today-events"
-                    title="On the calendar"
-                    link={{ to: `/h/${householdId}/calendar`, label: 'Open the calendar' }}
-                >
-                    {loading && events.length === 0 ? (
-                        <Spinner />
-                    ) : todays.length === 0 ? (
-                        <p className="muted">Nothing on the calendar today.</p>
-                    ) : (
-                        <ul className="list-reset today-events">
-                            {todays.map((event) => (
-                                <li key={event.id} className="today-event">
-                                    <span className="today-event__time">{formatEventTime(event)}</span>
-                                    <Link to={`/h/${householdId}/calendar?event=${event.id}`} className="link today-event__title">
+            <section className="dash-block" aria-labelledby="today-events">
+                <div className="dash-head">
+                    <h3 id="today-events" className="dash-head__title">
+                        On the calendar
+                    </h3>
+                    <Link to={`/h/${householdId}/calendar`} className="link dash-head__more">
+                        Full calendar
+                    </Link>
+                </div>
+                {loading && events.length === 0 ? (
+                    <Spinner />
+                ) : todays.length === 0 ? (
+                    <p className="empty-line">Nothing on the calendar today.</p>
+                ) : (
+                    <RowList>
+                        {todays.map((event) => (
+                            <Row
+                                key={event.id}
+                                title={
+                                    <Link
+                                        to={`/h/${householdId}/calendar?event=${event.id}`}
+                                        className="link"
+                                    >
                                         {event.title}
                                     </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </TodaySection>
-
-                <TodayMedicines householdId={householdId} myPersonId={myPersonId} />
-
-                {nextAppointment && (
-                    <TodaySection
-                        id="today-health"
-                        title="Next health appointment"
-                        link={{ to: `/h/${householdId}/health?tab=journal`, label: 'Health journal' }}
-                    >
-                        <p className="today-appointment">
-                            <Link
-                                to={`/h/${householdId}/calendar?event=${nextAppointment.id}`}
-                                className="link"
-                            >
-                                {nextAppointment.title}
-                            </Link>
-                            <span className="muted"> · {appointmentWhen(nextAppointment.starts_at)}</span>
-                        </p>
-                    </TodaySection>
+                                }
+                                figure={<time>{formatEventTime(event)}</time>}
+                            />
+                        ))}
+                    </RowList>
                 )}
+            </section>
 
-                {children}
-            </Stack>
-        </Card>
-    );
-}
+            <TodayMedicines householdId={householdId} myPersonId={myPersonId} />
 
-/** A titled block of the Today card, with an optional link at its end. */
-function TodaySection({
-    id,
-    title,
-    link,
-    children,
-}: {
-    id: string;
-    title: string;
-    link?: { to: string; label: string };
-    children: ReactNode;
-}) {
-    return (
-        <section className="today-section" aria-labelledby={id}>
-            <div className="today-section__head">
-                <h3 id={id} className="today-section__title">
-                    {title}
-                </h3>
-                {link && (
-                    <Link to={link.to} className="link today-section__more">
-                        {link.label}
-                    </Link>
-                )}
-            </div>
+            {nextAppointment && (
+                <section className="dash-block" aria-labelledby="today-health">
+                    <div className="dash-head">
+                        <h3 id="today-health" className="dash-head__title">
+                            Next health appointment
+                        </h3>
+                        <Link to={`/h/${householdId}/health?tab=journal`} className="link dash-head__more">
+                            Health journal
+                        </Link>
+                    </div>
+                    <p className="dash-note">
+                        <Link to={`/h/${householdId}/calendar?event=${nextAppointment.id}`} className="link">
+                            {nextAppointment.title}
+                        </Link>
+                        <span className="muted"> · {appointmentWhen(nextAppointment.starts_at)}</span>
+                    </p>
+                </section>
+            )}
+
             {children}
         </section>
     );
@@ -156,41 +133,45 @@ function TodayMedicines({ householdId, myPersonId }: { householdId: string; myPe
     const summary = doseSummaryText(tallyDoses(states.map((item) => item.state)));
 
     return (
-        <TodaySection
-            id="today-medicines"
-            title="Medicines today"
-            link={{ to: `/h/${householdId}/health?tab=meds`, label: 'Open Meds' }}
-        >
-            <p className="today-medicines">
-                <span>{summary}</span>
+        <section className="dash-block" aria-labelledby="today-medicines">
+            <div className="dash-head">
+                <h3 id="today-medicines" className="dash-head__title">
+                    Medicines today
+                </h3>
+                <Link to={`/h/${householdId}/health?tab=meds`} className="link dash-head__more">
+                    Open Meds
+                </Link>
+            </div>
+            <p className="dash-note">
+                {summary}
                 {attention.length === 0 && next && (
                     <span className="muted">
+                        {' '}
                         Next: {next.dose.name} at {formatMoment(next.dose.due_at)}
                     </span>
                 )}
             </p>
             {attention.length > 0 && (
-                <ul className="list-reset today-events">
+                <RowList>
                     {attention.slice(0, 3).map(({ dose, state }) => (
-                        <li key={`${dose.medication_id}-${dose.due_at}`} className="today-event">
-                            <time className="today-event__time" dateTime={dose.due_at}>
-                                {formatMoment(dose.due_at)}
-                            </time>
-                            <span className="today-medicines__what">
-                                <span className={state === 'late' ? 'pill pill--alert' : 'pill pill--warn'}>
-                                    {state === 'late' ? 'Late' : 'Due'}
-                                </span>{' '}
-                                {dose.name}
-                                {dose.dose ? ` ${dose.dose}` : ''}
-                                {dose.person_id !== myPersonId && (
-                                    <span className="muted"> · {dose.person_name}</span>
-                                )}
-                            </span>
-                        </li>
+                        <Row
+                            key={`${dose.medication_id}-${dose.due_at}`}
+                            title={
+                                <>
+                                    <span className={state === 'late' ? 'pill pill--alert' : 'pill pill--warn'}>
+                                        {state === 'late' ? 'Late' : 'Due'}
+                                    </span>{' '}
+                                    {dose.name}
+                                    {dose.dose ? ` ${dose.dose}` : ''}
+                                    {dose.person_id !== myPersonId && <span className="muted"> · {dose.person_name}</span>}
+                                </>
+                            }
+                            figure={<time dateTime={dose.due_at}>{formatMoment(dose.due_at)}</time>}
+                        />
                     ))}
-                </ul>
+                </RowList>
             )}
-        </TodaySection>
+        </section>
     );
 }
 
@@ -208,7 +189,7 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
     if (spot.loading) return null;
     if (lat === null || lon === null) {
         return (
-            <p className="muted today-weather today-weather--empty">
+            <p className="empty-line weather__empty">
                 {spot.fallback ? `${spot.fallback} ` : ''}
                 {access.can('manage_household') ? (
                     <>
@@ -235,36 +216,40 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
         );
     }
     if (loading && periods.length === 0) return <Spinner />;
-    if (error) return <p className="muted today-weather">The forecast isn't available right now.</p>;
+    if (error) return <p className="empty-line weather__empty">The forecast isn't available right now.</p>;
 
     const { day, night, chance } = todayWeather(periods, today);
     if (!day && !night) return null;
     const main = day ?? night!;
     const where = spot.source === 'device' ? 'where you are' : spot.source === 'zip' ? 'your ZIP' : 'home';
     return (
-        <section className="today-weather" aria-label="Weather today">
+        <section className="weather" aria-label="Weather today">
             {/* The forecast opens in full from here, for the same place */}
-            <Link className="today-weather__link" to={`/h/${householdId}/calendar/forecast`}>
-                <span className="today-weather__icon" aria-hidden="true">
+            <Link className="weather__link" to={`/h/${householdId}/calendar/forecast`}>
+                <span className="weather__icon" aria-hidden="true">
                     <WeatherIcon period={main} />
                 </span>
-                <span className="today-weather__main">
-                    <span className="today-weather__temps">
-                        {day && <span>High {fahrenheit(day)}°</span>}
-                        {night && <span>Low {fahrenheit(night)}°</span>}
+                <span className="weather__main">
+                    <span className="weather__temps">
+                        {day && <span className="weather__temp">High {fahrenheit(day)}°</span>}
+                        {night && (
+                            <span className="weather__temp weather__temp--low">Low {fahrenheit(night)}°</span>
+                        )}
                     </span>
-                    <span className="today-weather__words">
+                    <span className="weather__words">
                         {main.shortForecast}
-                        {day && night && night.shortForecast && night.shortForecast !== day.shortForecast ? `, then ${night.shortForecast.toLowerCase()} tonight` : ''}
+                        {day && night && night.shortForecast && night.shortForecast !== day.shortForecast
+                            ? `, then ${night.shortForecast.toLowerCase()} tonight`
+                            : ''}
                     </span>
-                    <span className="today-weather__open">See the full forecast</span>
+                    <span className="weather__open">See the full forecast</span>
                 </span>
             </Link>
-            <span className="today-weather__place muted">
-                {place ? `${place} (${where})` : `Weather at ${where}`}
-                {spot.fallback && ` · ${spot.fallback}`} · {change}
-            </span>
-            <span className="today-weather__more muted">
+            <p className="weather__meta">
+                <span>
+                    {place ? `${place} (${where})` : `Weather at ${where}`}
+                    {spot.fallback && ` · ${spot.fallback}`} · {change}
+                </span>
                 {chance !== null && chance > 0 && (
                     <span>
                         <UmbrellaIcon /> {chance}% chance of rain or snow
@@ -276,7 +261,7 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
                         {main.windSpeed}
                     </span>
                 )}
-            </span>
+            </p>
         </section>
     );
 }

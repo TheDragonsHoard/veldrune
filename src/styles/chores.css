@@ -2,72 +2,22 @@
   CHORES AND NOTIFICATIONS
 */
 
-/* ---------- Chore rows ---------- */
+/* ---------- Chore text ---------- */
 
-.chore-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.chore-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
-}
-
-/* Pet care today (This Week tab) */
-.chore-row--pet {
-    border-left-color: var(--color-forest);
-}
-
-.chore-row--done {
-    color: var(--color-text-muted);
-}
-
-.chore-row--done .chore-row__title {
-    text-decoration: line-through;
-}
-
-.chore-row__main {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    cursor: pointer;
-}
-
-.chore-row__main input {
-    width: 1.05rem;
-    height: 1.05rem;
-    accent-color: var(--color-primary);
-}
-
+/* Chores are ruled rows (Row) now; this title is still used inside the Home
+   upkeep list, where a job carries more lines than a Row holds. */
 .chore-row__title {
     font-weight: 600;
     overflow-wrap: anywhere;
 }
 
-.chore-row__who {
-    flex-shrink: 0;
-    font-size: var(--text-sm);
-}
+/* ---------- Group labels ---------- */
 
-/* ---------- Day and group labels ---------- */
-
-.chore-day {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.chore-day__label,
+/* A heading inside a section (Today, Later this week): a gold label on a rule */
 .chore-group__label {
+    margin: 0;
+    padding-bottom: var(--space-1);
+    border-bottom: 1px solid var(--color-rule);
     font-family: var(--font-display);
     font-size: var(--text-sm);
     letter-spacing: 0.12em;
@@ -77,28 +27,22 @@
 
 /* ---------- Schedule ---------- */
 
-.schedule-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
 .schedule-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    display: grid;
 }
 
 .schedule-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(8rem, auto) auto;
     align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-md);
+    gap: var(--space-2) var(--space-3);
+    min-height: var(--row-h);
+    padding: var(--row-pad-y) 0;
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.schedule-row:last-child {
+    border-bottom: 0;
 }
 
 .schedule-row__title {
@@ -153,43 +97,10 @@
     accent-color: var(--color-primary);
 }
 
-.chore-def {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
-}
-
-.chore-def--off {
-    color: var(--color-text-muted);
-    border-left-color: var(--color-border-strong);
-}
-
-.chore-def__body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.chore-def__meta {
-    font-size: var(--text-sm);
-}
-
-.chore-def__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: var(--space-1);
-}
-
 .library-category {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: var(--space-2);
+    padding-top: var(--space-2);
 }
 
 .library-grid {
@@ -198,15 +109,19 @@
     gap: var(--space-2);
 }
 
+/* A suggested job: a ruled line, like everything else in the list */
 .library-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    gap: var(--space-2) var(--space-3);
+    min-height: var(--row-h);
+    padding: var(--row-pad-y) 0;
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.library-item:last-child {
+    border-bottom: 0;
 }
 
 .library-item__body {
@@ -351,84 +266,12 @@
 
 /* ---------- Overview: your chores (ChoresTile.tsx) ---------- */
 
-.my-chores__head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
+/* The chores card's rows are Row (ledger rows), so only its groups and the
+   Host's choices need rules here. */
 .my-chores__group {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-}
-
-.my-chores__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-}
-
-.my-chore {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-sm);
-}
-
-.my-chore--pet {
-    border-left-color: var(--color-forest);
-}
-
-.my-chore--overdue {
-    border-left-color: var(--color-danger);
-}
-
-.my-chore__main {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    min-height: 2rem;
-    cursor: pointer;
-}
-
-.my-chore__main input {
-    flex-shrink: 0;
-    width: 1.05rem;
-    height: 1.05rem;
-    accent-color: var(--color-primary);
-}
-
-.my-chore__text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.my-chore__title {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.my-chore__when,
-.my-chore__late {
-    font-size: var(--text-xs);
-}
-
-.my-chore__late {
-    color: var(--color-danger);
-}
-
-.my-chore__who {
-    flex-shrink: 0;
-    font-size: var(--text-xs);
 }
 
 .my-chores__choice {
@@ -442,51 +285,8 @@
 
 /* ---------- Allowance and rewards (chores/allowance) ---------- */
 
-.allowance-off { margin: 0; }
-
-.allowance-section { display: grid; gap: var(--space-3); }
-
-.allowance-section__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-}
-
-.allowance-heading { margin: 0; font-size: var(--text-lg); }
-
-.allowance-balances {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-    gap: var(--space-3);
-}
-
-.allowance-balance { display: grid; gap: var(--space-1); }
-.allowance-balance__name { font-weight: 600; }
-
-.allowance-balance__amount {
-    font-family: var(--font-display);
-    font-size: var(--text-xl);
-    color: var(--color-primary);
-}
-
-.allowance-balance__note { font-size: var(--text-sm); color: var(--color-text-muted); }
-
 .allowance-for { display: flex; align-items: center; gap: var(--space-2); }
 .allowance-for .input { width: auto; }
-
-.allowance-rewards {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.allowance-reward { display: grid; gap: var(--space-2); height: 100%; align-content: start; }
-.allowance-reward__cost { font-weight: 600; color: var(--color-gold-text); }
 
 .allowance-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 
@@ -504,14 +304,34 @@
 
 .allowance-row__main { display: grid; gap: var(--space-1); min-width: 0; }
 .allowance-row__meta { font-size: var(--text-sm); color: var(--color-text-muted); }
-.allowance-row__amount { font-weight: 600; white-space: nowrap; }
-.allowance-row__amount--up { color: var(--color-primary); }
 .allowance-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
-.allowance-host { padding-top: var(--space-4); border-top: 1px solid var(--color-border); }
+/* The Host's settings: ruled blocks under the page, not cards */
+.allowance-host {
+    display: grid;
+    gap: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-rule-strong);
+}
 
-.allowance-card { display: grid; gap: var(--space-3); }
-.allowance-card__title { margin: 0; font-size: var(--text-md); }
+.allowance-heading { margin: 0; font-size: var(--text-h2); }
+
+.allowance-card {
+    display: grid;
+    gap: var(--space-3);
+    padding: 0 0 var(--space-3);
+    background: none;
+    border: 0;
+    border-bottom: 1px solid var(--color-rule);
+    border-radius: 0;
+}
+
+.allowance-card:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+
+.allowance-card__title { margin: 0; font-size: var(--text-h3); }
 .allowance-card__sub { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
 .allowance-card__note { margin: 0; font-size: var(--text-sm); }
 
@@ -539,32 +359,28 @@
 
 .home-suggestion-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
-    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.home-group { display: grid; gap: var(--space-2); }
+.home-list { display: grid; margin: 0; padding: 0; list-style: none; }
 
-.home-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-
+/* A home job is a ruled row that carries two lines of fact and its buttons */
 .home-job {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
-    padding: var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-left: 4px solid var(--color-border);
-    border-radius: var(--radius-md);
+    padding: var(--row-pad-y) 0;
+    border-bottom: 1px solid var(--color-rule);
 }
 
-.home-job--overdue { border-left-color: var(--color-danger); }
-.home-job--due { border-left-color: var(--color-gold-muted); }
+.home-job:last-child {
+    border-bottom: 0;
+}
+
 .home-job--paused .chore-row__title { color: var(--color-text-muted); }
 
 .home-job__main { display: grid; gap: var(--space-1); flex: 1 1 18rem; min-width: 0; }
@@ -591,3 +407,4 @@
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
 }
+

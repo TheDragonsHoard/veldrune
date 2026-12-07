@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { HouseholdMember } from '../members/memberApi';
@@ -51,7 +51,7 @@ export function BillsView({ householdId, me, isHost, members, nameOf }: BillsVie
             {actionError && <Alert tone="error">{actionError}</Alert>}
 
             {isHost && editing === null && (
-                <div className="row">
+                <div className="section__actions">
                     <Button onClick={() => setEditing('new')}>Add a bill or expense</Button>
                 </div>
             )}
@@ -68,54 +68,43 @@ export function BillsView({ householdId, me, isHost, members, nameOf }: BillsVie
             )}
 
             {bills.length === 0 ? (
-                <Card>
-                    <p className="muted">
-                        {isHost
-                            ? 'No bills yet. Add rent, utilities, subscriptions and the like, and set who pays what.'
-                            : 'No bills yet. The Host sets them up.'}
-                    </p>
-                </Card>
+                <p className="empty-line">
+                    {isHost
+                        ? 'No bills yet. Add rent, utilities, subscriptions and the like, and set who pays what.'
+                        : 'No bills yet. The Host sets them up.'}
+                </p>
             ) : (
-                <ul className="list-reset budget-bills">
-                    {bills.map((bill) => (
-                        <li key={bill.id}>
-                            <Card className={cn('budget-bill', !bill.active && 'budget-bill--paused')}>
-                                <Stack gap="sm">
-                                    <header className="budget-charge__head">
-                                        <div>
-                                            <h4 className="budget-charge__title">
-                                                {bill.name}
-                                                {!bill.active && <span className="pill">Paused</span>}
-                                            </h4>
-                                            <p className="muted budget-charge__meta">
-                                                {categoryLabel(bill.category)} · {describeSchedule(bill)}
-                                            </p>
-                                        </div>
-                                        <span className="budget-charge__amount">{formatCents(bill.amount_cents)}</span>
-                                    </header>
-                                    {bill.notes && <p className="muted">{bill.notes}</p>}
-                                    <BillShares
-                                        householdId={householdId}
-                                        bill={bill}
-                                        me={me}
-                                        isHost={isHost}
-                                        nameOf={nameOf}
-                                    />
-                                    {isHost && (
-                                        <div className="row">
-                                            <Button size="sm" variant="secondary" onClick={() => setEditing(bill)}>
-                                                Edit
-                                            </Button>
-                                            <Button size="sm" variant="ghost" onClick={() => void handleDelete(bill)}>
-                                                Remove
-                                            </Button>
-                                        </div>
-                                    )}
-                                </Stack>
-                            </Card>
-                        </li>
-                    ))}
-                </ul>
+                bills.map((bill) => (
+                    <section
+                        key={bill.id}
+                        className={cn('section', 'budget-bill', !bill.active && 'budget-bill--paused')}
+                    >
+                        <div className="section-head">
+                            <h2 className="section-head__title">{bill.name}</h2>
+                            <span className="section-head__figure">{formatCents(bill.amount_cents)}</span>
+                        </div>
+                        <p className="section__note">
+                            {categoryLabel(bill.category)} · {describeSchedule(bill)}
+                            {!bill.active && (
+                                <>
+                                    {' '}· <span className="pill">Paused</span>
+                                </>
+                            )}
+                        </p>
+                        {bill.notes && <p className="section__note">{bill.notes}</p>}
+                        <BillShares householdId={householdId} bill={bill} me={me} isHost={isHost} nameOf={nameOf} />
+                        {isHost && (
+                            <div className="section__actions">
+                                <Button size="sm" variant="secondary" onClick={() => setEditing(bill)}>
+                                    Edit
+                                </Button>
+                                <Button size="sm" variant="ghost" onClick={() => void handleDelete(bill)}>
+                                    Remove
+                                </Button>
+                            </div>
+                        )}
+                    </section>
+                ))
             )}
         </Stack>
     );
@@ -140,18 +129,19 @@ function BillShares({
     const total = bill.shares.reduce((sum, s) => sum + s.share_cents, 0);
 
     return (
-        <Stack gap="sm">
+        <>
             {bill.shares.length > 0 ? (
-                <ul className="list-reset budget-bill__shares">
+                <RowList label={`Shares of ${bill.name}`}>
                     {bill.shares.map((s) => (
-                        <li key={s.person_id}>
-                            <span>{s.person_id === me ? 'You' : nameOf(s.person_id)}</span>
-                            <span className="budget-num">{formatCents(s.share_cents)}</span>
-                        </li>
+                        <Row
+                            key={s.person_id}
+                            title={s.person_id === me ? 'You' : nameOf(s.person_id)}
+                            figure={formatCents(s.share_cents)}
+                        />
                     ))}
-                </ul>
+                </RowList>
             ) : (
-                <p className="muted">Nobody's share is set yet.</p>
+                <p className="empty-line">Nobody's share is set yet.</p>
             )}
             {isHost && total !== bill.amount_cents && bill.shares.length > 0 && (
                 <p className="budget-charge__gap">
@@ -160,9 +150,11 @@ function BillShares({
                 </p>
             )}
             {!isHost && me && !editingMine && (
-                <button type="button" className="text-button" onClick={() => setEditingMine(true)}>
-                    {mine ? 'Change your share' : 'Chip in toward this'}
-                </button>
+                <div className="section__actions">
+                    <button type="button" className="text-button" onClick={() => setEditingMine(true)}>
+                        {mine ? 'Change your share' : 'Chip in toward this'}
+                    </button>
+                </div>
             )}
             {editingMine && me && (
                 <MyBillShare
@@ -173,7 +165,7 @@ function BillShares({
                     onDone={() => setEditingMine(false)}
                 />
             )}
-        </Stack>
+        </>
     );
 }
 
@@ -306,13 +298,13 @@ function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
     }
 
     return (
-        <Card elevated>
-            <form onSubmit={handleSubmit}>
+        <section className="section">
+            <div className="section-head">
+                <h2 className="section-head__title">{bill ? bill.name : 'A bill or expense'}</h2>
+                <span className="section-head__figure">{bill ? 'Edit' : 'New'}</span>
+            </div>
+            <form className="section__form" onSubmit={handleSubmit}>
                 <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">{bill ? 'Edit' : 'New'}</p>
-                        <h3>{bill ? bill.name : 'A bill or expense'}</h3>
-                    </header>
                     {error && <Alert tone="error">{error}</Alert>}
 
                     <div className="budget-form__grid">
@@ -410,6 +402,6 @@ function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
                     )}
                 </Stack>
             </form>
-        </Card>
+        </section>
     );
 }

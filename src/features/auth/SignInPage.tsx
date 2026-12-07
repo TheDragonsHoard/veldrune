@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
-import { getErrorMessage, signInWithEmail, signInWithGoogle } from '../../lib/auth';
+import { getErrorMessage, resendConfirmation, signInWithEmail, signInWithGoogle } from '../../lib/auth';
 import { AuthCard } from './AuthCard';
 import { useAuth } from './useAuth';
 
@@ -15,17 +15,39 @@ export function SignInPage() {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
-    const [busy, setBusy] = useState<'email' | 'google' | null>(null);
+    const [busy, setBusy] = useState<'email' | 'google' | 'resend' | null>(null);
+    // The address to offer a new confirmation link to, when that is what stopped the sign-in
+    const [notConfirmed, setNotConfirmed] = useState<string | null>(null);
+    const [resent, setResent] = useState(false);
 
     if (user) return <Navigate to={from} replace />;
 
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setError(null);
+        setNotConfirmed(null);
+        setResent(false);
         setBusy('email');
         try {
             await signInWithEmail(email.trim(), password);
             navigate(from, { replace: true });
+        } catch (err) {
+            const message = getErrorMessage(err);
+            setError(message);
+            // Supabase's answer for an account whose email was never confirmed
+            if (/not confirmed/i.test(message)) setNotConfirmed(email.trim());
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    async function handleResend() {
+        if (!notConfirmed) return;
+        setError(null);
+        setBusy('resend');
+        try {
+            await resendConfirmation(notConfirmed);
+            setResent(true);
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {
@@ -48,6 +70,16 @@ export function SignInPage() {
         <AuthCard title="Welcome back" subtitle="Sign in to your household.">
             {state?.notice && <Alert tone="success">{state.notice}</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
+            {notConfirmed && !resent && (
+                <Button variant="secondary" fullWidth loading={busy === 'resend'} onClick={handleResend}>
+                    Send the confirmation link again
+                </Button>
+            )}
+            {notConfirmed && resent && (
+                <Alert tone="success">
+                    A new link is on its way to {notConfirmed}. Open it, then sign in.
+                </Alert>
+            )}
 
             <Button variant="secondary" fullWidth onClick={handleGoogle} loading={busy === 'google'}>
                 Continue with Google

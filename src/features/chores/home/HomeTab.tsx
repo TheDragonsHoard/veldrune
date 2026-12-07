@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Card, Spinner, Stack, useConfirm } from '../../../components/ui';
+import { Alert, Button, Page, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import { formatCents } from '../../shopping/money';
@@ -86,22 +86,16 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
     }
 
     return (
-        <Card elevated>
-            <Stack gap="lg">
-                <header className="page-heading">
-                    <p className="eyebrow">Household</p>
-                    <h2>Home upkeep</h2>
-                    <p className="muted">
-                        Filters, alarms, gutters and the other jobs that come round every few months or once a year. A few days
-                        before each is due it becomes a chore for whoever does it.
-                    </p>
-                </header>
-
+        <Page
+            eyebrow="Chores"
+            title="Home upkeep"
+            purpose="Filters, alarms, gutters and the other jobs that come round every few months or once a year. Each becomes a chore a few days before it's due."
+        >
                 {error && <Alert tone="error">{error}</Alert>}
                 {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
                 {canManage && (
-                    <div className="row row-between home-tools">
+                    <div className="section__actions home-tools">
                         <HomeJobDialog
                             householdId={householdId}
                             members={members}
@@ -120,7 +114,7 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
                     <section className="home-suggestions" aria-label="Suggested jobs">
                         {suggestionGroups.map((group) => (
                             <div key={group} className="library-category">
-                                <h3 className="chore-day__label">{group}</h3>
+                                <h3 className="section-head__title">{group}</h3>
                                 <ul className="home-suggestion-list">
                                     {suggestions
                                         .filter((s) => s.category === group)
@@ -149,7 +143,7 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
                 )}
 
                 {jobs.length === 0 ? (
-                    <p className="muted">
+                    <p className="empty-line">
                         No home jobs yet.{canManage ? ' Add your own, or start from the suggested jobs.' : ' A manager can add them.'}
                     </p>
                 ) : (
@@ -157,11 +151,14 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
                         const group = sorted.filter((j) => dueState(j.next_due, today, j.lead_days, j.active) === state);
                         if (group.length === 0) return null;
                         return (
-                            <section key={state} className="home-group" aria-labelledby={`home-${state}`}>
-                                <h3 id={`home-${state}`} className="chore-group__label">
-                                    {label}
-                                </h3>
-                                <ul className="home-list">
+                            <section key={state} className="section" aria-labelledby={`home-${state}`}>
+                                <div className="section-head">
+                                    <h3 id={`home-${state}`} className="section-head__title">
+                                        {label}
+                                    </h3>
+                                    <span className="section-head__figure">{group.length}</span>
+                                </div>
+                                <ul className="list-reset home-list">
                                     {group.map((job) => {
                                         const history = logByJob.get(job.id) ?? [];
                                         const lastCost = history.find((e) => e.cost_cents != null)?.cost_cents ?? null;
@@ -266,9 +263,8 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
                 )}
 
                 {spentThisYear > 0 && (
-                    <p className="muted">Spent on home jobs this year: {formatCents(spentThisYear)}.</p>
+                    <p className="section__note">Spent on home jobs this year: {formatCents(spentThisYear)}.</p>
                 )}
-            </Stack>
-        </Card>
+        </Page>
     );
 }

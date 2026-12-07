@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { localDay } from '../../lib/dates';
 import { deleteRoutine, logCare, saveRoutine, usePlantPeople, type Houseplant } from './houseplantApi';
@@ -48,14 +48,14 @@ export function RoutinesCard({ householdId, plant, routines }: { householdId: st
     }
 
     return (
-        <Card elevated className="crop-card">
+        <section className="section crop-card">
+            <div className="section-head">
+                <h2 className="section-head__title">Care routines</h2>
+                <Button size="sm" variant="secondary" onClick={(e) => openEditor('new', e.currentTarget)}>
+                    Add a routine
+                </Button>
+            </div>
             <Stack gap="sm">
-                <div className="today-section__head">
-                    <h3>Care routines</h3>
-                    <Button size="sm" variant="secondary" onClick={(e) => openEditor('new', e.currentTarget)}>
-                        Add a routine
-                    </Button>
-                </div>
                 {routines.length === 0 ? (
                     <p className="muted">No routines yet.</p>
                 ) : (
@@ -115,7 +115,7 @@ export function RoutinesCard({ householdId, plant, routines }: { householdId: st
                     </Dialog.Content>
                 </Dialog.Portal>
             </Dialog.Root>
-        </Card>
+        </section>
     );
 }
 

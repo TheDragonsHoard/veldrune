@@ -1,10 +1,9 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, DialogCloseButton, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDayYear, localDay } from '../../lib/dates';
-import { botanicalName, rankLabel } from '../garden/taxonomy/plantTaxa';
 import { removePlantFiles } from './plantPhotosApi';
 import { deleteHouseplant, updateHouseplant, type Houseplant, type PlantPhoto } from './houseplantApi';
 import { LIGHT_LABELS, type Light } from './houseplantCare';
@@ -27,7 +26,6 @@ export function PlantHeader({
     const [editing, setEditing] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const written = botanicalName(plant.scientific_name, plant.rank ?? '');
     // The household's own cover photo, else the library's
     const cover = photos.find((p) => p.id === plant.cover_photo_id);
     const coverUrl = cover ? links.get(cover.storage_path) : undefined;
@@ -60,8 +58,7 @@ export function PlantHeader({
     }
 
     return (
-        <Card elevated>
-            <div className="plant-head">
+        <div className="plant-head">
                 {cover ? (
                     <figure className="plant-head__photo">
                         {coverUrl ? <img src={coverUrl} alt="" /> : <span className="plant-head__placeholder" aria-hidden="true" />}
@@ -76,16 +73,6 @@ export function PlantHeader({
                     )
                 )}
                 <Stack gap="sm">
-                    <p className="eyebrow">
-                        Houseplant{plant.status === 'gone' ? ' · no longer with us' : ''}
-                        {plant.rank ? ` · ${rankLabel(plant.rank)}` : ''}
-                    </p>
-                    <h2 className="crop-title">{plantName(plant)}</h2>
-                    <p className="crop-botanical">
-                        <i>{written}</i>
-                        {plant.cultivar ? ` '${plant.cultivar}'` : ''}
-                        {plant.authorship ? <span className="muted"> {plant.authorship}</span> : null}
-                    </p>
                     {plant.common_name && plant.nickname && <p className="muted">{plant.common_name}</p>}
                     <dl className="plant-facts">
                         {plant.room && (
@@ -127,9 +114,8 @@ export function PlantHeader({
                     </div>
                     {error && <Alert tone="error">{error}</Alert>}
                 </Stack>
-            </div>
             <DetailsDialog householdId={householdId} plant={plant} open={editing} onOpenChange={setEditing} />
-        </Card>
+        </div>
     );
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Row, RowList, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { RoleEditor } from './RoleEditor';
 import { deleteRole, type Role } from './roleApi';
@@ -48,33 +48,34 @@ export function RolesPanel({ householdId, access }: RolesPanelProps) {
     }
 
     return (
-        <Card elevated>
-            <Stack gap="md">
-                <header className="page-heading">
-                    <p className="eyebrow">Permissions</p>
-                    <h3>Roles</h3>
-                    <p className="muted">
-                        Built-in roles can't be changed. Custom roles apply only to this household.
-                    </p>
-                </header>
-
-                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-
-                <ul className="list-reset role-list">
-                    {access.roles.map((role) => (
-                        <li key={role.id} className="role-item">
-                            <div className="role-item__body">
-                <span className="role-item__name">
-                  {role.name}
-                    {role.is_system && <span className="role-badge">Built in</span>}
+        <section className="section" aria-labelledby="manage-roles">
+            <header className="section-head">
+                <h2 id="manage-roles" className="section-head__title">Roles</h2>
+                <span className="section-head__figure">
+                    {access.roles.length === 1 ? '1 role' : `${access.roles.length} roles`}
                 </span>
-                                <span className="muted role-item__perms">
-                  {summarizePermissions(role.permissions)}
-                </span>
-                            </div>
+            </header>
 
-                            {!role.is_system && (
-                                <div className="role-item__actions">
+            <p className="section__note">
+                Built-in roles can't be changed. Custom roles apply only to this household.
+            </p>
+
+            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+            <RowList label="Roles in this household">
+                {access.roles.map((role) => (
+                    <Row
+                        key={role.id}
+                        title={
+                            <>
+                                {role.name}
+                                {role.is_system && <span className="pill">Built in</span>}
+                            </>
+                        }
+                        meta={summarizePermissions(role.permissions)}
+                        actions={
+                            !role.is_system ? (
+                                <>
                                     <Button variant="ghost" size="sm" onClick={() => setEditing(role)}>
                                         Edit
                                     </Button>
@@ -86,29 +87,29 @@ export function RolesPanel({ householdId, access }: RolesPanelProps) {
                                     >
                                         Delete
                                     </Button>
-                                </div>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-
-                {editing ? (
-                    <RoleEditor
-                        key={editing === 'new' ? 'new' : editing.id}
-                        householdId={householdId}
-                        role={editing === 'new' ? null : editing}
-                        myPermissions={access.permissions}
-                        onSaved={handleSaved}
-                        onCancel={() => setEditing(null)}
+                                </>
+                            ) : undefined
+                        }
                     />
-                ) : (
-                    <div>
-                        <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
-                            New role
-                        </Button>
-                    </div>
-                )}
-            </Stack>
-        </Card>
+                ))}
+            </RowList>
+
+            {editing ? (
+                <RoleEditor
+                    key={editing === 'new' ? 'new' : editing.id}
+                    householdId={householdId}
+                    role={editing === 'new' ? null : editing}
+                    myPermissions={access.permissions}
+                    onSaved={handleSaved}
+                    onCancel={() => setEditing(null)}
+                />
+            ) : (
+                <div className="section__actions">
+                    <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
+                        New role
+                    </Button>
+                </div>
+            )}
+        </section>
     );
 }

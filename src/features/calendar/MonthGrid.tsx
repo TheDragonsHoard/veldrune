@@ -43,11 +43,11 @@ export function MonthGrid({
     const monthId = `${month.getFullYear()}-${month.getMonth()}`;
 
     return (
-        <div className="calendar">
-            <div className="calendar__header">
-                <h3 className="calendar__title" aria-live="polite">
+        <section className="section calendar">
+            <div className="section-head calendar__header">
+                <h2 className="section-head__title" aria-live="polite">
                     {formatMonthLabel(month)}
-                </h3>
+                </h2>
                 <div className="calendar__nav">
                     <Button variant="ghost" size="sm" onClick={onToday}>
                         Today
@@ -139,6 +139,6 @@ export function MonthGrid({
                     })}
                 </m.div>
             </AnimatePresence>
-        </div>
+        </section>
     );
 }

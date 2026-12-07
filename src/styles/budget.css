@@ -1,14 +1,10 @@
 /*
   BUDGET (features/budget)
-  This month's charges, balances, bills and settings. Amounts line up in
-  tabular figures; status pills say Paid, part paid, Not paid or Past due.
+  On The Estate Ledger (Dec 6, 2026): the month's figures in a StatStrip, one
+  ruled section per charge and bill, and a real table where the shares are.
+  Amounts are tabular and right-aligned; status is words in a pill, never colour
+  alone.
 */
-
-.budget-num {
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-}
 
 /* ---------- Month ---------- */
 
@@ -20,105 +16,23 @@
 }
 
 .budget-month-nav__label {
+    margin: 0;
     min-width: 11rem;
     text-align: center;
+    font-weight: 600;
 }
 
-.budget-summary {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: var(--space-3) var(--space-5);
+.budget-overdue {
     margin: 0;
-}
-
-.budget-summary dt {
-    font-size: var(--text-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-}
-
-.budget-summary dd {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-variant-numeric: tabular-nums;
-}
-
-.budget-summary__big {
-    font-family: var(--font-display);
-    font-size: var(--text-2xl) !important;
-    color: var(--color-primary);
-}
-
-.budget-summary__overdue {
-    margin-top: var(--space-3);
     font-size: var(--text-sm);
     color: var(--color-danger);
 }
 
-.budget-charges,
-.budget-bills {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
-.budget-charge {
-    border-left: 3px solid var(--color-gold);
-}
-
-.budget-charge--overdue {
-    border-left-color: var(--color-danger);
-}
-
-.budget-bill--paused {
-    color: var(--color-text-muted);
-}
-
-/* Name on the left, amount on the right, on every screen */
-.budget-charge__head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: var(--space-2) var(--space-4);
-}
-
-.budget-charge__title {
-    margin: 0; /* h4 keeps the browser margin otherwise */
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.budget-charge__meta {
-    font-size: var(--text-sm);
-}
-
-.budget-charge__amount {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: var(--space-1);
-    font-size: var(--text-lg);
-    font-variant-numeric: tabular-nums;
-}
-
+/* Shares that don't add up: a note in gold, not an error in red */
 .budget-charge__gap {
+    margin: 0;
     font-size: var(--text-sm);
     color: var(--color-gold-text);
-}
-
-.budget-charge__note,
-.budget-editor__hint,
-.budget-footnote {
-    font-size: var(--text-sm);
-}
-
-.budget-charge__join {
-    align-self: flex-start;
 }
 
 /* Payment status */
@@ -136,46 +50,7 @@
     background: var(--color-danger-bg);
 }
 
-/* Who pays what, inside a charge */
-.budget-shares {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--text-sm);
-}
-
-.budget-shares th,
-.budget-shares td {
-    padding: var(--space-2) var(--space-2);
-    text-align: left;
-    font-weight: normal;
-    border-bottom: 1px dotted var(--color-border-strong);
-}
-
-.budget-shares thead th {
-    font-size: var(--text-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-}
-
-.budget-shares .budget-num {
-    text-align: right;
-}
-
-.budget-shares tbody th {
-    font-weight: 600;
-}
-
-.budget-shares__action {
-    text-align: right;
-    white-space: nowrap;
-}
-
-.budget-shares__editor-row td {
-    padding: var(--space-3) 0;
-}
-
-/* Changing a share or logging a payment */
+/* Changing a share or logging a payment, in place under its table row */
 .budget-editor {
     display: flex;
     flex-direction: column;
@@ -200,70 +75,18 @@
     flex: 1 1 9rem;
 }
 
+.budget-editor__hint {
+    font-size: var(--text-sm);
+}
+
 /* ---------- Balances ---------- */
 
-.budget-even {
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    color: var(--color-success);
+/* The debt that involves you, marked in the index colour (the words say so too) */
+.budget-owe--mine .ledger-row__title {
+    color: var(--color-index);
 }
 
-.budget-owes,
-.budget-nets,
-.budget-payments,
-.budget-bill__shares {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.budget-owe {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
-}
-
-.budget-owe--mine {
-    border-left-color: var(--color-gold);
-}
-
-.budget-owe > span:first-child {
-    flex: 1 1 12rem;
-}
-
-.budget-owe__amount {
-    font-size: var(--text-lg);
-    font-variant-numeric: tabular-nums;
-}
-
-.budget-nets li,
-.budget-payments li,
-.budget-bill__shares li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 var(--space-3);
-}
-
-.budget-payments li {
-    padding-bottom: var(--space-2);
-    font-size: var(--text-sm);
-    border-bottom: 1px dotted var(--color-border-strong);
-}
-
-.budget-payments li > span:first-child {
-    flex: 1 1 14rem;
-}
-
-.budget-bill__shares {
-    font-size: var(--text-sm);
-}
-
+/* Words carry the direction; colour only supports it */
 .budget-net--up {
     color: var(--color-success);
 }
@@ -326,8 +149,36 @@
         grid-template-columns: minmax(0, 1fr) 7rem;
     }
 
-    .budget-shares th,
-    .budget-shares td {
+    /* Four columns of money on a phone: trim the gutters so they still fit */
+    .ledger.budget-shares-table th,
+    .ledger.budget-shares-table td {
         padding-inline: var(--space-1);
+    }
+}
+
+/* ---------- On paper (Dec 6, 2026) ----------
+   A printed budget goes on the fridge or into a folder: the tab bar, the
+   month's arrow buttons, the chart's Show as table toggle and the hint about
+   pointing at a month are navigation, not budget. */
+@media print {
+    .budget-page .tabs,
+    .budget-page .budget-month-nav .icon-btn,
+    .budget-page .budget-month-nav .text-button,
+    .budget-page .chart__head .text-button,
+    .budget-page .chart__readout {
+        display: none;
+    }
+
+    /* Room for the top tick label, which sits above the plot's own box */
+    .budget-page .chart__plot {
+        margin-top: var(--space-4);
+    }
+}
+
+@media print {
+    /* The screen masks the gridline behind an axis label with the page colour;
+       on paper the label sits above its line already, so the box is a smudge */
+    .budget-page .chart__tick {
+        background: transparent;
     }
 }

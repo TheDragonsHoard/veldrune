@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMonthDay } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import {
     inviteMember,
@@ -27,7 +28,8 @@ const NO_MEMBERS: HouseholdMember[] = [];
 const NO_INVITES: PendingInvite[] = [];
 
 function formatExpiry(iso: string): string {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    // The invitation's own local day, through the one formatter (M1)
+    return formatMonthDay(new Date(iso));
 }
 
 export function MembersPanel({ householdId, access }: MembersPanelProps) {
@@ -112,61 +114,97 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
     }
 
     return (
-        <Card elevated>
-            <Stack gap="md">
-                <header className="page-heading">
-                    <p className="eyebrow">Members</p>
-                    <h3>People</h3>
-                </header>
+        <section className="section" aria-labelledby="manage-people">
+            <header className="section-head">
+                <h2 id="manage-people" className="section-head__title">People</h2>
+                <span className="section-head__figure">
+                    {members.length === 1 ? '1 person' : `${members.length} people`}
+                </span>
+            </header>
 
-                {loadError && <Alert tone="error">{loadError}</Alert>}
-                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+            {loadError && <Alert tone="error">{loadError}</Alert>}
+            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-                {canInvite && (
-                    <form className="invite-form" onSubmit={handleInvite}>
-                        <FormField label="Email" htmlFor="inviteEmail">
-                            <Input
-                                id="inviteEmail"
-                                type="email"
-                                autoComplete="off"
-                                required
-                                placeholder="name@example.com"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                            />
-                        </FormField>
-                        <FormField label="Role" htmlFor="inviteRole">
-                            <select
-                                id="inviteRole"
-                                className="input"
-                                value={roleId}
-                                onChange={(e) => setRoleId(e.target.value)}
-                            >
-                                {assignable.map((role) => (
-                                    <option key={role.id} value={role.id}>
-                                        {role.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </FormField>
-                        <Button type="submit" loading={inviting} disabled={!roleId}>
-                            Send invite
-                        </Button>
-                    </form>
-                )}
+            {canInvite && (
+                <form className="invite-form section__form" onSubmit={handleInvite}>
+                    <FormField label="Email" htmlFor="inviteEmail">
+                        <Input
+                            id="inviteEmail"
+                            type="email"
+                            autoComplete="off"
+                            required
+                            placeholder="name@example.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                        />
+                    </FormField>
+                    <FormField label="Role" htmlFor="inviteRole">
+                        <select
+                            id="inviteRole"
+                            className="input"
+                            value={roleId}
+                            onChange={(e) => setRoleId(e.target.value)}
+                        >
+                            {assignable.map((role) => (
+                                <option key={role.id} value={role.id}>
+                                    {role.name}
+                                </option>
+                            ))}
+                        </select>
+                    </FormField>
+                    <Button type="submit" loading={inviting} disabled={!roleId}>
+                        Send invite
+                    </Button>
+                </form>
+            )}
 
-                {canInvite && pending.length > 0 && (
-                    <Stack gap="sm">
-                        <p className="eyebrow">Pending</p>
-                        <ul className="list-reset member-list">
-                            {pending.map((invite) => (
-                                <li key={invite.id} className="member-item">
-                                    <div className="member-item__body">
-                                        <span className="member-item__name">{invite.email}</span>
-                                        <span className="muted member-item__meta">
-                      {roleName(invite.role_id)} · expires {formatExpiry(invite.expires_at)}
-                    </span>
-                                    </div>
+            <RowList label="People in this household">
+                {members.map((member) => {
+                    const changeable =
+                        canInvite && !member.is_self && assignable.some((r) => r.id === member.role_id);
+
+                    return (
+                        <Row
+                            key={member.membership_id}
+                            title={member.display_name}
+                            meta={member.is_self ? `You · ${member.role_name}` : member.role_name}
+                            actions={
+                                changeable ? (
+                                    <select
+                                        className="input input--compact"
+                                        aria-label={`Role for ${member.display_name}`}
+                                        value={member.role_id}
+                                        disabled={rowBusy === member.membership_id}
+                                        onChange={(e) => handleRoleChange(member, e.target.value)}
+                                    >
+                                        {assignable.map((role) => (
+                                            <option key={role.id} value={role.id}>
+                                                {role.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : undefined
+                            }
+                        />
+                    );
+                })}
+            </RowList>
+
+            {canInvite && pending.length > 0 && (
+                <>
+                    <header className="section-head section-head--sub">
+                        <h3 className="section-head__title">Invited, waiting to join</h3>
+                        <span className="section-head__figure">
+                            {pending.length === 1 ? '1 pending' : `${pending.length} pending`}
+                        </span>
+                    </header>
+                    <RowList label="Pending invitations">
+                        {pending.map((invite) => (
+                            <Row
+                                key={invite.id}
+                                title={invite.email}
+                                meta={`${roleName(invite.role_id)} · expires ${formatExpiry(invite.expires_at)}`}
+                                actions={
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -175,51 +213,12 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
                                     >
                                         Revoke
                                     </Button>
-                                </li>
-                            ))}
-                        </ul>
-                    </Stack>
-                )}
-
-                <Stack gap="sm">
-                    <p className="eyebrow">Current</p>
-                    <ul className="list-reset member-list">
-                        {members.map((member) => {
-                            const changeable =
-                                canInvite && !member.is_self && assignable.some((r) => r.id === member.role_id);
-
-                            return (
-                                <li key={member.membership_id} className="member-item">
-                                    <div className="member-item__body">
-                    <span className="member-item__name">
-                      {member.display_name}
-                        {member.is_self && <span className="muted"> (you)</span>}
-                    </span>
-                                    </div>
-
-                                    {changeable ? (
-                                        <select
-                                            className="input input--compact"
-                                            aria-label={`Role for ${member.display_name}`}
-                                            value={member.role_id}
-                                            disabled={rowBusy === member.membership_id}
-                                            onChange={(e) => handleRoleChange(member, e.target.value)}
-                                        >
-                                            {assignable.map((role) => (
-                                                <option key={role.id} value={role.id}>
-                                                    {role.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    ) : (
-                                        <span className="muted">{member.role_name}</span>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </Stack>
-            </Stack>
-        </Card>
+                                }
+                            />
+                        ))}
+                    </RowList>
+                </>
+            )}
+        </section>
     );
 }

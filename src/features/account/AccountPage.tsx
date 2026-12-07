@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, Tabs } from '../../components/ui';
+import { Alert, Button, FormField, Input, Page, Spinner, Stack, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAuth } from '../auth';
 import { useMyPersonId } from '../calendar/calendarApi';
@@ -59,23 +59,23 @@ export function AccountPage() {
     }
 
     return (
-        <Stack gap="lg">
-            <header className="page-heading">
-                <p className="eyebrow">Profile</p>
-                <h1>Your profile</h1>
-                {user?.email && <p className="muted">Signed in as {user.email}</p>}
-            </header>
-
+        <Page
+            eyebrow="Profile"
+            title="Your profile"
+            purpose={user?.email ? `Signed in as ${user.email}` : undefined}
+        >
             <Tabs label="Profile sections" items={TABS} value={tab} onChange={setTab}>
                 {tab === 'you' && <YouSection />}
                 {tab === 'appearance' && <AppearanceSettings />}
                 {tab === 'health' && <HealthSection />}
                 {tab === 'emergency' && <EmergencySection />}
                 {tab === 'weather' && (
-                    <Card className="account-card">
-                        <h2>Weather</h2>
+                    <section className="section">
+                        <header className="section-head">
+                            <h2 className="section-head__title">Weather</h2>
+                        </header>
                         <WeatherSettings />
-                    </Card>
+                    </section>
                 )}
                 {tab === 'notifications' && <NotificationsSection />}
                 {tab === 'household' && <HouseholdSettings />}
@@ -91,7 +91,7 @@ export function AccountPage() {
                     Terms
                 </Link>
             </p>
-        </Stack>
+        </Page>
     );
 }
 
@@ -124,8 +124,10 @@ function NameForm({ saved }: { saved: string }) {
     }
 
     return (
-        <Card className="account-card">
-            <h2>Your name</h2>
+        <section className="section">
+            <header className="section-head">
+                <h2 className="section-head__title">Your name</h2>
+            </header>
             <p className="muted">How you appear to your households: on chores, messages, the calendar and everything you add.</p>
             <form onSubmit={(e) => void submit(e)}>
                 <Stack gap="md">
@@ -164,7 +166,7 @@ function NameForm({ saved }: { saved: string }) {
                 </Link>
                 .
             </p>
-        </Card>
+        </section>
     );
 }
 
@@ -175,8 +177,10 @@ function HealthSection() {
     if (profile.error) return <Alert tone="error">{profile.error}</Alert>;
     const p = profile.data!;
     return (
-        <Card className="account-card">
-            <h2>Diet and health</h2>
+        <section className="section">
+            <header className="section-head">
+                <h2 className="section-head__title">Diet and health</h2>
+            </header>
             <p className="muted">
                 Diets and allergies are shared with your households so whoever cooks can plan. Health conditions stay private unless you share them.
                 They tailor recipes, the meal plan, suggestions and the garden for you, in every household.
@@ -188,7 +192,7 @@ function HealthSection() {
                 Veldrune reads ingredient names, so it can miss what only a label shows. For allergies and medical diets, check labels, and follow your
                 doctor or dietitian. People without a login (children, say) are set up under Manage in each household.
             </p>
-        </Card>
+        </section>
     );
 }
 
@@ -206,8 +210,10 @@ function EmergencySection() {
     const mine = data?.find((p) => p.person_id === me) ?? null;
 
     return (
-        <Card className="account-card">
-            <h2>Emergency card</h2>
+        <section className="section">
+            <header className="section-head">
+                <h2 className="section-head__title">Emergency card</h2>
+            </header>
             <p className="muted">
                 What someone helping would need to know: allergies, medicines, who to call and where things are kept. It shows in every
                 household you're in unless you keep it to yourself, and the Emergency tab prints it for the fridge or a wallet.
@@ -226,19 +232,21 @@ function EmergencySection() {
             ) : (
                 <p className="muted">Your household details are still loading.</p>
             )}
-        </Card>
+        </section>
     );
 }
 
 function NotificationsSection() {
     return (
-        <Card className="account-card">
-            <h2>Notifications</h2>
+        <section className="section">
+            <header className="section-head">
+                <h2 className="section-head__title">Notifications</h2>
+            </header>
             <p className="muted">Everything lands in the bell. Phone notifications reach this device even with Veldrune closed.</p>
             <PushSetting />
             <h3>What buzzes your phone</h3>
             <PushKinds alwaysOpen />
-        </Card>
+        </section>
     );
 }
 
@@ -278,8 +286,10 @@ function AccountSection() {
 
     return (
         <Stack gap="lg">
-            <Card className="account-card">
-                <h2>Download your data</h2>
+            <section className="section">
+                <header className="section-head">
+                    <h2 className="section-head__title">Download your data</h2>
+                </header>
                 <p className="muted">
                     A file with everything Veldrune holds about you: your profile, households, diets and health, weather location, rewards cards,
                     messages you sent, and what you added. Google and phone notification keys are left out.
@@ -290,10 +300,12 @@ function AccountSection() {
                         Download my data
                     </Button>
                 </div>
-            </Card>
+            </section>
 
-            <Card className="account-card">
-                <h2>Delete your account</h2>
+            <section className="section">
+                <header className="section-head">
+                    <h2 className="section-head__title">Delete your account</h2>
+                </header>
                 <p className="muted">This can't be undone. Download your data first if you'd like a copy.</p>
                 <ul className="account-list">
                     <li>Your diets, health, weather location, rewards cards, private lists, notifications, devices and Google link are removed.</li>
@@ -327,7 +339,7 @@ function AccountSection() {
                         </div>
                     </Stack>
                 </form>
-            </Card>
+            </section>
         </Stack>
     );
 }

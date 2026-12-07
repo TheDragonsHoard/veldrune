@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Spinner, useConfirm } from '../../components/ui';
+import { Alert, Button, Spinner, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { Composer } from './Composer';
 import { MessageBubble } from './MessageBubble';
@@ -318,10 +318,10 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
     const typingWho = typingNames(typing, myPersonId, nameOf);
 
     return (
-        <Card elevated className="thread">
-            <header className="thread__head">
-                <h3>{label}</h3>
-            </header>
+        <section className="section thread">
+            <div className="section-head">
+                <h2 className="section-head__title">{label}</h2>
+            </div>
 
             <PinnedBar pinned={pinned} nameOf={nameOf} onJump={(id) => void jumpTo(id)} />
 
@@ -398,6 +398,6 @@ export function ThreadView({ conversationId, label, myPersonId, onActivity, focu
                 onError={setError}
                 inputRef={inputRef}
             />
-        </Card>
+        </section>
     );
 }

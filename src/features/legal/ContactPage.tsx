@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Page } from '../../components/ui';
 import { ContactLine } from './contact';
 
 /*
@@ -9,10 +10,7 @@ import { ContactLine } from './contact';
 export function ContactPage() {
     return (
         <article className="legal">
-            <header className="page-heading">
-                <p className="eyebrow">Veldrune</p>
-                <h1>Contact</h1>
-            </header>
+            <Page eyebrow="Veldrune" title="Contact" frame="read">
 
             <ContactLine />
 
@@ -41,6 +39,7 @@ export function ContactPage() {
                 See also the <Link className="link" to="/privacy">Privacy</Link> and{' '}
                 <Link className="link" to="/terms">Terms</Link>.
             </p>
+            </Page>
         </article>
     );
 }

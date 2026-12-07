@@ -1,5 +1,9 @@
 /*
   MEMBERS, ROLES, AND INVITATIONS
+
+  People, roles and invitations are ruled sections and rows like the rest of the
+  ledger (Dec 6, 2026); only the invite form and the role editor keep their own
+  layout here.
 */
 
 /* ---------- Invite form ---------- */
@@ -15,106 +19,24 @@
     justify-self: start;
 }
 
-/* ---------- Member and pending lists ---------- */
-
-.member-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.member-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-}
-
-.member-item__body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.member-item__name {
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.member-item__meta {
-    font-size: var(--text-sm);
-}
-
+/* The role picker inside a member row */
 .input--compact.input {
     width: auto;
     padding: 0.3rem var(--space-2);
     font-size: var(--text-sm);
 }
 
-/* ---------- Roles ---------- */
+/* ---------- Invitations (shown above the page while one is waiting) ---------- */
 
-.role-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+.invitations-block {
+    margin-bottom: var(--block-gap);
 }
 
-.role-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-md);
-}
-
-.role-item__body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    font-size: var(--text-sm);
-}
-
-.role-item__name {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    font-weight: 600;
-}
-
-.role-item__perms {
-    overflow-wrap: anywhere;
-}
-
-.role-item__actions {
-    display: flex;
-    align-items: center;
-    flex-shrink: 0;
-}
-
-.role-badge {
-    padding: 0.05rem 0.45rem;
-    border: 1px solid var(--color-gold);
-    border-radius: var(--radius-pill);
-    font-family: var(--font-display);
-    font-size: var(--text-badge);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-gold-text);
-}
+/* ---------- Role editor ---------- */
 
 .role-editor {
-    padding: var(--space-4);
-    border: 1px dashed var(--color-border-strong);
-    border-radius: var(--radius-md);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-rule);
 }
 
 .role-editor__perms {
@@ -141,45 +63,4 @@
 
 .role-editor__hint {
     font-size: var(--text-sm);
-}
-
-/* ---------- Invitations (shown on every signed-in page) ---------- */
-
-.invitations-card {
-    margin-bottom: var(--space-4);
-}
-
-.invitation-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.invitation-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-}
-
-.invitation-item__body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.invitation-item__name {
-    font-weight: 600;
-}
-
-.invitation-item__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
 }

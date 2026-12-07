@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { HouseholdMember } from '../members/memberApi';
@@ -26,7 +26,11 @@ interface BalancesViewProps {
     privateMode: boolean;
 }
 
-/** Who owes whom, paying each other back, and the record of payments. */
+/**
+ * Who owes whom, paying each other back, and the record of payments. On The
+ * Estate Ledger (Dec 6, 2026): each debt is a ruled row with its amount in the
+ * figure column, rather than a tinted box per pairing.
+ */
 export function BalancesView({ householdId, me, isHost, members, nameOf, privateMode }: BalancesViewProps) {
     const balances = useBudgetBalances(householdId);
     const settlements = useSettlements(householdId);
@@ -50,59 +54,67 @@ export function BalancesView({ householdId, me, isHost, members, nameOf, private
 
     return (
         <Stack gap="lg">
-            <Card elevated>
-                <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">Settle up</p>
-                        <h3>Who owes whom</h3>
-                    </header>
-                    {balances.error && <Alert tone="error">{balances.error}</Alert>}
-                    {balances.loading ? (
-                        <div className="center">
-                            <Spinner />
-                        </div>
-                    ) : owes.length === 0 ? (
-                        <p className="budget-even">{privateMode && !isHost ? "You're even with everyone." : "Everyone's even."}</p>
-                    ) : (
-                        <ul className="list-reset budget-owes">
-                            {owes.map((o) => (
-                                <li key={`${o.from}-${o.to}`} className={cn('budget-owe', (o.from === me || o.to === me) && 'budget-owe--mine')}>
-                                    <span>
-                                        <strong>{who(o.from)}</strong> {o.from === me ? 'owe' : 'owes'} <strong>{o.to === me ? 'you' : nameOf(o.to)}</strong>
-                                    </span>
-                                    <span className="budget-owe__amount">{formatCents(o.amount)}</span>
-                                    {(o.from === me || o.to === me || isHost) && (
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">Who owes whom</h2>
+                    {owes.length > 0 && <span className="section-head__figure">{owes.length}</span>}
+                </div>
+                {balances.error && <Alert tone="error">{balances.error}</Alert>}
+                {balances.loading ? (
+                    <div className="center">
+                        <Spinner />
+                    </div>
+                ) : owes.length === 0 ? (
+                    <p className="empty-line">{privateMode && !isHost ? "You're even with everyone." : "Everyone's even."}</p>
+                ) : (
+                    <RowList label="Who owes whom">
+                        {owes.map((o) => (
+                            <Row
+                                key={`${o.from}-${o.to}`}
+                                className={cn('budget-owe', (o.from === me || o.to === me) && 'budget-owe--mine')}
+                                title={
+                                    <>
+                                        <strong>{who(o.from)}</strong> {o.from === me ? 'owe' : 'owes'}{' '}
+                                        <strong>{o.to === me ? 'you' : nameOf(o.to)}</strong>
+                                    </>
+                                }
+                                figure={formatCents(o.amount)}
+                                actions={
+                                    (o.from === me || o.to === me || isHost) && (
                                         <Button size="sm" variant="secondary" onClick={() => setPrefill({ from: o.from, to: o.to, amount: o.amount })}>
                                             Record payment
                                         </Button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    <p className="muted budget-footnote">
-                        Worked out from every bill so far: what each person paid against their share, plus payments
-                        between people, settled in as few payments as possible.
-                    </p>
-                </Stack>
-            </Card>
+                                    )
+                                }
+                            />
+                        ))}
+                    </RowList>
+                )}
+                <p className="section__note">
+                    Worked out from every bill so far: what each person paid against their share, plus payments between
+                    people, settled in as few payments as possible.
+                </p>
+            </section>
 
             {nets.length > 1 && (
-                <Card>
-                    <Stack gap="sm">
-                        <h3>Each person</h3>
-                        <ul className="list-reset budget-nets">
-                            {nets.map(([id, net]) => (
-                                <li key={id}>
-                                    <span>{who(id)}</span>
-                                    <span className={cn('budget-num', net > 0 && 'budget-net--up', net < 0 && 'budget-net--down')}>
+                <section className="section">
+                    <div className="section-head">
+                        <h2 className="section-head__title">Each person</h2>
+                    </div>
+                    <RowList label="Each person's balance">
+                        {nets.map(([id, net]) => (
+                            <Row
+                                key={id}
+                                title={who(id)}
+                                figure={
+                                    <span className={cn(net > 0 && 'budget-net--up', net < 0 && 'budget-net--down')}>
                                         {net === 0 ? 'Even' : net > 0 ? `Owed ${formatCents(net)}` : `Owes ${formatCents(-net)}`}
                                     </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </Stack>
-                </Card>
+                                }
+                            />
+                        ))}
+                    </RowList>
+                </section>
             )}
 
             <SettlementForm
@@ -115,34 +127,39 @@ export function BalancesView({ householdId, me, isHost, members, nameOf, private
                 onDone={() => setPrefill(null)}
             />
 
-            <Card>
-                <Stack gap="md">
-                    <h3>Payments between people</h3>
-                    {error && <Alert tone="error">{error}</Alert>}
-                    {settlements.error && <Alert tone="error">{settlements.error}</Alert>}
-                    {(settlements.data ?? []).length === 0 ? (
-                        <p className="muted">None recorded yet.</p>
-                    ) : (
-                        <ul className="list-reset budget-payments">
-                            {(settlements.data ?? []).map((s) => (
-                                <li key={s.id}>
-                                    <span>
-                                        {formatDay(s.settled_on)} · <strong>{who(s.from_person)}</strong> paid{' '}
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">Payments between people</h2>
+                </div>
+                {error && <Alert tone="error">{error}</Alert>}
+                {settlements.error && <Alert tone="error">{settlements.error}</Alert>}
+                {(settlements.data ?? []).length === 0 ? (
+                    <p className="empty-line">None recorded yet.</p>
+                ) : (
+                    <RowList label="Payments between people">
+                        {(settlements.data ?? []).map((s) => (
+                            <Row
+                                key={s.id}
+                                title={
+                                    <>
+                                        <strong>{who(s.from_person)}</strong> paid{' '}
                                         <strong>{s.to_person === me ? 'you' : nameOf(s.to_person)}</strong>
-                                        {s.note && <span className="muted"> · {s.note}</span>}
-                                    </span>
-                                    <span className="budget-num">{formatCents(s.amount_cents)}</span>
-                                    {(s.recorded_by === me || isHost) && (
+                                    </>
+                                }
+                                meta={[formatDay(s.settled_on), s.note].filter(Boolean).join(' · ')}
+                                figure={formatCents(s.amount_cents)}
+                                actions={
+                                    (s.recorded_by === me || isHost) && (
                                         <button type="button" className="text-button" onClick={() => void handleDelete(s.id)}>
                                             Remove<span className="sr-only"> this payment</span>
                                         </button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Stack>
-            </Card>
+                                    )
+                                }
+                            />
+                        ))}
+                    </RowList>
+                )}
+            </section>
         </Stack>
     );
 }
@@ -200,11 +217,13 @@ function SettlementForm({ householdId, me, isHost, members, prefill, onDone }: S
     const nameFor = (m: HouseholdMember) => (m.person_id === me ? 'You' : m.display_name);
 
     return (
-        <Card>
-            <form className="budget-settle" onSubmit={handleSubmit}>
+        <section className="section">
+            <div className="section-head">
+                <h2 className="section-head__title">Record a payment</h2>
+            </div>
+            <p className="section__note">When someone pays someone else back. Nothing moves money; it's a record.</p>
+            <form className="section__form" onSubmit={handleSubmit}>
                 <Stack gap="md">
-                    <h3>Record a payment</h3>
-                    <p className="muted">When someone pays someone else back. Nothing moves money; it's a record.</p>
                     {error && <Alert tone="error">{error}</Alert>}
                     {saved && <Alert tone="success">{saved}</Alert>}
                     <div className="budget-settle__fields">
@@ -243,6 +262,6 @@ function SettlementForm({ householdId, me, isHost, members, prefill, onDone }: S
                     </div>
                 </Stack>
             </form>
-        </Card>
+        </section>
     );
 }

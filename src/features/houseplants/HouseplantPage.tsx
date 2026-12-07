@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeftIcon } from '../../components/icons';
-import { Alert, Card, Spinner, Stack } from '../../components/ui';
+import { Alert, Page, Spinner } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useHouseholdPets } from '../garden/gardenApi';
+import { botanicalName, rankLabel } from '../garden/taxonomy/plantTaxa';
 import { CareGuideCard } from './CareGuideCard';
 import { ClassificationCard } from './PlantClassification';
 import { HistoryCard } from './PlantHistory';
@@ -14,6 +15,7 @@ import { RoutinesCard } from './PlantRoutines';
 import { usePlantPhotoLinks } from './plantPhotosApi';
 import { useHouseplants } from './houseplantApi';
 import { careGuide, guideFor } from './houseplantCare';
+import { plantName } from './houseplantMath';
 
 export function HouseplantPage() {
     return <HouseholdShell>{(household) => <PlantPage householdId={household.id} />}</HouseholdShell>;
@@ -46,42 +48,56 @@ function PlantPage({ householdId }: { householdId: string }) {
     }
     if (!plant) {
         return (
-            <Stack gap="md">
+            <div className="page">
                 {back}
                 <Alert tone="error">{error ?? "That houseplant isn't here. It may have been deleted."}</Alert>
-            </Stack>
+            </div>
         );
     }
 
     const guide = careGuide(plant.care_key) ?? guideFor(plant.classification);
     const routines = care.filter((c) => c.plant_id === plant.id).sort((a, b) => a.next_due.localeCompare(b.next_due));
     const history = log.filter((l) => l.plant_id === plant.id);
+    const written = botanicalName(plant.scientific_name, plant.rank ?? '');
 
     return (
-        <Stack gap="lg">
+        <Page
+            eyebrow={`Houseplant${plant.status === 'gone' ? ' · no longer with us' : ''}${plant.rank ? ` · ${rankLabel(plant.rank)}` : ''}`}
+            title={plantName(plant)}
+            purpose={
+                <>
+                    <i>{written}</i>
+                    {plant.cultivar ? ` '${plant.cultivar}'` : ''}
+                    {plant.authorship ? <span className="muted"> {plant.authorship}</span> : null}
+                </>
+            }
+        >
             {back}
             <PlantHeader householdId={householdId} plant={plant} photos={photos} links={links} />
             <PlantPhotos householdId={householdId} plant={plant} photos={photos} links={links} />
             <div className="crop-grid">
                 <RoutinesCard householdId={householdId} plant={plant} routines={routines} />
                 {plant.status === 'growing' && (
-                    <Card elevated className="crop-card">
+                    <section className="section crop-card">
+                        <div className="section-head">
+                            <h2 className="section-head__title">Weather</h2>
+                        </div>
                         <PlantWeatherTips householdId={householdId} plantId={plant.id} />
-                    </Card>
+                    </section>
                 )}
                 <ClassificationCard householdId={householdId} plant={plant} />
                 <HistoryCard householdId={householdId} plant={plant} history={history} routines={routines} />
                 {guide ? (
                     <CareGuideCard guide={guide} pets={pets} />
                 ) : (
-                    <Card elevated className="crop-card">
-                        <Stack gap="sm">
-                            <h3>Care guide</h3>
-                            <p className="muted">Veldrune's care guide doesn't cover this plant yet. Its routines can still be set to suit it.</p>
-                        </Stack>
-                    </Card>
+                    <section className="section crop-card">
+                        <div className="section-head">
+                            <h2 className="section-head__title">Care guide</h2>
+                        </div>
+                        <p className="muted">Veldrune's care guide doesn't cover this plant yet. Its routines can still be set to suit it.</p>
+                    </section>
                 )}
             </div>
-        </Stack>
+        </Page>
     );
 }

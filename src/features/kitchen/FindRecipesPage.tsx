@@ -116,7 +116,7 @@ function Finder({ householdId }: { householdId: string }) {
             </Link>
 
             <header className="book-title book-title--compact">
-                <h2 className="book-title__name">Find Recipes</h2>
+                <h1 className="book-title__name">Find Recipes</h1>
                 <span className="book-title__rule" aria-hidden="true" />
                 <p className="book-title__count">Search the recipe library, or bring one in from the web.</p>
             </header>

@@ -1,14 +1,11 @@
+import { localDay } from '../../lib/dates';
 import { WEEKDAY_LABELS, type ChoreAssignment, type ChoreDefinition, type ChoreInput } from './choreApi';
 
-export function isoDate(date: Date): string {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-}
+/** The local calendar day: one copy of the rule, in lib/dates (M1). */
+export const isoDate = localDay;
 
 export function todayIso(): string {
-    return isoDate(new Date());
+    return localDay();
 }
 
 export function shiftDays(iso: string, days: number): string {

@@ -1,4 +1,4 @@
-import { Button, Card } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { useTheme } from '../../lib/themeContext';
 import {
     CONTRASTS,
@@ -35,8 +35,10 @@ export function AppearanceSettings() {
     const mutedRatio = contrastRatio(tokens['--color-text-muted'], tokens['--color-bg']);
 
     return (
-        <Card className="account-card appearance">
-            <h2>Appearance</h2>
+        <section className="section appearance">
+            <header className="section-head">
+                <h2 className="section-head__title">Appearance</h2>
+            </header>
             <p className="muted">
                 Make Veldrune yours. These choices are saved to your account, so they follow you to
                 another device, and kept on this device so the first paint is right.
@@ -169,6 +171,6 @@ export function AppearanceSettings() {
                     Use Veldrune's own
                 </Button>
             </div>
-        </Card>
+        </section>
     );
 }

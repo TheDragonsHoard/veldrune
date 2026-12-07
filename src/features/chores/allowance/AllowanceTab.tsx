@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Spinner, Stack } from '../../../components/ui';
+import { Alert, Button, Page, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { available, formatChange, formatPoints } from './allowanceMath';
 import { decideReward, requestReward, useAllowance, type AllowanceSettings, type Balance, type Reward } from './allowanceApi';
@@ -21,8 +21,9 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 /**
- * Chores > Allowance (allowance_phase49): balances, the rewards list and requests,
- * recent activity, and for the Host the settings, chore values, bonuses and payouts.
+ * Chores > Allowance (allowance_phase49): balances as figures, then the rewards
+ * list, requests and recent activity as ruled rows. The Host's settings follow
+ * (Dec 6, 2026, The Estate Ledger).
  */
 export function AllowanceTab({ householdId, settings, isHost, myPersonId }: AllowanceTabProps) {
     const data = useAllowance(householdId);
@@ -34,33 +35,44 @@ export function AllowanceTab({ householdId, settings, isHost, myPersonId }: Allo
     if (data.loading) return <Spinner />;
 
     return (
-        <Stack gap="lg">
+        <Page
+            eyebrow="Chores"
+            title={money ? 'Allowance' : 'Rewards'}
+            purpose={
+                money
+                    ? 'Points earned for chores, shown as money, and spent on the rewards list.'
+                    : 'Points earned for chores, spent on the rewards list.'
+            }
+        >
             {data.error && <Alert tone="error">{data.error}</Alert>}
             {!on && (
-                <Card>
-                    <p className="muted allowance-off">
-                        The allowance is off. {isHost ? 'Turn it on below: chores earn points, shown as money or spent on rewards you set.' : 'The Host can turn it on.'}
-                    </p>
-                </Card>
+                <p className="empty-line">
+                    The allowance is off.{' '}
+                    {isHost
+                        ? 'Turn it on below: chores earn points, shown as money or spent on rewards you set.'
+                        : 'The Host can turn it on.'}
+                </p>
             )}
 
-            {on && (
-                <section aria-labelledby="balances-title" className="allowance-section">
-                    <h2 id="balances-title" className="allowance-heading">
-                        {money ? 'Allowance' : 'Points'}
-                    </h2>
-                    <div className="allowance-balances">
-                        {data.balances.map((b) => (
-                            <Card key={b.person_id} className="allowance-balance">
-                                <span className="allowance-balance__name">{b.display_name}</span>
-                                <span className="allowance-balance__amount">{formatPoints(b.balance, money)}</span>
-                                <span className="allowance-balance__note">
-                                    {formatChange(b.earned_this_week, money)} this week
-                                    {b.pending > 0 && ` · ${formatPoints(b.pending, money)} waiting on a reward`}
-                                </span>
-                            </Card>
-                        ))}
+            {on && data.balances.length > 0 && (
+                <section className="section" aria-labelledby="balances-title">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="balances-title">
+                            Balances
+                        </h2>
                     </div>
+                    <StatStrip>
+                        {data.balances.map((b) => (
+                            <Stat
+                                key={b.person_id}
+                                label={b.display_name}
+                                value={formatPoints(b.balance, money)}
+                                hint={`${formatChange(b.earned_this_week, money)} this week${
+                                    b.pending > 0 ? ` · ${formatPoints(b.pending, money)} waiting on a reward` : ''
+                                }`}
+                            />
+                        ))}
+                    </StatStrip>
                 </section>
             )}
 
@@ -75,11 +87,13 @@ export function AllowanceTab({ householdId, settings, isHost, myPersonId }: Allo
             )}
 
             {on && data.requests.length > 0 && (
-                <section aria-labelledby="requests-title" className="allowance-section">
-                    <h2 id="requests-title" className="allowance-heading">
-                        Reward requests
-                    </h2>
-                    <ul className="allowance-list">
+                <section className="section" aria-labelledby="requests-title">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="requests-title">
+                            Reward requests
+                        </h2>
+                    </div>
+                    <RowList label="Reward requests">
                         {data.requests.map((request) => (
                             <RequestRow
                                 key={request.id}
@@ -93,40 +107,36 @@ export function AllowanceTab({ householdId, settings, isHost, myPersonId }: Allo
                                 id={request.id}
                             />
                         ))}
-                    </ul>
+                    </RowList>
                 </section>
             )}
 
             {on && (
-                <section aria-labelledby="activity-title" className="allowance-section">
-                    <h2 id="activity-title" className="allowance-heading">
-                        Recent activity
-                    </h2>
+                <section className="section" aria-labelledby="activity-title">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="activity-title">
+                            Recent activity
+                        </h2>
+                    </div>
                     {data.ledger.length === 0 ? (
-                        <p className="muted">Nothing yet. Chores with a value earn when they're ticked off.</p>
+                        <p className="empty-line">Nothing yet. Chores with a value earn when they're ticked off.</p>
                     ) : (
-                        <ul className="allowance-list">
+                        <RowList label="Recent activity">
                             {data.ledger.map((entry) => (
-                                <li key={entry.id} className="allowance-row">
-                                    <span className="allowance-row__main">
-                                        <strong>{entry.note || KIND_LABEL[entry.kind]}</strong>
-                                        <span className="allowance-row__meta">
-                                            {KIND_LABEL[entry.kind]} · {nameOf(entry.person_id)} ·{' '}
-                                            {new Date(entry.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                                        </span>
-                                    </span>
-                                    <span className={entry.amount > 0 ? 'allowance-row__amount allowance-row__amount--up' : 'allowance-row__amount'}>
-                                        {formatChange(entry.amount, money)}
-                                    </span>
-                                </li>
+                                <Row
+                                    key={entry.id}
+                                    title={entry.note || KIND_LABEL[entry.kind]}
+                                    meta={`${KIND_LABEL[entry.kind]} · ${nameOf(entry.person_id)} · ${new Date(entry.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`}
+                                    figure={formatChange(entry.amount, money)}
+                                />
                             ))}
-                        </ul>
+                        </RowList>
                     )}
                 </section>
             )}
 
             {isHost && <HostAllowance householdId={householdId} settings={settings} balances={data.balances} rewards={data.rewards} />}
-        </Stack>
+        </Page>
     );
 }
 
@@ -163,15 +173,15 @@ function RewardsSection({
     }
 
     return (
-        <section aria-labelledby="rewards-title" className="allowance-section">
-            <div className="allowance-section__head">
-                <h2 id="rewards-title" className="allowance-heading">
+        <section className="section" aria-labelledby="rewards-title">
+            <div className="section-head">
+                <h2 className="section-head__title" id="rewards-title">
                     Rewards
                 </h2>
                 {balances.length > 1 && (
                     <label className="allowance-for">
                         For{' '}
-                        <select className="input" value={forPerson} onChange={(e) => setForPerson(e.target.value)}>
+                        <select className="input input--compact" value={forPerson} onChange={(e) => setForPerson(e.target.value)}>
                             {balances.map((b) => (
                                 <option key={b.person_id} value={b.person_id}>
                                     {b.display_name}
@@ -183,15 +193,16 @@ function RewardsSection({
             </div>
             {error && <Alert tone="error">{error}</Alert>}
             {rewards.length === 0 ? (
-                <p className="muted">No rewards yet. The Host adds them below.</p>
+                <p className="empty-line">No rewards yet. The Host adds them below.</p>
             ) : (
-                <ul className="allowance-rewards">
+                <RowList label="Rewards">
                     {rewards.map((reward) => (
-                        <li key={reward.id}>
-                            <Card className="allowance-reward">
-                                <strong>{reward.title}</strong>
-                                {reward.description && <span className="muted">{reward.description}</span>}
-                                <span className="allowance-reward__cost">{formatPoints(reward.cost, money)}</span>
+                        <Row
+                            key={reward.id}
+                            title={reward.title}
+                            meta={reward.description ?? undefined}
+                            figure={formatPoints(reward.cost, money)}
+                            actions={
                                 <Button
                                     variant="secondary"
                                     size="sm"
@@ -201,10 +212,10 @@ function RewardsSection({
                                 >
                                     {left < reward.cost ? `${formatPoints(reward.cost - left, money)} to go` : 'Ask for it'}
                                 </Button>
-                            </Card>
-                        </li>
+                            }
+                        />
                     ))}
-                </ul>
+                </RowList>
             )}
         </section>
     );
@@ -243,29 +254,33 @@ function RequestRow({
         }
     }
 
+    const state = status === 'requested' ? 'Waiting' : status === 'approved' ? 'Approved' : 'Declined';
+
     return (
-        <li className="allowance-row">
-            <span className="allowance-row__main">
-                <strong>{title}</strong>
-                <span className="allowance-row__meta">
-                    {who} · {cost} · {status === 'requested' ? 'Waiting' : status === 'approved' ? 'Approved' : 'Declined'}
-                </span>
-                {error && <span className="field__error">{error}</span>}
-            </span>
-            {status === 'requested' && (
-                <span className="allowance-row__actions">
-                    {isHost && (
-                        <Button size="sm" loading={busy} onClick={() => void decide(true)}>
-                            Approve
-                        </Button>
-                    )}
-                    {(isHost || mine) && (
-                        <Button variant="ghost" size="sm" disabled={busy} onClick={() => void decide(false)}>
-                            {isHost ? 'Decline' : 'Withdraw'}
-                        </Button>
-                    )}
-                </span>
-            )}
-        </li>
+        <Row
+            title={title}
+            meta={
+                <>
+                    {who} · {cost} · {state}
+                    {error && <span className="field__error"> {error}</span>}
+                </>
+            }
+            actions={
+                status === 'requested' ? (
+                    <>
+                        {isHost && (
+                            <Button size="sm" loading={busy} onClick={() => void decide(true)}>
+                                Approve
+                            </Button>
+                        )}
+                        {(isHost || mine) && (
+                            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void decide(false)}>
+                                {isHost ? 'Decline' : 'Withdraw'}
+                            </Button>
+                        )}
+                    </>
+                ) : undefined
+            }
+        />
     );
 }

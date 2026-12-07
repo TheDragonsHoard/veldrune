@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Stack } from '../../components/ui';
+import { Alert, Button, Row, RowList } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -62,25 +62,24 @@ export function PendingInvitationsCard() {
     if (items.length === 0 && !error) return null;
 
     return (
-        <Card elevated className="invitations-card">
-            <Stack gap="md">
-                <header className="page-heading">
-                    <p className="eyebrow">Invitations</p>
-                    <h3>You've been invited</h3>
-                </header>
-
-                {error && <Alert tone="error">{error}</Alert>}
-
-                <ul className="list-reset invitation-list">
-                    {items.map((invite) => (
-                        <li key={invite.invitation_id} className="invitation-item">
-                            <div className="invitation-item__body">
-                                <span className="invitation-item__name">{invite.household_name}</span>
-                                <span className="muted">
-                  Joining as {invite.role_name}, invited by {invite.invited_by_name}
+        <section className="section invitations-block" aria-labelledby="pending-invitations">
+            <header className="section-head">
+                <h2 id="pending-invitations" className="section-head__title">You've been invited</h2>
+                <span className="section-head__figure">
+                    {items.length === 1 ? '1 household' : `${items.length} households`}
                 </span>
-                            </div>
-                            <div className="invitation-item__actions">
+            </header>
+
+            {error && <Alert tone="error">{error}</Alert>}
+
+            <RowList label="Households that invited you">
+                {items.map((invite) => (
+                    <Row
+                        key={invite.invitation_id}
+                        title={invite.household_name}
+                        meta={`Joining as ${invite.role_name}, invited by ${invite.invited_by_name}`}
+                        actions={
+                            <>
                                 <Button
                                     variant="ghost"
                                     size="sm"
@@ -96,11 +95,11 @@ export function PendingInvitationsCard() {
                                 >
                                     Accept
                                 </Button>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
-            </Stack>
-        </Card>
+                            </>
+                        }
+                    />
+                ))}
+            </RowList>
+        </section>
     );
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import type { HouseholdMember } from '../members/memberApi';
 import { saveGroceryShares, saveSettings, type BudgetSetup, type Visibility } from './budgetApi';
@@ -28,28 +28,33 @@ export function BudgetSettingsView({ householdId, me, isHost, members }: Setting
     if (!isHost) {
         const split = data.groceryShares.find((g) => g.person_id === me);
         return (
-            <Card>
-                <Stack gap="sm">
-                    <h3>How this budget works</h3>
-                    <p>
-                        The Host sets up the bills and the starting shares. You can change your own share of any bill and log
-                        what you've paid.
-                    </p>
-                    <p>
-                        {data.settings.visibility === 'shared'
-                            ? 'Everyone in the household can see every share, payment and balance.'
-                            : 'Money is private: you see the bills, your own shares and payments, and only what you owe or are owed.'}
-                    </p>
-                    <p className="muted">
-                        {data.settings.reminder_days > 0
-                            ? `You'll get a reminder ${data.settings.reminder_days === 1 ? 'the day before' : `${data.settings.reminder_days} days before`} a bill is due if your share isn't paid.`
-                            : "Bill reminders are off."}
-                    </p>
-                    <p className="muted">
-                        Groceries: {split ? `your share is ${split.percent}% of what's bought each month.` : data.groceryShares.length ? "you aren't part of the groceries split." : "they aren't split yet."}
-                    </p>
-                </Stack>
-            </Card>
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">How this budget works</h2>
+                </div>
+                <p>
+                    The Host sets up the bills and the starting shares. You can change your own share of any bill and log what
+                    you've paid.
+                </p>
+                <p>
+                    {data.settings.visibility === 'shared'
+                        ? 'Everyone in the household can see every share, payment and balance.'
+                        : 'Money is private: you see the bills, your own shares and payments, and only what you owe or are owed.'}
+                </p>
+                <p>
+                    {data.settings.reminder_days > 0
+                        ? `You'll get a reminder ${data.settings.reminder_days === 1 ? 'the day before' : `${data.settings.reminder_days} days before`} a bill is due if your share isn't paid.`
+                        : 'Bill reminders are off.'}
+                </p>
+                <p>
+                    Groceries:{' '}
+                    {split
+                        ? `your share is ${split.percent}% of what's bought each month.`
+                        : data.groceryShares.length
+                          ? "you aren't part of the groceries split."
+                          : "they aren't split yet."}
+                </p>
+            </section>
         );
     }
 
@@ -88,13 +93,13 @@ function VisibilityForm({ householdId, setup }: { householdId: string; setup: Bu
     }
 
     return (
-        <Card elevated>
-            <form onSubmit={handleSubmit}>
+        <section className="section">
+            <div className="section-head">
+                <h2 className="section-head__title">Who sees what</h2>
+                <span className="section-head__figure">Privacy</span>
+            </div>
+            <form className="section__form" onSubmit={handleSubmit}>
                 <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">Privacy</p>
-                        <h3>Who sees what</h3>
-                    </header>
                     {message && <Alert tone={message.tone}>{message.text}</Alert>}
                     <fieldset className="budget-choice">
                         <legend className="sr-only">Visibility</legend>
@@ -145,7 +150,7 @@ function VisibilityForm({ householdId, setup }: { householdId: string; setup: Bu
                     </div>
                 </Stack>
             </form>
-        </Card>
+        </section>
     );
 }
 
@@ -194,14 +199,14 @@ function GroceriesForm({
     }
 
     return (
-        <Card>
-            <form onSubmit={handleSubmit}>
+        <section className="section">
+            <div className="section-head">
+                <h2 className="section-head__title">Split what's bought</h2>
+                <span className="section-head__figure">Groceries</span>
+            </div>
+            <form className="section__form" onSubmit={handleSubmit}>
                 <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">Groceries</p>
-                        <h3>Split what's bought</h3>
-                    </header>
-                    <p className="muted">
+                    <p>
                         Each month, prices entered on checked-off shopping items become a Groceries bill. Whoever checked an item
                         off paid for it; the total is split by these percentages.
                     </p>
@@ -248,6 +253,6 @@ function GroceriesForm({
                     </div>
                 </Stack>
             </form>
-        </Card>
+        </section>
     );
 }

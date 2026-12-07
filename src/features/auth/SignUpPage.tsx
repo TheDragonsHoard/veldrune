@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
-import { getErrorMessage, signInWithGoogle, signUpWithEmail } from '../../lib/auth';
+import { getErrorMessage, resendConfirmation, signInWithGoogle, signUpWithEmail } from '../../lib/auth';
 import { AuthCard } from './AuthCard';
 import { useAuth } from './useAuth';
 
@@ -13,8 +13,9 @@ export function SignUpPage() {
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
     const [error, setError] = useState<string | null>(null);
-    const [busy, setBusy] = useState<'email' | 'google' | null>(null);
+    const [busy, setBusy] = useState<'email' | 'google' | 'resend' | null>(null);
     const [sentTo, setSentTo] = useState<string | null>(null);
+    const [resent, setResent] = useState(false);
 
     if (user) return <Navigate to="/app" replace />;
 
@@ -48,6 +49,20 @@ export function SignUpPage() {
         }
     }
 
+    async function handleResend() {
+        if (!sentTo) return;
+        setError(null);
+        setBusy('resend');
+        try {
+            await resendConfirmation(sentTo);
+            setResent(true);
+        } catch (err) {
+            setError(getErrorMessage(err));
+        } finally {
+            setBusy(null);
+        }
+    }
+
     async function handleGoogle() {
         setError(null);
         setBusy('google');
@@ -63,6 +78,18 @@ export function SignUpPage() {
         return (
             <AuthCard title="Check your email" subtitle={`We sent a confirmation link to ${sentTo}.`}>
                 <Alert tone="success">Open the link to finish creating your account.</Alert>
+                <p className="muted">
+                    The link works once and expires after a day. Until it is opened, the account can't sign
+                    in. If nothing arrived, look in the spam folder before sending it again.
+                </p>
+                {error && <Alert tone="error">{error}</Alert>}
+                {resent ? (
+                    <Alert tone="success">Another link is on its way to {sentTo}.</Alert>
+                ) : (
+                    <Button variant="secondary" fullWidth loading={busy === 'resend'} onClick={handleResend}>
+                        Send the link again
+                    </Button>
+                )}
                 <p className="muted center">
                     <Link to="/sign-in" className="link">Back to sign in</Link>
                 </p>

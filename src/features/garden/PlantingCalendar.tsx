@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Stack } from '../../components/ui';
+import { Button } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { revealRow } from '../../lib/listReveal';
 import type { GardenSettings } from './gardenApi';
@@ -47,9 +47,9 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
 
     if (!frost) {
         return (
-            <Card>
-                <p className="muted">{settings ? "Frost is rare here, so there's no frost-timed calendar." : 'Set the garden location to see your planting calendar.'}</p>
-            </Card>
+            <p className="section__note">
+                {settings ? "Frost is rare here, so there's no frost-timed calendar." : 'Set the garden location to see your planting calendar.'}
+            </p>
         );
     }
 
@@ -57,23 +57,22 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
     const todayPct = (dayOfYear(today, year) / yearDays) * 100;
 
     return (
-        <Card elevated>
-            <Stack gap="md">
-                <div className="garden-card-head">
-                    <h3>Planting calendar, {year}</h3>
-                    <div className="row">
-                        {crops.length > 0 && (
-                            <Button size="sm" variant="ghost" aria-pressed={showAll} onClick={() => setShowAll((s) => !s)}>
-                                {showAll ? 'Just our crops' : 'All crops'}
-                            </Button>
-                        )}
-                        <Button size="sm" variant="ghost" aria-pressed={asTable} onClick={() => setAsTable((t) => !t)}>
-                            {asTable ? 'Show as chart' : 'Show as table'}
+        <section className="section">
+            <div className="section-head">
+                <h2 className="section-head__title">Planting calendar, {year}</h2>
+                <div className="row">
+                    {crops.length > 0 && (
+                        <Button size="sm" variant="ghost" aria-pressed={showAll} onClick={() => setShowAll((s) => !s)}>
+                            {showAll ? 'Just our crops' : 'All crops'}
                         </Button>
-                    </div>
+                    )}
+                    <Button size="sm" variant="ghost" aria-pressed={asTable} onClick={() => setAsTable((t) => !t)}>
+                        {asTable ? 'Show as chart' : 'Show as table'}
+                    </Button>
                 </div>
+            </div>
 
-                <ul className="list-reset garden-legend" aria-label="Key">
+            <ul className="list-reset garden-legend" aria-label="Key">
                     {(['indoor', 'outside', 'fall'] as Series[]).map((s) => (
                         <li key={s}>
                             <span className={cn('garden-swatch', `garden-bar--${s}`)} aria-hidden="true" />
@@ -83,8 +82,8 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
                 </ul>
 
                 {asTable ? (
-                    <div className="garden-table">
-                        <table>
+                    <div className="garden-table ledger-wrap">
+                        <table className="ledger">
                             <thead>
                                 <tr>
                                     <th scope="col">Crop</th>
@@ -137,8 +136,7 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
                         ))}
                     </div>
                 )}
-            </Stack>
-        </Card>
+        </section>
     );
 }
 

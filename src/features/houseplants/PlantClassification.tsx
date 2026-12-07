@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Card, Stack } from '../../components/ui';
+import { Stack } from '../../components/ui';
 import { botanicalName } from '../garden/taxonomy/plantTaxa';
 import { TaxonLadder } from '../garden/taxonomy/TaxonLadder';
 import type { Houseplant } from './houseplantApi';
@@ -8,9 +8,11 @@ import type { Houseplant } from './houseplantApi';
 export function ClassificationCard({ householdId, plant }: { householdId: string; plant: Houseplant }) {
     const written = botanicalName(plant.scientific_name, plant.rank ?? '');
     return (
-        <Card elevated className="crop-card">
+        <section className="section crop-card">
+            <div className="section-head">
+                <h2 className="section-head__title">Classification</h2>
+            </div>
             <Stack gap="sm">
-                <h3>Classification</h3>
                 {plant.classification.length > 0 ? (
                     <TaxonLadder classification={plant.classification} name={written} inatId={plant.inat_id} authorship={plant.authorship} gbifKey={plant.gbif_key} />
                 ) : (
@@ -23,6 +25,6 @@ export function ClassificationCard({ householdId, plant }: { householdId: string
                     More about <i>{written}</i> in the library
                 </Link>
             </Stack>
-        </Card>
+        </section>
     );
 }

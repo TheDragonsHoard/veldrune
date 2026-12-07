@@ -45,7 +45,21 @@ const PHOTOS: Record<string, string> = {
     'h1/hp1/b.jpg': photo('#5a3a5a', '#c8a0c8'),
 };
 
-const USER = { id: 'u1', email: 'philip@example.com', user_metadata: { full_name: 'Philip' } };
+const USER = {
+    id: 'u1',
+    email: 'philip@example.com',
+    user_metadata: { full_name: 'Philip' },
+    // The sample person has confirmed their email, so RequireAuth opens the app
+    email_confirmed_at: '2026-01-01T00:00:00Z',
+};
+/**
+ * An account that hasn't opened its confirmation link yet, when the page is asked
+ * for with ?unconfirmed=1. check:pages scans the confirm screen RequireAuth shows
+ * for it; every other page loads as the confirmed person. Read once at load, so a
+ * navigation inside the app keeps the answer.
+ */
+const UNCONFIRMED = new URLSearchParams(window.location.search).get('unconfirmed') === '1';
+const person = UNCONFIRMED ? { ...USER, email_confirmed_at: null } : USER;
 const H = 'h1';
 // Columns from messaging_plus_phase42 that most sample messages leave empty
 const NO_EXTRAS = { reply_to_id: null, pinned_at: null, pinned_by: null, reactions: {}, shared_kind: null, shared_id: null, shared_household_id: null, shared_title: null, shared_detail: null };
@@ -453,12 +467,11 @@ const tables: Record<string, Row[]> = {
 };
 
 const rpcs: Record<string, (args: Row) => unknown> = {
-    // Flipp flyers: turning it on, choosing stores, asking for one, and the bulk replace
+    // Flipp flyers: turning it on, and the function's own bulk replace
     set_flipp_settings: () => null,
     replace_household_flipp: () => ({ flyers: 2, items: 6 }),
     set_flipp_stores: () => null,
     request_flipp_store: () => null,
-    set_flipp_branch: () => null,
     // The health journal's whose-journal picker: Philip's, and Ana's as his caregiver
     health_journal_people: () => [
         { person_id: 'p1', display_name: 'Philip', is_me: true, can_edit: true, morning_nudge: true },
@@ -922,7 +935,7 @@ const storageBucket = () => ({
     remove: () => Promise.resolve({ data: [], error: null }),
 });
 
-const session = { user: USER, access_token: 'sample', expires_at: Math.floor(Date.now() / 1000) + 3600 };
+const session = { user: person, access_token: 'sample', expires_at: Math.floor(Date.now() / 1000) + 3600 };
 
 export const supabase = {
     from: (table: string) => { count(`table:${table}`); return new Query(table); },
@@ -934,12 +947,13 @@ export const supabase = {
     functions: { invoke: (name: string, opts: { body?: Row } = {}) => (count(`fn:${name}`), Promise.resolve({ data: functionAnswer(name, opts.body ?? {}), error: null })) },
     auth: {
         getSession: () => Promise.resolve({ data: { session }, error: null }),
-        getUser: () => Promise.resolve({ data: { user: USER }, error: null }),
+        getUser: () => Promise.resolve({ data: { user: person }, error: null }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         signOut: () => Promise.resolve({ error: null }),
         signInWithPassword: () => Promise.resolve({ data: { session }, error: null }),
         signInWithOAuth: () => Promise.resolve({ data: {}, error: null }),
         signUp: () => Promise.resolve({ data: {}, error: null }),
+        resend: () => Promise.resolve({ data: {}, error: null }),
         resetPasswordForEmail: () => Promise.resolve({ data: {}, error: null }),
         updateUser: () => Promise.resolve({ data: {}, error: null }),
     },

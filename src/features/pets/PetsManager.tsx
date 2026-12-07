@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Page, useConfirm } from '../../components/ui';
 import { SPECIES_LABELS, deletePet, setupDefaultPets, type Pet } from './petsApi';
 import { canAddPet, canEditPet, petsForViewer } from './petAccess';
 import { usePetAction } from './usePetAction';
@@ -50,48 +50,46 @@ export function PetsManager({
     }
 
     return (
-        <Card elevated>
-            <Stack gap="md">
-                <header className="page-heading">
-                    <p className="eyebrow">Care</p>
-                    <h2>Pets</h2>
-                    <p className="muted">
-                        {canManage
-                            ? "Add each pet and say who it belongs to. An owner gets their pet's care notices, and is chosen first when a chore is pushed for one of its tasks."
-                            : "Keep your pet's details up to date. The Host chooses who a pet belongs to."}
-                    </p>
-                </header>
+        <Page
+            eyebrow="Pets"
+            title="Our pets"
+            purpose={
+                canManage
+                    ? "Add each pet and say who it belongs to. An owner gets their pet's care notices, and is chosen first when a chore is pushed for one of its tasks."
+                    : "Keep your pet's details up to date. The Host chooses who a pet belongs to."
+            }
+        >
+            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-
-                {pets.length === 0 ? (
-                    canManage ? (
-                        <Stack gap="sm">
-                            <p className="muted">
-                                No pets yet. Set up the dog and cat to start with the routines described
-                                for them, then change anything, or add your own.
-                            </p>
-                            <div>
-                                <Button
-                                    loading={busy === 'setup'}
-                                    onClick={() =>
-                                        void run(
-                                            'setup',
-                                            () => setupDefaultPets(householdId),
-                                            'Dog and cat set up. Review their routines on the Routines tab.',
-                                        )
-                                    }
-                                >
-                                    Set up the dog and cat
-                                </Button>
-                            </div>
-                        </Stack>
-                    ) : (
+            {pets.length === 0 ? (
+                canManage ? (
+                    <>
                         <p className="muted">
-                            No pets are linked to you yet. Ask the Host to set you as a pet's owner.
+                            No pets yet. Set up the dog and cat to start with the routines described for
+                            them, then change anything, or add your own.
                         </p>
-                    )
+                        <div>
+                            <Button
+                                loading={busy === 'setup'}
+                                onClick={() =>
+                                    void run(
+                                        'setup',
+                                        () => setupDefaultPets(householdId),
+                                        'Dog and cat set up. Review their routines on the Routines tab.',
+                                    )
+                                }
+                            >
+                                Set up the dog and cat
+                            </Button>
+                        </div>
+                    </>
                 ) : (
+                    <p className="muted">
+                        No pets are linked to you yet. Ask the Host to set you as a pet's owner.
+                    </p>
+                )
+            ) : (
+                <section className="section">
                     <ul className="list-reset pet-manage">
                         {pets.map((pet) => (
                             <li key={pet.id} className="routine-manage__row">
@@ -122,29 +120,29 @@ export function PetsManager({
                             </li>
                         ))}
                     </ul>
-                )}
+                </section>
+            )}
 
-                {editingPet ? (
-                    <PetForm
-                        householdId={householdId}
-                        members={data.members}
-                        canSetOwner={canSetOwner}
-                        initial={editingPet === 'new' ? null : editingPet}
-                        onSaved={async (message) => {
-                            setEditingPet(null);
-                            setNotice({ tone: 'success', text: message });
-                            await data.refresh();
-                        }}
-                        onCancel={() => setEditingPet(null)}
-                    />
-                ) : canAdd ? (
-                    <div>
-                        <Button variant="secondary" size="sm" onClick={() => setEditingPet('new')}>
-                            Add a pet
-                        </Button>
-                    </div>
-                ) : null}
-            </Stack>
-        </Card>
+            {editingPet ? (
+                <PetForm
+                    householdId={householdId}
+                    members={data.members}
+                    canSetOwner={canSetOwner}
+                    initial={editingPet === 'new' ? null : editingPet}
+                    onSaved={async (message) => {
+                        setEditingPet(null);
+                        setNotice({ tone: 'success', text: message });
+                        await data.refresh();
+                    }}
+                    onCancel={() => setEditingPet(null)}
+                />
+            ) : canAdd ? (
+                <div>
+                    <Button variant="secondary" size="sm" onClick={() => setEditingPet('new')}>
+                        Add a pet
+                    </Button>
+                </div>
+            ) : null}
+        </Page>
     );
 }

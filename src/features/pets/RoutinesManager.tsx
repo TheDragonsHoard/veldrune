@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Alert, Button, Page, Row, RowList, useConfirm } from '../../components/ui';
 import { KIND_LABELS, TIME_LABELS, WEEKDAY_SHORT, deleteRoutine, type Routine } from './petsApi';
 import { usePetAction } from './usePetAction';
 import type { PetsData } from './usePets';
@@ -31,93 +30,92 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
     }
 
     return (
-        <Stack gap="lg">
+        <Page
+            eyebrow="Pets"
+            title="Routines"
+            purpose="Each task appears on the Today board on the days it's due. For medication, Veldrune records what was given and when. It doesn't calculate doses, so follow the label or your vet."
+            actions={
+                editingRoutine ? undefined : (
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={data.pets.length === 0}
+                        onClick={() => setEditingRoutine('new')}
+                    >
+                        New task
+                    </Button>
+                )
+            }
+        >
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-            <Card elevated>
-                <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">Routines</p>
-                        <h2>Schedule</h2>
-                        <p className="muted">
-                            Each task appears on the Today board on the days it's due. For medication,
-                            Veldrune records what was given and when. It doesn't calculate doses, so
-                            follow the label or your vet.
-                        </p>
-                    </header>
+            {data.pets.length === 0 && (
+                <p className="muted">Add a pet on the Pets tab first, then its tasks here.</p>
+            )}
 
-                    {data.pets.length === 0 && (
-                        <p className="muted">Add a pet on the Pets tab first, then its tasks here.</p>
-                    )}
+            {editingRoutine && (
+                <RoutineForm
+                    householdId={householdId}
+                    pets={data.pets}
+                    pantry={data.pantry}
+                    initial={editingRoutine === 'new' ? null : editingRoutine}
+                    onSaved={async (message) => {
+                        setEditingRoutine(null);
+                        setNotice({ tone: 'success', text: message });
+                        await data.refresh();
+                    }}
+                    onCancel={() => setEditingRoutine(null)}
+                />
+            )}
 
-                    {editingRoutine ? (
-                        <RoutineForm
-                            householdId={householdId}
-                            pets={data.pets}
-                            pantry={data.pantry}
-                            initial={editingRoutine === 'new' ? null : editingRoutine}
-                            onSaved={async (message) => {
-                                setEditingRoutine(null);
-                                setNotice({ tone: 'success', text: message });
-                                await data.refresh();
-                            }}
-                            onCancel={() => setEditingRoutine(null)}
-                        />
-                    ) : (
-                        <div>
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={data.pets.length === 0}
-                                onClick={() => setEditingRoutine('new')}
-                            >
-                                New task
-                            </Button>
-                        </div>
-                    )}
+            {data.pets.map((pet) => {
+                const items = data.routines.filter((r) => r.pet_id === pet.id);
 
-                    {data.pets.map((pet) => {
-                        const items = data.routines.filter((r) => r.pet_id === pet.id);
-
-                        return (
-                            <section key={pet.id} className="routine-manage">
-                                <h3 className="pet-label">{pet.name}</h3>
-                                {items.length === 0 ? (
-                                    <p className="muted">No tasks yet.</p>
-                                ) : (
-                                    <ul className="list-reset routine-list">
-                                        {items.map((routine) => (
-                                            <li
-                                                key={routine.id}
-                                                className={cn('routine-manage__row', !routine.active && 'routine-manage__row--off')}
-                                            >
-                                                <span className="routine-manage__info">
-                                                    <strong>{routine.title}</strong>
-                                                    <span className="pill pill--kind">{KIND_LABELS[routine.kind]}</span>
-                                                    <span className="muted">{scheduleText(routine)}</span>
-                                                </span>
-                                                <span className="routine-manage__actions">
-                                                    <Button variant="ghost" size="sm" onClick={() => setEditingRoutine(routine)}>
-                                                        Edit
-                                                    </Button>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        loading={busy === `del-${routine.id}`}
-                                                        onClick={() => removeRoutine(routine)}
-                                                    >
-                                                        Delete
-                                                    </Button>
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </section>
-                        );
-                    })}
-                </Stack>
-            </Card>
-        </Stack>
+                return (
+                    <section key={pet.id} className="section">
+                        <header className="section-head section-head--sub">
+                            <h2 className="section-head__title">{pet.name}</h2>
+                            <span className="section-head__figure">
+                                {items.length === 1 ? '1 task' : `${items.length} tasks`}
+                            </span>
+                        </header>
+                        {items.length === 0 ? (
+                            <p className="muted">No tasks yet.</p>
+                        ) : (
+                            <RowList label={`${pet.name}'s tasks`}>
+                                {items.map((routine) => (
+                                    <Row
+                                        key={routine.id}
+                                        done={!routine.active}
+                                        title={
+                                            <>
+                                                {routine.title}
+                                                <span className="pill pill--kind">{KIND_LABELS[routine.kind]}</span>
+                                            </>
+                                        }
+                                        meta={scheduleText(routine)}
+                                        actions={
+                                            <>
+                                                <Button variant="ghost" size="sm" onClick={() => setEditingRoutine(routine)}>
+                                                    Edit
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    loading={busy === `del-${routine.id}`}
+                                                    onClick={() => removeRoutine(routine)}
+                                                >
+                                                    Delete
+                                                </Button>
+                                            </>
+                                        }
+                                    />
+                                ))}
+                            </RowList>
+                        )}
+                    </section>
+                );
+            })}
+        </Page>
     );
 }

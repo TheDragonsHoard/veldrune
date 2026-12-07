@@ -1,114 +1,177 @@
-import { useEffect, useRef, type ReactNode } from 'react';
-import { NavLink, useLocation, useParams } from 'react-router-dom';
-import { Alert, Spinner, Stack } from '../../components/ui';
-import { cn } from '../../lib/cn';
-import type { Household } from './householdApi';
-import { rememberHousehold } from './lastHousehold';
-import { useHouseholds } from './useHouseholds';
-
-interface HouseholdShellProps {
-    children: (household: Household) => ReactNode;
-}
-
-export function HouseholdShell({ children }: HouseholdShellProps) {
-    const { householdId = '' } = useParams<{ householdId: string }>();
-    const { households, loading, error } = useHouseholds();
-
-    useEffect(() => {
-        if (householdId) rememberHousehold(householdId);
-    }, [householdId]);
-
-    // On phones the section links are one swipeable row; keep the current one in view
-    const navRef = useRef<HTMLElement>(null);
-    const { pathname } = useLocation();
-    useEffect(() => {
-        const active = navRef.current?.querySelector<HTMLElement>('.household-nav__link--active');
-        active?.scrollIntoView({ block: 'nearest', inline: 'center' });
-    }, [pathname, loading]);
-
-    /*
-      On phones the links are one swipeable row. Mark which edges have more past
-      them so the fade only covers the side you can still swipe to; the last link
-      isn't dimmed once you reach it. Set on the element itself: this is scrolling
-      state, not render state.
-    */
-    useEffect(() => {
-        const nav = navRef.current;
-        if (!nav) return;
-        const update = () => {
-            const more = nav.scrollWidth - nav.clientWidth - nav.scrollLeft > 2;
-            const less = nav.scrollLeft > 2;
-            nav.dataset.scroll = [less ? 'less' : '', more ? 'more' : ''].filter(Boolean).join(' ');
-        };
-        update();
-        nav.addEventListener('scroll', update, { passive: true });
-        const observer = new ResizeObserver(update);
-        observer.observe(nav);
-        return () => {
-            nav.removeEventListener('scroll', update);
-            observer.disconnect();
-        };
-    }, [pathname, loading]);
-
-    if (loading) {
-        return (
-            <div className="full-page-center">
-                <Spinner size="lg" />
-            </div>
-        );
-    }
-
-    if (error) {
-        return <Alert tone="error">{error}</Alert>;
-    }
-
-    const household = households.find((h) => h.id === householdId);
-
-    if (!household) {
-        return (
-            <Alert tone="error">
-                This household couldn't be found, or you don't have access to it.
-            </Alert>
-        );
-    }
-
-    const links = [
-        { to: `/h/${householdId}`, label: 'Overview', end: true },
-        { to: `/h/${householdId}/calendar`, label: 'Calendar', end: false },
-        { to: `/h/${householdId}/shopping`, label: 'Shopping', end: false },
-        { to: `/h/${householdId}/kitchen`, label: 'Kitchen', end: false },
-        { to: `/h/${householdId}/chores`, label: 'Chores', end: false },
-        { to: `/h/${householdId}/pets`, label: 'Pets', end: false },
-        { to: `/h/${householdId}/health`, label: 'Health', end: false },
-        { to: `/h/${householdId}/garden`, label: 'Garden', end: false },
-        { to: `/h/${householdId}/plants`, label: 'Houseplants', end: false },
-        { to: `/h/${householdId}/budget`, label: 'Budget', end: false },
-        { to: `/h/${householdId}/manage`, label: 'Manage', end: false },
-    ];
-
-    return (
-        <Stack gap="xl">
-            <header className="page-heading">
-                <p className="eyebrow">Household</p>
-                <h1>{household.name}</h1>
-            </header>
-
-            <nav ref={navRef} className="household-nav" aria-label="Household sections">
-                {links.map((link) => (
-                    <NavLink
-                        key={link.to}
-                        to={link.to}
-                        end={link.end}
-                        className={({ isActive }) =>
-                            cn('household-nav__link', isActive && 'household-nav__link--active')
-                        }
-                    >
-                        {link.label}
-                    </NavLink>
-                ))}
-            </nav>
-
-            {children(household)}
-        </Stack>
-    );
-}
+import * as Popover from '@radix-ui/react-popover';
+import { useEffect, useState, type ReactNode } from 'react';
+import { matchPath, NavLink, useLocation, useParams } from 'react-router-dom';
+import { Alert, Spinner } from '../../components/ui';
+import { cn } from '../../lib/cn';
+import type { Household } from './householdApi';
+import { rememberHousehold } from './lastHousehold';
+import { useHouseholds } from './useHouseholds';
+
+interface HouseholdShellProps {
+    children: (household: Household) => ReactNode;
+}
+
+interface Section {
+    /** Appended to /h/:id; the overview is the household itself. */
+    to: string;
+    label: string;
+    /** Matches only the exact page, so the overview doesn't light up everywhere. */
+    end?: boolean;
+    /** One of the four the phone's bottom bar keeps; the rest live under More. */
+    primary?: boolean;
+}
+
+/**
+ * The household's sections, in the order they appear in the bar. Order matters:
+ * the phone's bar shows the primary four, and More lists every one of them.
+ */
+const SECTIONS: Section[] = [
+    { to: '', label: 'Overview', end: true, primary: true },
+    { to: '/calendar', label: 'Calendar', primary: true },
+    { to: '/shopping', label: 'Shopping', primary: true },
+    { to: '/kitchen', label: 'Kitchen', primary: true },
+    { to: '/chores', label: 'Chores' },
+    { to: '/pets', label: 'Pets' },
+    { to: '/health', label: 'Health' },
+    { to: '/garden', label: 'Garden' },
+    { to: '/plants', label: 'Houseplants' },
+    { to: '/budget', label: 'Budget' },
+    { to: '/manage', label: 'Manage' },
+];
+
+/**
+ * The household's frame (Dec 6, 2026): the sections, and the household's name as
+ * chrome rather than the page's title. Each page now supplies its own h1, so the
+ * page's heading is the page, and the household is the body you're reading in.
+ *
+ * On phones the section bar is the bottom tab bar, where a thumb reaches it: the
+ * four sections people open all day, then More for the rest. The name moves to a
+ * slim line under the header, because the switcher is inside the menu there.
+ */
+export function HouseholdShell({ children }: HouseholdShellProps) {
+    const { householdId = '' } = useParams<{ householdId: string }>();
+    const { households, loading, error } = useHouseholds();
+    const { pathname } = useLocation();
+
+    useEffect(() => {
+        if (householdId) rememberHousehold(householdId);
+    }, [householdId]);
+
+    if (loading) {
+        return (
+            <div className="full-page-center">
+                <Spinner size="lg" />
+            </div>
+        );
+    }
+
+    if (error) {
+        return <Alert tone="error">{error}</Alert>;
+    }
+
+    const household = households.find((h) => h.id === householdId);
+
+    if (!household) {
+        return (
+            <Alert tone="error">
+                This household couldn't be found, or you don't have access to it.
+            </Alert>
+        );
+    }
+
+    function sectionHref(section: Section): string {
+        return `/h/${householdId}${section.to}`;
+    }
+
+    return (
+        <div className="household-shell">
+            {/* Phones only: the household's name, since the switcher lives in the menu there */}
+            <p className="household-context">
+                <span className="household-context__label">Household</span>
+                <span className="household-context__name">{household.name}</span>
+            </p>
+
+            <nav className="household-nav" aria-label="Household sections">
+                {SECTIONS.map((section) => (
+                    <NavLink
+                        key={section.to || 'overview'}
+                        to={sectionHref(section)}
+                        end={section.end}
+                        className={({ isActive }) =>
+                            cn(
+                                'household-nav__link',
+                                section.primary && 'household-nav__link--primary',
+                                isActive && 'household-nav__link--active'
+                            )
+                        }
+                    >
+                        {section.label}
+                    </NavLink>
+                ))}
+
+                <MoreSections householdId={householdId} current={pathname} />
+            </nav>
+
+            {children(household)}
+        </div>
+    );
+}
+
+/**
+ * The phone bar's fifth slot: every section in one panel, since eleven tabs
+ * cannot share a phone's width. Radix handles focus, Escape and tapping outside.
+ */
+/** Whether the current page is this section, so More stays lit when it holds it. */
+function isCurrent(pathname: string, href: string, end?: boolean): boolean {
+    return Boolean(matchPath({ path: href, end: Boolean(end) }, pathname));
+}
+
+function MoreSections({ householdId, current }: { householdId: string; current: string }) {
+    const [open, setOpen] = useState(false);
+    // More is lit while the page you're on is one of the sections it holds
+    const holdsCurrent = SECTIONS.some(
+        (section) => !section.primary && isCurrent(current, `/h/${householdId}${section.to}`, section.end)
+    );
+
+    return (
+        <Popover.Root open={open} onOpenChange={setOpen}>
+            <Popover.Trigger
+                className={cn(
+                    'household-nav__link',
+                    'household-nav__more',
+                    holdsCurrent && 'household-nav__link--active'
+                )}
+            >
+                More
+            </Popover.Trigger>
+
+            <Popover.Portal>
+                <Popover.Content
+                    className="household-more popover"
+                    aria-label="All sections"
+                    side="top"
+                    align="end"
+                    sideOffset={8}
+                    collisionPadding={12}
+                >
+                    <p className="household-more__label">All sections</p>
+                    <div className="household-more__links">
+                        {SECTIONS.map((section) => (
+                            <NavLink
+                                key={section.to || 'overview'}
+                                to={`/h/${householdId}${section.to}`}
+                                end={section.end}
+                                onClick={() => setOpen(false)}
+                                className={({ isActive }) =>
+                                    cn('household-more__link', isActive && 'household-more__link--active')
+                                }
+                            >
+                                {section.label}
+                            </NavLink>
+                        ))}
+                    </div>
+                </Popover.Content>
+            </Popover.Portal>
+        </Popover.Root>
+    );
+}

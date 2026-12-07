@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CloseIcon, ExternalLinkIcon } from '../../components/icons';
-import { Alert, Button, Card, FormField, IconButton, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, FormField, IconButton, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { addVariety, deleteVariety, refreshGarden, type OwnVariety } from './gardenApi';
@@ -36,12 +36,12 @@ export function VarietiesSection({ householdId, crop, info, own }: VarietiesSect
     const shown = type ? varieties.filter((v) => v.type.startsWith(type)) : varieties;
 
     return (
-        <Card elevated className="varieties">
+        <section className="section varieties">
+            <div className="section-head">
+                <h2 className="section-head__title">Varieties</h2>
+                {varieties.length > 0 && <span className="section-head__figure">{varieties.length} kinds</span>}
+            </div>
             <Stack gap="md">
-                <div className="garden-card-head">
-                    <h3>Varieties</h3>
-                    {varieties.length > 0 && <p className="muted">{varieties.length} well-known kinds</p>}
-                </div>
 
                 {loading ? (
                     <Spinner />
@@ -107,7 +107,7 @@ export function VarietiesSection({ householdId, crop, info, own }: VarietiesSect
                     </div>
                 )}
             </Stack>
-        </Card>
+        </section>
     );
 }
 

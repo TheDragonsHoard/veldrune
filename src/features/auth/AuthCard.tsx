@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card, Stack } from '../../components/ui';
+import { Page } from '../../components/ui';
 
 interface AuthCardProps {
     title: string;
@@ -7,16 +7,17 @@ interface AuthCardProps {
     children: ReactNode;
 }
 
+/**
+ * The signed-out pages (Dec 6, 2026): the same page frame as the rest of the
+ * ledger, at the narrow auth measure, so signing in reads like the first page
+ * of the book rather than a floating box.
+ */
 export function AuthCard({ title, subtitle, children }: AuthCardProps) {
     return (
-        <Card elevated>
-            <Stack gap="lg">
-                <header className="page-heading center">
-                    <h1>{title}</h1>
-                    {subtitle && <p className="muted">{subtitle}</p>}
-                </header>
+        <div className="auth-page">
+            <Page title={title} purpose={subtitle}>
                 {children}
-            </Stack>
-        </Card>
+            </Page>
+        </div>
     );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDayYear, localDay } from '../../lib/dates';
 import { addPlantNote, undoCare, usePlantPeople, type CareLogEntry, type Houseplant } from './houseplantApi';
@@ -76,9 +76,11 @@ export function HistoryCard({
     }
 
     return (
-        <Card elevated className="crop-card">
+        <section className="section crop-card">
+            <div className="section-head">
+                <h2 className="section-head__title">History</h2>
+            </div>
             <Stack gap="sm">
-                <h3>History</h3>
                 <form className="plant-note-form" onSubmit={(e) => void add(e)}>
                     <FormField label="What happened" htmlFor="noteKind">
                         <select id="noteKind" className="input" value={kind} onChange={(e) => setKind(e.target.value as CareKind | 'note')}>
@@ -128,6 +130,6 @@ export function HistoryCard({
                 )}
                 {error && <Alert tone="error">{error}</Alert>}
             </Stack>
-        </Card>
+        </section>
     );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     fetchMyHandle,
@@ -103,119 +103,130 @@ export function ConnectionsPanel({ connections, onChanged }: ConnectionsPanelPro
     }
 
     return (
-        <Stack gap="lg">
+        <>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-            <Card elevated>
-                <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">Your code</p>
-                        <h3>Share this so people can connect with you</h3>
-                    </header>
-                    <div className="row">
-                        <span className="connect-code">{handle ?? '…'}</span>
-                        <Button variant="secondary" size="sm" disabled={!handle} onClick={copyCode}>
-                            {copied ? 'Copied' : 'Copy code'}
-                        </Button>
-                    </div>
-                    <p className="muted">
-                        Your email stays private. People only see your name, and only after you connect.
-                    </p>
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">Your code</h2>
+                    <span className="section-head__figure">Share it</span>
+                </div>
+                <p className="section__note">
+                    Your email stays private. People only see your name, and only after you connect.
+                </p>
+                <div className="connect-row">
+                    <span className="connect-code">{handle ?? '…'}</span>
+                    <Button variant="secondary" size="sm" disabled={!handle} onClick={() => void copyCode()}>
+                        {copied ? 'Copied' : 'Copy code'}
+                    </Button>
+                </div>
 
-                    <form className="invite-form" onSubmit={handleRequest}>
-                        <FormField label="Connect with a code" htmlFor="connectCode">
-                            <Input
-                                id="connectCode"
-                                placeholder="vr-1a2b3c4d"
-                                maxLength={20}
-                                value={code}
-                                onChange={(e) => setCode(e.target.value)}
-                            />
-                        </FormField>
-                        <Button type="submit" loading={busy === 'request'} disabled={!code.trim()}>
-                            Send request
-                        </Button>
-                    </form>
-                </Stack>
-            </Card>
+                <form className="section__form invite-form" onSubmit={(e) => void handleRequest(e)}>
+                    <FormField label="Connect with a code" htmlFor="connectCode">
+                        <Input
+                            id="connectCode"
+                            placeholder="vr-1a2b3c4d"
+                            maxLength={20}
+                            value={code}
+                            onChange={(e) => setCode(e.target.value)}
+                        />
+                    </FormField>
+                    <Button type="submit" loading={busy === 'request'} disabled={!code.trim()}>
+                        Send request
+                    </Button>
+                </form>
+            </section>
 
             {incoming.length > 0 && (
-                <Card>
-                    <Stack gap="sm">
-                        <p className="eyebrow">Requests for you</p>
-                        <ul className="list-reset member-list">
-                            {incoming.map((row) => (
-                                <li key={row.connection_id} className="member-item">
-                                    <span className="member-item__name">{row.display_name}</span>
-                                    <span className="connect-actions">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        loading={busy === row.connection_id}
-                        onClick={() => respond(row.connection_id, false)}
-                    >
-                      Decline
-                    </Button>
-                    <Button
-                        size="sm"
-                        loading={busy === row.connection_id}
-                        onClick={() => respond(row.connection_id, true)}
-                    >
-                      Accept
-                    </Button>
-                  </span>
-                                </li>
-                            ))}
-                        </ul>
-                    </Stack>
-                </Card>
-            )}
-
-            <Card>
-                <Stack gap="sm">
-                    <p className="eyebrow">Connected</p>
-                    {accepted.length === 0 ? (
-                        <p className="muted">No connections yet. Share your code, or enter someone else's.</p>
-                    ) : (
-                        <ul className="list-reset member-list">
-                            {accepted.map((row) => (
-                                <li key={row.connection_id} className="member-item">
-                                    <span className="member-item__name">{row.display_name}</span>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        loading={busy === row.connection_id}
-                                        onClick={() => remove(row)}
-                                    >
-                                        Remove
-                                    </Button>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-
-                    {outgoing.length > 0 && (
-                        <>
-                            <p className="eyebrow">Waiting for a reply</p>
-                            <ul className="list-reset member-list">
-                                {outgoing.map((row) => (
-                                    <li key={row.connection_id} className="member-item">
-                                        <span className="member-item__name">{row.display_name}</span>
+                <section className="section">
+                    <div className="section-head">
+                        <h2 className="section-head__title">Requests for you</h2>
+                        <span className="section-head__figure">{incoming.length}</span>
+                    </div>
+                    <RowList label="Connection requests">
+                        {incoming.map((row) => (
+                            <Row
+                                key={row.connection_id}
+                                title={row.display_name}
+                                actions={
+                                    <>
                                         <Button
                                             variant="ghost"
                                             size="sm"
                                             loading={busy === row.connection_id}
-                                            onClick={() => remove(row)}
+                                            onClick={() => void respond(row.connection_id, false)}
+                                        >
+                                            Decline
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            loading={busy === row.connection_id}
+                                            onClick={() => void respond(row.connection_id, true)}
+                                        >
+                                            Accept
+                                        </Button>
+                                    </>
+                                }
+                            />
+                        ))}
+                    </RowList>
+                </section>
+            )}
+
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">Connected</h2>
+                    <span className="section-head__figure">{accepted.length}</span>
+                </div>
+                {accepted.length === 0 ? (
+                    <p className="empty-line">No connections yet. Share your code, or enter someone else's.</p>
+                ) : (
+                    <RowList label="Connections">
+                        {accepted.map((row) => (
+                            <Row
+                                key={row.connection_id}
+                                title={row.display_name}
+                                actions={
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        loading={busy === row.connection_id}
+                                        onClick={() => void remove(row)}
+                                    >
+                                        Remove
+                                    </Button>
+                                }
+                            />
+                        ))}
+                    </RowList>
+                )}
+
+                {outgoing.length > 0 && (
+                    <>
+                        <div className="section-head section-head--sub">
+                            <h3 className="section-head__title">Waiting for a reply</h3>
+                        </div>
+                        <RowList label="Requests waiting for a reply">
+                            {outgoing.map((row) => (
+                                <Row
+                                    key={row.connection_id}
+                                    title={row.display_name}
+                                    actions={
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            loading={busy === row.connection_id}
+                                            onClick={() => void remove(row)}
                                         >
                                             Cancel request
                                         </Button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    )}
-                </Stack>
-            </Card>
-        </Stack>
+                                    }
+                                />
+                            ))}
+                        </RowList>
+                    </>
+                )}
+            </section>
+        </>
     );
 }

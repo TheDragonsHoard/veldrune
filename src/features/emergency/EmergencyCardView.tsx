@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PhoneIcon } from '../../components/icons';
+import { formatLongDay } from '../../lib/dates';
 import { ALLERGY_OPTIONS, CONDITION_OPTIONS, DIET_OPTIONS } from '../health/rules';
 import type { EmergencyPerson } from './emergencyApi';
 import { ageText, cardIsBlank, dateText, telHref, type CardPerson } from './emergencyMath';
@@ -128,7 +129,7 @@ export function EmergencyCardView({ person, actions }: { person: EmergencyPerson
             </dl>
             {card?.updated_at && (
                 <p className="muted emergency-card__updated">
-                    Updated {new Date(card.updated_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                    Updated {formatLongDay(new Date(card.updated_at))}
                 </p>
             )}
         </article>

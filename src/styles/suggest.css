@@ -1,32 +1,36 @@
 /* Recipe suggestions (suggest/): the list, the book's shelf, the overview's
    dinner ideas and the meal plan's week preview. */
 
+/* Suggestions are ruled rows like everything else: no box, no fill, and the
+   action sits in a column at the end (Dec 6, 2026, The Estate Ledger). */
 .suggestions {
     display: grid;
-    gap: var(--space-2);
 }
 
 .suggestion {
     display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
     gap: var(--space-3);
     align-items: center;
-    padding: var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
+    min-height: var(--row-h);
+    padding: var(--row-pad-y) 0;
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.suggestion:last-child {
+    border-bottom: 0;
 }
 
 .suggestion__photo {
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: var(--radius-sm);
+    width: 3rem;
+    height: 3rem;
     object-fit: cover;
+    background: var(--color-well);
+    border: 1px solid var(--color-rule);
 }
 
 .suggestion__photo--empty {
     display: block;
-    background: var(--color-surface-muted);
 }
 
 .suggestion__text {
@@ -62,7 +66,7 @@
 }
 
 .book-suggest .suggestions {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .book-suggest__note {
@@ -78,10 +82,11 @@
 
 .dinner-ideas__title {
     margin: 0;
-    font-size: var(--text-sm);
-    letter-spacing: var(--tracking-display);
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-text-muted);
+    color: var(--color-index);
 }
 
 /* Suggest and Add beside each meal */
@@ -103,10 +108,13 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     align-items: start;
-    padding: var(--space-2);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
+    padding: var(--row-pad-y) 0;
+    border-bottom: 1px solid var(--color-rule);
     cursor: pointer;
+}
+
+.week-plan__row:last-child {
+    border-bottom: 0;
 }
 
 .week-plan__row input {
@@ -132,11 +140,6 @@
 @media (max-width: 600px) {
     .suggestion {
         grid-template-columns: 3rem minmax(0, 1fr);
-    }
-
-    .suggestion__photo {
-        width: 3rem;
-        height: 3rem;
     }
 
     .suggestion__action {

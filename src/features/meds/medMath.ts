@@ -1,4 +1,8 @@
-import { localDay } from '../../lib/dates';
+import { formatMomentTime, formatTime, localDay } from '../../lib/dates';
+
+// The clock helpers live in lib/dates (M5): one copy, so every feature reads an hour the same way
+export { formatTime };
+export const formatMoment = formatMomentTime;
 
 /*
   Medication rules with no database import, so tests can load them
@@ -7,14 +11,6 @@ import { localDay } from '../../lib/dates';
 */
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-
-/** "08:00:00" or "08:00" as "8:00 AM". */
-export function formatTime(time: string): string {
-    const [h, m] = time.split(':').map(Number);
-    if (!Number.isFinite(h) || !Number.isFinite(m)) return time;
-    const hour = h % 12 === 0 ? 12 : h % 12;
-    return `${hour}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-}
 
 /** "08:00:00" as "08:00", for time inputs. */
 export function inputTime(time: string): string {
@@ -38,12 +34,6 @@ export function describeSchedule(times: string[], days: number[] | null | undefi
     const at = sorted.map(formatTime);
     const list = at.length <= 2 ? at.join(' and ') : `${at.slice(0, -1).join(', ')} and ${at[at.length - 1]}`;
     return `${list}, ${describeDays(days).toLowerCase()}`;
-}
-
-/** Time of day for a dose's moment, in this browser's clock: "8:00 AM". */
-export function formatMoment(iso: string): string {
-    const d = new Date(iso);
-    return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
 export type DoseState = 'taken' | 'skipped' | 'late' | 'due' | 'later';

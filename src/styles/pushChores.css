@@ -2,13 +2,13 @@
   PUSHED CHORES
 */
 
+/* A form that belongs to This week: a ruled block at the top, not a dashed box */
 .push-chore {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4);
-    border: 1px dashed var(--color-border-strong);
-    border-radius: var(--radius-md);
+    padding: var(--space-2) 0 var(--space-4);
+    border-bottom: 1px solid var(--color-rule-strong);
 }
 
 .push-presets {
@@ -21,25 +21,4 @@
     margin-left: var(--space-2);
     border: 1px solid var(--color-primary);
     color: var(--color-primary);
-}
-
-.chore-row--pushed {
-    border-left-color: var(--color-primary);
-}
-
-.chore-row__text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.chore-row__notes {
-    font-size: var(--text-sm);
-}
-
-.chore-row__end {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-shrink: 0;
 }

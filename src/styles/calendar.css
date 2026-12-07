@@ -1,36 +1,22 @@
 /*
   CALENDAR
-  Month grid, selected-day panel, event items, host bar, and event form.
+  The month grid, the selected day, the host bar and the event form.
 
-  SIZE CONTROLS: change these two values to scale the calendar.
+  Restyled Dec 6, 2026 (The Estate Ledger): the page frame comes from Page and
+  each block is a ruled section; the grid and the day's list share one measure.
+
+  SIZE CONTROL: change --calendar-cell to scale the day cells.
 */
 
 :root {
-    --calendar-width: min(100%, 22rem);
     --calendar-cell: 3.2rem;
 }
 
-/* ---------- Month header ---------- */
-
 .calendar {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    width: var(--calendar-width);
-    margin-inline: auto;
+    min-width: 0;
 }
 
-.calendar__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-}
-
-.calendar__title {
-    font-size: var(--text-md);
-}
+/* ---------- Month header ---------- */
 
 .calendar__nav {
     display: flex;
@@ -57,7 +43,7 @@
     font-size: var(--text-badge);
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--color-gold-text);
+    color: var(--color-index);
 }
 
 .calendar__day {
@@ -71,9 +57,9 @@
     font: inherit;
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
-    color: var(--color-text);
+    color: var(--color-ink);
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-sm);
     cursor: pointer;
     transition:
@@ -82,17 +68,17 @@
 }
 
 .calendar__day:hover {
-    border-color: var(--color-border-strong);
+    border-color: var(--color-rule-strong);
     background: var(--color-surface-muted);
 }
 
 .calendar__day--outside {
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .calendar__day--today .calendar__num {
     font-weight: 700;
-    color: var(--color-primary);
+    color: var(--color-index);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -100,7 +86,7 @@
 .calendar__day--selected {
     background: var(--color-primary);
     color: var(--color-on-primary);
-    border-color: var(--color-gold-muted);
+    border-color: var(--color-index);
 }
 
 .calendar__day--selected .calendar__num {
@@ -129,71 +115,16 @@
     background: var(--color-on-primary);
 }
 
-/* ---------- Selected day ---------- */
+/* ---------- The selected day ---------- */
 
 .day-panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    width: var(--calendar-width);
-    margin-inline: auto;
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border);
-}
-
-.day-panel__title {
-    font-size: var(--text-md);
-}
-
-.day-events {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-/* ---------- Event items ---------- */
-
-.event-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
-}
-
-.event-item__body {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.event-item__title {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.event-item__time {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-}
-
-.event-item__actions {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-2);
-    flex-shrink: 0;
+    align-content: start;
 }
 
 /* ---------- Event form ---------- */
 
 .event-form {
-    padding: var(--space-4);
-    border: 1px dashed var(--color-border-strong);
-    border-radius: var(--radius-md);
+    padding-top: var(--space-2);
 }
 
 .event-form__row {
@@ -202,17 +133,16 @@
     gap: var(--space-4);
 }
 
-/* ---------- Host bar ---------- */
+/* ---------- Host bar: a note from the Host, marked in the index colour ---------- */
 
 .host-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-2) var(--space-3);
     background: var(--color-surface-muted);
-    border: 1px dashed var(--color-border-strong);
-    border-radius: var(--radius-md);
+    border-left: 3px solid var(--color-index);
 }
 
 .host-bar--notice {

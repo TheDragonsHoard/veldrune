@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Card, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { Alert, Ledger, Row, RowList, Spinner, Stack, Stat, StatStrip, Tabs, type TabItem } from '../../components/ui';
 import { formatMonthDay } from '../../lib/dates';
 import { categoryLabel } from '../budget/budgetMath';
 import { isLowStock } from '../kitchen/pantryRules';
@@ -9,7 +9,12 @@ import { BarList, StackedColumns } from './charts';
 import { TREND_MONTHS, useTrendData, type TrendData } from './trendsApi';
 import { billsByCategory, countBy, itemStats, monthlySpending, priceChanges, storeStats } from './trendsMath';
 
-/** Spending trends, shown as the Budget tab's Trends section. */
+/**
+ * Spending trends, shown as the Budget tab's Trends section. On The Estate
+ * Ledger (Dec 6, 2026): the summary is a StatStrip, each chart or ranking a
+ * ruled section, and the per-store and per-item figures in real tables so the
+ * money lines up.
+ */
 export function TrendsPanel({ householdId }: { householdId: string }) {
     const [params, setParams] = useSearchParams();
     const requested = params.get('trend') as Tab | null;
@@ -26,11 +31,7 @@ export function TrendsPanel({ householdId }: { householdId: string }) {
 
     return (
         <Stack gap="lg">
-            <header className="page-heading">
-                <p className="eyebrow">Money</p>
-                <h3>Trends</h3>
-                <p className="muted">The last {TREND_MONTHS} months: what you buy, where, and how it changes.</p>
-            </header>
+            <p className="section__note">The last {TREND_MONTHS} months: what you buy, where, and how it changes.</p>
 
             {error && <Alert tone="error">{error}</Alert>}
 
@@ -44,7 +45,12 @@ export function TrendsPanel({ householdId }: { householdId: string }) {
                         {tab === 'spending' && <SpendingTrends data={data} />}
                         {tab === 'stores' && <StoreTrends data={data} stores={pantry.stores} />}
                         {tab === 'items' && <ItemTrends data={data} stores={pantry.stores} />}
-                        {tab === 'kitchen' && <KitchenTrends data={data} lowItems={pantry.items.filter((i) => isLowStock(i) || i.quantity <= 0).map((i) => i.name)} />}
+                        {tab === 'kitchen' && (
+                            <KitchenTrends
+                                data={data}
+                                lowItems={pantry.items.filter((i) => isLowStock(i) || i.quantity <= 0).map((i) => i.name)}
+                            />
+                        )}
                     </>
                 )}
             </Tabs>
@@ -65,10 +71,15 @@ const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short' });
 const monthLong = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
 
 function NotEnough({ children }: { children: string }) {
+    return <p className="empty-line">{children}</p>;
+}
+
+function SectionHead({ title, figure }: { title: string; figure?: string }) {
     return (
-        <Card>
-            <p className="muted">{children}</p>
-        </Card>
+        <div className="section-head">
+            <h2 className="section-head__title">{title}</h2>
+            {figure && <span className="section-head__figure">{figure}</span>}
+        </div>
     );
 }
 
@@ -86,50 +97,35 @@ function SpendingTrends({ data }: { data: TrendData }) {
 
     return (
         <Stack gap="lg">
-            <Card elevated>
-                <dl className="budget-summary">
-                    <div>
-                        <dt>Last {TREND_MONTHS} months</dt>
-                        <dd className="budget-summary__big">{formatCents(total)}</dd>
-                    </div>
-                    <div>
-                        <dt>A typical month</dt>
-                        <dd>{formatCents(average)}</dd>
-                    </div>
-                    <div>
-                        <dt>{monthLong.format(thisMonth.start)} so far</dt>
-                        <dd>{formatCents(thisMonth.shopping + thisMonth.bills)}</dd>
-                    </div>
-                    <div>
-                        <dt>{monthLong.format(lastMonth.start)}</dt>
-                        <dd>{formatCents(lastMonth.shopping + lastMonth.bills)}</dd>
-                    </div>
-                </dl>
-            </Card>
+            <StatStrip>
+                <Stat label={`Last ${TREND_MONTHS} months`} value={formatCents(total)} />
+                <Stat label="A typical month" value={formatCents(average)} />
+                <Stat label={`${monthLong.format(thisMonth.start)} so far`} value={formatCents(thisMonth.shopping + thisMonth.bills)} />
+                <Stat label={monthLong.format(lastMonth.start)} value={formatCents(lastMonth.shopping + lastMonth.bills)} />
+            </StatStrip>
 
-            <Card>
-                <StackedColumns
-                    title="Spending by month"
-                    series={[
-                        { key: 'shopping', label: 'Shopping', color: 'var(--chart-1)' },
-                        { key: 'bills', label: 'Bills', color: 'var(--chart-2)' },
-                    ]}
-                    columns={months.map((m) => ({
-                        key: m.key,
-                        label: monthShort.format(m.start),
-                        longLabel: monthLong.format(m.start),
-                        values: { shopping: m.shopping, bills: m.bills },
-                    }))}
-                />
-            </Card>
+            <StackedColumns
+                title="Spending by month"
+                series={[
+                    { key: 'shopping', label: 'Shopping', color: 'var(--chart-1)' },
+                    { key: 'bills', label: 'Bills', color: 'var(--chart-2)' },
+                ]}
+                columns={months.map((m) => ({
+                    key: m.key,
+                    label: monthShort.format(m.start),
+                    longLabel: monthLong.format(m.start),
+                    values: { shopping: m.shopping, bills: m.bills },
+                }))}
+            />
 
             {categories.length > 0 && (
-                <Card>
-                    <Stack gap="md">
-                        <h3>Bills by category</h3>
-                        <BarList rows={categories.map((c) => ({ key: c.category, label: categoryLabel(c.category), value: c.total }))} color="var(--chart-2)" />
-                    </Stack>
-                </Card>
+                <section className="section">
+                    <SectionHead title="Bills by category" />
+                    <BarList
+                        rows={categories.map((c) => ({ key: c.category, label: categoryLabel(c.category), value: c.total }))}
+                        color="var(--chart-2)"
+                    />
+                </section>
             )}
         </Stack>
     );
@@ -143,45 +139,38 @@ function StoreTrends({ data, stores }: { data: TrendData; stores: { id: string; 
 
     return (
         <Stack gap="lg">
-            <Card>
-                <Stack gap="md">
-                    <h3>Where the money goes</h3>
-                    <BarList
-                        rows={stats.map((s) => ({
-                            key: s.store_id ?? 'none',
-                            label: nameOf(s.store_id),
-                            value: s.spent,
-                            note: `${Math.round((s.spent / total) * 100)}%`,
-                        }))}
-                    />
-                </Stack>
-            </Card>
-            <Card>
-                <Stack gap="md">
-                    <h3>Trips</h3>
-                    <table className="spend-table">
-                        <caption className="sr-only">Trips to each store in the last {TREND_MONTHS} months</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Store</th>
-                                <th scope="col" className="spend-table__num">Trips</th>
-                                <th scope="col" className="spend-table__num">Average</th>
-                                <th scope="col" className="spend-table__num">Last</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {stats.map((s) => (
-                                <tr key={s.store_id ?? 'none'}>
-                                    <th scope="row">{nameOf(s.store_id)}</th>
-                                    <td className="spend-table__num">{s.trips}</td>
-                                    <td className="spend-table__num">{formatCents(s.averageTrip)}</td>
-                                    <td className="spend-table__num">{formatMonthDay(s.lastVisit)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </Stack>
-            </Card>
+            <section className="section">
+                <SectionHead title="Where the money goes" />
+                <BarList
+                    rows={stats.map((s) => ({
+                        key: s.store_id ?? 'none',
+                        label: nameOf(s.store_id),
+                        value: s.spent,
+                        note: `${Math.round((s.spent / total) * 100)}%`,
+                    }))}
+                />
+            </section>
+            <section className="section">
+                <SectionHead title="Trips" />
+                <Ledger
+                    caption={`Trips to each store in the last ${TREND_MONTHS} months`}
+                    columns={[
+                        { key: 'store', label: 'Store' },
+                        { key: 'trips', label: 'Trips', numeric: true },
+                        { key: 'average', label: 'Average', numeric: true },
+                        { key: 'last', label: 'Last', numeric: true },
+                    ]}
+                >
+                    {stats.map((s) => (
+                        <tr key={s.store_id ?? 'none'}>
+                            <th scope="row">{nameOf(s.store_id)}</th>
+                            <td className="ledger__num">{s.trips}</td>
+                            <td className="ledger__num">{formatCents(s.averageTrip)}</td>
+                            <td className="ledger__num">{formatMonthDay(s.lastVisit)}</td>
+                        </tr>
+                    ))}
+                </Ledger>
+            </section>
         </Stack>
     );
 }
@@ -196,43 +185,41 @@ function ItemTrends({ data, stores }: { data: TrendData; stores: { id: string; n
 
     return (
         <Stack gap="lg">
-            <Card>
-                <Stack gap="md">
-                    <h3>Bought most often</h3>
-                    <BarList
-                        rows={often.map((i) => ({ key: i.key, label: i.name, value: i.count, note: `usually ${nameOf(i.usualStore)}` }))}
-                        format={(v) => `${v}×`}
-                    />
-                </Stack>
-            </Card>
-            <Card>
-                <Stack gap="md">
-                    <h3>Most spent on</h3>
-                    <BarList rows={costly.map((i) => ({ key: i.key, label: i.name, value: i.spent, note: `${i.count}×` }))} />
-                </Stack>
-            </Card>
-            <Card>
-                <Stack gap="md">
-                    <h3>Price changes</h3>
-                    {moved.length === 0 ? (
-                        <p className="muted">Nothing yet. Prices are compared once an item of the same size is bought again at least two weeks later.</p>
-                    ) : (
-                        <ul className="list-reset trend-changes">
-                            {moved.map((i) => (
-                                <li key={i.key}>
-                                    <span>{i.name}</span>
-                                    <span className="spend-table__num">
-                                        {formatCents(i.change!.from)} → {formatCents(i.change!.to)}{' '}
-                                        <strong className={i.change!.percent > 0 ? 'trend-up' : 'trend-down'}>
-                                            {i.change!.percent > 0 ? 'up' : 'down'} {Math.abs(i.change!.percent)}%
-                                        </strong>
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </Stack>
-            </Card>
+            <section className="section">
+                <SectionHead title="Bought most often" />
+                <BarList
+                    rows={often.map((i) => ({ key: i.key, label: i.name, value: i.count, note: `usually ${nameOf(i.usualStore)}` }))}
+                    format={(v) => `${v}×`}
+                />
+            </section>
+            <section className="section">
+                <SectionHead title="Most spent on" />
+                <BarList rows={costly.map((i) => ({ key: i.key, label: i.name, value: i.spent, note: `${i.count}×` }))} />
+            </section>
+            <section className="section">
+                <SectionHead title="Price changes" />
+                {moved.length === 0 ? (
+                    <p className="empty-line">
+                        Nothing yet. Prices are compared once an item of the same size is bought again at least two weeks
+                        later.
+                    </p>
+                ) : (
+                    <RowList label="Price changes">
+                        {moved.map((i) => (
+                            <Row
+                                key={i.key}
+                                title={i.name}
+                                meta={`${formatCents(i.change!.from)} → ${formatCents(i.change!.to)}`}
+                                figure={
+                                    <strong className={i.change!.percent > 0 ? 'trend-up' : 'trend-down'}>
+                                        {i.change!.percent > 0 ? 'up' : 'down'} {Math.abs(i.change!.percent)}%
+                                    </strong>
+                                }
+                            />
+                        ))}
+                    </RowList>
+                )}
+            </section>
         </Stack>
     );
 }
@@ -243,32 +230,41 @@ function KitchenTrends({ data, lowItems }: { data: TrendData; lowItems: string[]
 
     return (
         <Stack gap="lg">
-            <Card>
-                <Stack gap="md">
-                    <h3>Made most often</h3>
-                    {recipes.length === 0 ? (
-                        <p className="muted">Press We made this on a recipe and it's counted here.</p>
-                    ) : (
-                        <BarList rows={recipes.map((r) => ({ key: r.name, label: r.name, value: r.count, note: `last ${formatMonthDay(r.last)}` }))} format={(v) => `${v}×`} />
-                    )}
-                </Stack>
-            </Card>
-            <Card>
-                <Stack gap="md">
-                    <h3>Pantry items used most</h3>
-                    {used.length === 0 ? (
-                        <p className="muted">Shows what recipes take from the pantry.</p>
-                    ) : (
-                        <BarList rows={used.map((u) => ({ key: u.name, label: u.name, value: u.count }))} format={(v) => `${v}×`} color="var(--chart-2)" />
-                    )}
-                </Stack>
-            </Card>
-            <Card>
-                <Stack gap="sm">
-                    <h3>Low right now</h3>
-                    <p className={lowItems.length ? undefined : 'muted'}>{lowItems.length ? lowItems.join(', ') : 'Nothing in the pantry is low.'}</p>
-                </Stack>
-            </Card>
+            <section className="section">
+                <SectionHead title="Made most often" />
+                {recipes.length === 0 ? (
+                    <p className="empty-line">Press We made this on a recipe and it's counted here.</p>
+                ) : (
+                    <BarList
+                        rows={recipes.map((r) => ({ key: r.name, label: r.name, value: r.count, note: `last ${formatMonthDay(r.last)}` }))}
+                        format={(v) => `${v}×`}
+                    />
+                )}
+            </section>
+            <section className="section">
+                <SectionHead title="Pantry items used most" />
+                {used.length === 0 ? (
+                    <p className="empty-line">Shows what recipes take from the pantry.</p>
+                ) : (
+                    <BarList
+                        rows={used.map((u) => ({ key: u.name, label: u.name, value: u.count }))}
+                        format={(v) => `${v}×`}
+                        color="var(--chart-2)"
+                    />
+                )}
+            </section>
+            <section className="section">
+                <SectionHead title="Low right now" figure={lowItems.length ? String(lowItems.length) : undefined} />
+                {lowItems.length === 0 ? (
+                    <p className="empty-line">Nothing in the pantry is low.</p>
+                ) : (
+                    <RowList label="Low in the pantry">
+                        {lowItems.map((name) => (
+                            <Row key={name} title={name} />
+                        ))}
+                    </RowList>
+                )}
+            </section>
         </Stack>
     );
 }

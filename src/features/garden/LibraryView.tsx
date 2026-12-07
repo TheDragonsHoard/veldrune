@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Card, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Button, FormField, Input, Spinner } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { revealRow } from '../../lib/listReveal';
 import { useHouseholdPets } from './gardenApi';
@@ -50,14 +50,14 @@ export function LibraryView({ householdId, ours }: { householdId: string; ours: 
     }
 
     return (
-        <Stack gap="lg">
-            <Card elevated>
-                <Stack gap="md">
-                    <div className="garden-card-head">
-                        <h3>Garden library</h3>
-                        <p className="muted">{CROPS.length} vegetables, fruits and herbs</p>
-                    </div>
-                    <div className="library-tools">
+        <>
+            <section className="section">
+                <div className="section-head">
+                    <h2 className="section-head__title">Garden library</h2>
+                    <span className="section-head__figure">{CROPS.length} kinds</span>
+                </div>
+                <p className="section__note">Vegetables, fruits and herbs: when to plant them here, how to grow them, and how to use them.</p>
+                <div className="library-tools">
                         <FormField label="Search" htmlFor="librarySearch">
                             <Input id="librarySearch" value={query} placeholder="Tomato, citrusy, Allium…" onChange={(e) => setQuery(e.target.value)} />
                         </FormField>
@@ -74,22 +74,21 @@ export function LibraryView({ householdId, ours }: { householdId: string; ours: 
                                 <span>Only crops good for our health</span>
                             </label>
                         )}
-                        {(hasDogs || hasCats) && (
-                            <label className="share-option">
-                                <input type="checkbox" checked={petSafe} onChange={(e) => setPetSafe(e.target.checked)} />
-                                <span>Only plants safe for our {hasDogs && hasCats ? 'dogs and cats' : hasDogs ? 'dogs' : 'cats'}</span>
-                            </label>
-                        )}
-                    </div>
-                </Stack>
-            </Card>
+                    {(hasDogs || hasCats) && (
+                        <label className="share-option">
+                            <input type="checkbox" checked={petSafe} onChange={(e) => setPetSafe(e.target.checked)} />
+                            <span>Only plants safe for our {hasDogs && hasCats ? 'dogs and cats' : hasDogs ? 'dogs' : 'cats'}</span>
+                        </label>
+                    )}
+                </div>
+            </section>
 
             {loading ? (
                 <div className="center">
                     <Spinner />
                 </div>
             ) : crops.length === 0 ? (
-                <p className="muted">Nothing matches.</p>
+                <p className="empty-line">Nothing matches.</p>
             ) : (
                 <ul className="list-reset library-grid">
                     {crops.map((crop) => {
@@ -120,6 +119,6 @@ export function LibraryView({ householdId, ours }: { householdId: string; ours: 
                     })}
                 </ul>
             )}
-        </Stack>
+        </>
     );
 }

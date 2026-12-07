@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, Spinner, Stack } from '../../components/ui';
+import { Spinner, Stack } from '../../components/ui';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
 import type { GardenSettings } from '../garden/gardenApi';
@@ -44,8 +44,10 @@ function HouseholdCard({ householdId, name }: { householdId: string; name: strin
     const place = settings.data;
 
     return (
-        <Card elevated className="account-card">
-            <h2>{name}</h2>
+        <section className="section">
+            <header className="section-head">
+                <h2 className="section-head__title">{name}</h2>
+            </header>
             <section className="profile-setting" aria-label={`${name}: location`}>
                 <div>
                     <h3>Location</h3>
@@ -82,6 +84,6 @@ function HouseholdCard({ householdId, name }: { householdId: string; name: strin
                     </Link>
                 </li>
             </ul>
-        </Card>
+        </section>
     );
 }

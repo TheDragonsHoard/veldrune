@@ -1,7 +1,10 @@
 /*
   Home maintenance rules (home_maintenance_phase50.sql), with no database
-  import so tests load them (home.test.ts). Dates are local YYYY-MM-DD.
+  import so tests load them (home.test.ts). Dates are local YYYY-MM-DD, and
+  today comes from lib/dates rather than a second copy of the rule (M1).
 */
+
+import { localDay } from '../../../lib/dates';
 
 export type RepeatFrom = 'done' | 'schedule';
 
@@ -36,7 +39,7 @@ function iso(y: number, m: number, d: number): string {
 }
 
 export function localToday(now = new Date()): string {
-    return iso(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    return localDay(now);
 }
 
 /** Whole days from a to b (b later is positive). */

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
-import { Alert, Button, Card, IconButton, Stack } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Alert, Button, IconButton, Row, RowList } from '../../components/ui';
 import { useForecast, type GardenData } from './gardenApi';
 import { dateRange, duration, lastDayOf, localToday, monthDay, monthLabel, shiftMonth, shortDate, timeOfDay } from './gardenText';
 import {
@@ -58,7 +57,9 @@ export function MonthView({ householdId, data }: MonthViewProps) {
         setParams(nextParams, { replace: true });
     }
 
-    if (!settings) return <Card><p className="muted">Once the garden's location is set, this month's jobs show here.</p></Card>;
+    if (!settings) {
+        return <p className="section__note">Once the garden's location is set, this month's jobs show here.</p>;
+    }
 
     const frostThisMonth = [
         frost && frost.lastSpring.slice(0, 2) === month.slice(5) ? `Average last spring frost: ${monthDay(frost.lastSpring)}` : null,
@@ -66,12 +67,12 @@ export function MonthView({ householdId, data }: MonthViewProps) {
     ].filter(Boolean);
 
     return (
-        <Stack gap="lg">
+        <>
             <div className="garden-month-nav" role="group" aria-label="Month">
                 <IconButton label="Previous month" icon={<ChevronLeftIcon />} size="sm" onClick={() => goTo(shiftMonth(month, -1))} />
-                <h3 className="garden-month-nav__label" aria-live="polite">
+                <h2 className="garden-month-nav__label" aria-live="polite">
                     {monthLabel(month)}
-                </h3>
+                </h2>
                 <IconButton label="Next month" icon={<ChevronRightIcon />} size="sm" onClick={() => goTo(shiftMonth(month, 1))} />
                 {month !== thisMonth && (
                     <Button variant="ghost" size="sm" onClick={() => goTo(thisMonth)}>
@@ -87,62 +88,64 @@ export function MonthView({ householdId, data }: MonthViewProps) {
                 </Alert>
             ))}
 
-            <div className="garden-grid">
-                <Card elevated>
-                    <Stack gap="md">
-                        <div className="garden-card-head">
-                            <h3>{ourCrops.length === 0 || showAll ? 'Jobs this month' : 'Jobs for your crops'}</h3>
-                            {ourCrops.length > 0 && (
-                                <Button size="sm" variant="ghost" aria-pressed={showAll} onClick={() => setShowAll((s) => !s)}>
-                                    {showAll ? 'Just our crops' : 'All crops'}
-                                </Button>
-                            )}
-                        </div>
-                        {ourCrops.length === 0 && (
-                            <p className="muted">Showing every crop. Pick the ones you grow on the Our garden tab to see just yours.</p>
-                        )}
-                        {!frost ? (
-                            <p className="muted">Frost is rare here, so timings from frost dates don't apply. Plant cool-season crops in the cooler months.</p>
-                        ) : byKind.length === 0 ? (
-                            <p className="muted">Nothing to start or plant this month. A good month for planning, tidying beds and ordering seed.</p>
-                        ) : (
-                            byKind.map((group) => (
-                                <section key={group.kind} className="garden-jobs" aria-label={TASK_LABELS[group.kind]}>
-                                    <h4 className="chore-group__label">{TASK_LABELS[group.kind]}</h4>
-                                    <ul className="list-reset garden-jobs__list">
-                                        {group.tasks.map((task) => (
-                                            <JobRow key={`${task.cropKey}-${task.kind}-${task.from}`} householdId={householdId} task={task} today={today} />
-                                        ))}
-                                    </ul>
-                                </section>
-                            ))
-                        )}
-                    </Stack>
-                </Card>
-
-                <Stack gap="lg">
-                    {harvests.length > 0 && (
-                        <Card>
-                            <Stack gap="sm">
-                                <h3>Ready to harvest</h3>
-                                <ul className="list-reset garden-jobs__list">
-                                    {harvests.map((p) => (
-                                        <li key={p.id} className="garden-job">
-                                            <span className="garden-job__crop">
-                                                {cropByKey(p.crop_key)?.name ?? p.crop_key}
-                                                {p.variety ? ` (${p.variety})` : ''}
-                                            </span>
-                                            <span className="muted garden-job__when">{dateRange(p.harvest_from!, p.harvest_to!)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </Stack>
-                        </Card>
+            <section className="section">
+                <div className="section-head">
+                    <h3 className="section-head__title">{ourCrops.length === 0 || showAll ? 'Jobs this month' : 'Jobs for your crops'}</h3>
+                    {ourCrops.length > 0 && (
+                        <Button size="sm" variant="ghost" aria-pressed={showAll} onClick={() => setShowAll((s) => !s)}>
+                            {showAll ? 'Just our crops' : 'All crops'}
+                        </Button>
                     )}
-                    <SkyCard month={month} today={today} lat={settings.lat} lon={settings.lon} />
-                </Stack>
-            </div>
-        </Stack>
+                </div>
+                {ourCrops.length === 0 && (
+                    <p className="section__note">Showing every crop. Pick the ones you grow on the Our garden tab to see just yours.</p>
+                )}
+                {!frost ? (
+                    <p className="section__note">Frost is rare here, so timings from frost dates don't apply. Plant cool-season crops in the cooler months.</p>
+                ) : byKind.length === 0 ? (
+                    <p className="section__note">Nothing to start or plant this month. A good month for planning, tidying beds and ordering seed.</p>
+                ) : (
+                    byKind.map((group) => (
+                        <div key={group.kind} className="section">
+                            <div className="section-head section-head--sub">
+                                <h4 className="section-head__title">{TASK_LABELS[group.kind]}</h4>
+                                <span className="section-head__figure">{group.tasks.length}</span>
+                            </div>
+                            <RowList label={TASK_LABELS[group.kind]}>
+                                {group.tasks.map((task) => (
+                                    <JobRow key={`${task.cropKey}-${task.kind}-${task.from}`} householdId={householdId} task={task} today={today} />
+                                ))}
+                            </RowList>
+                        </div>
+                    ))
+                )}
+            </section>
+
+            {harvests.length > 0 && (
+                <section className="section">
+                    <div className="section-head">
+                        <h3 className="section-head__title">Ready to harvest</h3>
+                        <span className="section-head__figure">{harvests.length}</span>
+                    </div>
+                    <RowList label="Ready to harvest">
+                        {harvests.map((p) => (
+                            <Row
+                                key={p.id}
+                                title={
+                                    <Link to={`/h/${householdId}/garden/${p.crop_key}`} className="link">
+                                        {cropByKey(p.crop_key)?.name ?? p.crop_key}
+                                    </Link>
+                                }
+                                meta={p.variety ? `Grown from ${p.variety}` : undefined}
+                                figure={dateRange(p.harvest_from!, p.harvest_to!)}
+                            />
+                        ))}
+                    </RowList>
+                </section>
+            )}
+
+            <SkySection month={month} today={today} lat={settings.lat} lon={settings.lon} />
+        </>
     );
 }
 
@@ -150,16 +153,19 @@ function JobRow({ householdId, task, today }: { householdId: string; task: Garde
     const crop = cropByKey(task.cropKey);
     const state = task.to < today ? 'past' : task.from <= today ? 'now' : 'soon';
     return (
-        <li className={cn('garden-job', state === 'past' && 'garden-job--past')}>
-            <span className="garden-job__crop">
-                <Link to={`/h/${householdId}/garden/${task.cropKey}`} className="link">
-                    {task.cropName}
-                </Link>
-                {state === 'now' && <span className="garden-job__now">Now</span>}
-            </span>
-            <span className="muted garden-job__when">{dateRange(task.from, task.to)}</span>
-            {crop?.tip && <span className="muted garden-job__tip">{crop.tip}</span>}
-        </li>
+        <Row
+            title={
+                <>
+                    <Link to={`/h/${householdId}/garden/${task.cropKey}`} className="link">
+                        {task.cropName}
+                    </Link>
+                    {state === 'now' && <span className="ledger-row__meta"> · Now</span>}
+                </>
+            }
+            meta={[TASK_LABELS[task.kind], crop?.tip].filter(Boolean).join(' · ')}
+            figure={dateRange(task.from, task.to)}
+            done={state === 'past'}
+        />
     );
 }
 
@@ -177,39 +183,39 @@ function FrostForecast({ lat, lon }: { lat: number; lon: number }) {
         );
     }
     return lows.length ? (
-        <p className="muted garden-forecast">
+        <p className="section__note garden-forecast">
             No frost in the forecast. Next lows: {lows.map((p) => `${p.name} ${p.temperature}°${p.temperatureUnit}`).join(' · ')}.
         </p>
     ) : null;
 }
 
 /** The moon this month and today's daylight (or mid-month's, for other months). */
-function SkyCard({ month, today, lat, lon }: { month: string; today: string; lat: number | null; lon: number | null }) {
+function SkySection({ month, today, lat, lon }: { month: string; today: string; lat: number | null; lon: number | null }) {
     const phases = moonPhasesBetween(`${month}-01`, lastDayOf(month));
     const day = today.slice(0, 7) === month ? today : `${month}-15`;
     const sun = lat !== null && lon !== null ? sunTimes(day, lat, lon) : null;
     return (
-        <Card>
-            <Stack gap="sm">
-                <h3>Sky</h3>
-                {sun && (
-                    <p className="garden-sky__sun">
-                        {day === today ? 'Today' : shortDate(day)}: sunrise {timeOfDay(sun.sunrise)}, sunset {timeOfDay(sun.sunset)},{' '}
-                        {duration(sun.sunset.getTime() - sun.sunrise.getTime())} of daylight
-                    </p>
-                )}
-                <ul className="list-reset garden-moon">
-                    {phases.map((p) => (
-                        <li key={`${p.phase}-${p.date}`} className="garden-moon__phase">
-                            <span className={cn('garden-moon__icon', `garden-moon__icon--${p.phase}`)} aria-hidden="true" />
-                            <span>
-                                {MOON_LABELS[p.phase]}, <span className="muted">about {shortDate(p.date)}</span>
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-                <p className="muted garden-sky__note">Moon dates are worked out from the average lunar month and can be a day off.</p>
-            </Stack>
-        </Card>
+        <section className="section">
+            <div className="section-head">
+                <h3 className="section-head__title">Sky</h3>
+            </div>
+            {sun && (
+                <p className="section__note">
+                    {day === today ? 'Today' : shortDate(day)}: sunrise {timeOfDay(sun.sunrise)}, sunset {timeOfDay(sun.sunset)},{' '}
+                    {duration(sun.sunset.getTime() - sun.sunrise.getTime())} of daylight
+                </p>
+            )}
+            <RowList label="Moon phases">
+                {phases.map((p) => (
+                    <Row
+                        key={`${p.phase}-${p.date}`}
+                        leading={<span className={`garden-moon__icon garden-moon__icon--${p.phase}`} aria-hidden="true" />}
+                        title={MOON_LABELS[p.phase]}
+                        figure={`about ${shortDate(p.date)}`}
+                    />
+                ))}
+            </RowList>
+            <p className="section__note">Moon dates are worked out from the average lunar month and can be a day off.</p>
+        </section>
     );
 }

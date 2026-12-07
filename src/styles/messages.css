@@ -1,5 +1,9 @@
 /*
   MESSAGES: inbox, thread, bubbles, compose, and connections
+
+  Restyled Dec 6, 2026 (The Estate Ledger): the page is a Page frame, the inbox
+  is ruled rows, the thread is a section rather than a card, and a bubble is a
+  plate with a hairline instead of a filled card.
 */
 
 .app-header__link {
@@ -22,54 +26,82 @@
 
 /* ---------- Two-column layout ---------- */
 
+/* Shown on phones only, by responsive.css; the icon needs a gap from its words */
+.messages-back {
+    align-items: center;
+    gap: var(--space-1);
+}
+
 .messages-layout {
     display: grid;
     grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
-    gap: var(--space-5);
+    gap: var(--space-6);
     align-items: start;
 }
 
 .thread-pane {
+    display: grid;
+    gap: var(--space-2);
     min-width: 0;
 }
 
 /* ---------- Inbox ---------- */
 
 .inbox {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
     min-width: 0;
 }
 
-.inbox-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
+/* The whole row is the link, while the title stays the only thing read out */
+.inbox-row {
+    position: relative;
 }
 
-.inbox-item {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: var(--space-2) var(--space-3);
-    border-left: 3px solid transparent;
-    border-radius: var(--radius-sm);
-    color: var(--color-text);
+.inbox-row__link {
+    color: inherit;
     text-decoration: none;
 }
 
-.inbox-item:hover {
-    background: var(--color-surface-muted);
+.inbox-row__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
 }
 
-.inbox-item--active {
-    background: var(--color-surface-muted);
-    border-left-color: var(--color-gold);
+.inbox-row__link:hover {
+    color: var(--color-primary);
 }
 
-.inbox-item__label {
-    font-weight: 600;
-    overflow-wrap: anywhere;
+.inbox-row:focus-within .ledger-row__title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.inbox-row--unread .ledger-row__title {
+    font-weight: 700;
+}
+
+.inbox-row--unread .ledger-row__meta {
+    color: var(--color-ink);
+}
+
+/* Same look as the notification bell's badge, sized to sit inline */
+.unread-badge {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.3rem;
+    background: var(--color-gold);
+    color: var(--color-forest-ink);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-badge);
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
 }
 
 /* ---------- Attachments ---------- */
@@ -79,13 +111,8 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    border-top: 1px solid var(--color-border);
     padding-top: var(--space-3);
-}
-
-.thread__compose-wrap .thread__compose {
-    border-top: none;
-    padding-top: 0;
+    border-top: 1px solid var(--color-rule-strong);
 }
 
 .picked-files {
@@ -101,7 +128,7 @@
     max-width: 100%;
     padding: 0.2rem 0.4rem 0.2rem var(--space-3);
     background: var(--color-surface-muted);
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-rule-strong);
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
 }
@@ -131,7 +158,7 @@
     width: 9rem;
     height: 9rem;
     overflow: hidden;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: var(--color-surface);
 }
 
@@ -147,7 +174,7 @@
     place-items: center;
     padding: var(--space-2);
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     text-align: center;
     overflow-wrap: anywhere;
 }
@@ -160,9 +187,9 @@
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
     background: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
     font: inherit;
     font-size: var(--text-sm);
     text-align: left;
@@ -170,7 +197,7 @@
 }
 
 .attachments__file:hover {
-    border-color: var(--color-gold);
+    border-color: var(--color-index);
 }
 
 .attachments__file:focus-visible {
@@ -186,7 +213,7 @@
 
 .attachments__file-size {
     flex-shrink: 0;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .attachments__error {
@@ -213,77 +240,34 @@
     min-height: 4rem;
     font-family: var(--font-body);
     line-height: var(--leading-body);
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .bubble__delete:disabled {
     cursor: not-allowed;
-    opacity: 0.6;
-}
-
-/* ---------- Unread ---------- */
-
-.inbox-item__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-}
-
-.inbox-item--unread .inbox-item__label {
-    font-weight: 700;
-    color: var(--color-primary);
-}
-
-.inbox-item--unread .inbox-item__preview {
-    color: var(--color-text);
-}
-
-/* Same look as the notification bell's badge, sized to sit inline */
-.unread-badge {
-    display: inline-grid;
-    place-items: center;
-    flex-shrink: 0;
-    min-width: 1.1rem;
-    height: 1.1rem;
-    margin-left: var(--space-1);
-    padding: 0 0.3rem;
-    background: var(--color-gold);
-    color: var(--color-forest-ink);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-badge);
-    font-weight: 700;
-    line-height: 1;
-    vertical-align: middle;
-}
-
-.inbox-item__preview {
-    font-size: var(--text-sm);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    color: var(--color-ink-3);
 }
 
 /* ---------- Thread ---------- */
 
 .thread {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+    align-content: start;
     min-height: 28rem;
 }
 
-.thread__head h3 {
-    font-size: var(--text-lg);
+/* A nowrapping pinned line used to widen the section's column past the phone's
+   width and push the whole page sideways; the column may shrink now */
+.thread > * {
+    min-width: 0;
 }
 
 .thread__body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
     max-height: 55vh;
     min-height: 14rem;
-    padding: var(--space-2);
+    padding: var(--space-1) 0;
     overflow-y: auto;
 }
 
@@ -293,21 +277,24 @@
     align-self: flex-start;
     max-width: 75%;
     padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-sm);
 }
 
 .bubble--mine {
     align-self: flex-end;
     background: var(--color-primary);
     color: var(--color-on-primary);
+    border-color: transparent;
 }
 
 .bubble__name {
     margin-bottom: 2px;
     font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--color-gold-text);
+    color: var(--color-index);
 }
 
 .bubble__text {
@@ -322,7 +309,11 @@
     gap: var(--space-2);
     margin-top: 2px;
     font-size: var(--text-xs);
-    opacity: 0.75;
+    color: var(--color-ink-2);
+}
+
+.bubble--mine .bubble__meta {
+    color: inherit;
 }
 
 .bubble__delete {
@@ -340,8 +331,6 @@
     display: flex;
     align-items: flex-end;
     gap: var(--space-2);
-    border-top: 1px solid var(--color-border);
-    padding-top: var(--space-3);
 }
 
 .thread__input {
@@ -350,6 +339,14 @@
     min-height: 2.75rem;
     font-family: var(--font-body);
     line-height: var(--leading-body);
+}
+
+.thread__typing {
+    min-height: 1.2em;
+    margin: 0;
+    font-size: var(--text-xs);
+    font-style: italic;
+    color: var(--color-ink-3);
 }
 
 /* ---------- New conversation ---------- */
@@ -369,21 +366,22 @@
 
 /* ---------- Connections ---------- */
 
+.connect-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
 .connect-code {
     padding: var(--space-2) var(--space-3);
     background: var(--color-surface-muted);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
     font-family: var(--font-display);
     font-size: var(--text-lg);
     letter-spacing: 0.1em;
-    color: var(--color-primary);
-}
-
-.connect-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    color: var(--color-index);
 }
 
 /* Stack the inbox above the thread on narrower screens */
@@ -407,8 +405,6 @@
     gap: 2px;
     max-width: 75%;
     align-self: flex-start;
-    border-radius: var(--radius-md);
-    transition: box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .message--mine {
@@ -421,14 +417,20 @@
     align-self: auto;
 }
 
+/* An outline, not a glow: the only raised things on a page are overlays */
 .message--highlight .bubble {
-    box-shadow: 0 0 0 3px var(--color-gold);
+    outline: 2px solid var(--color-index);
+    outline-offset: 2px;
 }
 
 .bubble__pinned {
     font-size: var(--text-xs);
     font-weight: 600;
-    opacity: 0.8;
+    color: var(--color-index);
+}
+
+.bubble--mine .bubble__pinned {
+    color: inherit;
 }
 
 .bubble__quote {
@@ -440,14 +442,13 @@
     padding: var(--space-1) var(--space-2);
     border: none;
     border-left: 3px solid currentColor;
-    border-radius: var(--radius-sm);
+    border-radius: 0;
     background: color-mix(in srgb, currentColor 10%, transparent);
     color: inherit;
     font: inherit;
     font-size: var(--text-sm);
     text-align: left;
     cursor: pointer;
-    opacity: 0.85;
 }
 
 .bubble__quote:disabled {
@@ -467,17 +468,17 @@
     gap: 1px;
     margin: 2px 0 var(--space-1);
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-md);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
     background: var(--color-surface);
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .shared-card__kind {
-    font-size: var(--text-xs);
+    font-size: var(--text-badge);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-gold-text);
+    color: var(--color-index);
 }
 
 .shared-card__title {
@@ -487,8 +488,8 @@
 }
 
 .shared-card__detail {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    font-size: var(--text-meta);
+    color: var(--color-ink-3);
 }
 
 .reactions {
@@ -502,18 +503,18 @@
     align-items: center;
     gap: 2px;
     padding: 0 var(--space-2);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-pill);
     background: var(--color-surface);
-    color: var(--color-text);
+    color: var(--color-ink);
     font: inherit;
     font-size: var(--text-sm);
     cursor: pointer;
 }
 
 .reaction--mine {
-    border-color: var(--color-primary);
-    background: var(--color-info-bg);
+    border-color: var(--color-index);
+    background: var(--color-surface-muted);
 }
 
 .message__actions {
@@ -521,19 +522,19 @@
     flex-wrap: wrap;
     gap: var(--space-2);
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .message__seen {
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .reaction-picker {
     display: flex;
     gap: 2px;
     padding: var(--space-1);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-pill);
     background: var(--color-surface);
     box-shadow: var(--shadow-md);
@@ -556,14 +557,14 @@
     background: var(--color-surface-muted);
 }
 
+/* The pinned messages: a ruled strip under the thread's heading */
 .pinned-bar {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    padding: var(--space-2) var(--space-3);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-sm);
-    background: var(--color-surface-muted);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .pinned-bar__toggle,
@@ -576,7 +577,7 @@
     padding: 0;
     border: none;
     background: none;
-    color: var(--color-text);
+    color: var(--color-ink);
     font: inherit;
     font-size: var(--text-sm);
     text-align: left;
@@ -585,6 +586,10 @@
 
 .pinned-bar__toggle {
     font-weight: 600;
+}
+
+.pinned-bar__toggle svg {
+    color: var(--color-index);
 }
 
 .pinned-bar__first,
@@ -597,7 +602,7 @@
 .pinned-bar__first {
     min-width: 0;
     font-weight: 400;
-    color: var(--color-text-muted);
+    color: var(--color-ink-2);
 }
 
 .pinned-bar__list {
@@ -610,22 +615,13 @@
     display: block;
 }
 
-.thread__typing {
-    min-height: 1.2em;
-    margin: 0;
-    font-size: var(--text-xs);
-    font-style: italic;
-    color: var(--color-text-muted);
-}
-
 .reply-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
-    border-left: 3px solid var(--color-primary);
-    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--color-index);
     background: var(--color-surface-muted);
     font-size: var(--text-sm);
 }
@@ -641,8 +637,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin-bottom: var(--space-2);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .message-search .input {
@@ -650,27 +645,39 @@
     min-width: 0;
 }
 
+.search-results {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
 .search-results__count {
-    margin: 0 0 var(--space-1);
-    font-size: var(--text-sm);
+    margin: 0;
+}
+
+.search-result {
+    position: relative;
+}
+
+.search-result .ledger-row__meta {
+    color: var(--color-ink);
+}
+
+.search-result__link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.search-result__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
 }
 
 .search-results__when {
     flex-shrink: 0;
     font-size: var(--text-xs);
-}
-
-.search-results__text {
-    font-size: var(--text-sm);
-    color: var(--color-text);
-    overflow-wrap: anywhere;
-}
-
-.search-results__text mark {
-    padding: 0 1px;
-    border-radius: 2px;
-    background: var(--color-gold-bright);
-    color: var(--color-forest-ink);
+    color: var(--color-ink-3);
 }
 
 .share-to {
@@ -686,11 +693,6 @@
     max-height: 16rem;
     margin-top: var(--space-1);
     overflow-y: auto;
-}
-
-/* The event a shared card opened */
-.event-item--shared {
-    box-shadow: 0 0 0 2px var(--color-gold);
 }
 
 @media (max-width: 600px) {

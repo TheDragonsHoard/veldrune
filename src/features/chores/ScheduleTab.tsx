@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Page, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     approveProposal,
@@ -20,6 +20,11 @@ interface Notice {
     text: string;
 }
 
+/**
+ * Chores > Schedule (managers): build a schedule, adjust who has what and when,
+ * then approve it. The proposal is a ruled list, one editable line per chore
+ * (Dec 6, 2026, The Estate Ledger).
+ */
 export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
     const confirm = useConfirm();
     const [days, setDays] = useState(14);
@@ -100,115 +105,111 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
     }
 
     return (
-        <Card elevated>
-            <Stack gap="lg">
-                <header className="page-heading">
-                    <p className="eyebrow">Managers</p>
-                    <h2>Schedule</h2>
-                    <p className="muted">
-                        Build a schedule, review who has what, then approve it. Members are only notified
-                        after you approve.
-                    </p>
-                </header>
-
-                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-
-                <div className="schedule-toolbar">
-                    <label className="field">
-                        <span className="field__label">Plan for</span>
-                        <select
-                            className="input input--compact"
-                            value={days}
-                            onChange={(e) => setDays(Number(e.target.value))}
-                        >
-                            <option value={7}>7 days</option>
-                            <option value={14}>14 days</option>
-                            <option value={28}>28 days</option>
-                        </select>
-                    </label>
-                    <Button loading={busy === 'generate'} onClick={handleGenerate}>
+        <Page
+            eyebrow="Chores"
+            title="Schedule"
+            purpose="Build a schedule, review who has what, then approve it. Members are only notified after you approve."
+            actions={
+                <>
+                    <select
+                        className="input input--compact"
+                        aria-label="Plan for"
+                        value={days}
+                        onChange={(e) => setDays(Number(e.target.value))}
+                    >
+                        <option value={7}>7 days</option>
+                        <option value={14}>14 days</option>
+                        <option value={28}>28 days</option>
+                    </select>
+                    <Button loading={busy === 'generate'} onClick={() => void handleGenerate()}>
                         {proposalId ? 'Rebuild schedule' : 'Build schedule'}
                     </Button>
-                </div>
+                </>
+            }
+        >
+            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-                {!proposalId ? (
-                    <p className="muted">
-                        No schedule is waiting for approval. Build one to spread the active chores across
-                        members.
-                    </p>
-                ) : (
-                    <Stack gap="md">
-                        <p className="muted">
-                            {proposed.length} chore{proposed.length === 1 ? '' : 's'} for {peopleCount}{' '}
-                            {peopleCount === 1 ? 'person' : 'people'}.
-                        </p>
+            {!proposalId ? (
+                <p className="empty-line">
+                    No schedule is waiting for approval. Build one to spread the active chores across members.
+                </p>
+            ) : (
+                <section className="section" aria-labelledby="schedule-proposal">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="schedule-proposal">
+                            Waiting for approval
+                        </h2>
+                        <span className="section-head__figure">
+                            {proposed.length} chore{proposed.length === 1 ? '' : 's'} · {peopleCount}{' '}
+                            {peopleCount === 1 ? 'person' : 'people'}
+                        </span>
+                    </div>
 
-                        <ul className="list-reset schedule-list">
-                            {proposed.map((a) => (
-                                <li key={a.id} className="schedule-row">
-                  <span className="schedule-row__title">
-                    {titles.get(a.definition_id) ?? 'Chore'}
-                  </span>
+                    <ul className="list-reset schedule-list">
+                        {proposed.map((a) => (
+                            <li key={a.id} className="schedule-row">
+                                <span className="schedule-row__title">
+                                    {titles.get(a.definition_id) ?? 'Chore'}
+                                </span>
 
-                                    <select
+                                <select
+                                    className="input input--compact"
+                                    aria-label={`Person for ${titles.get(a.definition_id) ?? 'chore'}`}
+                                    value={a.person_id}
+                                    disabled={busy !== null}
+                                    onChange={(e) =>
+                                        void run(`row-${a.id}`, () =>
+                                            updateProposedAssignment(a.id, e.target.value, a.due_on),
+                                        )
+                                    }
+                                >
+                                    {board.members.map((m) => (
+                                        <option key={m.person_id} value={m.person_id}>
+                                            {m.display_name}
+                                        </option>
+                                    ))}
+                                </select>
+
+                                <div className="schedule-row__day">
+                                    <input
+                                        type="date"
                                         className="input input--compact"
-                                        aria-label={`Person for ${titles.get(a.definition_id) ?? 'chore'}`}
-                                        value={a.person_id}
+                                        aria-label={`Day for ${titles.get(a.definition_id) ?? 'chore'}`}
+                                        value={a.due_on ?? ''}
                                         disabled={busy !== null}
                                         onChange={(e) =>
                                             void run(`row-${a.id}`, () =>
-                                                updateProposedAssignment(a.id, e.target.value, a.due_on),
+                                                updateProposedAssignment(a.id, a.person_id, e.target.value || null),
+                                            )
+                                        }
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={!a.due_on || busy !== null}
+                                        onClick={() =>
+                                            void run(`row-${a.id}`, () =>
+                                                updateProposedAssignment(a.id, a.person_id, null),
                                             )
                                         }
                                     >
-                                        {board.members.map((m) => (
-                                            <option key={m.person_id} value={m.person_id}>
-                                                {m.display_name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        No set day
+                                    </Button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
 
-                                    <div className="schedule-row__day">
-                                        <input
-                                            type="date"
-                                            className="input input--compact"
-                                            aria-label={`Day for ${titles.get(a.definition_id) ?? 'chore'}`}
-                                            value={a.due_on ?? ''}
-                                            disabled={busy !== null}
-                                            onChange={(e) =>
-                                                void run(`row-${a.id}`, () =>
-                                                    updateProposedAssignment(a.id, a.person_id, e.target.value || null),
-                                                )
-                                            }
-                                        />
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled={!a.due_on || busy !== null}
-                                            onClick={() =>
-                                                void run(`row-${a.id}`, () =>
-                                                    updateProposedAssignment(a.id, a.person_id, null),
-                                                )
-                                            }
-                                        >
-                                            No set day
-                                        </Button>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-
-                        <div className="row">
-                            <Button loading={busy === 'approve'} onClick={handleApprove} disabled={peopleCount === 0}>
-                                Approve and notify
-                            </Button>
-                            <Button variant="ghost" loading={busy === 'discard'} onClick={handleDiscard}>
-                                Discard
-                            </Button>
-                        </div>
-                    </Stack>
-                )}
-            </Stack>
-        </Card>
+                    <div className="section__actions">
+                        <Button loading={busy === 'approve'} onClick={() => void handleApprove()} disabled={peopleCount === 0}>
+                            Approve and notify
+                        </Button>
+                        <Button variant="ghost" loading={busy === 'discard'} onClick={() => void handleDiscard()}>
+                            Discard
+                        </Button>
+                    </div>
+                </section>
+            )}
+        </Page>
     );
 }

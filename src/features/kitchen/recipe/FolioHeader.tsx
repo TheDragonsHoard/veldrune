@@ -41,7 +41,7 @@ export function FolioHeader({ recipe, photoUrl, bookLink, original, addedBy }: P
                     {cuisine && <> · {cuisine}</>}
                     {recipe.status === 'house' && <span className="folio__seal">House recipe</span>}
                 </p>
-                <h2 className="folio__title">{recipe.title}</h2>
+                <h1 className="folio__title">{recipe.title}</h1>
                 {recipe.description && <p className="folio__description">{recipe.description}</p>}
 
                 {times.length > 0 && (

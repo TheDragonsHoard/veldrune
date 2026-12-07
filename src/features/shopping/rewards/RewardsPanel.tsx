@@ -1,6 +1,20 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, DialogCloseButton, FormField, Input, Spinner, Stack, useConfirm } from '../../../components/ui';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import {
+    Alert,
+    Button,
+    DialogCloseButton,
+    FormField,
+    Input,
+    Page,
+    Row,
+    RowList,
+    Spinner,
+    Stack,
+    Stat,
+    StatStrip,
+    useConfirm,
+} from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { BarcodeScanner } from '../../kitchen/scan/BarcodeScanner';
 import type { Store } from '../shoppingApi';
@@ -33,50 +47,54 @@ export function RewardsPanel({ householdId, stores }: RewardsPanelProps) {
     const shared = sorted.filter((c) => c.owner_id !== me);
 
     return (
-        <Stack gap="md">
-            <Card elevated>
-                <Stack gap="md">
-                    <header className="page-heading">
-                        <p className="eyebrow">At the checkout</p>
-                        <h2>Rewards cards</h2>
-                        <p className="muted">
-                            Keep your store cards here and show the barcode at the till. Your cards are just
-                            yours unless you share one with the household.
-                        </p>
-                    </header>
-                    {notice && <Alert tone="success">{notice}</Alert>}
-                    <div className="row">
-                        <CardFormDialog
-                            householdId={householdId}
-                            stores={stores}
-                            onSaved={async (text) => {
-                                setNotice(text);
-                                await refresh();
-                            }}
-                        />
-                    </div>
-                </Stack>
-            </Card>
-
+        <Page
+            eyebrow="Shopping"
+            title="Rewards cards"
+            purpose="Keep your store cards here and show the barcode at the till. Your cards are just yours unless you share one with the household."
+            actions={
+                <CardFormDialog
+                    householdId={householdId}
+                    stores={stores}
+                    onSaved={async (text) => {
+                        setNotice(text);
+                        await refresh();
+                    }}
+                />
+            }
+        >
+            {notice && <Alert tone="success">{notice}</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
+
             {loading ? (
                 <div className="center">
                     <Spinner />
                 </div>
             ) : cards.length === 0 ? (
-                <Card>
-                    <p className="muted">
-                        No cards yet. Add one by scanning the barcode on the back of the card, or typing its number.
-                    </p>
-                </Card>
+                <p className="empty-line">
+                    No cards yet. Add one by scanning the barcode on the back of the card, or typing its number.
+                </p>
             ) : (
                 <>
+                    <StatStrip>
+                        <Stat label="Cards" value={cards.length} hint={cards.length === 1 ? 'card' : 'cards'} />
+                        <Stat
+                            label="Shared"
+                            value={shared.length}
+                            hint={shared.length === 1 ? 'with the household' : 'with the household'}
+                        />
+                    </StatStrip>
+
                     {mine.length > 0 && (
-                        <section className="rewards-section" aria-labelledby="rewards-mine">
-                            <h3 id="rewards-mine" className="rewards-section__title">Your cards</h3>
-                            <ul className="rewards-grid list-reset">
+                        <section className="section" aria-labelledby="rewards-mine">
+                            <div className="section-head">
+                                <h2 className="section-head__title" id="rewards-mine">
+                                    Your cards
+                                </h2>
+                                <span className="section-head__figure">{mine.length}</span>
+                            </div>
+                            <RowList label="Your cards">
                                 {mine.map((card) => (
-                                    <RewardCardTile
+                                    <RewardRow
                                         key={card.id}
                                         card={card}
                                         householdId={householdId}
@@ -85,15 +103,21 @@ export function RewardsPanel({ householdId, stores }: RewardsPanelProps) {
                                         onChanged={refresh}
                                     />
                                 ))}
-                            </ul>
+                            </RowList>
                         </section>
                     )}
+
                     {shared.length > 0 && (
-                        <section className="rewards-section" aria-labelledby="rewards-shared">
-                            <h3 id="rewards-shared" className="rewards-section__title">Shared with the household</h3>
-                            <ul className="rewards-grid list-reset">
+                        <section className="section" aria-labelledby="rewards-shared">
+                            <div className="section-head">
+                                <h2 className="section-head__title" id="rewards-shared">
+                                    Shared with the household
+                                </h2>
+                                <span className="section-head__figure">{shared.length}</span>
+                            </div>
+                            <RowList label="Cards shared with the household">
                                 {shared.map((card) => (
-                                    <RewardCardTile
+                                    <RewardRow
                                         key={card.id}
                                         card={card}
                                         householdId={householdId}
@@ -102,16 +126,16 @@ export function RewardsPanel({ householdId, stores }: RewardsPanelProps) {
                                         onChanged={refresh}
                                     />
                                 ))}
-                            </ul>
+                            </RowList>
                         </section>
                     )}
                 </>
             )}
-        </Stack>
+        </Page>
     );
 }
 
-interface RewardCardTileProps {
+interface RewardRowProps {
     card: RewardCard;
     householdId: string;
     stores: Store[];
@@ -120,7 +144,8 @@ interface RewardCardTileProps {
     onChanged: () => Promise<void>;
 }
 
-function RewardCardTile({ card, householdId, stores, ownerName, onChanged }: RewardCardTileProps) {
+/** One card as a ruled line: its number, what it is worth, and the till button. */
+function RewardRow({ card, householdId, stores, ownerName, onChanged }: RewardRowProps) {
     const confirm = useConfirm();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -147,47 +172,49 @@ function RewardCardTile({ card, householdId, stores, ownerName, onChanged }: Rew
         await run(() => deleteRewardCard(card.id));
     }
 
+    const meta: ReactNode[] = [];
+    if (ownerName) meta.push(`${ownerName}'s card`);
+    if (store && store.name !== card.program_name) meta.push(store.name);
+    if (card.member_number) meta.push(<span className="reward-number">{card.member_number}</span>);
+    if (expiry) meta.push(<span className={expiry.soon ? 'reward-soon' : undefined}>{expiry.text}</span>);
+    if (card.notes) meta.push(card.notes);
+    if (isMine) meta.push(card.shared ? 'Shared with the household' : 'Just you');
+    if (error) meta.push(<span className="field__error">{error}</span>);
+
     return (
-        <li className="reward-card">
-            <div className="reward-card__top">
-                <div className="reward-card__name">
-                    <h4>{card.program_name}</h4>
-                    {store && store.name !== card.program_name && <span className="muted">{store.name}</span>}
-                </div>
-                <span className="reward-card__owner">{isMine ? (card.shared ? 'Shared' : 'Just you') : `${ownerName}'s`}</span>
-            </div>
-            {card.member_number && <p className="reward-card__number">{card.member_number}</p>}
-            {(points || expiry) && (
-                <p className="reward-card__meta">
-                    {points && <span>{points}</span>}
-                    {expiry && <span className={expiry.soon ? 'reward-card__soon' : undefined}>{expiry.text}</span>}
-                </p>
-            )}
-            {card.notes && <p className="muted reward-card__notes">{card.notes}</p>}
-            {error && <Alert tone="error">{error}</Alert>}
-            <div className="reward-card__actions">
-                <CheckoutDialog card={card} storeName={store?.name ?? null} />
-                {isMine && (
-                    <>
-                        <CardFormDialog householdId={householdId} stores={stores} card={card} onSaved={onChanged} />
-                        <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleDelete()}>
-                            Remove
-                        </Button>
-                    </>
-                )}
-            </div>
-            {isMine && (
-                <label className="share-option reward-card__share">
-                    <input
-                        type="checkbox"
-                        checked={card.shared}
-                        disabled={busy}
-                        onChange={(e) => void run(() => setCardShared(card.id, e.target.checked))}
-                    />
-                    <span>Share with the household, so anyone can show it at the checkout</span>
-                </label>
-            )}
-        </li>
+        <Row
+            title={card.program_name}
+            meta={meta.map((part, index) => (
+                <span key={index}>
+                    {index > 0 && ' · '}
+                    {part}
+                </span>
+            ))}
+            figure={points || undefined}
+            actions={
+                <>
+                    <CheckoutDialog card={card} storeName={store?.name ?? null} />
+                    {isMine && (
+                        <>
+                            <CardFormDialog householdId={householdId} stores={stores} card={card} onSaved={onChanged} />
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-pressed={card.shared}
+                                aria-label={`${card.program_name} card: ${card.shared ? 'Shared, press to stop sharing' : 'Share with the household'}`}
+                                disabled={busy}
+                                onClick={() => void run(() => setCardShared(card.id, !card.shared))}
+                            >
+                                {card.shared ? 'Shared' : 'Share'}
+                            </Button>
+                            <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleDelete()}>
+                                Remove
+                            </Button>
+                        </>
+                    )}
+                </>
+            }
+        />
     );
 }
 

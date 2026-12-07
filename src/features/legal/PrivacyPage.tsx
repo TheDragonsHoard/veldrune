@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Page } from '../../components/ui';
 import { ContactLine, Updated } from './contact';
 
 /*
@@ -8,11 +9,8 @@ import { ContactLine, Updated } from './contact';
 export function PrivacyPage() {
     return (
         <article className="legal">
-            <header className="page-heading">
-                <p className="eyebrow">Veldrune</p>
-                <h1>Privacy</h1>
+            <Page eyebrow="Veldrune" title="Privacy" frame="read">
                 <Updated />
-            </header>
 
             <p>
                 Veldrune is a home for your household's calendar, lists, kitchen, chores, pets, garden, budget and
@@ -120,6 +118,7 @@ export function PrivacyPage() {
             <p>
                 See also the <Link className="link" to="/terms">Terms</Link>.
             </p>
+            </Page>
         </article>
     );
 }

@@ -3,6 +3,8 @@
   small rules the page and the form share. No database import, so tests load it.
 */
 
+import { formatLongDay, localDay } from '../../lib/dates';
+
 /** The blood types emergency_cards.blood_type allows; keep the two in step. */
 export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 export type BloodType = (typeof BLOOD_TYPES)[number];
@@ -88,7 +90,7 @@ export function ageText(dob: string, today: Date): string | null {
 export function dateText(day: string): string {
     const [y, m, d] = day.split('-').map(Number);
     if (!y || !m || !d) return day;
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    return formatLongDay(localDay(new Date(y, m - 1, d)));
 }
 
 const trimOrNull = (v: string | null | undefined) => {

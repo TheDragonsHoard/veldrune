@@ -2,19 +2,48 @@
   SHOPPING, KITCHEN, AND HOUSEHOLD NAVIGATION
 */
 
-/* ---------- Household navigation ---------- */
+/* ---------- The household's frame (HouseholdShell.tsx) ---------- */
 
+/*
+  The name, the sections, then the page. The page owns the only h1.
+  The track is minmax(0, 1fr) on purpose: an auto grid track sizes to its widest
+  child's min-content, so a phone tab bar with six tabs would widen the whole
+  document and leave every page scrolling sideways.
+*/
+.household-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--section-gap);
+    min-width: 0;
+}
+
+.household-shell > * {
+    min-width: 0;
+}
+
+/*
+  The household's name as chrome, not as the page's title: small engraved caps
+  over a rule, so it reads as the name of the book you're in. It only shows on
+  phones, where the household switcher is folded into the menu; wider screens
+  read the name from the switcher in the app header.
+*/
+.household-context {
+    display: none;
+}
+
+/* The section bar: ruled, one index accent on the section you're in */
 .household-nav {
     display: flex;
     flex-wrap: wrap;
     gap: 0;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
+    min-width: 0;
 }
 
 .household-nav__link {
     padding: var(--space-2) var(--space-3);
     font-weight: 600;
-    color: var(--color-text-muted);
+    color: var(--color-ink-2);
     text-decoration: none;
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
@@ -22,62 +51,71 @@
 }
 
 .household-nav__link:hover {
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .household-nav__link--active {
-    color: var(--color-primary);
-    border-bottom-color: var(--color-gold);
+    color: var(--color-index);
+    border-bottom-color: var(--color-index);
 }
 
-/* ---------- The Kitchen tab's overview (KitchenOverview.tsx) ---------- */
-
-.kitchen-overview {
-    display: flex;
-    flex-direction: column;
-    gap: var(--household-gap);
+/* The phone bar's More button; the desktop bar lists every section already */
+.household-nav__more {
+    display: none;
+    font: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
 }
 
-.kitchen-overview__head {
+.household-more {
+    display: grid;
+    gap: var(--space-3);
+    width: min(calc(100vw - 2 * var(--space-4)), 20rem);
+    padding: var(--space-4);
+    background: var(--color-raised);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-md);
+}
+
+.household-more__label {
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-index);
+}
+
+.household-more__links {
     display: grid;
     gap: var(--space-1);
 }
 
-.kitchen-overview__head .eyebrow,
-.kitchen-overview__head h2,
-.kitchen-overview__head p:last-child {
-    margin: 0;
-}
-
-.kitchen-overview__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: var(--household-gap);
-    align-items: start;
-}
-
-.kitchen-overview__main,
-.kitchen-overview__side {
-    min-width: 0;
-}
-
-.kitchen-overview__side {
-    display: grid;
-    gap: var(--household-gap);
-    align-content: start;
-}
-
-@media (max-width: 960px) {
-    .kitchen-overview__grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-.kitchen-overview__links {
+.household-more__link {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
+    align-items: center;
+    min-height: var(--tap-min);
+    padding: 0 var(--space-2);
+    color: var(--color-ink);
+    text-decoration: none;
+    border-left: 2px solid transparent;
 }
+
+.household-more__link:hover {
+    background: var(--color-well);
+}
+
+.household-more__link--active {
+    border-left-color: var(--color-index);
+    color: var(--color-index);
+    font-weight: 600;
+}
+
+/* ---------- The Kitchen tab's overview ---------- */
+
+/* It is a Page now (Stage 5), so only the checks' hook name is left here: the
+   frame, the sections and the rows all come from primitives.css. */
 
 /* ---------- The recipe book's book shelf (BookShelf.tsx) ---------- */
 
@@ -111,11 +149,6 @@
 
 .book-shelf__form > .field {
     min-width: min(100%, 14rem);
-}
-
-/* The overview's pantry quick link */
-.pantry-quick__count {
-    margin: var(--space-1) 0 var(--space-2);
 }
 
 /* ---------- Shared pills ---------- */
@@ -167,111 +200,7 @@
 }
 
 /* The list's total sits at the start of the toolbar, buttons at the end */
-.shopping-total {
-    margin-right: auto;
-    font-variant-numeric: tabular-nums;
-}
-
-.shopping-total__label {
-    margin-right: var(--space-2);
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--color-gold-text);
-}
-
-.shop-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.shop-group__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-}
-
-.shop-group__total {
-    font-size: var(--text-sm);
-    color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.shop-group__label {
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--color-gold-text);
-}
-
-.shop-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.shop-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
-}
-
-.shop-item__check {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    cursor: pointer;
-}
-
-.shop-item__check input {
-    width: 1.05rem;
-    height: 1.05rem;
-    accent-color: var(--color-primary);
-}
-
-.shop-item__name {
-    overflow-wrap: anywhere;
-}
-
-.shop-item__qty {
-    font-size: var(--text-sm);
-}
-
-.shop-item--done .shop-item__name {
-    text-decoration: line-through;
-    color: var(--color-text-muted);
-}
-
-.shop-item--done {
-    color: var(--color-text-muted);
-}
-
 /* ---------- Prices and coupons (ItemPricing.tsx) ---------- */
-
-.shop-item__main {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    min-width: 0;
-}
-
-.shop-item__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    flex-shrink: 0;
-}
 
 .price-button {
     padding: var(--space-1) var(--space-3);
@@ -477,37 +406,42 @@
 
 /* ---------- Tabs (components/ui/Tabs) ---------- */
 
+/* A run of headings on a rule, the open one marked in the index colour.
+   No pill, no fill: the rule is the bar, and the index is the only accent. */
 .tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-1);
-    background: var(--color-surface-muted);
-    border-radius: var(--radius-pill);
-    width: fit-content;
+    gap: 0 var(--space-2);
     max-width: 100%;
+    border-bottom: 1px solid var(--color-rule-strong);
 }
 
 .tabs__tab {
-    padding: var(--space-2) var(--space-4);
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-pill);
+    margin-bottom: -1px;
+    padding: var(--space-2) var(--space-2);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--color-ink-2);
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
     font-weight: 600;
-    color: var(--color-text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
     cursor: pointer;
     transition:
-            background-color var(--duration-fast) var(--ease-out),
-            color var(--duration-fast) var(--ease-out);
+            color var(--duration-fast) var(--ease-out),
+            border-color var(--duration-fast) var(--ease-out);
 }
 
 .tabs__tab:hover {
-    color: var(--color-text);
+    color: var(--color-ink);
 }
 
 .tabs__tab[data-state="active"] {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+    color: var(--color-index);
+    border-bottom-color: var(--color-index);
 }
 
 .tabs__tab:focus-visible {
@@ -515,13 +449,22 @@
     outline-offset: 2px;
 }
 
-/* A tab bar with something at its end, such as a button */
+/* A tab bar with something at its end, such as a button: one rule under both */
 .tabs-bar {
     display: flex;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    gap: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-rule-strong);
+}
+
+.tabs-bar .tabs {
+    border-bottom: 0;
+}
+
+.tabs-bar > .btn {
+    margin-bottom: var(--space-1);
 }
 
 /* Radix makes the panel focusable, so keyboard users can reach it from the tabs */
@@ -533,77 +476,12 @@
 
 /* ---------- Recipes ---------- */
 
-.recipe-toolbar {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-}
-
-.recipe-toolbar .field {
-    min-width: 12rem;
-}
-
-.recipe-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-}
-
-.recipe-card {
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-}
-
-.recipe-card__head {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    background: none;
-    border: none;
-    text-align: left;
-    cursor: pointer;
-}
-
-.recipe-card__title {
-    font-weight: 600;
-}
-
-.recipe-card__meta {
-    font-size: var(--text-sm);
-}
-
-.recipe-card__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    padding: 0 var(--space-4) var(--space-4);
-}
-
 .recipe-ingredients {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     padding-left: var(--space-4);
     list-style: disc;
-}
-
-.recipe-card__steps {
-    white-space: pre-line;
-    font-size: var(--text-sm);
-}
-
-.recipe-card__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
 }
 
 .recipe-form {
@@ -855,46 +733,8 @@
 
 /* ---------- Spending (SpendingPanel.tsx) ---------- */
 
-.spend-hero {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: var(--space-4);
-}
-
-.spend-hero__number {
-    font-family: var(--font-display);
-    font-size: var(--text-3xl);
-    line-height: var(--leading-tight);
-    color: var(--color-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.spend-hero__facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
-    margin: 0;
-}
-
-.spend-hero__facts dt {
-    font-size: var(--text-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-text-muted);
-}
-
-.spend-hero__facts dd {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-}
-
-.spend-hero__change {
-    flex-basis: 100%;
-    font-size: var(--text-sm);
-}
-
+/* Base table styling, used by Spending's trip lines and by Trends' tables
+   (which get the shared Ledger treatment when their group is restyled) */
 .spend-table {
     width: 100%;
     border-collapse: collapse;
@@ -915,64 +755,30 @@
     color: var(--color-text-muted);
 }
 
+.spend-table tbody th {
+    color: var(--color-ink);
+    font-weight: 600;
+}
+
+/* Figures line up at the right of each line of a trip's items */
 .spend-table__num {
+    margin-left: auto;
     text-align: right;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
 }
 
-.spend-table .spend-table__num {
-    text-align: right;
-}
-
-.spend-table tbody th {
-    white-space: nowrap;
-}
-
-.spend-table__bar-head,
-.spend-table__bar-cell {
-    width: 45%;
-}
-
-.spend-table__current th,
-.spend-table__current td {
-    font-weight: 600;
-}
-
-/* One series, so one hue: thin, rounded at the value end, from the left baseline */
-.spend-bar {
-    display: block;
-    height: 10px;
-    background: var(--color-primary);
-    border-radius: 0 4px 4px 0;
-}
-
-.spend-stores,
-.spend-trip__items {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-}
-
-.spend-stores li,
-.spend-trip__items li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 var(--space-3);
-}
-
+/* Trips and receipts: a disclosure on a rule, not a tinted box */
 .spend-trips {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
+    display: grid;
 }
 
 .spend-trip {
-    padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
-    border-radius: var(--radius-md);
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.spend-trip:last-child {
+    border-bottom: 0;
 }
 
 .spend-trip summary {
@@ -980,6 +786,8 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0 var(--space-3);
+    min-height: var(--row-h);
+    padding: var(--row-pad-y) 0;
     cursor: pointer;
 }
 
@@ -997,16 +805,25 @@
 }
 
 .spend-trip__items {
-    margin-top: var(--space-2);
-    padding-top: var(--space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-3);
+    padding-left: var(--space-4);
     font-size: var(--text-sm);
-    border-top: 1px solid var(--color-border);
+    border-left: 1px solid var(--color-rule);
 }
 
-@media (max-width: 600px) {
-    .spend-table__bar-head,
-    .spend-table__bar-cell {
-        width: 30%;
+.spend-trip__items li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+}
+
+@media (pointer: coarse) {
+    .spend-trip summary {
+        min-height: var(--tap-min);
     }
 }
 

@@ -121,7 +121,8 @@
 
     .tabs__tab {
         flex-shrink: 0;
-        padding-inline: var(--space-3);
+        padding-inline: var(--space-2);
+        letter-spacing: 0.06em;
     }
 
     .app-header {
@@ -208,42 +209,86 @@
         max-height: 70vh;
     }
 
-    /* Household sections: one swipeable row instead of two wrapped rows */
+    /*
+      The household's name: a slim masthead under the app header, because the
+      switcher is folded into the menu at this width. It is chrome, not the
+      page's title, so it is small and the page's h1 follows it.
+    */
+    .household-context {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: var(--space-2);
+        position: sticky;
+        top: var(--header-height);
+        z-index: 9;
+        margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-4)) 0;
+        padding: var(--space-2) var(--space-4);
+        background: var(--color-ground);
+        border-bottom: 1px solid var(--color-rule);
+        font-family: var(--font-display);
+        font-size: var(--text-meta);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-ink-3);
+    }
+
+    .household-context__name {
+        color: var(--color-ink-2);
+        overflow-wrap: anywhere;
+    }
+
+    .household-shell {
+        gap: var(--space-4);
+    }
+
+    /* Sections move to the bottom of the screen, where a thumb reaches them */
     .household-nav {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: 25;
         flex-wrap: nowrap;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scroll-snap-type: x proximity;
-        scrollbar-width: none;
-    }
-
-    /* Fade only the edge with more sections past it (HouseholdShell sets data-scroll) */
-    .household-nav[data-scroll~='more'] {
-        mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
-    }
-
-    .household-nav[data-scroll~='less'] {
-        mask-image: linear-gradient(to left, black calc(100% - var(--space-6)), transparent);
-    }
-
-    .household-nav[data-scroll~='less'][data-scroll~='more'] {
-        mask-image: linear-gradient(
-            to right,
-            transparent,
-            black var(--space-6),
-            black calc(100% - var(--space-6)),
-            transparent
-        );
-    }
-
-    .household-nav::-webkit-scrollbar {
-        display: none;
+        justify-content: space-between;
+        gap: 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--color-panel);
+        border-top: 1px solid var(--color-rule-strong);
+        border-bottom: 0;
     }
 
     .household-nav__link {
-        flex-shrink: 0;
-        padding: var(--space-3);
-        scroll-snap-align: center;
+        flex: 1 1 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: var(--tap-min);
+        padding: var(--space-2) 0;
+        font-size: var(--text-xs);
+        line-height: 1.2;
+        text-align: center;
+        border-top: 2px solid transparent;
+        border-bottom: 0;
+        margin: 0;
+    }
+
+    .household-nav__link--active {
+        border-top-color: var(--color-index);
+    }
+
+    /* Eleven sections don't fit a phone: the bar keeps four, More keeps the rest */
+    .household-nav__link:not(.household-nav__link--primary):not(.household-nav__more) {
+        display: none;
+    }
+
+    .household-nav__more {
+        display: flex;
+    }
+
+    /* Room under the page for the fixed bar */
+    .container {
+        padding-bottom: calc(4rem + env(safe-area-inset-bottom));
     }
 
     /* Messages: the list, or the open conversation, not both */
@@ -319,7 +364,6 @@
     }
 
     /* Rows whose whole label toggles a checkbox */
-    .shop-item__check,
     .share-option,
     .folio__ingredient-list label {
         min-height: var(--tap-min);
@@ -344,6 +388,75 @@
 
     /* Keyboard shortcuts don't apply on touchscreens */
     .discussion__hint {
+        display: none;
+    }
+}
+
+/* ---------- Paper ---------- */
+
+/*
+  Last, so it wins over the component rules above (Stage 6 QA, Dec 6, 2026).
+  A printed page is the figures, not the controls: tab bars, the page's
+  buttons and a row's buttons are navigation or actions, and none of them can
+  be pressed on paper. A page may print a control that is content in itself
+  (the emergency card's badges) by styling it itself.
+*/
+@media print {
+    /*
+      Paper is paper, whatever the screen says (Dec 7, 2026). ThemeProvider writes
+      the theme's colours inline on <html>, so only !important wins here: a dark
+      screen used to print pale gold on cream, which reads as nothing once the
+      background is left off the sheet. Ink goes black, rules grey, panels white.
+    */
+    html {
+        --color-bg: #ffffff !important;
+        --color-ground: #ffffff !important;
+        --color-surface: #ffffff !important;
+        --color-panel: #ffffff !important;
+        --color-raised: #ffffff !important;
+        --color-well: #ffffff !important;
+        --color-surface-muted: #ffffff !important;
+        --color-parchment: #ffffff !important;
+        --color-parchment-deep: #ffffff !important;
+        --color-text: #000000 !important;
+        --color-ink: #000000 !important;
+        --color-ink-2: #1a1a1a !important;
+        --color-text-muted: #333333 !important;
+        --color-ink-3: #333333 !important;
+        --color-index: #000000 !important;
+        --color-gold-text: #000000 !important;
+        --color-primary: #000000 !important;
+        --color-primary-strong: #000000 !important;
+        /* A badge whose fill the browser leaves off the sheet keeps readable text */
+        --color-on-accent: #000000 !important;
+        --color-on-primary: #000000 !important;
+        --color-border: #8a8a8a !important;
+        --color-rule: #8a8a8a !important;
+        --color-rule-strong: #000000 !important;
+        --color-border-strong: #000000 !important;
+        --color-focus: #000000 !important;
+        --color-scrim: #000000 !important;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+
+    .tabs,
+    .tabs-bar,
+    .page-head__actions,
+    .ledger-row__actions,
+    /* The push-a-chore form is a control; a printed week is the plan itself */
+    .push-chore {
+        display: none;
+    }
+
+    /* Paper has no buttons to press. The emergency card's phone links are its
+       own class, so a number still prints where someone needs it. */
+    .btn,
+    .icon-btn,
+    .text-button {
         display: none;
     }
 }

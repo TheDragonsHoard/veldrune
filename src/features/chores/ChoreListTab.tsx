@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Stack, useConfirm } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Alert, Button, Page, Row, RowList, useConfirm } from '../../components/ui';
 import { revealRow } from '../../lib/listReveal';
 import { getErrorMessage } from '../../lib/auth';
 import {
@@ -27,6 +26,11 @@ interface Notice {
     text: string;
 }
 
+/**
+ * Chores > Chore list: the household's own list, and the library it can draw
+ * from. Both are ruled rows, each with its frequency as the quiet line and its
+ * buttons at the end (Dec 6, 2026, The Estate Ledger).
+ */
 export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProps) {
     const confirm = useConfirm();
     const [library, setLibrary] = useState<LibraryChore[]>([]);
@@ -81,50 +85,49 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
     }
 
     return (
-        <Card elevated>
-            <Stack gap="lg">
-                <header className="page-heading">
-                    <p className="eyebrow">Household</p>
-                    <h2>Chore list</h2>
-                    <p className="muted">
-                        Only the chores that fit your home need to be here. Turn off the ones you pause.
-                    </p>
-                </header>
+        <Page
+            eyebrow="Chores"
+            title="Chore list"
+            purpose="Only the chores that fit your home need to be here. Turn off the ones you pause."
+        >
+            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+            {canManage && (
+                <section className="section" aria-labelledby="chore-library">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="chore-library">
+                            Add from the library
+                        </h2>
+                        <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
+                            New custom chore
+                        </Button>
+                    </div>
 
-                {canManage && (
-                    <Stack gap="md">
-                        <div className="row row-between">
-                            <h3 className="chore-group__label">Add from the library</h3>
-                            <Button variant="secondary" size="sm" onClick={() => setEditing('new')}>
-                                New custom chore
-                            </Button>
-                        </div>
+                    {editing === 'new' && (
+                        <ChoreForm initial={null} onSave={handleSave} onCancel={() => setEditing(null)} />
+                    )}
 
-                        {editing === 'new' && (
-                            <ChoreForm
-                                initial={null}
-                                onSave={handleSave}
-                                onCancel={() => setEditing(null)}
-                            />
-                        )}
-
-                        {available.length === 0 ? (
-                            <p className="muted">Everything in the library is already on your list.</p>
-                        ) : (
-                            categories.map((category) => (
-                                <section key={category} className="library-category">
-                                    <h4 className="chore-day__label">{category}</h4>
-                                    <div className="library-grid">
-                                        {available
-                                            .filter((item) => item.category === category)
-                                            .map((item) => (
-                                                <div key={item.id} className="library-item">
-                                                    <div className="library-item__body">
-                                                        <span className="library-item__name">{item.name}</span>
-                                                        <span className="muted">{describeFrequency(item)}</span>
-                                                    </div>
+                    {available.length === 0 ? (
+                        <p className="empty-line">Everything in the library is already on your list.</p>
+                    ) : (
+                        categories.map((category) => (
+                            <section key={category} className="section" aria-label={category}>
+                                <div className="section-head section-head--sub">
+                                    <h3 className="section-head__title">{category}</h3>
+                                    <span className="section-head__figure">
+                                        {available.filter((item) => item.category === category).length}
+                                    </span>
+                                </div>
+                                <RowList label={category}>
+                                    {available
+                                        .filter((item) => item.category === category)
+                                        .map((item) => (
+                                            <Row
+                                                key={item.id}
+                                                ref={revealRow}
+                                                title={item.name}
+                                                meta={describeFrequency(item)}
+                                                actions={
                                                     <Button
                                                         variant="secondary"
                                                         size="sm"
@@ -139,22 +142,31 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
                                                     >
                                                         Add
                                                     </Button>
-                                                </div>
-                                            ))}
-                                    </div>
-                                </section>
-                            ))
-                        )}
-                    </Stack>
-                )}
+                                                }
+                                            />
+                                        ))}
+                                </RowList>
+                            </section>
+                        ))
+                    )}
+                </section>
+            )}
 
-                <Stack gap="sm">
-                    <h3 className="chore-group__label">On your list</h3>
+            <section className="section" aria-labelledby="chore-own-list">
+                <div className="section-head">
+                    <h2 className="section-head__title" id="chore-own-list">
+                        On your list
+                    </h2>
+                    {board.definitions.length > 0 && (
+                        <span className="section-head__figure">{board.definitions.length}</span>
+                    )}
+                </div>
 
-                    {board.definitions.length === 0 ? (
-                        <p className="muted">No chores yet. Add some from the library above.</p>
-                    ) : (
-                        board.definitions.map((def) => {
+                {board.definitions.length === 0 ? (
+                    <p className="empty-line">No chores yet. Add some from the library above.</p>
+                ) : (
+                    <RowList label="Chores on your list">
+                        {board.definitions.map((def) => {
                             if (editing && editing !== 'new' && editing.id === def.id) {
                                 return (
                                     <ChoreForm
@@ -167,57 +179,56 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
                             }
 
                             return (
-                                <div
+                                <Row
                                     key={def.id}
                                     ref={revealRow}
-                                    className={cn('chore-def', !def.active && 'chore-def--off')}
-                                >
-                                    <div className="chore-def__body">
-                    <span className="chore-row__title">
-                      {def.title}
-                        {!def.active && <span className="pill pill--warn">Off</span>}
-                    </span>
-                                        <span className="muted chore-def__meta">
-                      {describeFrequency(def)}
-                                            {def.minutes ? ` · ${def.minutes} min` : ''}
-                    </span>
-                                    </div>
-
-                                    {canManage && (
-                                        <div className="chore-def__actions">
-                                            <Button variant="ghost" size="sm" onClick={() => setEditing(def)}>
-                                                Edit
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                loading={busy === `toggle-${def.id}`}
-                                                onClick={() =>
-                                                    void run(
-                                                        `toggle-${def.id}`,
-                                                        () => saveChore(householdId, toInput(def, !def.active)),
-                                                        def.active ? `${def.title} turned off.` : `${def.title} turned on.`,
-                                                    )
-                                                }
-                                            >
-                                                {def.active ? 'Turn off' : 'Turn on'}
-                                            </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                loading={busy === `delete-${def.id}`}
-                                                onClick={() => handleDelete(def)}
-                                            >
-                                                Delete
-                                            </Button>
-                                        </div>
-                                    )}
-                                </div>
+                                    done={!def.active}
+                                    title={
+                                        <>
+                                            {def.title}
+                                            {!def.active && <span className="pill pill--warn">Off</span>}
+                                        </>
+                                    }
+                                    meta={[describeFrequency(def), def.minutes ? `${def.minutes} min` : null]
+                                        .filter(Boolean)
+                                        .join(' · ')}
+                                    actions={
+                                        canManage ? (
+                                            <>
+                                                <Button variant="ghost" size="sm" onClick={() => setEditing(def)}>
+                                                    Edit
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    loading={busy === `toggle-${def.id}`}
+                                                    onClick={() =>
+                                                        void run(
+                                                            `toggle-${def.id}`,
+                                                            () => saveChore(householdId, toInput(def, !def.active)),
+                                                            def.active ? `${def.title} turned off.` : `${def.title} turned on.`,
+                                                        )
+                                                    }
+                                                >
+                                                    {def.active ? 'Turn off' : 'Turn on'}
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    loading={busy === `delete-${def.id}`}
+                                                    onClick={() => handleDelete(def)}
+                                                >
+                                                    Delete
+                                                </Button>
+                                            </>
+                                        ) : undefined
+                                    }
+                                />
                             );
-                        })
-                    )}
-                </Stack>
-            </Stack>
-        </Card>
+                        })}
+                    </RowList>
+                )}
+            </section>
+        </Page>
     );
 }

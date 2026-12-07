@@ -84,7 +84,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
                 <Stack gap="lg">
                     <header className="page-heading">
                         <p className="eyebrow">Inventory</p>
-                        <h2>Pantry</h2>
+                        <h1>Pantry</h1>
                         <p className="muted">
                             Track what you have. Items marked Low can go straight onto the shopping list.
                         </p>
@@ -99,7 +99,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
 
                     <div className="row">
                         <ScanToPantryDialog householdId={householdId} items={items} stores={stores} />
-                        <Link to={`/h/${householdId}/kitchen/now`} className="btn btn--secondary">
+                        <Link to={`/h/${householdId}/kitchen/now`} className="btn btn--secondary btn--md">
                             What can I make?
                         </Link>
                     </div>

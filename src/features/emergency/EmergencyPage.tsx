@@ -1,5 +1,5 @@
+import { Alert, Button, Page, Spinner } from '../../components/ui';
 import { PrintIcon } from '../../components/icons';
-import { Alert, Button, Spinner, Stack } from '../../components/ui';
 import { EmergencyCardDialog } from './EmergencyCardForm';
 import { EmergencyCardView } from './EmergencyCardView';
 import { useEmergencyCards } from './emergencyApi';
@@ -13,6 +13,10 @@ export function EmergencyPanel({ householdId }: { householdId: string }) {
  * Emergency info (emergency_cards_phase56): each person's card, with what to
  * tell someone helping and who to call. Print the cards for the fridge or a
  * wallet; the printed copy is black on white whatever the theme.
+ *
+ * The cards stay bordered plates (Dec 6, 2026, The Estate Ledger): a card is a
+ * thing meant to be cut out or stuck to a fridge, so a frame is the point, while
+ * everything around them is ruled like the rest of the app.
  */
 function EmergencyView({ householdId }: { householdId: string }) {
     const { data, loading, error } = useEmergencyCards(householdId);
@@ -30,37 +34,33 @@ function EmergencyView({ householdId }: { householdId: string }) {
     const people = data ?? [];
 
     return (
-        <Stack gap="lg">
-            <header className="page-heading">
-                <p className="eyebrow">Household</p>
-                <h2>Emergency info</h2>
-                <p className="muted emergency-intro">
-                    What a babysitter, a neighbour or a paramedic would need to know. Allergies always show; each person chooses whether the
-                    rest of their card, their medicines and their conditions do. Nothing here leaves Veldrune.
-                </p>
-            </header>
-
+        <Page
+            eyebrow="Health"
+            title="Emergency info"
+            purpose="What a babysitter, a neighbour or a paramedic would need to know. Allergies always show; each person chooses whether the rest of their card, their medicines and their conditions do. Nothing here leaves Veldrune."
+            frame="wide"
+            actions={
+                people.length > 0 ? (
+                    <Button variant="secondary" onClick={() => window.print()}>
+                        <PrintIcon />
+                        Print the cards
+                    </Button>
+                ) : undefined
+            }
+        >
             {people.length === 0 ? (
-                <p className="muted">No one is in this household yet.</p>
+                <p className="empty-line">No one is in this household yet.</p>
             ) : (
-                <>
-                    <div className="row emergency-page__actions">
-                        <Button variant="secondary" onClick={() => window.print()}>
-                            <PrintIcon />
-                            Print the cards
-                        </Button>
-                    </div>
-                    <div className="emergency-list">
-                        {people.map((person) => (
-                            <EmergencyCardView
-                                key={person.person_id}
-                                person={person}
-                                actions={person.can_edit ? <EmergencyCardDialog person={person} /> : undefined}
-                            />
-                        ))}
-                    </div>
-                </>
+                <div className="emergency-list">
+                    {people.map((person) => (
+                        <EmergencyCardView
+                            key={person.person_id}
+                            person={person}
+                            actions={person.can_edit ? <EmergencyCardDialog person={person} /> : undefined}
+                        />
+                    ))}
+                </div>
             )}
-        </Stack>
+        </Page>
     );
 }

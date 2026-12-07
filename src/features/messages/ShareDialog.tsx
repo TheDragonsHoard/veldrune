@@ -80,7 +80,7 @@ function ShareForm({ kind, id }: { kind: SharedKind; id: string }) {
             <Stack gap="md">
                 <Alert tone="success">Shared in {sentTo.label}.</Alert>
                 <div className="dialog__actions">
-                    <Link to={`/messages/${sentTo.id}`} className="btn btn--secondary">
+                    <Link to={`/messages/${sentTo.id}`} className="btn btn--secondary btn--md">
                         Open the conversation
                     </Link>
                     <Dialog.Close asChild>

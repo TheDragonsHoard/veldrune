@@ -1,15 +1,13 @@
 import { Link } from 'react-router-dom';
+import { Page } from '../../components/ui';
 import { ContactLine, Updated } from './contact';
 
 /* The terms of use, in plain words. */
 export function TermsPage() {
     return (
         <article className="legal">
-            <header className="page-heading">
-                <p className="eyebrow">Veldrune</p>
-                <h1>Terms</h1>
+            <Page eyebrow="Veldrune" title="Terms" frame="read">
                 <Updated />
-            </header>
 
             <p>
                 By creating an account or using Veldrune you agree to these terms. They're written to be read; if
@@ -75,6 +73,7 @@ export function TermsPage() {
             <p>If these terms change in a way that matters, Veldrune will say so in the app before they take effect.</p>
 
             <ContactLine />
+            </Page>
         </article>
     );
 }

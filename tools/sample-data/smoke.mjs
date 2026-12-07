@@ -8,7 +8,8 @@
   It starts the sample server, then walks the paths that a broken route, cache
   key or form would take down: the overview, the Kitchen tab's overview (its book
   and pantry one click in), the shopping list (adding an item and opening Lists inside it),
-  the Kitchen sections and their old links, the budget and its Trends tab, the long dialogs,
+  the Kitchen sections and their old links, the budget and its Trends tab, the long dialogs
+  (and the keyboard: the skip link, a dialog taking focus and Escape giving it back),
   a recipe edit and variation, a pet routine, a chore, a home job and a reward,
   a conversation, and the old /lists and /trends links. Each step must show its
   content and the browser must log no errors. Exits with code 1 on the first
@@ -26,6 +27,12 @@ import { build, createServer, preview } from 'vite';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const headed = process.argv.includes('--headed');
 const buildMode = process.argv.includes('--build');
+/**
+ * How long a control gets to become clickable after a navigation. Generous on
+ * purpose: CI is slow, and so is a PC that has just run the page checks, which
+ * is when this step once failed at 20 seconds while nothing was wrong.
+ */
+const SLOW_MS = 45_000;
 
 /** Answers the outside services the app calls, so a check never needs the internet. */
 async function standIns(context) {
@@ -125,7 +132,7 @@ async function main() {
 
         await step('Shopping shows the list, and adding an item goes through', async () => {
             await page.getByRole('link', { name: 'Shopping', exact: true }).click();
-            await shown('.shop-item');
+            await shown('.ledger-row');
             await page.fill('#shopItem', 'Smoke test milk');
             await page.locator('form.shop-add').getByRole('button', { name: 'Add', exact: true }).click();
             await page.waitForFunction(() => document.querySelector('#shopItem')?.value === '');
@@ -160,7 +167,7 @@ async function main() {
 
         await step('Budget still shows the month', async () => {
             await page.getByRole('link', { name: 'Budget', exact: true }).click();
-            await shown('.budget-charge');
+            await shown('.budget-month-nav');
             await noErrorAlert();
         });
 
@@ -202,6 +209,52 @@ async function main() {
             }
         });
 
+        await step('the keyboard starts at Skip to content, which moves focus to the page', async () => {
+            await page.goto(`${base}/h/h1`);
+            await shown('.today-card');
+            await page.keyboard.press('Tab');
+            const first = await page.evaluate(() => ({
+                className: String(document.activeElement?.className ?? ''),
+                text: document.activeElement?.textContent?.trim() ?? '',
+            }));
+            if (!first.className.includes('skip-link')) {
+                throw new Error(`the first Tab went to "${first.text || 'nothing'}"`);
+            }
+            await page.keyboard.press('Enter');
+            await page
+                .waitForFunction(() => document.activeElement?.id === 'main', null, { timeout: 5000 })
+                .catch(() => {
+                    throw new Error('Skip to content did not move focus to #main');
+                });
+        });
+
+        await step('a dialog takes focus, and Escape gives it back', async () => {
+            await page.goto(`${base}/h/h1/shopping?tab=spending`);
+            const open = page.getByRole('button', { name: 'Add a receipt', exact: true }).first();
+            // A click waits for the button itself: the spending tab is still loading
+            // its data, and a fixed wait would fail before anything was wrong
+            await open.click({ timeout: SLOW_MS }).catch(() => {
+                throw new Error(`Add a receipt never became clickable on ${new URL(page.url()).pathname}`);
+            });
+            await page.locator('[role="dialog"]').waitFor({ state: 'visible' });
+            const inside = await page.evaluate(() => {
+                const el = document.querySelector('[role="dialog"]');
+                return Boolean(el && el.contains(document.activeElement));
+            });
+            if (!inside) throw new Error('focus stayed outside the dialog');
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 5000 });
+            await page
+                .waitForFunction(
+                    () => document.activeElement?.textContent?.trim().startsWith('Add a receipt'),
+                    null,
+                    { timeout: 5000 },
+                )
+                .catch(() => {
+                    throw new Error('focus did not return to the button that opened the dialog');
+                });
+        });
+
         await step('a recipe can be edited and saved as a variation', async () => {
             await page.goto(`${base}/h/h1/kitchen/r1`);
             await shown('.folio');
@@ -222,8 +275,8 @@ async function main() {
 
         await step('a pet routine can be edited and saved', async () => {
             await page.goto(`${base}/h/h1/pets?tab=routines`);
-            await shown('.routine-manage');
-            const row = page.locator('.routine-manage__row', { hasText: 'Breakfast' }).first();
+            await shown('.ledger-row');
+            const row = page.locator('.ledger-row', { hasText: 'Breakfast' }).first();
             await row.getByRole('button', { name: 'Edit', exact: true }).click();
             await shown('#routineTitle');
             await page.fill('#routineTitle', 'Breakfast, smoke test');
@@ -235,8 +288,10 @@ async function main() {
 
         await step('a chore can be edited and saved', async () => {
             await page.goto(`${base}/h/h1/chores?tab=list`);
-            await shown('.chore-def');
-            const row = page.locator('.chore-def', { hasText: 'Wash dishes' }).first();
+            await shown('.ledger-row');
+            // The library above also lists "Wash dishes", so look in the list section
+            const ownList = page.locator('.section', { has: page.getByRole('heading', { name: 'On your list' }) });
+            const row = ownList.locator('.ledger-row', { hasText: 'Wash dishes' }).first();
             await row.getByRole('button', { name: 'Edit', exact: true }).click();
             await shown('#choreTitle');
             await page.fill('#choreTitle', 'Wash dishes, smoke test');

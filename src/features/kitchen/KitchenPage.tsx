@@ -52,9 +52,7 @@ function KitchenSections({ householdId, householdName }: { householdId: string; 
 
     return (
         <Tabs label="Kitchen sections" items={ITEMS} value={active} onChange={select}>
-            {active === 'overview' && (
-                <KitchenOverview householdId={householdId} householdName={householdName} />
-            )}
+            {active === 'overview' && <KitchenOverview householdId={householdId} />}
             {active === 'book' && <RecipeBook householdId={householdId} householdName={householdName} />}
             {active === 'meals' && <MealsPanel householdId={householdId} />}
             {active === 'pantry' && <PantryTab householdId={householdId} />}

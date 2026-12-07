@@ -1,9 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CloseIcon } from '../../components/icons';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, Tabs, useConfirm, type TabItem } from '../../components/ui';
+import {
+    Alert,
+    Button,
+    FormField,
+    Input,
+    Page,
+    Row,
+    RowList,
+    Spinner,
+    Stat,
+    StatStrip,
+    Tabs,
+    useConfirm,
+    type TabItem,
+} from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { cn } from '../../lib/cn';
 import { revealRow } from '../../lib/listReveal';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { ListsPanel } from '../lists/ListsPanel';
@@ -104,7 +117,10 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             totals: totalsText(totalsFor(items.filter(inNoStore))),
         },
     ].filter((group) => group.items.length > 0);
-    const listTotals = totalsText(totalsFor(items));
+    const totals = totalsFor(items);
+    const listTotals = totalsText(totals);
+    // What the list will cost once the coupons still good are taken off
+    const netCents = Math.max(0, totals.subtotal - totals.savings);
 
     async function handleClear() {
         if (!await confirm('Remove every checked item from the list?')) return;
@@ -129,35 +145,55 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             ) : tab === 'rewards' ? (
                 <RewardsPanel householdId={householdId} stores={stores} />
             ) : (
-                <>
-                    <Card elevated>
-                        <Stack gap="md">
-                            <header className="page-heading">
-                                <p className="eyebrow">Shared</p>
-                                <h2>Shopping list</h2>
-                            </header>
+                <Page
+                    eyebrow="Shopping"
+                    title="Shopping list"
+                    purpose="What to buy, and what it will cost. A price you enter counts in Spending and the budget."
+                    frame="work"
+                >
+                    {error && <Alert tone="error">{error}</Alert>}
+                    {actionError && <Alert tone="error">{actionError}</Alert>}
+                    {notice && <Alert tone="success">{notice}</Alert>}
 
-                            {error && <Alert tone="error">{error}</Alert>}
-                            {actionError && <Alert tone="error">{actionError}</Alert>}
-                            {notice && <Alert tone="success">{notice}</Alert>}
+                    {items.length > 0 && (
+                        <StatStrip>
+                            <Stat
+                                label="To buy"
+                                value={totals.count}
+                                hint={totals.count === 1 ? 'item' : 'items'}
+                            />
+                            {listTotals && (
+                                <Stat
+                                    label="Total"
+                                    value={formatCents(netCents)}
+                                    hint={totals.estimated ? 'partly estimated' : 'after coupons'}
+                                />
+                            )}
+                            <Stat
+                                label="Checked off"
+                                value={checkedCount}
+                                hint={waitingCount > 0 ? `${waitingCount} to put away` : 'in the basket'}
+                            />
+                        </StatStrip>
+                    )}
 
-                            <AddItemForm
-                                stores={stores}
-                                onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
-                            />
-                            <VoiceAdd
-                                stores={stores}
-                                onList={items.filter((i) => !i.checked_at).map((i) => i.name)}
-                                onAdd={async (spoken, storeId) => {
-                                    for (const s of spoken) {
-                                        await addShoppingItem({ householdId, name: s.name, quantity: s.quantity, notes: null, storeId });
-                                    }
-                                    setNotice(spoken.length === 1 ? `${spoken[0].name} added.` : `${spoken.length} items added.`);
-                                    if (navigator.onLine) await refresh();
-                                }}
-                            />
-                        </Stack>
-                    </Card>
+                    <section className="section shop-add-section" aria-label="Add an item">
+                        <AddItemForm
+                            stores={stores}
+                            onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
+                        />
+                        <VoiceAdd
+                            stores={stores}
+                            onList={items.filter((i) => !i.checked_at).map((i) => i.name)}
+                            onAdd={async (spoken, storeId) => {
+                                for (const s of spoken) {
+                                    await addShoppingItem({ householdId, name: s.name, quantity: s.quantity, notes: null, storeId });
+                                }
+                                setNotice(spoken.length === 1 ? `${spoken[0].name} added.` : `${spoken.length} items added.`);
+                                if (navigator.onLine) await refresh();
+                            }}
+                        />
+                    </section>
 
                     <StoreManager
                         householdId={householdId}
@@ -169,11 +205,6 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                     />
 
                     <div className="shopping-toolbar">
-                        {listTotals && (
-                            <p className="shopping-total">
-                                <span className="shopping-total__label">To buy</span> {listTotals}
-                            </p>
-                        )}
                         {waitingCount > 0 && (
                             <RestockDialog householdId={householdId} waiting={waitingCount} onDone={setNotice} />
                         )}
@@ -192,15 +223,15 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                             <Spinner size="lg" />
                         </div>
                     ) : groups.length === 0 ? (
-                        <p className="muted">Nothing on the list yet.</p>
+                        <p className="empty-line">Nothing on the list yet. Add the first thing above, or say it aloud.</p>
                     ) : (
                         groups.map((group) => (
-                            <section key={group.key} className="shop-group" aria-label={group.label}>
-                                <div className="shop-group__head">
-                                    <h3 className="shop-group__label">{group.label}</h3>
-                                    {group.totals && <span className="shop-group__total">{group.totals}</span>}
+                            <section key={group.key} className="section" aria-label={group.label}>
+                                <div className="section-head">
+                                    <h2 className="section-head__title">{group.label}</h2>
+                                    {group.totals && <span className="section-head__figure">{group.totals}</span>}
                                 </div>
-                                <ul className="list-reset shop-list">
+                                <RowList label={group.label}>
                                     {group.items.map((item) => (
                                         <ShoppingRow
                                             key={item.id}
@@ -213,11 +244,11 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                                             onPriced={refresh}
                                         />
                                     ))}
-                                </ul>
+                                </RowList>
                             </section>
                         ))
                     )}
-                </>
+                </Page>
             )}
         </Tabs>
     );
@@ -316,42 +347,54 @@ interface ShoppingRowProps {
 
 function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
     const done = Boolean(item.checked_at);
+    const inputId = `shop-item-${item.id}`;
+
+    // What the row says under the name, separated by middots rather than a row of boxes
+    const meta: ReactNode[] = [];
+    if (item.quantity) meta.push(item.quantity);
+    if (item.coupon_cents) meta.push(<CouponLine item={item} />);
+    if (sale) {
+        meta.push(
+            <span className="shop-item__sale">
+                On sale: {formatCents(sale.sale_cents)}
+                {sale.store_label ? ` at ${sale.store_label.split(',')[0]}` : ''}
+                {percentOff(sale) !== null ? ` (${percentOff(sale)}% off)` : ''}
+            </span>
+        );
+    }
 
     return (
-        <li
+        <Row
             ref={revealRow}
-            className={cn('shop-item', done && 'shop-item--done')}
-        >
-            <div className="shop-item__main">
-                <label className="shop-item__check">
-                    <input
-                        type="checkbox"
-                        checked={done}
-                        onChange={(e) => void onToggle(e.target.checked)}
-                    />
-                    <span className="shop-item__name">{item.name}</span>
-                    {item.quantity && <span className="muted shop-item__qty">{item.quantity}</span>}
-                </label>
-                <CouponLine item={item} />
-                {sale && (
-                    <span className="shop-item__sale">
-                        On sale: {formatCents(sale.sale_cents)}
-                        {sale.store_label ? ` at ${sale.store_label.split(',')[0]}` : ''}
-                        {percentOff(sale) !== null ? ` (${percentOff(sale)}% off)` : ''}
-                    </span>
-                )}
-            </div>
-
-            <div className="shop-item__actions">
-                {/* Still editable once checked off, to record what was actually paid */}
-                <PriceButton item={item} stores={stores} onSaved={onPriced} />
-                {canDelete && (
+            done={done}
+            leading={
+                <input
+                    id={inputId}
+                    type="checkbox"
+                    checked={done}
+                    onChange={(e) => void onToggle(e.target.checked)}
+                />
+            }
+            title={<label htmlFor={inputId}>{item.name}</label>}
+            meta={
+                meta.length > 0
+                    ? meta.map((part, index) => (
+                          <Fragment key={index}>
+                              {index > 0 && ' · '}
+                              {part}
+                          </Fragment>
+                      ))
+                    : undefined
+            }
+            figure={<PriceButton item={item} stores={stores} onSaved={onPriced} />}
+            actions={
+                canDelete ? (
                     <Button variant="ghost" size="sm" onClick={() => void onDelete()}>
                         Remove
                     </Button>
-                )}
-            </div>
-        </li>
+                ) : undefined
+            }
+        />
     );
 }
 
@@ -405,15 +448,15 @@ function StoreManager({
     }
 
     return (
-        <Card>
-            <Stack gap="md">
-                <header className="page-heading">
-                    <p className="eyebrow">Stores</p>
-                    <h3>Where you shop</h3>
-                </header>
+        <section className="section" aria-labelledby="shop-stores-title">
+            <div className="section-head">
+                <h2 className="section-head__title" id="shop-stores-title">
+                    Where you shop
+                </h2>
+            </div>
 
-                {stores.length === 0 ? (
-                    <p className="muted">No stores yet. Add one to group items by where they're bought.</p>
+            {stores.length === 0 ? (
+                    <p className="empty-line">No stores yet. Add one to group items by where they're bought.</p>
                 ) : (
                     <ul className="list-reset store-chips">
                         {stores.map((store) => {
@@ -451,7 +494,6 @@ function StoreManager({
                         Add store
                     </Button>
                 </form>
-            </Stack>
-        </Card>
+        </section>
     );
 }

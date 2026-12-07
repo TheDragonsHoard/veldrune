@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Spinner, Stack, Tabs, useConfirm, type TabItem } from '../../components/ui';
+import { Alert, Button, Page, Row, RowList, Spinner, Tabs, useConfirm, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { describeSchedule, doseState, formatMoment, supplyNote } from './medMath';
+import { formatMonthDay } from '../../lib/dates';
+import { describeSchedule, doseState, formatMoment } from './medMath';
 import { MedicationDialog } from './MedicationDialog';
 import {
     deleteMedication,
@@ -34,6 +35,10 @@ const TABS: TabItem<Tab>[] = [
  * Medicines (meds_phase48): today's doses to mark, the medicines themselves, and
  * who gets reminders for whom. Each person sees their own, those of people who
  * chose them as a caregiver, and those of people without a login they manage.
+ *
+ * Laid out as the ledger (Dec 6, 2026): one page per section, a ruled section per
+ * person, and one ruled row per dose or medicine, with the hour in the figure
+ * column where prices sit on the shopping pages.
  */
 function MedsView({ householdId }: { householdId: string }) {
     const data = useMeds(householdId);
@@ -58,7 +63,11 @@ function MedsView({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Stack gap="lg">
+        <Page
+            eyebrow="Health"
+            title="Medicines"
+            purpose="What each person takes, who marks the doses, and who gets the reminders."
+        >
             {data.error && <Alert tone="error">{data.error}</Alert>}
             <Tabs label="Medicine sections" items={TABS} value={tab} onChange={selectTab}>
                 {tab === 'today' ? (
@@ -69,7 +78,7 @@ function MedsView({ householdId }: { householdId: string }) {
                     <CareTab householdId={householdId} people={data.people} caregivers={data.caregivers} />
                 )}
             </Tabs>
-        </Stack>
+        </Page>
     );
 }
 
@@ -89,55 +98,90 @@ function TodayTab({ householdId, meds, people }: { householdId: string; meds: Me
     if (loading) return <Spinner />;
     if (meds.length === 0) {
         return (
-            <Card className="med-empty">
-                <p>No medicines yet. Add them on the Medicines tab, and Veldrune will remind whoever takes them, and their caregivers, when each dose is due.</p>
-            </Card>
+            <p className="empty-line">
+                No medicines yet. Add them on the Medicines tab, and Veldrune will remind whoever takes them,
+                and their caregivers, when each dose is due.
+            </p>
         );
     }
 
     // Grouped by person, in time order
     const groups = people
         .filter((p) => p.can_see)
-        .map((p) => ({
-            person: p,
-            doses: doses.filter((d) => byId.get(d.medication_id)?.person_id === p.person_id),
-            asNeeded: asNeeded.filter((m) => m.person_id === p.person_id),
-        }))
+        .map((p) => {
+            const theirs = doses.filter((d) => byId.get(d.medication_id)?.person_id === p.person_id);
+            const marked = theirs.filter((d) => d.status === 'taken' || d.status === 'skipped').length;
+            return {
+                person: p,
+                doses: theirs,
+                marked,
+                asNeeded: asNeeded.filter((m) => m.person_id === p.person_id),
+            };
+        })
         .filter((g) => g.doses.length > 0 || g.asNeeded.length > 0);
 
     return (
-        <Stack gap="lg">
+        <>
             {error && <Alert tone="error">{error}</Alert>}
-            {groups.length === 0 && <p className="muted">Nothing scheduled today.</p>}
+            {groups.length === 0 && <p className="empty-line">Nothing scheduled today.</p>}
             {groups.map((group) => (
-                <Card key={group.person.person_id} className="med-day">
-                    <h2 className="med-day__who">{group.person.display_name}</h2>
-                    <ul className="med-doses">
-                        {group.doses.map((dose) => (
-                            <DoseItem
-                                key={`${dose.medication_id}-${dose.due_at}`}
-                                householdId={householdId}
-                                dose={dose}
-                                med={byId.get(dose.medication_id)!}
-                                people={people}
-                            />
-                        ))}
-                    </ul>
-                    {group.asNeeded.length > 0 && (
-                        <div className="med-asneeded">
-                            <h3 className="med-asneeded__title">As needed</h3>
-                            {group.asNeeded.map((med) => (
-                                <AsNeededItem key={med.id} householdId={householdId} med={med} />
+                <section
+                    key={group.person.person_id}
+                    className="section"
+                    aria-labelledby={`med-who-${group.person.person_id}`}
+                >
+                    <div className="section-head">
+                        <h2 className="section-head__title" id={`med-who-${group.person.person_id}`}>
+                            {group.person.display_name}
+                        </h2>
+                        <span className="section-head__figure">
+                            {group.doses.length > 0 ? `${group.marked} of ${group.doses.length} marked` : 'As needed'}
+                        </span>
+                    </div>
+
+                    {group.doses.length > 0 && (
+                        <RowList label={`${group.person.display_name}'s doses`}>
+                            {group.doses.map((dose) => (
+                                <DoseRow
+                                    key={`${dose.medication_id}-${dose.due_at}`}
+                                    householdId={householdId}
+                                    dose={dose}
+                                    med={byId.get(dose.medication_id)!}
+                                    people={people}
+                                />
                             ))}
+                        </RowList>
+                    )}
+
+                    {group.asNeeded.length > 0 && (
+                        <div className="section">
+                            <div className="section-head section-head--sub">
+                                <h3 className="section-head__title">As needed</h3>
+                            </div>
+                            <RowList label="As needed">
+                                {group.asNeeded.map((med) => (
+                                    <AsNeededRow key={med.id} householdId={householdId} med={med} />
+                                ))}
+                            </RowList>
                         </div>
                     )}
-                </Card>
+                </section>
             ))}
-        </Stack>
+        </>
     );
 }
 
-function DoseItem({ householdId, dose, med, people }: { householdId: string; dose: DoseRow; med: Medication; people: MedPerson[] }) {
+function DoseRow({
+    householdId,
+    dose,
+    med,
+    people,
+}: {
+    householdId: string;
+    dose: DoseRow;
+    med: Medication;
+    people: MedPerson[];
+}) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const state = dose.scheduled ? doseState(dose.due_at, dose.status) : dose.status ?? 'taken';
@@ -155,45 +199,62 @@ function DoseItem({ householdId, dose, med, people }: { householdId: string; dos
     }
 
     const done = state === 'taken' || state === 'skipped';
+    const marked =
+        done && dose.logged_at
+            ? `${state === 'taken' ? 'Taken' : 'Skipped'} at ${formatMoment(dose.logged_at)}, marked by ${nameOf(people, dose.logged_by)}`
+            : null;
+
     return (
-        <li className={done ? 'med-dose med-dose--done' : 'med-dose'}>
-            <span className="med-dose__time">{formatMoment(dose.due_at)}</span>
-            <span className="med-dose__what">
-                <strong>{med.name}</strong>
-                {med.dose && <span> · {med.dose}</span>}
-                {state === 'late' && <span className="pill pill--alert">Late</span>}
-                {state === 'due' && <span className="pill pill--warn">Due</span>}
-                {med.instructions && <span className="med-dose__note">{med.instructions}</span>}
-                {done && dose.logged_at && (
-                    <span className="med-dose__note">
-                        {state === 'taken' ? 'Taken' : 'Skipped'} at {formatMoment(dose.logged_at)}, marked by {nameOf(people, dose.logged_by)}
-                    </span>
-                )}
-                {error && <span className="field__error">{error}</span>}
-            </span>
-            <span className="med-dose__actions">
-                {done ? (
-                    <Button variant="ghost" size="sm" loading={busy} onClick={() => void run(() => undoDose(householdId, med.id, dose.due_at))}>
+        <Row
+            done={done}
+            title={
+                <>
+                    {med.name}
+                    {med.dose && <span className="muted"> · {med.dose}</span>}
+                    {state === 'late' && <span className="pill pill--alert">Late</span>}
+                    {state === 'due' && <span className="pill pill--warn">Due</span>}
+                </>
+            }
+            meta={[med.instructions, marked, error].filter(Boolean).join(' · ') || undefined}
+            figure={<time dateTime={dose.due_at}>{formatMoment(dose.due_at)}</time>}
+            actions={
+                done ? (
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={busy}
+                        onClick={() => void run(() => undoDose(householdId, med.id, dose.due_at))}
+                    >
                         Undo
                     </Button>
                 ) : (
                     <>
-                        <Button size="sm" loading={busy} onClick={() => void run(() => logDose(householdId, med.id, dose.due_at, 'taken'))}>
+                        <Button
+                            size="sm"
+                            loading={busy}
+                            onClick={() => void run(() => logDose(householdId, med.id, dose.due_at, 'taken'))}
+                        >
                             Taken
                         </Button>
-                        <Button variant="ghost" size="sm" disabled={busy} onClick={() => void run(() => logDose(householdId, med.id, dose.due_at, 'skipped'))}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void run(() => logDose(householdId, med.id, dose.due_at, 'skipped'))}
+                        >
                             Skip
                         </Button>
                     </>
-                )}
-            </span>
-        </li>
+                )
+            }
+        />
     );
 }
 
-function AsNeededItem({ householdId, med }: { householdId: string; med: Medication }) {
+function AsNeededRow({ householdId, med }: { householdId: string; med: Medication }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+
     async function took() {
         setBusy(true);
         setError(null);
@@ -205,20 +266,23 @@ function AsNeededItem({ householdId, med }: { householdId: string; med: Medicati
             setBusy(false);
         }
     }
+
     return (
-        <div className="med-dose">
-            <span className="med-dose__what">
-                <strong>{med.name}</strong>
-                {med.dose && <span> · {med.dose}</span>}
-                {med.instructions && <span className="med-dose__note">{med.instructions}</span>}
-                {error && <span className="field__error">{error}</span>}
-            </span>
-            <span className="med-dose__actions">
+        <Row
+            title={
+                <>
+                    {med.name}
+                    {med.dose && <span className="muted"> · {med.dose}</span>}
+                </>
+            }
+            meta={[med.instructions, error].filter(Boolean).join(' · ') || undefined}
+            figure="As needed"
+            actions={
                 <Button variant="secondary" size="sm" loading={busy} onClick={() => void took()}>
                     Took one now
                 </Button>
-            </span>
-        </div>
+            }
+        />
     );
 }
 
@@ -252,65 +316,93 @@ function ListTab({
     }
 
     return (
-        <Stack gap="lg">
-            <div className="med-toolbar">
-                <p className="muted">
-                    Each person's medicines are seen by them, the caregivers they choose, and whoever manages someone without a login.
+        <>
+            <div className="section">
+                <p className="section__note">
+                    Each person's medicines are seen by them, the caregivers they choose, and whoever manages
+                    someone without a login.
                 </p>
-                {canAddFor.length > 0 && <MedicationDialog householdId={householdId} people={canAddFor} />}
+                {canAddFor.length > 0 && (
+                    <div className="section__actions">
+                        <MedicationDialog householdId={householdId} people={canAddFor} />
+                    </div>
+                )}
             </div>
+
             {error && <Alert tone="error">{error}</Alert>}
-            {meds.length === 0 && <p className="muted">No medicines yet.</p>}
-            {canAddFor
+            {meds.length === 0 && <p className="empty-line">No medicines yet.</p>}
+
+            {people
                 .filter((p) => meds.some((m) => m.person_id === p.person_id))
                 .map((person) => {
-                    const theirs = caregivers.filter((c) => c.person_id === person.person_id).map((c) => nameOf(people, c.caregiver_id));
+                    const theirs = caregivers
+                        .filter((c) => c.person_id === person.person_id)
+                        .map((c) => nameOf(people, c.caregiver_id));
+                    const rows = meds.filter((m) => m.person_id === person.person_id);
                     return (
-                        <section key={person.person_id} className="med-person" aria-labelledby={`med-person-${person.person_id}`}>
-                            <h2 id={`med-person-${person.person_id}`} className="med-day__who">
-                                {person.display_name}
-                            </h2>
-                            <p className="muted med-person__care">
+                        <section
+                            key={person.person_id}
+                            className="section"
+                            aria-labelledby={`med-list-${person.person_id}`}
+                        >
+                            <div className="section-head">
+                                <h2 className="section-head__title" id={`med-list-${person.person_id}`}>
+                                    {person.display_name}
+                                </h2>
+                                <span className="section-head__figure">
+                                    {rows.length} {rows.length === 1 ? 'medicine' : 'medicines'}
+                                </span>
+                            </div>
+                            <p className="section__note">
                                 {theirs.length ? `Caregivers: ${theirs.join(', ')}` : 'No caregivers chosen'}
                             </p>
-                            <ul className="med-list">
-                                {meds
-                                    .filter((m) => m.person_id === person.person_id)
-                                    .map((med) => {
-                                        const supply = supplyNote(med.supply, med.refill_at);
-                                        return (
-                                            <li key={med.id} className={med.active ? 'med-card' : 'med-card med-card--paused'}>
-                                                <div className="med-card__body">
-                                                    <strong>
-                                                        {med.name}
-                                                        {med.dose && <span className="med-card__dose"> · {med.dose}</span>}
-                                                    </strong>
-                                                    {!med.active && <span className="pill pill--warn">Paused</span>}
-                                                    <span className="med-card__line">{describeSchedule(med.times, med.days)}</span>
-                                                    {med.instructions && <span className="med-card__line">{med.instructions}</span>}
-                                                    {med.ends_on && (
-                                                        <span className="med-card__line">
-                                                            Until {new Date(`${med.ends_on}T12:00:00`).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
-                                                        </span>
+                            <RowList label={`${person.display_name}'s medicines`}>
+                                {rows.map((med) => (
+                                    <Row
+                                        key={med.id}
+                                        done={!med.active}
+                                        title={
+                                            <>
+                                                {med.name}
+                                                {med.dose && <span className="muted"> · {med.dose}</span>}
+                                                {!med.active && <span className="pill pill--warn">Paused</span>}
+                                                {med.active &&
+                                                    med.refill_at !== null &&
+                                                    med.supply !== null &&
+                                                    med.supply <= med.refill_at && (
+                                                        <span className="pill pill--warn">Time to refill</span>
                                                     )}
-                                                    {supply && (
-                                                        <span className={supply.low ? 'med-card__line med-card__line--low' : 'med-card__line'}>{supply.text}</span>
-                                                    )}
-                                                </div>
-                                                <div className="med-card__actions">
-                                                    <MedicationDialog householdId={householdId} people={canAddFor} item={med} />
-                                                    <Button variant="ghost" size="sm" onClick={() => void remove(med)}>
-                                                        Delete
-                                                    </Button>
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                            </ul>
+                                            </>
+                                        }
+                                        meta={
+                                            [
+                                                describeSchedule(med.times, med.days),
+                                                med.instructions,
+                                                med.ends_on && `Until ${formatMonthDay(med.ends_on)}`,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')
+                                        }
+                                        figure={med.supply !== null ? `${med.supply} left` : undefined}
+                                        actions={
+                                            <>
+                                                <MedicationDialog
+                                                    householdId={householdId}
+                                                    people={canAddFor}
+                                                    item={med}
+                                                />
+                                                <Button variant="ghost" size="sm" onClick={() => void remove(med)}>
+                                                    Delete
+                                                </Button>
+                                            </>
+                                        }
+                                    />
+                                ))}
+                            </RowList>
                         </section>
                     );
                 })}
-        </Stack>
+        </>
     );
 }
 
@@ -318,28 +410,48 @@ function ListTab({
 // Caregivers
 // ---------------------------------------------------------------------------
 
-function CareTab({ householdId, people, caregivers }: { householdId: string; people: MedPerson[]; caregivers: Caregiver[] }) {
+function CareTab({
+    householdId,
+    people,
+    caregivers,
+}: {
+    householdId: string;
+    people: MedPerson[];
+    caregivers: Caregiver[];
+}) {
     const choosable = people.filter((p) => p.can_choose_caregivers);
     return (
-        <Stack gap="lg">
-            <p className="muted">
-                Caregivers see these medicines, can mark doses, and get the same reminders, including when a dose hasn't been marked an hour
-                after it was due. Only people with a login can be caregivers.
+        <>
+            <p className="section__note">
+                Caregivers see these medicines, can mark doses, and get the same reminders, including when a dose
+                hasn't been marked an hour after it was due. Only people with a login can be caregivers.
             </p>
             {choosable.map((person) => (
-                <CareCard
+                <CareSection
                     key={person.person_id}
                     householdId={householdId}
                     person={person}
                     people={people}
-                    chosen={caregivers.filter((c) => c.person_id === person.person_id).map((c) => c.caregiver_id)}
+                    chosen={caregivers
+                        .filter((c) => c.person_id === person.person_id)
+                        .map((c) => c.caregiver_id)}
                 />
             ))}
-        </Stack>
+        </>
     );
 }
 
-function CareCard({ householdId, person, people, chosen }: { householdId: string; person: MedPerson; people: MedPerson[]; chosen: string[] }) {
+function CareSection({
+    householdId,
+    person,
+    people,
+    chosen,
+}: {
+    householdId: string;
+    person: MedPerson;
+    people: MedPerson[];
+    chosen: string[];
+}) {
     const [picked, setPicked] = useState<string[]>(chosen);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -362,32 +474,60 @@ function CareCard({ householdId, person, people, chosen }: { householdId: string
     }
 
     return (
-        <Card className="med-care">
-            <fieldset className="med-fieldset">
-                <legend className="med-day__who">{person.has_login ? `Caregivers for ${person.display_name}` : `Caregivers for ${person.display_name} (no login)`}</legend>
-                {options.length === 0 && <p className="muted">Nobody else here has a login yet.</p>}
-                {options.map((option) => (
-                    <label key={option.person_id} className="med-check">
-                        <input
-                            type="checkbox"
-                            checked={picked.includes(option.person_id)}
-                            onChange={(e) =>
-                                setPicked((all) => (e.target.checked ? [...all, option.person_id] : all.filter((id) => id !== option.person_id)))
-                            }
-                        />
-                        {option.display_name}
-                    </label>
-                ))}
-            </fieldset>
+        <section className="section" aria-labelledby={`med-care-${person.person_id}`}>
+            <div className="section-head">
+                <h2 className="section-head__title" id={`med-care-${person.person_id}`}>
+                    Caregivers for {person.display_name}
+                </h2>
+                {picked.length > 0 && (
+                    <span className="section-head__figure">{picked.length} chosen</span>
+                )}
+            </div>
+            {!person.has_login && (
+                <p className="section__note">
+                    {person.display_name} has no login, so whoever manages members chooses their caregivers.
+                </p>
+            )}
+
+            {options.length === 0 ? (
+                <p className="empty-line">Nobody else here has a login yet.</p>
+            ) : (
+                <RowList label={`Caregivers for ${person.display_name}`}>
+                    {options.map((option) => {
+                        const inputId = `care-${person.person_id}-${option.person_id}`;
+                        return (
+                            <Row
+                                key={option.person_id}
+                                leading={
+                                    <input
+                                        id={inputId}
+                                        type="checkbox"
+                                        checked={picked.includes(option.person_id)}
+                                        onChange={(e) =>
+                                            setPicked((all) =>
+                                                e.target.checked
+                                                    ? [...all, option.person_id]
+                                                    : all.filter((id) => id !== option.person_id),
+                                            )
+                                        }
+                                    />
+                                }
+                                title={<label htmlFor={inputId}>{option.display_name}</label>}
+                            />
+                        );
+                    })}
+                </RowList>
+            )}
+
             {error && <Alert tone="error">{error}</Alert>}
-            {saved && !changed && <p className="muted">Saved.</p>}
+            {saved && !changed && <p className="empty-line">Saved.</p>}
             {options.length > 0 && (
-                <div>
+                <div className="section__actions">
                     <Button variant="secondary" size="sm" loading={busy} disabled={!changed} onClick={() => void save()}>
                         Save caregivers
                     </Button>
                 </div>
             )}
-        </Card>
+        </section>
     );
 }

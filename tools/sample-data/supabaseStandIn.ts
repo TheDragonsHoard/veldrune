@@ -596,6 +596,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             id: 'is1',
             title: 'Shopping total is wrong',
             description: 'The total under the list doubled after I ticked one item.',
+            category: 'bug',
             status: 'open',
             created_at: iso(-1),
             updated_at: iso(-1),
@@ -630,6 +631,72 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             resync_asked_at: null,
         },
     ],
+    // The overview's aggregates (admin_analytics_phase11): shapes as the real
+    // functions return them, small enough to read in a screenshot.
+    admin_growth: (args: Row) => {
+        const days = Number(args.p_days ?? 30);
+        const step = days > 31 ? 7 : 1;
+        const points: Row[] = [];
+        const buckets = days > 31 ? 6 : Math.min(days, 14);
+        for (let i = buckets - 1; i >= 0; i -= 1) {
+            points.push({
+                bucket_start: iso(-i * step),
+                new_users: i % 4 === 0 ? 2 : i % 3 === 0 ? 1 : 0,
+                // Totals only ever grow, as the real function's do.
+                total_users: Math.min(5, 1 + (buckets - 1 - i)),
+                new_households: i % 5 === 0 ? 1 : 0,
+                total_households: 1 + (i % 2),
+                active_users: i % 3 === 0 ? 3 : i % 2 === 0 ? 2 : 1,
+            });
+        }
+        return points;
+    },
+    admin_feature_use: (args: Row) => {
+        const days = Number(args.p_days ?? 30);
+        const scale = days >= 90 ? 3 : days >= 30 ? 1 : 0.3;
+        const rows = [
+            ['shopping', 'Shopping list items', 412],
+            ['pantry', 'Pantry items', 188],
+            ['recipes', 'Recipes', 96],
+            ['calendar', 'Calendar events', 74],
+            ['meals', 'Planned meals', 61],
+            ['chores', 'Chores', 44],
+            ['messages', 'Messages', 39],
+            ['pets', 'Pets', 8],
+            ['houseplants', 'Houseplants', 6],
+            ['garden', 'Garden plantings', 4],
+            ['lists', 'Shared lists', 3],
+            ['budget', 'Budget bills', 2],
+        ] as const;
+        return rows.map(([feature, label, records]) => ({
+            feature,
+            label,
+            records: Math.round(records * scale),
+            households: feature === 'pets' ? 1 : 2,
+        }));
+    },
+    admin_issue_trends: (args: Row) => {
+        const days = Number(args.p_days ?? 30);
+        const rows: Row[] = [];
+        const buckets = days > 31 ? 5 : Math.min(days, 9);
+        for (let i = buckets - 1; i >= 0; i -= 1) {
+            rows.push({ bucket_start: iso(-i * (days > 31 ? 7 : 1)), category: 'bug', status: 'open', issues: i % 3 === 0 ? 2 : 0 });
+            rows.push({ bucket_start: iso(-i * (days > 31 ? 7 : 1)), category: 'calendar', status: 'in_progress', issues: i === 2 ? 1 : 0 });
+            rows.push({ bucket_start: iso(-i * (days > 31 ? 7 : 1)), category: 'account', status: 'resolved', issues: i % 4 === 0 ? 1 : 0 });
+        }
+        return rows.filter((row) => Number(row.issues) > 0);
+    },
+    admin_data_used: () => [
+        { table_name: 'shopping_items', row_count: 412 },
+        { table_name: 'pantry_items', row_count: 188 },
+        { table_name: 'messages', row_count: 96 },
+        { table_name: 'events', row_count: 74 },
+        { table_name: 'people', row_count: 5 },
+        { table_name: 'households', row_count: 1 },
+        { table_name: 'app_errors', row_count: 0 },
+    ],
+    admin_database_size: () => 21_458_944,
+    touch_last_active: () => null,
     admin_audit: () => [
         {
             id: 1,

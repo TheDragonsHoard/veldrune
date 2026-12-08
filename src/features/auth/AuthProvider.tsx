@@ -49,6 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userId = session?.user.id;
     useEffect(() => (userId ? startSavingCache(userId) : undefined), [userId]);
 
+    // "Last active" for the platform dashboard: their own row, at most once a day,
+    // and a failed call changes nothing anyone can see.
+    useEffect(() => {
+        if (!userId) return;
+        void supabase.rpc('touch_last_active').then(
+            () => undefined,
+            () => undefined,
+        );
+    }, [userId]);
+
     const value = useMemo<AuthState>(
         () => ({ session, user: session?.user ?? null, loading, refreshUser }),
         [session, loading, refreshUser],

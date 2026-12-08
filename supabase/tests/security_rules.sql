@@ -510,6 +510,17 @@ begin
     select 'A Host reads no audit log', count(*) = 0 from admin_audit(null, 10);
   insert into results (test, passed)
     select 'A Host cannot see who is an admin', count(*) = 0 from platform_admins;
+  insert into results (test, passed)
+    select 'A Host reads no growth numbers', count(*) = 0 from admin_growth(30);
+  insert into results (test, passed)
+    select 'A Host reads no table counts', count(*) = 0 from admin_data_used();
+  insert into results (test, passed)
+    select 'A Host reads no database size', admin_database_size() is null;
+  perform touch_last_active();
+  insert into results (test, passed)
+    select 'A person can mark themselves active', last_active is not null from people where id = ana;
+  insert into results (test, passed)
+    select 'Being active does not touch anyone else', last_active is null from people where id = ben;
   begin
     insert into admin_audit_log (admin_user_id, action, target_kind, target_id, reason)
       values ('00000000-0000-4000-8000-00000000000a', 'probe', 'user', 'x', 'A reason long enough');
@@ -562,6 +573,12 @@ begin
     select 'A platform admin reads the support queue', count(*) >= 1 from admin_issues(null, null);
   insert into results (test, passed)
     select 'A platform admin reads the calendar view', count(*) >= 1 from admin_calendar();
+  insert into results (test, passed)
+    select 'A platform admin reads the growth numbers', count(*) >= 1 from admin_growth(30);
+  insert into results (test, passed)
+    select 'A platform admin reads every table''s count', count(*) >= 10 from admin_data_used();
+  insert into results (test, passed)
+    select 'A platform admin reads the database size', admin_database_size() > 0;
   perform admin_issue_set_status(admin_issue, 'in_progress', 'Looking into the total with the reporter');
   insert into results (test, passed)
     select 'An admin action is in the audit log', count(*) = 1 from admin_audit_log;
@@ -593,6 +610,12 @@ begin
   insert into results (test, passed)
     select 'Nobody signed out can insert a report',
            not has_table_privilege('anon', 'issues', 'insert');
+  insert into results (test, passed)
+    select 'Nobody signed out can read the aggregates',
+           not has_function_privilege('anon', 'admin_growth(integer)', 'execute');
+  insert into results (test, passed)
+    select 'Nobody signed out can mark activity',
+           not has_function_privilege('anon', 'touch_last_active()', 'execute');
   reset role;
 
   -- =====================================================================

@@ -1,34 +1,171 @@
-import { Link } from 'react-router-dom';
-import { Alert, Page, Spinner } from '../../components/ui';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Alert, Page, Spinner, Stat, StatStrip } from '../../components/ui';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { fetchAdminOverview } from './adminApi';
 import { AdminHiddenNote } from './AdminHiddenNote';
+import {
+    FeatureChart,
+    FeatureTable,
+    GrowthChart,
+    GrowthTable,
+    IssueCategoryChart,
+    IssueCategoryTable,
+    IssueStatusChart,
+    IssueStatusTable,
+    DataUsedTable,
+    ChartCard,
+} from './AdminCharts';
+import { fetchAdminAnalytics, fetchAdminOverview } from './adminApi';
+import {
+    RANGES,
+    featureRows,
+    growthIsEmpty,
+    growthRows,
+    issueBuckets,
+    issueCategoryRows,
+    parseRange,
+    rangeDays,
+    rangeSentence,
+    tableRows,
+} from './adminMath';
 
-/** What a platform admin sees first: the numbers, and who just arrived. */
+/**
+ * What a platform admin sees first: the service at a glance and how it is used.
+ * Every figure on this page is an aggregate from the database (counts, sums and
+ * date buckets); nothing here is a message, an event or a note.
+ */
 export function AdminOverviewPage() {
-    const { data, loading, error } = useAsyncData(['admin-overview'], fetchAdminOverview);
+    const [params, setParams] = useSearchParams();
+    const range = parseRange(params.get('days'));
+    const days = rangeDays(range);
 
-    if (loading && !data) return <Spinner size="lg" />;
-    if (error) return <Alert tone="error">{error}</Alert>;
-    if (!data) return null;
+    const overview = useAsyncData(['admin-overview'], fetchAdminOverview);
+    const analytics = useAsyncData(['admin-analytics', range], () => fetchAdminAnalytics(days), undefined, {
+        staleTime: 60_000,
+    });
 
-    const figures = [
-        { label: 'Accounts', value: data.accounts, to: '/admin/users' },
-        { label: 'Households', value: data.households, to: '/admin/households' },
-        { label: 'Open issues', value: data.open_issues, to: '/admin/issues?status=open' },
-        { label: 'Failed Google syncs, 24 h', value: data.failed_syncs, to: '/admin/integrations' },
-    ];
+    function chooseRange(key: string) {
+        const next = new URLSearchParams(params);
+        next.set('days', key);
+        setParams(next, { replace: true });
+    }
+
+    if (overview.loading && !overview.data) return <Spinner size="lg" />;
+    if (overview.error) return <Alert tone="error">{overview.error}</Alert>;
+    if (!overview.data) return null;
+
+    const data = overview.data;
+    const growth = analytics.data ? growthRows(analytics.data.growth) : [];
+    const features = analytics.data ? featureRows(analytics.data.features) : [];
+    const issueRows = analytics.data?.issueTrends ?? [];
+    const buckets = issueBuckets(issueRows);
+    const categories = issueCategoryRows(issueRows);
+    const tables = analytics.data ? tableRows(analytics.data.tables) : [];
 
     return (
-        <Page eyebrow="Admin" title="Overview" purpose="The service at a glance, without anyone's private content.">
-            <div className="admin-grid">
-                {figures.map((figure) => (
-                    <Link key={figure.label} className="admin-card admin-figure" to={figure.to}>
-                        <span className="admin-figure__value">{figure.value}</span>
-                        <span className="admin-figure__label">{figure.label}</span>
-                    </Link>
-                ))}
+        <Page
+            eyebrow="Admin"
+            title="Overview"
+            purpose="The service at a glance, without anyone's private content."
+            frame="wide"
+        >
+            <StatStrip>
+                <Stat label="Accounts" value={data.accounts} hint="Everyone with a sign-in" />
+                <Stat label="Households" value={data.households} hint="Not archived" />
+                <Stat
+                    label="Open issues"
+                    value={data.open_issues}
+                    hint={
+                        <Link className="link" to="/admin/issues?status=open">
+                            Open the queue
+                        </Link>
+                    }
+                />
+                <Stat label="Failed syncs, 24 h" value={data.failed_syncs} hint="Google Calendar" />
+            </StatStrip>
+
+            <div className="admin-range">
+                <div className="admin-chips" role="group" aria-label="Date range">
+                    {RANGES.map((choice) => (
+                        <button
+                            key={choice.key}
+                            type="button"
+                            className="admin-chip"
+                            aria-pressed={range === choice.key}
+                            onClick={() => chooseRange(choice.key)}
+                        >
+                            {choice.label}
+                        </button>
+                    ))}
+                </div>
+                <p className="muted admin-range__note">{rangeSentence(range)}</p>
             </div>
+
+            {analytics.error && <Alert tone="error">{analytics.error}</Alert>}
+            {analytics.loading && !analytics.data && <Spinner size="lg" />}
+
+            {analytics.data && (
+                <div className="admin-charts">
+                    <ChartCard
+                        title="Growth"
+                        note="Accounts and households in total, the households added each period, and how many people were active."
+                        wide
+                        empty={growthIsEmpty(analytics.data.growth)}
+                        emptyText="No accounts or activity in this window yet."
+                        table={<GrowthTable rows={growth} />}
+                    >
+                        <GrowthChart rows={growth} />
+                    </ChartCard>
+
+                    <ChartCard
+                        title="What people use"
+                        note="How many records each part of Veldrune holds in this window, and how many households use it."
+                        wide
+                        empty={features.length === 0}
+                        emptyText="Nothing has been added in this window."
+                        table={<FeatureTable rows={features} />}
+                    >
+                        <div className="admin-chart__split">
+                            <div>
+                                <h3 className="admin-chart__subtitle">Records</h3>
+                                <FeatureChart rows={features} metric="records" />
+                            </div>
+                            <div>
+                                <h3 className="admin-chart__subtitle">Households using it</h3>
+                                <FeatureChart rows={features} metric="households" />
+                            </div>
+                        </div>
+                    </ChartCard>
+
+                    <ChartCard
+                        title="Support reports over time"
+                        note="Reports filed each period, stacked by whether they are open, being worked on, or resolved."
+                        empty={buckets.length === 0}
+                        emptyText="No reports in this window."
+                        table={<IssueStatusTable buckets={buckets} />}
+                    >
+                        <IssueStatusChart buckets={buckets} />
+                    </ChartCard>
+
+                    <ChartCard
+                        title="Support reports by category"
+                        note="What reports are about in this window. People pick a category when they report."
+                        empty={categories.length === 0}
+                        emptyText="No reports in this window."
+                        table={<IssueCategoryTable rows={categories} />}
+                    >
+                        <IssueCategoryChart rows={categories} />
+                    </ChartCard>
+
+                    <ChartCard
+                        title="What the database holds"
+                        note="Rows per table and the project's size, counted by Postgres. This is always the whole database, not the chosen window."
+                        wide
+                        table={<DataUsedTable rows={tables} databaseSize={analytics.data.databaseSize} />}
+                    >
+                        <DataUsedTable rows={tables} databaseSize={analytics.data.databaseSize} />
+                    </ChartCard>
+                </div>
+            )}
 
             <section className="admin-section">
                 <h2 className="admin-section__title">Recent sign-ups</h2>
@@ -39,11 +176,30 @@ export function AdminOverviewPage() {
                         {data.recent_signups.map((signup) => (
                             <li key={signup.email} className="admin-row">
                                 <span className="admin-row__main">{signup.email}</span>
-                                <span className="admin-row__meta muted">{new Date(signup.created_at).toLocaleDateString()}</span>
+                                <span className="admin-row__meta muted">
+                                    {new Date(signup.created_at).toLocaleDateString()}
+                                </span>
                             </li>
                         ))}
                     </ul>
                 )}
+            </section>
+
+            <section className="admin-section">
+                <h2 className="admin-section__title">Storage and egress</h2>
+                <p className="muted">
+                    Supabase measures storage, bandwidth and egress for the project; this dashboard deliberately does not
+                    copy those numbers.{' '}
+                    <a
+                        className="link"
+                        href="https://supabase.com/dashboard/project/_/settings/usage"
+                        target="_blank"
+                        rel="noreferrer"
+                    >
+                        Open the usage page in Supabase
+                    </a>
+                    .
+                </p>
             </section>
 
             <AdminHiddenNote />

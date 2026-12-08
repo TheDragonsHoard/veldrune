@@ -89,6 +89,118 @@
     color: var(--color-text-muted);
 }
 
+.admin-range {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+    margin: var(--space-4) 0 var(--space-5);
+}
+
+.admin-range__note {
+    margin: 0;
+    font-size: var(--text-sm);
+}
+
+.admin-charts {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.admin-chart {
+    margin: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    min-width: 0;
+}
+
+.admin-chart__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+}
+
+.admin-chart__title {
+    margin: 0;
+    font-size: var(--text-lg);
+}
+
+.admin-chart__note {
+    margin: var(--space-1) 0 var(--space-3);
+    max-width: 68ch;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.admin-chart__body {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.admin-chart__split {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: 1fr;
+}
+
+.admin-chart__subtitle {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    color: var(--color-text-muted);
+}
+
+@media (min-width: 900px) {
+    .admin-chart__split {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.admin-chart__figures {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.admin-data-table caption {
+    padding-bottom: var(--space-2);
+    text-align: left;
+    color: var(--color-text-muted);
+}
+
+.admin-chart__figures strong {
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Recharts writes SVG text in its own fill; point it at the theme */
+.admin-chart .recharts-text {
+    fill: var(--color-text-muted);
+}
+
+.admin-chart .recharts-legend-item-text {
+    color: var(--color-text) !important;
+}
+
+.admin-chart .recharts-default-tooltip {
+    color: var(--color-text) !important;
+}
+
+@media (min-width: 1100px) {
+    .admin-charts {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+    }
+
+    .admin-chart--wide {
+        grid-column: 1 / -1;
+    }
+}
+
 .admin-section {
     margin-top: var(--space-5);
 }
@@ -96,6 +208,55 @@
 .admin-section__title {
     font-size: var(--text-lg);
     margin-bottom: var(--space-2);
+}
+
+/* On a phone a table of figures is a stack of cards: each row keeps its labels */
+@media (max-width: 600px) {
+    .admin-data-table thead {
+        display: none;
+    }
+
+    .admin-data-table caption {
+        display: block;
+        width: 100%;
+        text-align: left;
+    }
+
+    .admin-data-table,
+    .admin-data-table tbody,
+    .admin-data-table tr,
+    .admin-data-table th,
+    .admin-data-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .admin-data-table tr {
+        margin-bottom: var(--space-2);
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--color-line);
+        border-radius: var(--radius-md);
+    }
+
+    .admin-data-table th[scope='row'] {
+        padding: 0 0 var(--space-1);
+        border: 0;
+        font-weight: var(--weight-semibold);
+    }
+
+    .admin-data-table td {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: 2px 0;
+        border: 0;
+        text-align: left;
+    }
+
+    .admin-data-table td::before {
+        content: attr(data-label);
+        color: var(--color-text-muted);
+    }
 }
 
 .admin-filters {

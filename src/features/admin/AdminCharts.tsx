@@ -1,0 +1,366 @@
+import { useState, type ReactNode } from 'react';
+import {
+    Bar,
+    BarChart,
+    CartesianGrid,
+    ComposedChart,
+    Legend,
+    Line,
+    ResponsiveContainer,
+    Tooltip,
+    XAxis,
+    YAxis,
+} from 'recharts';
+import { Ledger } from '../../components/ui';
+import { formatCount, formatBytes, type GrowthRow, type IssueBucket } from './adminMath';
+
+/*
+  The overview's charts (admin_analytics_phase11). Recharts draws them; every
+  colour, font size and line is a token, so light, dark, all twelve palettes and
+  the contrast levels work without a second set of chart colours. Each figure
+  offers the same numbers as a table, since an SVG is not readable to everyone.
+*/
+
+const axisTick = { fill: 'var(--color-text-muted)', fontSize: 12 } as const;
+const axisLine = { stroke: 'var(--color-line)' } as const;
+
+const tooltipStyle = {
+    background: 'var(--color-surface)',
+    border: '1px solid var(--color-line)',
+    borderRadius: 'var(--radius-md)',
+    color: 'var(--color-text)',
+    fontSize: 12,
+} as const;
+
+const legendStyle = { fontSize: 12, color: 'var(--color-text)' } as const;
+
+interface ChartCardProps {
+    title: string;
+    note: string;
+    /** The accessible table, swapped in by "Show as table". */
+    table: ReactNode;
+    empty?: boolean;
+    emptyText?: string;
+    wide?: boolean;
+    children: ReactNode;
+}
+
+function ChartCard({ title, note, table, empty = false, emptyText, wide = false, children }: ChartCardProps) {
+    const [asTable, setAsTable] = useState(false);
+    const id = `admin-chart-${title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`;
+
+    return (
+        <figure className={wide ? 'admin-chart admin-chart--wide' : 'admin-chart'} aria-labelledby={`${id}-title`}>
+            <div className="admin-chart__head">
+                <div>
+                    <h2 className="admin-chart__title" id={`${id}-title`}>
+                        {title}
+                    </h2>
+                    <p className="admin-chart__note">{note}</p>
+                </div>
+                {!empty && (
+                    <button
+                        type="button"
+                        className="text-button"
+                        aria-controls={`${id}-body`}
+                        aria-expanded={asTable}
+                        onClick={() => setAsTable((value) => !value)}
+                    >
+                        {asTable ? 'Show chart' : 'Show as table'}
+                    </button>
+                )}
+            </div>
+
+            <div className="admin-chart__body" id={`${id}-body`}>
+                {empty ? <p className="empty-line">{emptyText ?? 'Nothing to chart yet.'}</p> : asTable ? table : children}
+            </div>
+        </figure>
+    );
+}
+
+/** Cumulative accounts and households, new households, and the people active each bucket. */
+export function GrowthChart({ rows }: { rows: GrowthRow[] }) {
+    return (
+        <ResponsiveContainer width="100%" height={290}>
+            <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: -12 }} accessibilityLayer>
+                <CartesianGrid stroke="var(--color-line)" vertical={false} />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={axisLine} minTickGap={16} />
+                <YAxis
+                    yAxisId="totals"
+                    tick={axisTick}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                    domain={[0, 'auto']}
+                    width={40}
+                />
+                <YAxis
+                    yAxisId="weekly"
+                    orientation="right"
+                    tick={axisTick}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                    domain={[0, 'auto']}
+                    width={36}
+                />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Legend wrapperStyle={legendStyle} />
+                <Bar
+                    yAxisId="weekly"
+                    dataKey="newHouseholds"
+                    name="New households"
+                    fill="var(--chart-3)"
+                    radius={[3, 3, 0, 0]}
+                    barSize={12}
+                />
+                <Line
+                    yAxisId="totals"
+                    type="monotone"
+                    dataKey="accounts"
+                    name="Accounts"
+                    stroke="var(--chart-1)"
+                    strokeWidth={2}
+                    dot={false}
+                />
+                <Line
+                    yAxisId="totals"
+                    type="monotone"
+                    dataKey="households"
+                    name="Households"
+                    stroke="var(--chart-2)"
+                    strokeWidth={2}
+                    dot={false}
+                />
+                <Line
+                    yAxisId="weekly"
+                    type="monotone"
+                    dataKey="activeUsers"
+                    name="Active people"
+                    stroke="var(--chart-1)"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                    dot={false}
+                />
+            </ComposedChart>
+        </ResponsiveContainer>
+    );
+}
+
+/**
+ * Records or households per feature, biggest first. One measure per chart: on a
+ * shared axis the household count is a sliver beside a busy feature, so the
+ * card shows the two side by side and each chart keeps its own scale.
+ */
+export function FeatureChart({
+    rows,
+    metric,
+}: {
+    rows: { label: string; records: number; households: number }[];
+    metric: 'records' | 'households';
+}) {
+    return (
+        <ResponsiveContainer width="100%" height={Math.max(240, rows.length * 34)}>
+            <BarChart
+                data={rows}
+                layout="vertical"
+                margin={{ top: 4, right: 12, bottom: 0, left: 4 }}
+                accessibilityLayer
+            >
+                <CartesianGrid stroke="var(--color-line)" horizontal={false} />
+                <XAxis type="number" tick={axisTick} tickLine={false} axisLine={axisLine} allowDecimals={false} />
+                <YAxis
+                    type="category"
+                    dataKey="label"
+                    tick={axisTick}
+                    tickLine={false}
+                    axisLine={false}
+                    width={132}
+                />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Bar
+                    dataKey={metric}
+                    name={metric === 'records' ? 'Records' : 'Households'}
+                    fill={metric === 'records' ? 'var(--chart-1)' : 'var(--chart-2)'}
+                    barSize={10}
+                    radius={[0, 3, 3, 0]}
+                />
+            </BarChart>
+        </ResponsiveContainer>
+    );
+}
+
+/** Support reports per bucket, stacked by status. */
+export function IssueStatusChart({ buckets }: { buckets: IssueBucket[] }) {
+    return (
+        <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={buckets} margin={{ top: 8, right: 4, bottom: 0, left: -16 }} accessibilityLayer>
+                <CartesianGrid stroke="var(--color-line)" vertical={false} />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={axisLine} minTickGap={12} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={36} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Legend wrapperStyle={legendStyle} />
+                <Bar dataKey="open" stackId="issues" name="Open" fill="var(--chart-1)" />
+                <Bar dataKey="in_progress" stackId="issues" name="In progress" fill="var(--chart-2)" />
+                <Bar dataKey="resolved" stackId="issues" name="Resolved" fill="var(--chart-3)" radius={[3, 3, 0, 0]} />
+            </BarChart>
+        </ResponsiveContainer>
+    );
+}
+
+/** Support reports per category in the chosen window. */
+export function IssueCategoryChart({ rows }: { rows: { label: string; issues: number }[] }) {
+    return (
+        <ResponsiveContainer width="100%" height={Math.max(200, rows.length * 44)}>
+            <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }} accessibilityLayer>
+                <CartesianGrid stroke="var(--color-line)" horizontal={false} />
+                <XAxis type="number" tick={axisTick} tickLine={false} axisLine={axisLine} allowDecimals={false} />
+                <YAxis type="category" dataKey="label" tick={axisTick} tickLine={false} axisLine={false} width={150} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Bar dataKey="issues" name="Reports" fill="var(--chart-1)" barSize={12} radius={[0, 3, 3, 0]} />
+            </BarChart>
+        </ResponsiveContainer>
+    );
+}
+
+/** The same numbers behind each chart, for screen readers, print and small screens. */
+export function GrowthTable({ rows }: { rows: GrowthRow[] }) {
+    return (
+        <Ledger
+            columns={[
+                { key: 'bucket', label: 'Period' },
+                { key: 'accounts', label: 'Accounts', numeric: true },
+                { key: 'households', label: 'Households', numeric: true },
+                { key: 'new', label: 'New households', numeric: true },
+                { key: 'active', label: 'Active people', numeric: true },
+            ]}
+            caption="Accounts, households and active people by period"
+        >
+            {rows.map((row) => (
+                <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td className="ledger__num" data-label="Accounts">
+                        {formatCount(row.accounts)}
+                    </td>
+                    <td className="ledger__num" data-label="Households">
+                        {formatCount(row.households)}
+                    </td>
+                    <td className="ledger__num" data-label="New households">
+                        {formatCount(row.newHouseholds)}
+                    </td>
+                    <td className="ledger__num" data-label="Active people">
+                        {formatCount(row.activeUsers)}
+                    </td>
+                </tr>
+            ))}
+        </Ledger>
+    );
+}
+
+export function FeatureTable({ rows }: { rows: { label: string; records: number; households: number }[] }) {
+    return (
+        <Ledger
+            columns={[
+                { key: 'feature', label: 'Feature' },
+                { key: 'records', label: 'Records', numeric: true },
+                { key: 'households', label: 'Households', numeric: true },
+            ]}
+            caption="Records and households by feature"
+        >
+            {rows.map((row) => (
+                <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td className="ledger__num" data-label="Records">
+                        {formatCount(row.records)}
+                    </td>
+                    <td className="ledger__num" data-label="Households">
+                        {formatCount(row.households)}
+                    </td>
+                </tr>
+            ))}
+        </Ledger>
+    );
+}
+
+export function IssueStatusTable({ buckets }: { buckets: IssueBucket[] }) {
+    return (
+        <Ledger
+            columns={[
+                { key: 'bucket', label: 'Period' },
+                { key: 'open', label: 'Open', numeric: true },
+                { key: 'progress', label: 'In progress', numeric: true },
+                { key: 'resolved', label: 'Resolved', numeric: true },
+            ]}
+            caption="Support reports by period and status"
+        >
+            {buckets.map((bucket) => (
+                <tr key={bucket.label}>
+                    <th scope="row">{bucket.label}</th>
+                    <td className="ledger__num" data-label="Open">
+                        {formatCount(bucket.open)}
+                    </td>
+                    <td className="ledger__num" data-label="In progress">
+                        {formatCount(bucket.in_progress)}
+                    </td>
+                    <td className="ledger__num" data-label="Resolved">
+                        {formatCount(bucket.resolved)}
+                    </td>
+                </tr>
+            ))}
+        </Ledger>
+    );
+}
+
+export function IssueCategoryTable({ rows }: { rows: { label: string; issues: number }[] }) {
+    return (
+        <Ledger
+            columns={[
+                { key: 'category', label: 'Category' },
+                { key: 'issues', label: 'Reports', numeric: true },
+            ]}
+            caption="Support reports by category"
+        >
+            {rows.map((row) => (
+                <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td className="ledger__num" data-label="Reports">
+                        {formatCount(row.issues)}
+                    </td>
+                </tr>
+            ))}
+        </Ledger>
+    );
+}
+
+/** What the database holds: rows per table, and its size as Postgres reports it. */
+export function DataUsedTable({ rows, databaseSize }: { rows: { table: string; rows: number }[]; databaseSize: number | null }) {
+    const totalRows = rows.reduce((sum, row) => sum + row.rows, 0);
+
+    return (
+        <>
+            <p className="admin-chart__figures">
+                <strong>{formatCount(rows.length)}</strong> tables ·{' '}
+                <strong>{formatCount(totalRows)}</strong> rows · <strong>{formatBytes(databaseSize)}</strong> on disk
+            </p>
+            <Ledger
+                columns={[
+                    { key: 'table', label: 'Table' },
+                    { key: 'rows', label: 'Rows', numeric: true },
+                ]}
+                caption="Rows in each table, biggest first"
+                className="admin-data-table"
+            >
+                {rows.map((row) => (
+                    <tr key={row.table}>
+                        <th scope="row">{row.table}</th>
+                        <td className="ledger__num" data-label="Rows">
+                            {formatCount(row.rows)}
+                        </td>
+                    </tr>
+                ))}
+            </Ledger>
+        </>
+    );
+}
+
+export { ChartCard };

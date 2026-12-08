@@ -44,12 +44,36 @@ the browser: `/admin`, every `admin_*` function and the `platform_admins` select
 
 | Page | Route | Reads | Writes |
 | --- | --- | --- | --- |
-| Overview | `/admin` | `admin_overview()` | — |
+| Overview | `/admin` | `admin_overview()`, `admin_growth`, `admin_feature_use`, `admin_issue_trends`, `admin_data_used`, `admin_database_size` | — |
 | Users | `/admin/users` | `admin_users(search, status)` | `admin-actions` (disable, enable, resend sign-up) |
 | Households | `/admin/households` | `admin_households`, `admin_household_members`, `admin_household_roles` | `admin_member_remove`, `admin_member_role`, `admin_household_rename`, `admin_household_archive` |
 | Issues | `/admin/issues` | `admin_issues`, `admin_issue_events` | `admin_issue_set_status`, `admin_issue_note`, `admin_issue_reply` |
 | Integrations | `/admin/integrations` | `admin_calendar()` | `admin_calendar_resync`, `admin_calendar_disconnect` |
 | Audit log | `/admin/audit` | `admin_audit(search)` | — (append-only) |
+
+## The overview and its charts
+
+Every chart is an aggregate computed in the database; nothing on the page is a message, an event or a note.
+Recharts 3.11.0 draws them, in the lazy `/admin` chunk only, with `--chart-*` and theme tokens so every palette,
+light and dark, and every contrast level work.
+
+| Chart | Function | What it counts |
+| --- | --- | --- |
+| Growth | `admin_growth(days)` | Accounts and households in total, households added per bucket, and people active per bucket |
+| What people use | `admin_feature_use(days)` | Records and distinct households per feature, in two charts so each keeps its own scale |
+| Support over time | `admin_issue_trends(days)` | Reports per bucket, stacked by status |
+| Support by category | `admin_issue_trends(days)` | Reports per category in the window |
+| What the database holds | `admin_data_used()`, `admin_database_size()` | Rows per public table and `pg_database_size` |
+
+- The range picker (7, 30, 90 days or all time) lives in `?days=`, and the database buckets by day up to 31 days and
+  by week after that (UTC, since this is about the service rather than a household's time zone).
+- Each chart has a title, one plain-language sentence, the same numbers as a table (`Show as table`) and an empty
+  state. Data-used is always the whole database, whatever the window.
+- Weekly active people come from `people.last_active`, which `touch_last_active()` writes at most once a day when a
+  signed-in person opens the app (their own row; nothing else).
+- Report categories (`issues.category`): `bug`, `account`, `calendar`, `billing`, `data`, `other`. Reports filed
+  before the category existed are `other`.
+- Storage and egress are measured in Supabase, so the page links to the usage dashboard instead of copying them.
 
 ## The audit log
 
@@ -99,6 +123,12 @@ select has_table_privilege('authenticated', 'admin_audit_log', 'delete');   -- f
 
 -- 4. A reply reaches the reporter.
 select kind, title from notifications where kind = 'issue_reply' order by created_at desc limit 5;
+
+-- 5. The aggregates answer only an admin.
+select count(*) from admin_growth(30);        -- 0 unless signed in as an admin
+select count(*) from admin_data_used();       -- 0 unless signed in as an admin
+select admin_database_size();                 -- null unless signed in as an admin
+select has_function_privilege('anon', 'admin_growth(integer)', 'execute');   -- false
 ```
 
 `npm run test:security` covers all of this with real claims: a Host is not an admin, a Host reads no admin rows and

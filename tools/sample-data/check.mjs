@@ -109,7 +109,8 @@ const ALL_PAGES = [
     // Your side of the support queue, and the platform admin dashboard (its own shell).
     // The stand-in answers is_platform_admin with true so these pages can be checked.
     ['Report a problem', '/account/reports', '.admin-list'],
-    ['Admin overview', '/admin', '.admin-figure'],
+    ['Admin overview', '/admin', '.admin-chart'],
+    ['Admin overview (all time)', '/admin?days=all', '.admin-chart'],
     ['Admin as a non-admin', '/admin?notadmin=1', '.admin-denied'],
     ['Admin users', '/admin/users', '.admin-card'],
     ['Admin households', '/admin/households', '.admin-card'],

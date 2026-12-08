@@ -60,6 +60,7 @@ export interface AdminIssue {
     id: string;
     title: string;
     description: string;
+    category: string;
     status: 'open' | 'in_progress' | 'resolved';
     created_at: string;
     updated_at: string;
@@ -188,6 +189,68 @@ export async function fetchAdminCalendar(): Promise<AdminCalendarRow[]> {
     const { data, error } = await supabase.rpc('admin_calendar');
     if (error) throw error;
     return (data ?? []) as AdminCalendarRow[];
+}
+
+/* ---- the overview's aggregates (admin_analytics_phase11, Dec 8, 2026) ----
+   Counts, sums and time buckets only, computed in the database. No row here is
+   a message, an event or a note. */
+
+export interface AdminGrowthPoint {
+    bucket_start: string;
+    new_users: number;
+    total_users: number;
+    new_households: number;
+    total_households: number;
+    active_users: number;
+}
+
+export interface AdminFeatureRow {
+    feature: string;
+    label: string;
+    records: number;
+    households: number;
+}
+
+export interface AdminIssueTrendPoint {
+    bucket_start: string;
+    category: string;
+    status: 'open' | 'in_progress' | 'resolved';
+    issues: number;
+}
+
+export interface AdminTableCount {
+    table_name: string;
+    row_count: number;
+}
+
+export interface AdminAnalytics {
+    growth: AdminGrowthPoint[];
+    features: AdminFeatureRow[];
+    issueTrends: AdminIssueTrendPoint[];
+    tables: AdminTableCount[];
+    databaseSize: number | null;
+}
+
+/** Every chart on the overview, from the five aggregate functions in one go. */
+export async function fetchAdminAnalytics(days: number | null): Promise<AdminAnalytics> {
+    const p_days = days ?? undefined;
+    const [growth, features, issueTrends, tables, size] = await Promise.all([
+        supabase.rpc('admin_growth', { p_days }),
+        supabase.rpc('admin_feature_use', { p_days }),
+        supabase.rpc('admin_issue_trends', { p_days }),
+        supabase.rpc('admin_data_used'),
+        supabase.rpc('admin_database_size'),
+    ]);
+    const failure = [growth, features, issueTrends, tables, size].find((answer) => answer.error)?.error;
+    if (failure) throw failure;
+    return {
+        growth: growth.data ?? [],
+        features: features.data ?? [],
+        // Postgres returns text; the function only ever writes these three.
+        issueTrends: (issueTrends.data ?? []) as AdminIssueTrendPoint[],
+        tables: tables.data ?? [],
+        databaseSize: size.data ?? null,
+    };
 }
 
 export async function fetchAdminAudit(search: string): Promise<AdminAuditRow[]> {

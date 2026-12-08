@@ -8,7 +8,6 @@ import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { AdFilterBar } from './AdFilterBar';
 import { AdShelf, type AdCardData, type AdQuickItem } from './AdShelf';
-import { adLinks } from './adLinks';
 import { placesWithSales } from './adPlaces';
 import { FLYER_PAGE, FlyerSaleGroups } from './FlyerSaleGroups';
 import { groupFlyerSales } from './flyerGroups';
@@ -90,10 +89,6 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
 
     // The stores the household shops now (Our stores), not every one it has had
     const following = useMemo(() => stores.filter((s) => s.following), [stores]);
-    const links = useMemo(
-        () => adLinks(following.map((s) => s.name)).filter((l) => l.name !== 'Kroger' || !data?.locationId),
-        [following, data?.locationId],
-    );
     const krogerStore = following.find((s) => /kroger/i.test(s.name)) ?? stores.find((s) => /kroger/i.test(s.name)) ?? null;
 
     // The flyer sales, one block per store the household follows (flyerGroups.ts)
@@ -375,7 +370,13 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                         <p className="empty-line">Nothing on sale matches that.</p>
                     )}
 
-                    <FlyerSaleGroups householdId={householdId} id="ad-flyers" groups={saleFlyers} shown={flyerLimit} />
+                    <FlyerSaleGroups
+                        householdId={householdId}
+                        id="ad-flyers"
+                        groups={saleFlyers}
+                        shown={flyerLimit}
+                        variant="cards"
+                    />
 
                     {saleTotal > 0 ? (
                         <div className="ad-more">
@@ -395,28 +396,6 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
             )}
 
             <FlyersSection householdId={householdId} stores={stores} showItems={false} />
-
-            <section className="section" aria-labelledby="ad-links">
-                <div className="section-head">
-                    <h2 className="section-head__title" id="ad-links">
-                        Other stores' ads
-                    </h2>
-                </div>
-                <p className="section__note">Walmart and Aldi don't share their prices with apps like Veldrune, so these open each store's own ad.</p>
-                <RowList label="Other stores' ads">
-                    {links.map((l) => (
-                        <Row
-                            key={l.name}
-                            title={
-                                <a className="link" href={l.url} target="_blank" rel="noopener noreferrer">
-                                    {l.name} <ExternalLinkIcon />
-                                </a>
-                            }
-                            meta={l.note ?? undefined}
-                        />
-                    ))}
-                </RowList>
-            </section>
         </Page>
     );
 }

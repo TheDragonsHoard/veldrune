@@ -23,6 +23,7 @@ const REVEALED = [
     'features/shopping/ShoppingPage.tsx',
     'features/shopping/deals/AdShelf.tsx',
     'features/shopping/deals/DealsPanel.tsx',
+    'features/shopping/deals/FlyerSaleGroups.tsx',
     'features/shopping/deals/FlyersSection.tsx',
     'features/shopping/deals/WeeklyAdPanel.tsx',
 ];

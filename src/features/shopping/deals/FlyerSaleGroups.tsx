@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import { Button, RowList } from '../../../components/ui';
+import { revealRow } from '../../../lib/listReveal';
+import { formatCents } from '../money';
+import type { Store } from '../shoppingApi';
+import { useAddFlyerItem } from './flyerAdd';
+import type { FlyerItem } from './flippApi';
 import { FlyerRow } from './FlyersSection';
 import { flyerDates } from './flyerText';
 import type { FlyerGroup } from './flyerGroups';
@@ -19,6 +24,11 @@ interface Props {
      * this and Kroger's list together, so there is one Show more and one count.
      */
     shown?: number;
+    /**
+     * Cards show each price as a picture tile (the Weekly ad tab, Dec 8, 2026);
+     * rows keep the ruled list the Deals tab reads beside its watched deals.
+     */
+    variant?: 'rows' | 'cards';
 }
 
 /**
@@ -30,7 +40,14 @@ interface Props {
  * flyer dates sit in its heading, and Add to list files the item under that
  * store.
  */
-export function FlyerSaleGroups({ householdId, groups, id, pageSize = FLYER_PAGE, shown: controlled }: Props) {
+export function FlyerSaleGroups({
+    householdId,
+    groups,
+    id,
+    pageSize = FLYER_PAGE,
+    shown: controlled,
+    variant = 'rows',
+}: Props) {
     const [step, setStep] = useState(1);
     const shown = controlled ?? step * pageSize;
     /** Paged here, or stepped by the page that lists this beside its own rows. */
@@ -60,17 +77,31 @@ export function FlyerSaleGroups({ householdId, groups, id, pageSize = FLYER_PAGE
                         {group.store.name}
                         {flyerDates(group.flyer) && <span className="deal-place__branch">{flyerDates(group.flyer)}</span>}
                     </h3>
-                    <RowList label={`On sale at ${group.store.name}`}>
-                        {group.items.slice(0, shown).map((item) => (
-                            <FlyerRow
-                                key={item.itemId}
-                                householdId={householdId}
-                                item={item}
-                                merchant={group.flyer.merchant}
-                                store={group.store}
-                            />
-                        ))}
-                    </RowList>
+                    {variant === 'cards' ? (
+                        <ul className="ad-items" aria-label={`On sale at ${group.store.name}`}>
+                            {group.items.slice(0, shown).map((item) => (
+                                <FlyerCard
+                                    key={item.itemId}
+                                    householdId={householdId}
+                                    item={item}
+                                    merchant={group.flyer.merchant}
+                                    store={group.store}
+                                />
+                            ))}
+                        </ul>
+                    ) : (
+                        <RowList label={`On sale at ${group.store.name}`}>
+                            {group.items.slice(0, shown).map((item) => (
+                                <FlyerRow
+                                    key={item.itemId}
+                                    householdId={householdId}
+                                    item={item}
+                                    merchant={group.flyer.merchant}
+                                    store={group.store}
+                                />
+                            ))}
+                        </RowList>
+                    )}
                     {paged && group.items.length > shown && (
                         <p className="section__note">
                             Showing {shown} of {group.items.length}
@@ -86,5 +117,38 @@ export function FlyerSaleGroups({ householdId, groups, id, pageSize = FLYER_PAGE
                 </div>
             )}
         </section>
+    );
+}
+
+/**
+ * One flyer price as a picture card, the way the Weekly ad's own ads are shown
+ * (Dec 8, 2026): the cutout, the name, the price, and Add to list.
+ */
+function FlyerCard({
+    householdId,
+    item,
+    merchant,
+    store,
+}: {
+    householdId: string;
+    item: FlyerItem;
+    merchant: string;
+    store: Store | null;
+}) {
+    const { busy, added, error, add } = useAddFlyerItem(householdId, item, merchant, store);
+
+    return (
+        <li ref={revealRow} className="ad-item">
+            <div className="ad-item__art">
+                {item.imageUrl && <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+            </div>
+            <p className="ad-item__name">{item.name}</p>
+            {item.brand && <p className="ad-item__brand">{item.brand}</p>}
+            <p className="ad-item__price">{formatCents(item.priceCents)}</p>
+            {error && <p className="field__error">{error}</p>}
+            <Button size="sm" variant="secondary" fullWidth onClick={() => void add()} loading={busy} disabled={added}>
+                {added ? 'On the list' : 'Add to list'}
+            </Button>
+        </li>
     );
 }

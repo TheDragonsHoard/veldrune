@@ -8,7 +8,7 @@ request; the three that need this PC are marked.
 | --- | --- | --- | --- |
 | 1 | Types | `npx tsc -b` | no errors |
 | 2 | Lint | `npm run lint` | zero problems |
-| 3 | Unit tests | `npm test` | every file passes (752 in 56 files on Dec 8, 2026) |
+| 3 | Unit tests | `npm test` | every file passes (751 in 55 files on Dec 8, 2026) |
 | 4 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
 | 5 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI (Deno is not installed on this PC) |
 | 6 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white |

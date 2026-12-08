@@ -5,7 +5,7 @@ import { getErrorMessage } from '../../../lib/auth';
 import { revealRow } from '../../../lib/listReveal';
 import { useAccess } from '../../members';
 import { formatCents } from '../money';
-import { addShoppingItem, type Store } from '../shoppingApi';
+import { type Store } from '../shoppingApi';
 import {
     refreshFlyers,
     requestFlippStore,
@@ -16,6 +16,7 @@ import {
     type Flyer,
     type FlyerItem,
 } from './flippApi';
+import { useAddFlyerItem } from './flyerAdd';
 import { flyerDates } from './flyerText';
 import { storeForMerchant } from './storeMatch';
 
@@ -439,28 +440,7 @@ export function FlyerRow({
     merchant: string;
     store: Store | null;
 }) {
-    const [busy, setBusy] = useState(false);
-    const [added, setAdded] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    async function add() {
-        setBusy(true);
-        setError(null);
-        try {
-            await addShoppingItem({
-                householdId,
-                name: item.name,
-                quantity: null,
-                notes: `On sale: ${formatCents(item.priceCents)}${merchant ? ` at ${merchant}` : ''} (flyer)`,
-                storeId: store?.id ?? null,
-            });
-            setAdded(true);
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setBusy(false);
-        }
-    }
+    const { busy, added, error, add } = useAddFlyerItem(householdId, item, merchant, store);
 
     const meta = [item.brand, error ? <span className="field__error">{error}</span> : null].filter(Boolean);
 

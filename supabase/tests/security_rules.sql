@@ -51,6 +51,8 @@ declare
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   broadcast_count integer;
+  probe_invitation uuid;
+  probe_role uuid;
   bits text;
   failed text;
 begin
@@ -693,6 +695,109 @@ begin
   insert into results (test, passed)
     select 'Everyone with a sign-in hears the notice', count(*) >= 1
       from notifications where kind = 'support_broadcast' and person_id = ana;
+  reset role;
+
+  -- ---------- Account actions (admin_accounts_phase14, Dec 8, 2026) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The data download says the email-notice choice', (export_my_data()->>'email_notices') = 'true';
+  insert into results (test, passed)
+    select 'The data download keeps the support replies', jsonb_array_length(export_my_data()->'support') >= 1;
+  -- A disposable role, so changing its permissions can't affect the built-in roles later in this run.
+  reset role;
+  insert into household_roles (household_id, name, permissions)
+    values (hid, 'Support test role', array['manage_calendar', 'manage_members'])
+    returning id into probe_role;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  probe_invitation := invite_member(hid, 'cousin@example.com', probe_role);
+  insert into results (test, passed)
+    select 'A Host reads no invitation queue', count(*) = 0 from admin_invitations(hid);
+  insert into results (test, passed)
+    select 'A Host reads no role permissions', admin_role_permissions(probe_role) = '{}';
+  insert into results (test, passed)
+    select 'A Host has no timeline for someone', count(*) = 0 from admin_user_timeline('00000000-0000-4000-8000-00000000000b');
+  begin
+    perform admin_cancel_invitation(probe_invitation, 'Trying to cancel an invitation as a Host');
+    insert into results (test, passed) values ('A Host cannot cancel an invitation', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot cancel an invitation', true);
+  end;
+  begin
+    perform admin_set_role_permissions(probe_role, array['manage_calendar'], 'Trying to change a role as a Host');
+    insert into results (test, passed) values ('A Host cannot change role permissions from the dashboard', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot change role permissions from the dashboard', true);
+  end;
+  begin
+    perform admin_close_account('00000000-0000-4000-8000-00000000000b', 'Trying to close an account as a Host');
+    insert into results (test, passed) values ('A Host cannot close someone else''s account', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot close someone else''s account', true);
+  end;
+  begin
+    perform admin_reset_schedules(hid, true, false, false, 'Trying to reset a schedule as a Host');
+    insert into results (test, passed) values ('A Host cannot reset a household''s schedules', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot reset a household''s schedules', true);
+  end;
+  begin
+    perform admin_export_user('00000000-0000-4000-8000-00000000000a', 'Trying to export an account as a Host');
+    insert into results (test, passed) values ('A Host cannot export an account', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot export an account', true);
+  end;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin reads the invitation queue', count(*) >= 1 from admin_invitations(hid);
+  perform admin_cancel_invitation(probe_invitation, 'Cancelling the test invitation for the run');
+  insert into results (test, passed)
+    select 'A cancelled invitation leaves the queue', count(*) = 0 from admin_invitations(hid) where id = probe_invitation;
+  insert into results (test, passed)
+    select 'An invitation cancellation is in the audit log', count(*) = 1
+      from admin_audit_log where action = 'household.invitation.cancel';
+  insert into results (test, passed)
+    select 'A platform admin reads a role''s permissions', cardinality(admin_role_permissions(probe_role)) >= 1;
+  perform admin_set_role_permissions(probe_role, array['manage_calendar'], 'Narrowing the test role for the run');
+  insert into results (test, passed)
+    select 'A role change is kept and logged',
+           admin_role_permissions(probe_role) = array['manage_calendar']
+       and exists (select 1 from admin_audit_log where action = 'household.role.permissions');
+  insert into results (test, passed)
+    select 'A platform admin sees a schedule preview',
+           (admin_schedule_preview(hid)->>'shopping_checked') is not null;
+  insert into results (test, passed)
+    select 'A schedule reset returns what it did',
+           (admin_reset_schedules(hid, true, true, false, 'Resetting the test schedules for the run')->>'chores_scheduled') is not null;
+  insert into results (test, passed)
+    select 'A platform admin exports account metadata',
+           admin_export_user('00000000-0000-4000-8000-00000000000a', 'Looking at the test account for the run')
+             ->'account'->>'email' is not null;
+  insert into results (test, passed)
+    select 'A platform admin reads a timeline', count(*) >= 1
+      from admin_user_timeline('00000000-0000-4000-8000-00000000000a');
+  reset role;
+
+  insert into calendar_connections (person_id, google_email, refresh_token)
+    values (ana, 'ana@example.com', 'test-token');
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin disconnects Google', admin_google_disconnect(hid, 'Clearing the test connection for the run') = 1;
+  reset role;
+  insert into results (test, passed)
+    select 'A disconnect clears the stored connection and tells the Hosts',
+           not exists (select 1 from calendar_connections where person_id = ana)
+       and exists (select 1 from notifications where kind = 'calendar_disconnect');
+  begin
+    update issue_events set delivery = 'delivered'
+     where kind = 'reply' and issue_id = admin_issue;
+    insert into results (test, passed) values ('A delivery report can mark a reply delivered', true);
+  exception when others then
+    insert into results (test, passed) values ('A delivery report can mark a reply delivered', false);
+  end;
   reset role;
 
   insert into results (test, passed)

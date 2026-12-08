@@ -2694,6 +2694,7 @@ export type Database = {
           delivery: string | null
           delivery_at: string | null
           delivery_error: string | null
+          delivery_id: string | null
           id: string
           issue_id: string
           kind: string
@@ -2707,6 +2708,7 @@ export type Database = {
           delivery?: string | null
           delivery_at?: string | null
           delivery_error?: string | null
+          delivery_id?: string | null
           id?: string
           issue_id: string
           kind: string
@@ -2719,6 +2721,7 @@ export type Database = {
           delivery?: string | null
           delivery_at?: string | null
           delivery_error?: string | null
+          delivery_id?: string | null
           id?: string
           issue_id?: string
           kind?: string
@@ -5977,6 +5980,14 @@ export type Database = {
         Args: { p_household: string; p_reason: string }
         Returns: undefined
       }
+      admin_cancel_invitation: {
+        Args: { p_invitation: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_close_account: {
+        Args: { p_reason: string; p_user: string }
+        Returns: Json
+      }
       admin_data_used: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -5985,6 +5996,10 @@ export type Database = {
         }[]
       }
       admin_database_size: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_export_user: {
+        Args: { p_reason: string; p_user: string }
+        Returns: Json
+      }
       admin_feature_use: {
         Args: { p_days?: number }
         Returns: {
@@ -5993,6 +6008,10 @@ export type Database = {
           label: string
           records: number
         }[]
+      }
+      admin_google_disconnect: {
+        Args: { p_household: string; p_reason: string }
+        Returns: number
       }
       admin_growth: {
         Args: { p_days?: number }
@@ -6047,6 +6066,20 @@ export type Database = {
           pets: number
           recipes: number
           shopping: number
+        }[]
+      }
+      admin_invitations: {
+        Args: { p_household?: string }
+        Returns: {
+          created_at: string
+          email: string
+          expires_at: string
+          household_id: string
+          household_name: string
+          id: string
+          invited_by_name: string
+          role_name: string
+          status: string
         }[]
       }
       admin_issue_events: {
@@ -6150,9 +6183,25 @@ export type Database = {
           source: string
         }[]
       }
+      admin_reset_schedules: {
+        Args: {
+          p_chores: boolean
+          p_household: string
+          p_pets: boolean
+          p_reason: string
+          p_shopping: boolean
+        }
+        Returns: Json
+      }
+      admin_role_permissions: { Args: { p_role: string }; Returns: string[] }
       admin_save_support_template: {
         Args: { p_body: string; p_id: string; p_name: string; p_reason: string }
         Returns: string
+      }
+      admin_schedule_preview: { Args: { p_household: string }; Returns: Json }
+      admin_set_role_permissions: {
+        Args: { p_permissions: string[]; p_reason: string; p_role: string }
+        Returns: string[]
       }
       admin_support_templates: {
         Args: Record<PropertyKey, never>
@@ -6161,6 +6210,15 @@ export type Database = {
           id: string
           name: string
           updated_at: string
+        }[]
+      }
+      admin_user_timeline: {
+        Args: { p_user: string }
+        Returns: {
+          at: string
+          detail: string
+          kind: string
+          title: string
         }[]
       }
       admin_users: {

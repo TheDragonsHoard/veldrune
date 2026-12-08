@@ -4,6 +4,7 @@ import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
 import { callAdminAction, fetchAdminUsers } from './adminApi';
+import { AdminUserTools } from './AdminUserTools';
 
 const STATUSES = [
     { key: '', label: 'Everyone' },
@@ -119,6 +120,8 @@ export function AdminUsersPage() {
                                 }}
                             />
                         </div>
+
+                        <AdminUserTools user={user} onChanged={refresh} />
                     </li>
                 ))}
             </ul>

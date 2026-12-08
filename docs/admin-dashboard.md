@@ -124,7 +124,7 @@ function reported it, and a count for the last 24 hours. Refresh tokens and sync
   sender is `Veldrune Support <admin@veldruneapp.com>` (`SUPPORT_EMAIL_FROM` can change it to another verified
   address), sent through Resend with `RESEND_API_KEY`. Without the key, or with the choice off, nothing is emailed and
   the reply records `skipped`; a refused send records `failed` with Resend's message. `sent` means Resend accepted it.
-  **`delivered` needs a Resend webhook**, which is not built yet; the column is ready for it.
+  **`delivered`** comes from Resend's signed webhook (see below); until it is configured, a reply stops at **Emailed**.
 - **Templates.** `support_templates` holds the five replies (bug acknowledged, fix shipped, need more details,
   calendar reconnect, account locked). They are seeded by the migration, read through `admin_support_templates()` and
   edited through `admin_save_support_template()`; an edit needs a reason and is logged (`support.template.*`). The
@@ -173,6 +173,33 @@ reply template, an admin action needs a real reason and lands in the log, a repl
 and starts with no email delivery, a broadcast counts and reaches everyone with a sign-in, email notices are the
 person's own choice, and nobody signed out can run an admin function.
 
+## Account actions (admin_accounts_phase14, Dec 8, 2026)
+
+Every action here needs a platform admin, a reason of 10 characters, and writes `admin_audit_log` first.
+
+- **Password reset.** *Send password reset* on a user emails Supabase's reset link (`admin-actions`' `send_password_reset`, logged `auth.send_password_reset`).
+- **Export.** *Export account data* downloads JSON of the account (email, dates, confirmed, last sign-in), the profile, households and roles, counts, email-notice choice and the support reports with their replies. Never messages, events, recipes, notes or health records (`admin_export_user`).
+- **Timeline.** Sign-up, confirmation, last sign-in, household joins and leaves, reports and admin actions about the account; no content (`admin_user_timeline`).
+- **Two-step delete.** *Delete account…* asks for a reason and the account's email, then a final **Delete permanently**. `admin-actions`' `delete_user` calls `admin_close_account()`, which runs the person's own close rules (`close_my_account_base`, including the only-Host refusal) with their claims, then deletes the sign-in with the service role. A refused close changes nothing.
+
+Household-level actions, under *People and roles* on a household:
+
+- **Invitations.** Pending invitations with who invited whom, **Resend** (the same Supabase invitation email) and **Cancel** (`admin_cancel_invitation`, status revoked, logged).
+- **Role permissions.** Pick a role, see its five permissions as checkboxes, and the before/after line (`Before: 2 · After: 3 · Adding manage_calendar`). **Preview and save…** then **Save permission change**; the database validates the keys, writes the log with before and after, and updates the role (`admin_set_role_permissions`).
+- **Google Calendar.** *Disconnect Google* removes the household's stored Google connections and event links and tells its Hosts the reconnect steps (`admin_google_disconnect`); nothing else is touched.
+- **Reset schedules.** The preview counts the checked shopping items, scheduled and pushed chores, and today's pet care entries; tick what to clear, give a reason, **Preview reset…**, then **Reset selected**. What it removes: checked list items, proposed/scheduled chore assignments and open pushed chores, and today's pet care entries. Pets, routines, lists and history stay (`admin_schedule_preview`, `admin_reset_schedules`).
+
+## Delivery webhook
+
+`resend-webhook` is deployed without JWT verification. Resend signs each request; the function checks `svix-id`, `svix-timestamp` (five minutes' tolerance) and `svix-signature` with `RESEND_WEBHOOK_SECRET` before changing anything. `email.delivered` marks the reply **delivered**; a bounce, complaint or failure marks it **failed**. The reply is found by the `delivery_id` Resend answered when it accepted the mail. Add the endpoint in Resend (Webhooks), subscribe to at least *delivered*, *bounced* and *complained*, and set the secret:
+
+```bash
+npx supabase secrets set RESEND_WEBHOOK_SECRET=whsec_...
+npx supabase functions deploy resend-webhook --no-verify-jwt
+```
+
+Without the secret the function answers 503 and replies stay at **Emailed**.
+
 ## Deploying
 
 ```bash
@@ -181,8 +208,8 @@ npx supabase functions deploy admin-actions --no-verify-jwt
 
 It checks the caller's own JWT, then `platform_admins`, and only then uses the service role. Its only secret needs are
 the ones Supabase provides (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) plus `APP_URL` for the
-invitation redirect. Email replies also read `RESEND_API_KEY` (Resend, free tier) and, optionally,
-`SUPPORT_EMAIL_FROM`. Until `veldruneapp.com` is verified in Resend, use a sender Resend accepts (for example
+invitation redirect and password-reset link. Email replies also read `RESEND_API_KEY` (Resend, free tier) and,
+optionally, `SUPPORT_EMAIL_FROM`. Until `veldruneapp.com` is verified in Resend, use a sender Resend accepts (for example
 `onboarding@resend.dev`) or replies are recorded as failed; when the key is missing they are recorded as skipped.
 
 ## Known limits
@@ -194,3 +221,8 @@ invitation redirect. Email replies also read `RESEND_API_KEY` (Resend, free tier
 - `people` has no disabled flag: disabling a login sets `auth.users.banned_until` through the Auth admin API and
   leaves the household's data alone.
 - The audit log is shown newest first, searchable, capped at 500 rows per look.
+- An admin export is metadata and the person's own support thread. It is not a full copy of their private content, by
+  design; only the person's own *Download my data* gets everything about them, including email notices and replies.
+- Schedule reset removes queued or checked rows, not pets, routines or price history. It is confirmed and logged.
+- `delivered` appears only after Resend's webhook is configured; until then a reply says **Emailed** once Resend accepts
+  it.

@@ -439,6 +439,21 @@ async function main() {
             if ((await page.locator('.admin-chart .recharts-surface').count()) < 3)
                 throw new Error('The overview charts did not draw');
 
+            // The account actions (admin_accounts_phase14)
+            await page.goto(`${base}/admin/users`);
+            await shown('.admin-card');
+            if ((await page.getByRole('button', { name: 'Delete account…' }).count()) === 0)
+                throw new Error('The user card has no delete action');
+            if ((await page.getByRole('button', { name: 'Timeline' }).count()) === 0)
+                throw new Error('The user card has no timeline');
+
+            await page.goto(`${base}/admin/households`);
+            await shown('.admin-card');
+            await page.getByRole('button', { name: 'People and roles' }).first().click();
+            await page.waitForSelector('.admin-subsection');
+            await page.getByText('Pending invitations').waitFor({ timeout: 10000 });
+            await page.getByText('Role permissions').waitFor({ timeout: 10000 });
+
             // A fresh browser: the app keeps finished queries on the device for the same person,
             // so this one would otherwise start from the admin answer above
             const other = await browser.newContext({ viewport: { width: 1280, height: 900 } });

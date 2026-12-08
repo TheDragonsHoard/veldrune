@@ -4,6 +4,7 @@ import { Alert, Button, FormField, Input, Page, Spinner } from '../../components
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
+import { AdminHouseholdTools } from './AdminHouseholdTools';
 import {
     adminArchiveHousehold,
     adminRemoveMember,
@@ -151,6 +152,8 @@ function HouseholdCard({ household, onChanged }: { household: AdminHousehold; on
                             />
                         ))}
                     </ul>
+
+                    <AdminHouseholdTools household={household} />
                 </div>
             )}
         </li>

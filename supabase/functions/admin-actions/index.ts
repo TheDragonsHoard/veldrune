@@ -8,7 +8,8 @@
   the service role made. Every action needs a reason and writes admin_audit_log
   before it does anything, so a mistake is always attributable.
 
-  POST { action: 'disable_user' | 'enable_user' | 'resend_signup' | 'resend_invite',
+  POST { action: 'disable_user' | 'enable_user' | 'resend_signup' | 'resend_invite' |
+         'send_password_reset',
          userId?: string, email?: string, reason: string }
 
   Support replies also send by email (support_inbox_phase13):
@@ -32,6 +33,24 @@ interface Body {
     email?: string;
     eventId?: string;
     reason?: string;
+}
+
+/**
+ * Closes someone else's account with the same rules the person's own close
+ * uses (admin_close_account runs close_my_account_base as them), then deletes
+ * the sign-in. A household that would lose its only Host refuses, changing
+ * nothing.
+ */
+async function deleteUserAccount(admin: SupabaseClient, userId: string, reason: string) {
+    if (!userId) return json({ error: 'Say which account' }, 400);
+
+    const { error } = await admin.rpc('admin_close_account', { p_user: userId, p_reason: reason });
+    if (error) return json({ error: error.message }, /Only a platform admin/.test(error.message) ? 403 : 400);
+
+    const { error: authError } = await admin.auth.admin.deleteUser(userId);
+    if (authError) return json({ error: authError.message }, 500);
+
+    return json({ ok: true });
 }
 
 /**
@@ -68,6 +87,7 @@ async function sendReplyEmail(admin: SupabaseClient, adminId: string, eventId: s
 
     let delivery: 'sent' | 'failed' | 'skipped' = 'skipped';
     let failure: string | null = null;
+    let deliveryId: string | null = null;
 
     if (issue.reporter_user_id) {
         const { data: person } = await admin
@@ -98,6 +118,8 @@ async function sendReplyEmail(admin: SupabaseClient, adminId: string, eventId: s
                     });
                     if (answer.ok) {
                         delivery = 'sent';
+                        const sent = (await answer.json().catch(() => null)) as { id?: string } | null;
+                        deliveryId = sent?.id ?? null;
                     } else {
                         delivery = 'failed';
                         failure = (await answer.text()).slice(0, 500);
@@ -112,7 +134,12 @@ async function sendReplyEmail(admin: SupabaseClient, adminId: string, eventId: s
 
     await admin
         .from('issue_events')
-        .update({ delivery, delivery_at: new Date().toISOString(), delivery_error: failure })
+        .update({
+            delivery,
+            delivery_at: new Date().toISOString(),
+            delivery_error: failure,
+            delivery_id: deliveryId,
+        })
         .eq('id', eventId);
 
     return json({ delivery });
@@ -154,6 +181,9 @@ serve('admin-actions', async (request) => {
     // Email replies resolve their own target (the report) before logging, so
     // the audit entry names the report rather than the reply row.
     if (action === 'email_reply') return await sendReplyEmail(admin, adminId, body.eventId ?? '', reason);
+    // Deleting an account logs through admin_close_account() itself, which also
+    // runs the person's own close rules before the sign-in is removed.
+    if (action === 'delete_user') return await deleteUserAccount(admin, body.userId ?? '', reason);
 
     const targetKind = action.endsWith('signup') || action.endsWith('user') ? 'user' : 'user';
     const targetId = body.userId ?? body.email ?? '';
@@ -176,6 +206,15 @@ serve('admin-actions', async (request) => {
                 // A far-future ban is how Supabase disables a sign-in; lifting it
                 // re-enables the account with its history intact.
                 ban_duration: action === 'disable_user' ? '876000h' : 'none',
+            });
+            if (error) return json({ error: error.message }, 500);
+            return json({ ok: true });
+        }
+
+        if (action === 'send_password_reset') {
+            if (!body.email) return json({ error: 'Say which address' }, 400);
+            const { error } = await admin.auth.resetPasswordForEmail(body.email, {
+                redirectTo: `${Deno.env.get('APP_URL') ?? SUPABASE_URL}/app`,
             });
             if (error) return json({ error: error.message }, 500);
             return json({ ok: true });

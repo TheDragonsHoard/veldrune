@@ -661,6 +661,32 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         },
     ],
     admin_save_support_template: () => 'st1',
+    admin_invitations: () => [
+        {
+            id: 'inv1',
+            household_id: H,
+            household_name: 'The McDaniel House',
+            email: 'cousin@example.com',
+            role_name: 'Member',
+            status: 'pending',
+            invited_by_name: 'Philip',
+            created_at: iso(-2),
+            expires_at: iso(5),
+        },
+    ],
+    admin_cancel_invitation: () => null,
+    admin_role_permissions: () => ['manage_household', 'manage_members', 'manage_calendar', 'manage_content'],
+    admin_set_role_permissions: () => ['manage_household', 'manage_members', 'manage_calendar', 'manage_content'],
+    admin_google_disconnect: () => 1,
+    admin_schedule_preview: () => ({ shopping_checked: 2, chores_scheduled: 3, chores_pushed: 1, pet_care_today: 2 }),
+    admin_reset_schedules: () => ({ shopping_checked: 2, chores_scheduled: 3, chores_pushed: 1, pet_care_today: 2 }),
+    admin_user_timeline: () => [
+        { kind: 'account', at: iso(-40), title: 'Signed up', detail: 'ana@example.com' },
+        { kind: 'household', at: iso(-39), title: 'Joined The McDaniel House', detail: 'Host' },
+        { kind: 'support', at: iso(-1), title: 'Reported: Shopping total is wrong', detail: 'open · bug' },
+    ],
+    admin_export_user: () => ({ account: { email: 'ana@example.com' }, households: [] }),
+    admin_close_account: () => ({ households: [] }),
     admin_broadcast_audience: () => 4,
     admin_broadcast: () => 4,
     my_email_notices: () => false,
@@ -1120,6 +1146,9 @@ function functionAnswer(name: string, body: Row): unknown {
         ] };
     }
     if (name === 'admin-actions' && body.action === 'email_reply') return { delivery: 'sent' };
+    if (name === 'admin-actions' && (body.action === 'delete_user' || body.action === 'send_password_reset')) {
+        return { ok: true };
+    }
     if (name === 'flipp-flyers') return { enabled: true, flyers: 4, items: 10, error: null };
     if (name === 'nutrition-lookup') return { matches: [], failed: [], match: null };
     return null;

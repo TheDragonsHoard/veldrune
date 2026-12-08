@@ -128,7 +128,13 @@ export interface MyIssue {
  * itself, then uses the service role; nothing here holds that key.
  */
 export async function callAdminAction(payload: {
-    action: 'disable_user' | 'enable_user' | 'resend_signup' | 'resend_invite';
+    action:
+        | 'disable_user'
+        | 'enable_user'
+        | 'resend_signup'
+        | 'resend_invite'
+        | 'send_password_reset'
+        | 'delete_user';
     userId?: string;
     email?: string;
     reason: string;
@@ -177,6 +183,116 @@ export async function fetchAdminHouseholdRoles(householdId: string): Promise<{ i
     const { data, error } = await supabase.rpc('admin_household_roles', { p_household: householdId });
     if (error) throw error;
     return (data ?? []) as { id: string; name: string }[];
+}
+
+/* ---- the support desk's account actions (admin_accounts_phase14, Dec 8, 2026) ---- */
+
+export interface AdminInvitation {
+    id: string;
+    household_id: string;
+    household_name: string;
+    email: string;
+    role_name: string;
+    status: string;
+    invited_by_name: string | null;
+    created_at: string;
+    expires_at: string;
+}
+
+export interface AdminSchedulePreview {
+    shopping_checked: number;
+    chores_scheduled: number;
+    chores_pushed: number;
+    pet_care_today: number;
+}
+
+export interface AdminTimelineRow {
+    kind: string;
+    at: string;
+    title: string;
+    detail: string | null;
+}
+
+export async function adminExportUser(userId: string, reason: string): Promise<Record<string, unknown>> {
+    const { data, error } = await supabase.rpc('admin_export_user', { p_user: userId, p_reason: reason.trim() });
+    if (error) throw error;
+    return (data ?? {}) as Record<string, unknown>;
+}
+
+export async function fetchAdminInvitations(householdId: string): Promise<AdminInvitation[]> {
+    const { data, error } = await supabase.rpc('admin_invitations', { p_household: householdId });
+    if (error) throw error;
+    return (data ?? []) as AdminInvitation[];
+}
+
+export async function adminCancelInvitation(invitationId: string, reason: string): Promise<void> {
+    const { error } = await supabase.rpc('admin_cancel_invitation', {
+        p_invitation: invitationId,
+        p_reason: reason.trim(),
+    });
+    if (error) throw error;
+}
+
+export async function fetchAdminRolePermissions(roleId: string): Promise<string[]> {
+    const { data, error } = await supabase.rpc('admin_role_permissions', { p_role: roleId });
+    if (error) throw error;
+    return (data ?? []) as string[];
+}
+
+export async function setAdminRolePermissions(
+    roleId: string,
+    permissions: string[],
+    reason: string,
+): Promise<string[]> {
+    const { data, error } = await supabase.rpc('admin_set_role_permissions', {
+        p_role: roleId,
+        p_permissions: permissions,
+        p_reason: reason.trim(),
+    });
+    if (error) throw error;
+    return (data ?? []) as string[];
+}
+
+export async function adminGoogleDisconnect(householdId: string, reason: string): Promise<number> {
+    const { data, error } = await supabase.rpc('admin_google_disconnect', {
+        p_household: householdId,
+        p_reason: reason.trim(),
+    });
+    if (error) throw error;
+    return Number(data ?? 0);
+}
+
+export async function fetchAdminSchedulePreview(householdId: string): Promise<AdminSchedulePreview> {
+    const { data, error } = await supabase.rpc('admin_schedule_preview', { p_household: householdId });
+    if (error) throw error;
+    return (data ?? {
+        shopping_checked: 0,
+        chores_scheduled: 0,
+        chores_pushed: 0,
+        pet_care_today: 0,
+    }) as unknown as AdminSchedulePreview;
+}
+
+export async function adminResetSchedules(
+    householdId: string,
+    choice: { shopping: boolean; chores: boolean; pets: boolean },
+    reason: string,
+): Promise<AdminSchedulePreview> {
+    const { data, error } = await supabase.rpc('admin_reset_schedules', {
+        p_household: householdId,
+        p_shopping: choice.shopping,
+        p_chores: choice.chores,
+        p_pets: choice.pets,
+        p_reason: reason.trim(),
+    });
+    if (error) throw error;
+    return (data ?? {}) as unknown as AdminSchedulePreview;
+}
+
+export async function fetchAdminUserTimeline(userId: string): Promise<AdminTimelineRow[]> {
+    const { data, error } = await supabase.rpc('admin_user_timeline', { p_user: userId });
+    if (error) throw error;
+    return (data ?? []) as AdminTimelineRow[];
 }
 
 export async function fetchAdminIssues(status: string, search: string, category = ''): Promise<AdminIssue[]> {

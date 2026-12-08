@@ -39,6 +39,15 @@ const ALL_PAGES = [
     ['Calendar', '/h/h1/calendar', '.calendar'],
     ['Forecast', '/h/h1/calendar/forecast', '.forecast-day'],
     ['Shopping', '/h/h1/shopping', '.ledger-row'],
+    ['Shopping location', '/h/h1/shopping', '.shop-location'],
+    // A household that hasn't set its ZIP yet: no distances, no stock, no weather
+    // (page names carry no commas: --only splits its list on them)
+    // Kroger's per-store stock beside the list items (kroger_stock_phase75)
+    ['Shopping stock', '/h/h1/shopping', '.shop-item__stock'],
+    ['Shopping no ZIP', '/h/h1/shopping?nohome=1', '.shop-location__note .link'],
+    ['Manage no ZIP', '/h/h1/manage?nohome=1', '.location-form__empty'],
+    // A place with no grocery stores inside the radius
+    ['Our stores none nearby', '/h/h1/shopping?tab=stores&near=00001', '.stores-empty'],
     ['Spending', '/h/h1/shopping?tab=spending', '.ledger-row'],
     ['Our stores', '/h/h1/shopping?tab=stores', '.store-result'],
     ['Deals', '/h/h1/shopping?tab=deals', '.ledger-row'],
@@ -85,6 +94,7 @@ const ALL_PAGES = [
     ['Trends items', '/h/h1/budget?tab=trends&trend=items', '.bar-list'],
     ['Trends (old link)', '/h/h1/trends?tab=items', '.bar-list'],
     ['Manage', '/h/h1/manage', '.manage-grid'],
+    ['Manage location', '/h/h1/manage', '.location-panel'],
     ['Emergency (old link)', '/h/h1/emergency', '.emergency-card'],
     ['Profile', '/account', '#profileName'],
     ['Profile appearance', '/account?tab=appearance', '.appearance'],
@@ -98,6 +108,7 @@ const ALL_PAGES = [
     // The stand-in answers is_platform_admin with true so these pages can be checked.
     ['Report a problem', '/account/reports', '.admin-list'],
     ['Admin overview', '/admin', '.admin-figure'],
+    ['Admin as a non-admin', '/admin?notadmin=1', '.admin-denied'],
     ['Admin users', '/admin/users', '.admin-card'],
     ['Admin households', '/admin/households', '.admin-card'],
     ['Admin households archived', '/admin/households?archived=1', '.admin-card'],

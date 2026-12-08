@@ -14,7 +14,7 @@ export function itemKey(name: string): string {
 }
 
 export type DealReason = 'list' | 'pinned' | 'usual';
-export type DealSource = 'kroger' | 'open_prices' | 'provider';
+export type DealSource = 'kroger' | 'open_prices' | 'provider' | 'flipp';
 
 export interface Deal {
     id: string;

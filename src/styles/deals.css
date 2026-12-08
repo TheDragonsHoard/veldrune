@@ -44,9 +44,13 @@
     font-weight: var(--weight-semibold);
 }
 
-/* On sale now: one heading per branch or store, list items first under each */
+/* On sale now: one heading per branch or store, list items first under each.
+   A rule above each block after the first keeps the store's name reading as a
+   heading rather than as the last row of the block before it. */
 .deal-place + .deal-place {
     margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-rule-strong);
 }
 
 .deal-place__title {
@@ -83,6 +87,15 @@
 .shop-item__sale {
     color: var(--color-success);
     font-weight: var(--weight-semibold);
+}
+
+/* Kroger's stock for the list item, with where and how fresh it is */
+.shop-item__stock {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-ink-3);
 }
 
 /* ---------- Filtering the weekly ad ---------- */
@@ -150,6 +163,17 @@
 .ad-chip[aria-pressed='true'] {
     color: var(--color-index);
     border-bottom-color: var(--color-index);
+}
+
+/* One pager for every sale list on the tab: the count on the left, the button
+   on the right, so the page never carries two Show more buttons */
+.ad-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
 }
 
 /* A product's photo, small enough to sit in a ruled row */

@@ -154,10 +154,37 @@ async function main() {
 
             await page.getByRole('tab', { name: 'Our stores', exact: true }).click();
             await shown('.store-result');
-            await page.fill('#storeQuery', 'aldi');
-            const aldi = page.locator('.store-result').filter({ hasText: 'Aldi' });
-            await aldi.getByRole('button', { name: 'Follow', exact: true }).click();
-            await page.waitForFunction(() => /added to your stores/.test(document.querySelector('.stores-saved')?.textContent ?? ''));
+            // ALDI and Publix are followed in the sample already (their flyers
+            // group the Weekly ad), so follow Food Lion, the one chain it lists
+            // without following
+            await page.fill('#storeQuery', 'food lion');
+            const foodLion = page.locator('.store-result').filter({ hasText: 'Food Lion' }).first();
+            await foodLion.getByRole('button', { name: 'Follow', exact: true }).click();
+            await page.waitForFunction(() => /Food Lion added to your stores/.test(document.querySelector('.stores-saved')?.textContent ?? ''));
+            await noErrorAlert();
+        });
+
+        await step('Deals and the Weekly ad share one search, one store filter and one Show more', async () => {
+            await page.goto(`${base}/h/h1/shopping?tab=deals`);
+            await shown('section[aria-labelledby="deals-flyers"]');
+            const chips = page.getByRole('group', { name: 'Store', exact: true }).getByRole('button');
+            if ((await chips.count()) < 3) throw new Error(`Deals shows ${await chips.count()} store chips`);
+            await page.getByRole('button', { name: /^ALDI/ }).click();
+            // The filter is in the URL before React has drawn the narrowed list
+            await page.waitForFunction(
+                () => document.querySelectorAll('section[aria-labelledby="deals-flyers"] .deal-place').length === 1,
+            );
+            const keptFlyers = await page.locator('section[aria-labelledby="deals-flyers"] .deal-place__title').allInnerTexts();
+            if (!keptFlyers[0]?.startsWith('ALDI')) throw new Error(`Deals kept the flyers of ${keptFlyers.join(' | ')}`);
+            await noErrorAlert();
+
+            await page.goto(`${base}/h/h1/shopping?tab=ad`);
+            await shown('section[aria-labelledby="ad-flyers"]');
+            await shown('.ad-more .section__note');
+            const pagers = await page.getByRole('button', { name: 'Show more', exact: true }).count();
+            if (pagers !== 1) throw new Error(`${pagers} Show more buttons on the Weekly ad`);
+            const countLine = await page.locator('.ad-more .section__note').innerText();
+            if (!/Showing \d+ of \d+ on sale/.test(countLine)) throw new Error(`the count reads "${countLine}"`);
             await noErrorAlert();
         });
 
@@ -360,6 +387,33 @@ async function main() {
             if (!(await button.isEnabled())) throw new Error('Delete my account stays disabled after DELETE');
             await page.fill('#confirm-delete', '');
             await noErrorAlert();
+        });
+
+        await step('an admin finds Admin in the header and on the overview; others get no link and a polite no', async () => {
+            await page.goto(`${base}/h/h1`);
+            await shown('.today-card');
+            const header = page.locator('.app-header').getByRole('link', { name: 'Admin', exact: true });
+            if (!(await header.isVisible())) throw new Error('No Admin link in the header for an admin');
+            await page.locator('main').getByRole('link', { name: 'Admin dashboard', exact: true }).click();
+            await shown('.admin-figure');
+
+            // A fresh browser: the app keeps finished queries on the device for the same person,
+            // so this one would otherwise start from the admin answer above
+            const other = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+            try {
+                await standIns(other);
+                const visitor = await other.newPage();
+                visitor.on('pageerror', (e) => problems.push(e.message.slice(0, 200)));
+                await visitor.goto(`${base}/h/h1?notadmin=1`);
+                await visitor.waitForSelector('.today-card', { timeout: 20000 });
+                // Give the admin question time to come back before saying there's no link
+                await visitor.waitForLoadState('networkidle');
+                if ((await visitor.getByRole('link', { name: /^Admin/ }).count()) > 0) throw new Error('A non-admin sees an Admin link');
+                await visitor.goto(`${base}/admin?notadmin=1`);
+                await visitor.waitForSelector('.admin-denied', { timeout: 20000 });
+            } finally {
+                await other.close();
+            }
         });
 
         await step('the old /lists link opens the Shopping tab', async () => {

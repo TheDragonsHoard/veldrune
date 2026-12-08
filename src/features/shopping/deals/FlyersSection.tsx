@@ -16,20 +16,17 @@ import {
     type Flyer,
     type FlyerItem,
 } from './flippApi';
+import { flyerDates } from './flyerText';
 import { storeForMerchant } from './storeMatch';
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
-function datesOf(flyer: Flyer): string | null {
-    const from = flyer.validFrom ? dayFormat.format(new Date(flyer.validFrom)) : null;
-    const to = flyer.validTo ? dayFormat.format(new Date(flyer.validTo)) : null;
-    if (from && to) return `${from} – ${to}`;
-    return to ? `Until ${to}` : from ? `From ${from}` : null;
-}
-
 interface Props {
     householdId: string;
+    /** Every store the household has had; the ones it shops have .following. */
     stores: Store[];
+    /** The Weekly ad tab lists the sale items itself, grouped by store. */
+    showItems?: boolean;
 }
 
 /**
@@ -43,7 +40,7 @@ interface Props {
  * none chosen meaning all of them), and a store Flipp doesn't carry can be
  * asked for, which is recorded for the household rather than pretended.
  */
-export function FlyersSection({ householdId, stores }: Props) {
+export function FlyersSection({ householdId, stores, showItems = true }: Props) {
     const { data, loading, error } = useFlipp(householdId);
     const { can } = useAccess(householdId);
     const isHost = can('manage_household');
@@ -60,7 +57,13 @@ export function FlyersSection({ householdId, stores }: Props) {
     // Missing, or older than the daily job's own 20 hours: look once, on opening
     useFlyersOnOpen(householdId, Boolean(data?.enabled), data?.run.at ?? null, (data?.flyers.length ?? 0) > 0);
 
-    const allFlyers = useMemo(() => data?.flyers ?? [], [data]);
+    // Only the stores the household follows now (Our stores): a chain it stopped
+    // following keeps its old flyers in the table, but isn't shown or priced here
+    const followedStores = useMemo(() => stores.filter((s) => s.following), [stores]);
+    const allFlyers = useMemo(
+        () => (data?.flyers ?? []).filter((flyer) => storeForMerchant(flyer.merchant, followedStores) !== null),
+        [data, followedStores],
+    );
     const items = useMemo(() => data?.items ?? [], [data]);
     const chosen = useMemo(() => data?.merchants ?? [], [data]);
     /** Every store Flipp answered with, so the picker opens with all of them ticked. */
@@ -90,8 +93,8 @@ export function FlyersSection({ householdId, stores }: Props) {
     );
     /** The household's own store for this flyer, so its items land on the list under it. */
     const flyerStore = useMemo(
-        () => (flyer ? storeForMerchant(flyer.merchant, stores) : null),
-        [flyer, stores],
+        () => (flyer ? storeForMerchant(flyer.merchant, followedStores) : null),
+        [flyer, followedStores],
     );
 
     function choose(flyerId: number) {
@@ -354,7 +357,7 @@ export function FlyersSection({ householdId, stores }: Props) {
                                 <h3 className="flyer-head__store">{flyer.merchant}</h3>
                                 <p className="muted">
                                     {[
-                                        datesOf(flyer),
+                                        flyerDates(flyer),
                                         `${flyerItems.length} items on sale`,
                                         flyerStore ? `adds to ${flyerStore.name}` : null,
                                     ]
@@ -365,7 +368,11 @@ export function FlyersSection({ householdId, stores }: Props) {
                         </div>
                     )}
 
-                    {flyerItems.length === 0 ? (
+                    {!showItems ? (
+                        <p className="section__note">
+                            Its sale items are listed above under On sale at your other stores, with every store's.
+                        </p>
+                    ) : flyerItems.length === 0 ? (
                         <p className="empty-line">This flyer's items didn't come back. Try again later.</p>
                     ) : (
                         <RowList label={`On sale in the ${flyer?.merchant ?? 'store'} flyer`}>
@@ -421,7 +428,7 @@ export function FlyersSection({ householdId, stores }: Props) {
     );
 }
 
-function FlyerRow({
+export function FlyerRow({
     householdId,
     item,
     merchant,

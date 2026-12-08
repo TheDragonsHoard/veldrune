@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CloseIcon, ExternalLinkIcon } from '../../../components/icons';
 import {
     Alert,
@@ -21,6 +21,7 @@ import { useAccess } from '../../members';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { branchLabel, storeForLabel, type BranchRow } from '../stores/storeMath';
+import { storeForMerchant } from './storeMatch';
 import {
     cheapestStores,
     dealsByPlace,
@@ -31,7 +32,12 @@ import {
     type DealReason,
     type PlaceBranch,
 } from './dealMath';
+import { AdFilterBar } from './AdFilterBar';
+import { placesWithSales } from './adPlaces';
 import { checkDealsNow, pinItem, refreshDeals, unpinItem, useDealSources, useDeals } from './dealsApi';
+import { FlyerSaleGroups } from './FlyerSaleGroups';
+import { groupFlyerSales, matchesWords, searchWords } from './flyerGroups';
+import { useFlipp } from './flippApi';
 
 const REASON_TEXT: Record<DealReason, string> = {
     list: 'On your list',
@@ -43,6 +49,7 @@ const SOURCE_TEXT: Record<Deal['source'], string> = {
     kroger: 'Kroger weekly price',
     open_prices: 'Reported on Open Prices',
     provider: 'Weekly ad',
+    flipp: 'Store flyer',
 };
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -77,13 +84,32 @@ interface DealsPanelProps {
  */
 export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelProps) {
     const { data, loading, error } = useDeals(householdId);
+    // The flyers the Weekly ad and Flyers tab read: the same cached copy
+    const flipp = useFlipp(householdId);
     const sources = useDealSources();
+    const [params, setParams] = useSearchParams();
+    // One search for both tabs, kept in the URL as adq; one store as place
+    const query = params.get('adq') ?? '';
+    const place = params.get('place');
+    const words = useMemo(() => searchWords(query), [query]);
     const access = useAccess(householdId);
     const isHost = access.can('manage_household');
     const [checking, setChecking] = useState(false);
     const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'error'; text: string } | null>(null);
 
-    const groups = useMemo(() => groupDeals(data?.deals ?? []), [data?.deals]);
+    /** A filter, kept in the URL so the Weekly ad tab opens on the same words. */
+    function setParam(name: string, value: string | null) {
+        setParams(
+            (prev) => {
+                const next = new URLSearchParams(prev);
+                if (value) next.set(name, value);
+                else next.delete(name);
+                return next;
+            },
+            { replace: true },
+        );
+    }
+
     // Each chosen branch by id, named for its store
     const branchInfo = useMemo(() => {
         const names = new Map(stores.map((s) => [s.id, s.name]));
@@ -95,13 +121,66 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
         }
         return info;
     }, [stores, branchesByStore]);
-    const places = useMemo(() => dealsByPlace(data?.deals ?? [], branchInfo), [data?.deals, branchInfo]);
-    const groupOf = useMemo(() => new Map(groups.map((g) => [g.itemKey, g])), [groups]);
+
+    // Only the stores the household follows now (Our stores): a chain it stopped
+    // following stays on old items and receipts, but not in its deals. A price
+    // reported with no store named has no store to filter.
+    const followedStores = useMemo(() => stores.filter((s) => s.following), [stores]);
+    const shownDeals = useMemo(() => {
+        const followedIds = new Set(followedStores.map((s) => s.id));
+        return (data?.deals ?? []).filter((deal) => {
+            if (
+                words.length > 0 &&
+                !matchesWords(`${deal.item_name} ${deal.product_name} ${deal.brand ?? ''} ${deal.store_label ?? ''}`, words)
+            )
+                return false;
+            if (deal.branch_id) {
+                const storeId = branchInfo.get(deal.branch_id)?.storeId;
+                return storeId ? followedIds.has(storeId) : false;
+            }
+            if (!deal.store_label) return true;
+            return Boolean(
+                storeForMerchant(deal.store_label, followedStores) ?? storeForLabel(followedStores, deal.store_label),
+            );
+        });
+    }, [data?.deals, branchInfo, followedStores, words]);
     /** The household's store a deal belongs to, so Add to list files it there. */
-    const storeIdFor = (deal: Deal): string | null =>
-        (deal.branch_id ? branchInfo.get(deal.branch_id)?.storeId : undefined) ??
-        storeForLabel(stores, deal.store_label)?.id ??
-        null;
+    const storeIdFor = useCallback(
+        (deal: Deal): string | null =>
+            (deal.branch_id ? branchInfo.get(deal.branch_id)?.storeId : undefined) ??
+            storeForLabel(stores, deal.store_label)?.id ??
+            null,
+        [branchInfo, stores],
+    );
+    // The store chosen in the chips (?place=) narrows both lists
+    const placedDeals = useMemo(
+        () => (place ? shownDeals.filter((deal) => storeIdFor(deal) === place) : shownDeals),
+        [shownDeals, storeIdFor, place],
+    );
+    const groups = useMemo(() => groupDeals(placedDeals), [placedDeals]);
+    const places = useMemo(() => dealsByPlace(placedDeals, branchInfo), [placedDeals, branchInfo]);
+    const groupOf = useMemo(() => new Map(groups.map((g) => [g.itemKey, g])), [groups]);
+    const flyerGroups = useMemo(() => groupFlyerSales(flipp.data, stores, query), [flipp.data, stores, query]);
+    const shownFlyers = useMemo(
+        () => (place ? flyerGroups.filter((group) => group.store.id === place) : flyerGroups),
+        [flyerGroups, place],
+    );
+    /** The store chips: each followed store with sales here, and how many. */
+    const storeChips = useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const deal of shownDeals) {
+            const id = storeIdFor(deal);
+            if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+        }
+        for (const group of flyerGroups) {
+            counts.set(group.store.id, (counts.get(group.store.id) ?? 0) + group.items.length);
+        }
+        return placesWithSales(
+            followedStores.map((store) => ({ id: store.id, label: store.name, count: counts.get(store.id) ?? 0 })),
+            place,
+        );
+    }, [shownDeals, storeIdFor, flyerGroups, followedStores, place]);
+    const saleRows = storeChips.reduce((count, store) => count + store.count, 0);
     const cheapest = useMemo(() => {
         const names = new Map(stores.map((s) => [s.id, s.name]));
         const keys = new Set((data?.watched ?? []).map((w) => w.item_key));
@@ -177,12 +256,43 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
                     </h2>
                     <span className="section-head__figure">{groups.length > 0 ? `${groups.length} watched` : 'all quiet'}</span>
                 </div>
-                {groups.length === 0 ? (
-                    <p className="empty-line">
-                        {data.run?.last_run_at
-                            ? 'Nothing you watch is on sale right now.'
-                            : 'No deals yet. Check now, or wait for the morning check.'}
+                <AdFilterBar
+                    label="Search the deals and flyers"
+                    placeholder="Search deals and flyers"
+                    query={query}
+                    onQuery={(value) => setParam('adq', value || null)}
+                    places={{ items: storeChips, selected: place, onSelect: (id) => setParam('place', id), total: saleRows }}
+                />
+                {shownDeals.length < data.deals.length && (
+                    <p className="section__note">
+                        Deals at stores you don't follow are hidden.{' '}
+                        <Link className="link" to="?tab=stores">
+                            Follow a store
+                        </Link>{' '}
+                        to see them here.
                     </p>
+                )}
+                {groups.length === 0 ? (
+                    <>
+                    <p className="empty-line">
+                        {place
+                            ? 'Nothing on sale at that store.'
+                            : query
+                              ? 'Nothing on sale matches that search.'
+                              : data.run?.last_run_at
+                                ? 'Nothing you watch is on sale right now.'
+                                : 'No deals yet. Check now, or wait for the morning check.'}
+                    </p>
+                    {!data.run?.sources?.includes('flipp') && (
+                        <p className="section__note">
+                            Kroger shares its prices through an API; other stores share their sales only in their own
+                            flyers. <Link className="link" to="?tab=ad">
+                                Turn on Flyers near you
+                            </Link>{' '}
+                            (a Host adds the ZIP) and the chains Flipp carries show their deals here too.
+                        </p>
+                    )}
+                    </>
                 ) : (
                     places.map((place) => {
                         const title = place.branchLabel ? `${place.storeName}, ${place.branchLabel}` : place.storeName;
@@ -208,6 +318,9 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
                     })
                 )}
             </section>
+
+            {/* The same flyer sales the Weekly ad tab lists, grouped by store */}
+            <FlyerSaleGroups householdId={householdId} id="deals-flyers" groups={shownFlyers} />
 
             {watchedWithHistory.length > 0 && (
                 <section className="section" aria-labelledby="deals-cheapest">

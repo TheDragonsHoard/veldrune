@@ -59,6 +59,14 @@ const USER = {
  * navigation inside the app keeps the answer.
  */
 const UNCONFIRMED = new URLSearchParams(window.location.search).get('unconfirmed') === '1';
+/** ?notadmin=1 answers as someone who isn't a platform admin: no Admin link, and /admin says no. */
+const NOT_ADMIN = new URLSearchParams(window.location.search).get('notadmin') === '1';
+/**
+ * ?nohome=1 answers before a Host has set the household's ZIP: no garden_settings
+ * row, so there are no distances, no stock and no weather for the house. The
+ * shopping and Manage checks use it for the no-ZIP state.
+ */
+const NO_LOCATION = new URLSearchParams(window.location.search).get('nohome') === '1';
 const person = UNCONFIRMED ? { ...USER, email_confirmed_at: null } : USER;
 const H = 'h1';
 // Columns from messaging_plus_phase42 that most sample messages leave empty
@@ -87,12 +95,22 @@ const tables: Record<string, Row[]> = {
         { id: 's3', household_id: H, name: 'Kroger', created_by: 'p1', following: true },
         // No longer followed: old prices still name it, store choices don't offer it
         { id: 's4', household_id: H, name: 'Food Lion', created_by: 'p2', following: false },
+        // Followed chains with a Flipp flyer, so the Weekly ad tab groups them by store
+        { id: 's5', household_id: H, name: 'ALDI', created_by: 'p1', following: true },
+        { id: 's6', household_id: H, name: 'Publix', created_by: 'p2', following: true },
     ],
     // The branches the household chose (store_picker_phase73)
     store_branches: [
-        { id: 'sb1', household_id: H, store_id: 's3', source: 'kroger', source_id: '02600845', name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville', state: 'TN', postal_code: '37212', lat: 36.1296, lon: -86.7993, added_by: 'p1', created_at: iso(-3) },
-        { id: 'sb2', household_id: H, store_id: 's3', source: 'osm', source_id: 'node/4401', name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage', state: 'TN', postal_code: '37076', lat: 36.1909, lon: -86.6213, added_by: 'p2', created_at: iso(-2) },
-        { id: 'sb3', household_id: H, store_id: 's1', source: 'manual', source_id: null, name: 'Costco Nashville', address: '3548 Mallory Ln', city: 'Franklin', state: null, postal_code: '37067', lat: null, lon: null, added_by: 'p1', created_at: iso(-1) },
+        { id: 'sb1', household_id: H, store_id: 's3', source: 'kroger', source_id: '02600845', name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville', state: 'TN', postal_code: '37212', lat: 36.1296, lon: -86.7993, opening_hours: 'Mo-Su 07:00-22:00', is_current: true, added_by: 'p1', created_at: iso(-3) },
+        { id: 'sb2', household_id: H, store_id: 's3', source: 'osm', source_id: 'node/4401', name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage', state: 'TN', postal_code: '37076', lat: 36.1909, lon: -86.6213, opening_hours: null, is_current: false, added_by: 'p2', created_at: iso(-2) },
+        { id: 'sb3', household_id: H, store_id: 's1', source: 'manual', source_id: null, name: 'Costco Nashville', address: '3548 Mallory Ln', city: 'Franklin', state: null, postal_code: '37067', lat: null, lon: null, opening_hours: null, is_current: false, added_by: 'p1', created_at: iso(-1) },
+    ],
+    // Kroger's stock for the list, as find-deals' look writes it (kroger_stock_phase75)
+    store_stock: [
+        { household_id: H, location_id: '02600845', item_key: 'paper towel', item_name: 'Paper towels', product_name: 'Kroger Paper Towels, 2 rolls', stock_level: 'low', checked_at: iso(-4) },
+        { household_id: H, location_id: '02600845', item_key: 'olive oil', item_name: 'Olive oil', product_name: 'Private Selection Extra Virgin Olive Oil', stock_level: 'high', checked_at: iso(-4) },
+        { household_id: H, location_id: '02600845', item_key: 'everything bagel seasoning', item_name: 'Everything bagel seasoning', product_name: 'Everything Bagel Seasoning', stock_level: 'high', checked_at: iso(-4) },
+        { household_id: H, location_id: '02600845', item_key: 'dog pad', item_name: 'Dog pads', product_name: null, stock_level: 'out', checked_at: iso(-4) },
     ],
     shopping_items: [
         { id: 'i1', household_id: H, store_id: 's1', name: 'Paper towels', quantity: '2 packs', notes: null, added_by: 'p1', checked_at: null, created_at: '1', price_cents: 1899, price_is_estimate: false, coupon_cents: 300, coupon_note: 'Digital coupon', coupon_expires_on: day(3) },
@@ -261,7 +279,7 @@ const tables: Record<string, Row[]> = {
     chore_view_settings: [],
     // Where each person's weather comes from (plant_weather_profile_phase54): none saved, so home
     person_weather: [],
-    garden_settings: [{ household_id: H, zip: '37203', zone: '7a', lat: 36.15, lon: -86.79, last_frost: '04-13', first_frost: '10-25', frost_estimated: true, updated_at: iso(-10) }],
+    garden_settings: NO_LOCATION ? [] : [{ household_id: H, zip: '37203', place_label: '37203, Nashville, Tennessee', radius_miles: 25, zone: '7a', lat: 36.15, lon: -86.79, last_frost: '04-13', first_frost: '10-25', frost_estimated: true, updated_at: iso(-10) }],
     garden_crops: ['tomato', 'pepper', 'lettuce', 'garlic', 'onion', 'kale', 'green-beans'].map((crop_key) => ({ household_id: H, crop_key, added_by: 'p1', created_at: iso(-10) })),
     garden_varieties: [
         { id: 'gv1', household_id: H, crop_key: 'tomato', name: 'Pink Berkeley Tie-Dye', notes: 'From the farmers market seed swap', days: 65, wikidata_id: null, created_by: 'p2', created_at: iso(-30) },
@@ -489,7 +507,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     dismiss_setup: () => null,
     // The platform admin dashboard (admin_dashboard_phase9): the sample account is an
     // admin so the pages can be checked; metadata only, as in the real functions.
-    is_platform_admin: () => true,
+    is_platform_admin: () => !NOT_ADMIN,
     admin_overview: () => [
         {
             accounts: 5,
@@ -640,6 +658,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     unfollow_store: () => null,
     add_store_branch: () => 'sb9',
     remove_store_branch: () => null,
+    set_current_branch: () => null,
+    set_household_location: () => null,
     admin_log: () => 1,
     admin_issue_set_status: () => null,
     admin_issue_note: () => null,
@@ -920,14 +940,14 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
 /** The stores near the sample household's ZIP, as store-directory answers from OpenStreetMap. */
 const STANDIN_ORIGIN = { label: '37203, Nashville, Tennessee', zip: '37203', lat: 36.15, lon: -86.79 };
 const STANDIN_PLACES = [
-    { id: 'way/5200', chain: 'Publix', name: 'Publix Super Market at Hillsboro', address: '1810 21st Ave S', city: 'Nashville', state: 'TN', postal: '37212', lat: 36.1384, lon: -86.8003, km: 1.6 },
-    { id: 'node/4400', chain: 'Kroger', name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville', state: 'TN', postal: '37212', lat: 36.1296, lon: -86.7993, km: 2.4 },
-    { id: 'node/5100', chain: 'Aldi', name: 'ALDI', address: '2600 Gallatin Pike', city: 'Nashville', state: 'TN', postal: '37216', lat: 36.2061, lon: -86.7297, km: 8.1 },
-    { id: 'node/5300', chain: 'Food Lion', name: 'Food Lion', address: '4101 Hydes Ferry Pike', city: 'Nashville', state: 'TN', postal: '37218', lat: 36.2113, lon: -86.8604, km: 9.3 },
-    { id: 'node/5303', chain: 'Food Lion', name: 'Food Lion', address: '6800 Charlotte Pike', city: 'Nashville', state: 'TN', postal: '37209', lat: 36.1373, lon: -86.9195, km: 11.8 },
-    { id: 'node/5302', chain: 'Food Lion', name: 'Food Lion', address: '660 Old Hickory Blvd', city: 'Brentwood', state: 'TN', postal: '37027', lat: 36.0331, lon: -86.7911, km: 13 },
-    { id: 'node/4401', chain: 'Kroger', name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage', state: 'TN', postal: '37076', lat: 36.1909, lon: -86.6213, km: 15.7 },
-    { id: 'node/5301', chain: 'Food Lion', name: 'Food Lion', address: '2731 Old Hickory Blvd', city: 'Nashville', state: 'TN', postal: '37221', lat: 36.0703, lon: -86.9568, km: 17.2 },
+    { id: 'way/5200', chain: 'Publix', name: 'Publix Super Market at Hillsboro', address: '1810 21st Ave S', city: 'Nashville', state: 'TN', postal: '37212', lat: 36.1384, lon: -86.8003, km: 1.6, hours: 'Mo-Su 07:00-22:00' },
+    { id: 'node/4400', chain: 'Kroger', name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville', state: 'TN', postal: '37212', lat: 36.1296, lon: -86.7993, km: 2.4, hours: 'Mo-Su 06:00-23:00' },
+    { id: 'node/5100', chain: 'Aldi', name: 'ALDI', address: '2600 Gallatin Pike', city: 'Nashville', state: 'TN', postal: '37216', lat: 36.2061, lon: -86.7297, km: 8.1, hours: null },
+    { id: 'node/5300', chain: 'Food Lion', name: 'Food Lion', address: '4101 Hydes Ferry Pike', city: 'Nashville', state: 'TN', postal: '37218', lat: 36.2113, lon: -86.8604, km: 9.3, hours: null },
+    { id: 'node/5303', chain: 'Food Lion', name: 'Food Lion', address: '6800 Charlotte Pike', city: 'Nashville', state: 'TN', postal: '37209', lat: 36.1373, lon: -86.9195, km: 11.8, hours: null },
+    { id: 'node/5302', chain: 'Food Lion', name: 'Food Lion', address: '660 Old Hickory Blvd', city: 'Brentwood', state: 'TN', postal: '37027', lat: 36.0331, lon: -86.7911, km: 13, hours: null },
+    { id: 'node/4401', chain: 'Kroger', name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage', state: 'TN', postal: '37076', lat: 36.1909, lon: -86.6213, km: 15.7, hours: null },
+    { id: 'node/5301', chain: 'Food Lion', name: 'Food Lion', address: '2731 Old Hickory Blvd', city: 'Nashville', state: 'TN', postal: '37221', lat: 36.0703, lon: -86.9568, km: 17.2, hours: null },
 ];
 /** Kroger's own branch list, as find-deals' locations action answers. */
 const STANDIN_KROGER_BRANCHES = [
@@ -941,9 +961,20 @@ function functionAnswer(name: string, body: Row): unknown {
     if (name === 'find-deals' && body.action === 'status') return { kroger: true };
     if (name === 'find-deals' && body.action === 'locations') return { stores: STANDIN_KROGER_BRANCHES };
     if (name === 'store-directory') {
-        return body.near === '00000'
-            ? { origin: null, reason: 'not_found', places: [], error: "ZIP 00000 wasn't found. Check it, or try a nearby one." }
-            : { origin: STANDIN_ORIGIN, from: body.near ? 'typed' : 'flyers', places: STANDIN_PLACES, fetchedAt: iso(-3), cached: true };
+        if (body.near === '00000') {
+            return { origin: null, reason: 'not_found', places: [], radius: 25, error: "ZIP 00000 wasn't found. Check it, or try a nearby one." };
+        }
+        // ?near=00001: a real place with no grocery stores inside the radius
+        if (body.near === '00001') {
+            return { origin: STANDIN_ORIGIN, from: 'typed', places: [], radius: 25, fetchedAt: iso(-3), cached: true };
+        }
+        return { origin: STANDIN_ORIGIN, from: body.near ? 'typed' : 'garden', places: STANDIN_PLACES, radius: 25, fetchedAt: iso(-3), cached: true };
+    }
+    if (name === 'location-lookup') {
+        const zip = String(body.zip ?? '37203');
+        return zip === '00000'
+            ? { error: `ZIP ${zip} wasn't found. Check it, or try a nearby one.` }
+            : { zip, lat: 36.15, lon: -86.79, label: `${zip}, Nashville, Tennessee`, zone: '7a', cached: false };
     }
     if (name === 'nutrition-lookup' && body.action === 'search') {
         return { results: [

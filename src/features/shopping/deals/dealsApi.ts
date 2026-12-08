@@ -91,7 +91,9 @@ export function useSaleTags(householdId: string, staleTime = 0) {
     return useAsyncData(['deals', householdId, 'tags'], load, undefined, { staleTime }).data;
 }
 
+/** After a look: the deals, and the stock levels it found. */
 export function refreshDeals(householdId: string): Promise<void> {
+    void queryClient.invalidateQueries({ queryKey: ['stock', householdId] });
     return queryClient.invalidateQueries({ queryKey: ['deals', householdId] });
 }
 

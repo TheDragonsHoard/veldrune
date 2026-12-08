@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLinkIcon } from '../../../components/icons';
 import { Alert, Button, Page, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
@@ -7,10 +7,12 @@ import { revealRow } from '../../../lib/listReveal';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { AdFilterBar } from './AdFilterBar';
+import { AdShelf, type AdCardData, type AdQuickItem } from './AdShelf';
 import { adLinks } from './adLinks';
 import { placesWithSales } from './adPlaces';
 import { FLYER_PAGE, FlyerSaleGroups } from './FlyerSaleGroups';
 import { groupFlyerSales } from './flyerGroups';
+import { flyerDates } from './flyerText';
 import { FlyersSection } from './FlyersSection';
 import { useFlipp } from './flippApi';
 import { AD_DEPARTMENTS, refreshWeeklyAd, useWeeklyAd, type AdItem } from './weeklyAdApi';
@@ -123,6 +125,82 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
             place,
         );
     }, [krogerId, krogerStore?.name, list.length, flyerGroups, place]);
+
+    /** One card per store with sales here: Kroger's own ad, each flyer, or both. */
+    const ads = useMemo<AdCardData[]>(() => {
+        const cards = new Map<string, AdCardData>();
+        if (krogerId && list.length > 0) {
+            cards.set(krogerId, {
+                storeId: krogerId,
+                name: krogerStore?.name ?? 'Kroger',
+                dates: data?.run?.ad_run_at ? `checked ${dayFormat.format(new Date(data.run.ad_run_at))}` : null,
+                count: list.length,
+                thumbnail: null,
+                cuts: list
+                    .map((item) => item.image_url)
+                    .filter((url): url is string => Boolean(url))
+                    .slice(0, 3),
+                quick: [...list]
+                    .sort((a, b) => offOf(b) - offOf(a))
+                    .slice(0, 6)
+                    .map((item) => ({
+                        id: `ad-${item.id}`,
+                        name: item.name,
+                        brand: item.brand ?? null,
+                        priceCents: item.sale_cents,
+                        regularCents: item.regular_cents,
+                        imageUrl: item.image_url ?? null,
+                    })),
+            });
+        }
+        for (const group of flyerGroups) {
+            const quick: AdQuickItem[] = group.items.slice(0, 6).map((item) => ({
+                id: `flyer-${item.itemId}`,
+                name: item.name,
+                brand: item.brand ?? null,
+                priceCents: item.priceCents,
+                regularCents: null,
+                imageUrl: item.imageUrl ?? null,
+            }));
+            const held = cards.get(group.store.id);
+            if (held) {
+                // Kroger's own ad and its flyer are the same store, so one card
+                held.count += group.items.length;
+                held.quick = [...held.quick, ...quick].slice(0, 6);
+                held.thumbnail ??= group.flyer.thumbnail;
+                held.dates ??= flyerDates(group.flyer) || null;
+            } else {
+                cards.set(group.store.id, {
+                    storeId: group.store.id,
+                    name: group.store.name,
+                    dates: flyerDates(group.flyer) || null,
+                    count: group.items.length,
+                    thumbnail: group.flyer.thumbnail,
+                    cuts: group.items
+                        .map((item) => item.imageUrl)
+                        .filter((url): url is string => Boolean(url))
+                        .slice(0, 3),
+                    quick,
+                });
+            }
+        }
+        return [...cards.values()].sort((a, b) => a.name.localeCompare(b.name));
+    }, [krogerId, krogerStore, list, flyerGroups, data]);
+
+    /** A Quick look's Add to list, filed under the store the ad belongs to. */
+    const quickAdd = useCallback(
+        async (storeId: string, item: AdQuickItem) => {
+            const store = stores.find((s) => s.id === storeId) ?? null;
+            await addShoppingItem({
+                householdId,
+                name: item.name,
+                quantity: null,
+                notes: `On sale: ${formatCents(item.priceCents)}${store ? ` at ${store.name}` : ''}`,
+                storeId: store?.id ?? null,
+            });
+        },
+        [householdId, stores],
+    );
 
     const krogerLimit = step * PAGE;
     const flyerLimit = step * FLYER_PAGE;
@@ -237,6 +315,36 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                             total: adRows,
                         }}
                     />
+                </>
+            )}
+
+            {/* The ads themselves: a card each, quickly looked at or opened */}
+            <AdShelf
+                ads={ads}
+                openStoreId={place}
+                onOpen={(storeId) => setParam('place', storeId)}
+                onClose={() => setParam('place', null)}
+                onQuickAdd={quickAdd}
+                searching={query.length > 0}
+            />
+
+            {data.locationId && run?.ad_run_at && data.items.length === 0 && (
+                <p className="empty-line">No sales were found at your store this time. Try Refresh later.</p>
+            )}
+
+            {place !== null && (
+                <section className="section ad-detail" aria-labelledby="ad-open">
+                    <div className="section-head">
+                        <h2 className="section-head__title" id="ad-open">
+                            {ads.find((ad) => ad.storeId === place)?.name ?? 'The ad'}
+                        </h2>
+                        <Button variant="ghost" size="sm" onClick={() => setParam('place', null)}>
+                            Back to all ads
+                        </Button>
+                    </div>
+                    <p className="section__note">
+                        Everything on sale in this ad this week. Add anything to the list as you read.
+                    </p>
                     {krogerOn && (
                         <div className="ad-departments" role="group" aria-label="Department">
                             <button type="button" className="ad-chip" aria-pressed={!department} onClick={() => setParam('dept', null)}>
@@ -249,47 +357,41 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                             ))}
                         </div>
                     )}
-                </>
-            )}
-
-            {krogerOn && list.length > 0 && (
-                <section className="section" aria-labelledby="ad-items">
-                    <div className="section-head">
-                        <h2 className="section-head__title" id="ad-items">
-                            On sale at Kroger
-                        </h2>
-                    </div>
-                    <RowList label="On sale at Kroger">
-                        {saleKroger.slice(0, krogerLimit).map((item) => (
-                            <AdRow key={item.id} householdId={householdId} item={item} store={krogerStore} />
-                        ))}
-                    </RowList>
-                </section>
-            )}
-
-            {krogerOn && data.items.length > 0 && list.length === 0 && (
-                <p className="empty-line">Nothing on sale matches that.</p>
-            )}
-
-            {data.locationId && run?.ad_run_at && data.items.length === 0 && (
-                <p className="empty-line">No sales were found at your store this time. Try Refresh later.</p>
-            )}
-
-            <FlyerSaleGroups householdId={householdId} id="ad-flyers" groups={saleFlyers} shown={flyerLimit} />
-
-            {saleTotal > 0 ? (
-                <div className="ad-more">
-                    <p className="section__note">
-                        Showing {saleShown} of {saleTotal} on sale
-                    </p>
-                    {moreToShow && (
-                        <Button variant="secondary" onClick={() => setStep((count) => count + 1)}>
-                            Show more
-                        </Button>
+                    {krogerOn && list.length > 0 && (
+                        <section className="section" aria-labelledby="ad-items">
+                            <div className="section-head">
+                                <h2 className="section-head__title" id="ad-items">
+                                    On sale at Kroger
+                                </h2>
+                            </div>
+                            <RowList label="On sale at Kroger">
+                                {saleKroger.slice(0, krogerLimit).map((item) => (
+                                    <AdRow key={item.id} householdId={householdId} item={item} store={krogerStore} />
+                                ))}
+                            </RowList>
+                        </section>
                     )}
-                </div>
-            ) : (
-                place !== null && <p className="empty-line">Nothing on sale at that store.</p>
+                    {krogerOn && data.items.length > 0 && list.length === 0 && (
+                        <p className="empty-line">Nothing on sale matches that.</p>
+                    )}
+
+                    <FlyerSaleGroups householdId={householdId} id="ad-flyers" groups={saleFlyers} shown={flyerLimit} />
+
+                    {saleTotal > 0 ? (
+                        <div className="ad-more">
+                            <p className="section__note">
+                                Showing {saleShown} of {saleTotal} on sale
+                            </p>
+                            {moreToShow && (
+                                <Button variant="secondary" onClick={() => setStep((count) => count + 1)}>
+                                    Show more
+                                </Button>
+                            )}
+                        </div>
+                    ) : (
+                        <p className="empty-line">Nothing on sale at that store.</p>
+                    )}
+                </section>
             )}
 
             <FlyersSection householdId={householdId} stores={stores} showItems={false} />

@@ -51,7 +51,7 @@ const ALL_PAGES = [
     ['Spending', '/h/h1/shopping?tab=spending', '.ledger-row'],
     ['Our stores', '/h/h1/shopping?tab=stores', '.store-result'],
     ['Deals', '/h/h1/shopping?tab=deals', '.ledger-row'],
-    ['Weekly ad', '/h/h1/shopping?tab=ad', '.ledger-row'],
+    ['Weekly ad', '/h/h1/shopping?tab=ad', '.ad-card'],
     ['Rewards', '/h/h1/shopping?tab=rewards', '.ledger-row'],
     ['Lists', '/h/h1/shopping?tab=lists', '.list-tab'],
     ['Lists (old link)', '/h/h1/lists', '.list-tab'],

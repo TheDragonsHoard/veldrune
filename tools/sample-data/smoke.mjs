@@ -193,7 +193,14 @@ async function main() {
             await noErrorAlert();
 
             await page.goto(`${base}/h/h1/shopping?tab=ad`);
-            await shown('section[aria-labelledby="ad-flyers"]');
+            await shown('.ad-card');
+            // Quick look reads a few prices without leaving the shelf
+            await page.getByRole('button', { name: 'Quick look', exact: true }).first().click();
+            await shown('.dialog');
+            if ((await page.locator('.dialog .ledger-row').count()) === 0) throw new Error('Quick look listed no prices');
+            await page.keyboard.press('Escape');
+            // The whole ad opens from its card, with the one Show more
+            await page.getByRole('button', { name: 'Open the ad', exact: true }).first().click();
             await shown('.ad-more .section__note');
             const pagers = await page.getByRole('button', { name: 'Show more', exact: true }).count();
             if (pagers !== 1) throw new Error(`${pagers} Show more buttons on the Weekly ad`);

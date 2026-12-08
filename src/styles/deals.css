@@ -271,6 +271,40 @@
     font-size: var(--text-sm);
 }
 
+/* The three prices a card shows before anyone opens it */
+.ad-card__prices {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+}
+
+.ad-card__prices li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
+    border-top: 1px dotted var(--color-rule);
+}
+
+.ad-card__price-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-ink-2);
+}
+
+.ad-card__price {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-semibold);
+    color: var(--color-ink);
+}
+
 .ad-card__actions {
     display: flex;
     flex-wrap: wrap;
@@ -339,6 +373,40 @@
 
 .ad-item .btn {
     margin-top: auto;
+}
+
+/* The flyer controls, folded away under the sale lists (Dec 8, 2026) */
+.flyer-settings {
+    margin-top: var(--space-4);
+    border-top: 1px solid var(--color-rule);
+}
+
+.flyer-settings__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) 0;
+    font-family: var(--font-display);
+    font-size: var(--text-meta);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-ink-2);
+    cursor: pointer;
+}
+
+.flyer-settings__summary:hover {
+    color: var(--color-ink);
+}
+
+.flyer-settings__summary:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+    .flyer-settings__summary {
+        min-height: var(--tap-min);
+    }
 }
 
 /* The open ad, listed in full under the shelf */

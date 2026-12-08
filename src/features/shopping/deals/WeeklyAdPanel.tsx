@@ -395,7 +395,11 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                 </section>
             )}
 
-            <FlyersSection householdId={householdId} stores={stores} showItems={false} />
+            {/* Settings, not the point of the tab: folded away until wanted */}
+            <details className="flyer-settings">
+                <summary className="flyer-settings__summary">Flyer settings and stores</summary>
+                <FlyersSection householdId={householdId} stores={stores} showItems={false} />
+            </details>
         </Page>
     );
 }

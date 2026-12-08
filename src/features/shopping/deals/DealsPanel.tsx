@@ -322,7 +322,7 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
             </section>
 
             {/* The same flyer sales the Weekly ad tab lists, grouped by store */}
-            <FlyerSaleGroups householdId={householdId} id="deals-flyers" groups={shownFlyers} />
+            <FlyerSaleGroups householdId={householdId} id="deals-flyers" groups={shownFlyers} variant="cards" />
 
             {watchedWithHistory.length > 0 && (
                 <section className="section" aria-labelledby="deals-cheapest">

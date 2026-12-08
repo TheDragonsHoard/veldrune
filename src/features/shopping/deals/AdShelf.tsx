@@ -105,6 +105,18 @@ export function AdShelf({ ads, openStoreId, onOpen, onClose, onQuickAdd, searchi
                                     <p className="ad-card__meta">
                                         {[ad.dates, `${ad.count} on sale`].filter(Boolean).join(' · ')}
                                     </p>
+                                    {ad.quick.length > 0 && (
+                                        <ul className="ad-card__prices" aria-label={`A few prices at ${ad.name}`}>
+                                            {ad.quick.slice(0, 3).map((item) => (
+                                                <li key={item.id}>
+                                                    <span className="ad-card__price-name">{item.name}</span>
+                                                    <span className="ad-card__price">
+                                                        {formatCents(item.priceCents)}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
                                     <div className="ad-card__actions">
                                         <Button
                                             size="sm"

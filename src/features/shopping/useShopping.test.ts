@@ -8,16 +8,22 @@ import type { ShoppingItem, Store } from './shoppingApi';
 
 const api = vi.hoisted(() => ({
     fetchShoppingItems: vi.fn(),
-    fetchStores: vi.fn(),
+    fetchHouseholdStores: vi.fn(),
     subscribeToShoppingChanges: vi.fn(),
+    subscribeToStoreChanges: vi.fn(),
 }));
 const fetchMyPersonId = vi.hoisted(() => vi.fn());
 
 // shoppingApi reaches lib/supabase.ts, which tests never load (vitest.config.ts)
 vi.mock('./shoppingApi', () => ({
     fetchShoppingItems: api.fetchShoppingItems,
-    fetchStores: api.fetchStores,
     subscribeToShoppingChanges: api.subscribeToShoppingChanges,
+}));
+// The stores are their own shared copy (useHouseholdStores)
+vi.mock('./stores/storesApi', () => ({
+    storesKey: (householdId: string) => ['stores', householdId],
+    fetchHouseholdStores: api.fetchHouseholdStores,
+    subscribeToStoreChanges: api.subscribeToStoreChanges,
 }));
 vi.mock('../calendar/calendarApi', () => ({ fetchMyPersonId }));
 vi.mock('../../lib/auth', () => ({
@@ -45,7 +51,8 @@ function item(overrides: Partial<ShoppingItem> = {}): ShoppingItem {
     };
 }
 
-const store: Store = { id: 's1', name: 'Kroger', created_by: 'p1' };
+const store: Store = { id: 's1', name: 'Kroger', created_by: 'p1', following: true };
+const oldStore: Store = { id: 's2', name: 'Food Lion', created_by: 'p1', following: false };
 
 function setup() {
     const client = new QueryClient({
@@ -61,7 +68,8 @@ let listeners: (() => void)[] = [];
 beforeEach(() => {
     listeners = [];
     api.fetchShoppingItems.mockResolvedValue([item()]);
-    api.fetchStores.mockResolvedValue([store]);
+    api.fetchHouseholdStores.mockResolvedValue({ stores: [store, oldStore], branches: [] });
+    api.subscribeToStoreChanges.mockReturnValue(() => undefined);
     fetchMyPersonId.mockResolvedValue('p1');
     api.subscribeToShoppingChanges.mockImplementation((_householdId: string, onChange: () => void) => {
         listeners.push(onChange);
@@ -83,10 +91,12 @@ describe('useShopping', () => {
         await waitFor(() => expect(result.current.loading).toBe(false));
 
         expect(api.fetchShoppingItems).toHaveBeenCalledWith('h1');
-        expect(api.fetchStores).toHaveBeenCalledWith('h1');
+        expect(api.fetchHouseholdStores).toHaveBeenCalledWith('h1');
         expect(result.current.items).toHaveLength(1);
         expect(result.current.items[0].name).toBe('Milk');
-        expect(result.current.stores).toEqual([store]);
+        await waitFor(() => expect(result.current.stores).toEqual([store, oldStore]));
+        // Only followed stores are offered as choices
+        expect(result.current.following).toEqual([store]);
         expect(result.current.myPersonId).toBe('p1');
         expect(result.current.error).toBeNull();
     });
@@ -103,7 +113,7 @@ describe('useShopping', () => {
 
         // ['shopping', householdId] is the whole cache key: one list, one request
         expect(api.fetchShoppingItems).toHaveBeenCalledTimes(1);
-        expect(api.fetchStores).toHaveBeenCalledTimes(1);
+        expect(api.fetchHouseholdStores).toHaveBeenCalledTimes(1);
         expect(second.result.current.items).toEqual(first.result.current.items);
     });
 
@@ -132,7 +142,8 @@ describe('useShopping', () => {
 
         await waitFor(() => expect(result.current.error).toBe('You are not in this household'));
         expect(result.current.items).toEqual([]);
-        expect(result.current.stores).toEqual([]);
+        // The stores are their own request, so a failed list still names them
+        await waitFor(() => expect(result.current.stores).toEqual([store, oldStore]));
         expect(result.current.myPersonId).toBeNull();
     });
 });

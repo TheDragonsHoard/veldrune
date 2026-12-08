@@ -13,6 +13,7 @@ import { parseReceipt, type ParsedReceipt } from './parseReceipt';
 import { READERS } from './readers';
 import { saveReceipt } from './receiptsApi';
 import { localDay } from '../../../lib/dates';
+import { storeChoices } from '../stores/storeMath';
 
 interface ReceiptDialogProps {
     householdId: string;
@@ -255,7 +256,7 @@ function ReviewReceipt({
                     <FormField label="Store" htmlFor="receiptStore" hint={!storeId && parsed.storeName ? `Read as "${parsed.storeName}"` : undefined}>
                         <select id="receiptStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                             <option value="">Not one of our stores</option>
-                            {stores.map((s) => (
+                            {storeChoices(stores, storeId).map((s) => (
                                 <option key={s.id} value={s.id}>
                                     {s.name}
                                 </option>

@@ -32,7 +32,12 @@ describe('dealRow', () => {
             regular_cents: 349,
             seen_on: '2026-12-05',
             link: 'https://example.com/p',
+            branch_id: null,
         });
+    });
+
+    it('carries the branch a price is from', () => {
+        expect(dealRow('house-1', item, 'kroger', deal, 'branch-7').branch_id).toBe('branch-7');
     });
 
     it('holds missing brands, sizes and stores as null', () => {

@@ -70,7 +70,8 @@ export function PrivacyPage() {
                 <li>Open Food Facts and Open Prices: barcode numbers, to name a product and find recent prices.</li>
                 <li>TheMealDB: ingredient names and searches, for the recipe library.</li>
                 <li>USDA FoodData Central: ingredient names, for nutrition.</li>
-                <li>Kroger: item names and your chosen Kroger store number, for deals and the weekly ad.</li>
+                <li>Kroger: item names and the numbers of the Kroger branches your household chose, for deals and the weekly ad; and a ZIP code or a map location, to list its branches.</li>
+                <li>OpenStreetMap (Nominatim and Overpass): your household's ZIP code, or the city or ZIP you type on Our stores, to list the grocery stores near it. Veldrune asks, not your browser, and keeps the answer for a month so a place is asked about once.</li>
                 <li>The USDA plant hardiness zone map: your household's ZIP code, and your own if you choose one for your weather. The National Weather Service: the map location of the household, of your own ZIP, or, if you choose "Where I am", of this device (rounded to about a kilometre, asked for by your browser first, and never saved), for frost warnings, houseplant advice and the weather on the overview.</li>
                 <li>
                     Flipp: your household's ZIP code, for the stores' sale flyers on the Weekly ad tab, only after a Host

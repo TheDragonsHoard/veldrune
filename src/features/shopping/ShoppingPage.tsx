@@ -1,6 +1,5 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { CloseIcon } from '../../components/icons';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
     Alert,
     Button,
@@ -33,20 +32,21 @@ import { useSaleTags } from './deals/dealsApi';
 import { SpendingPanel } from './SpendingPanel';
 import {
     addShoppingItem,
-    addStore,
     clearCheckedItems,
     deleteShoppingItem,
-    deleteStore,
     type ShoppingItem,
     type Store,
 } from './shoppingApi';
 import { useShopping } from './useShopping';
 import { VoiceAdd } from './voice/VoiceAdd';
+import { storeChoices, type BranchRow } from './stores/storeMath';
+import { StoresPanel } from './stores/StoresPanel';
 
-type Tab = 'list' | 'lists' | 'deals' | 'ad' | 'spending' | 'rewards';
+type Tab = 'list' | 'stores' | 'lists' | 'deals' | 'ad' | 'spending' | 'rewards';
 
 const SHOPPING_TABS: TabItem<Tab>[] = [
     { key: 'list', label: 'List' },
+    { key: 'stores', label: 'Our stores' },
     { key: 'lists', label: 'Lists' },
     { key: 'deals', label: 'Deals' },
     { key: 'ad', label: 'Weekly ad' },
@@ -64,7 +64,7 @@ export function ShoppingPage() {
 
 function ShoppingBoard({ householdId }: { householdId: string }) {
     const confirm = useConfirm();
-    const { items, stores, myPersonId, loading, error, refresh } = useShopping(householdId);
+    const { items, stores, following, branchesByStore, myPersonId, loading, error, refresh } = useShopping(householdId);
     const access = useAccess(householdId);
     // Sales found for items on the list (Deals tab), best per item
     const saleTags = useSaleTags(householdId);
@@ -134,12 +134,14 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             value={tab}
             onChange={(key) => setParams(key === 'list' ? {} : { tab: key }, { replace: true })}
         >
-            {tab === 'lists' ? (
+            {tab === 'stores' ? (
+                <StoresPanel householdId={householdId} />
+            ) : tab === 'lists' ? (
                 <ListsPanel householdId={householdId} />
             ) : tab === 'spending' ? (
                 <SpendingPanel householdId={householdId} stores={stores} />
             ) : tab === 'deals' ? (
-                <DealsPanel householdId={householdId} stores={stores} />
+                <DealsPanel householdId={householdId} stores={stores} branchesByStore={branchesByStore} />
             ) : tab === 'ad' ? (
                 <WeeklyAdPanel householdId={householdId} stores={stores} />
             ) : tab === 'rewards' ? (
@@ -195,14 +197,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                         />
                     </section>
 
-                    <StoreManager
-                        householdId={householdId}
-                        stores={stores}
-                        myPersonId={myPersonId}
-                        canManage={canManage}
-                        onChange={refresh}
-                        onError={setActionError}
-                    />
+                    <StoreSummary stores={following} branchesByStore={branchesByStore} />
 
                     <div className="shopping-toolbar">
                         {waitingCount > 0 && (
@@ -319,7 +314,7 @@ function AddItemForm({ stores, onAdd }: AddItemFormProps) {
                     onChange={(e) => setStoreId(e.target.value)}
                 >
                     <option value="">No store</option>
-                    {stores.map((store) => (
+                    {storeChoices(stores, storeId).map((store) => (
                         <option key={store.id} value={store.id}>
                             {store.name}
                         </option>
@@ -398,102 +393,42 @@ function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPric
     );
 }
 
-interface StoreManagerProps {
-    householdId: string;
+interface StoreSummaryProps {
     stores: Store[];
-    myPersonId: string | null;
-    canManage: boolean;
-    onChange: () => Promise<void>;
-    onError: (message: string | null) => void;
+    branchesByStore: Map<string, BranchRow[]>;
 }
 
-function StoreManager({
-                          householdId,
-                          stores,
-                          myPersonId,
-                          canManage,
-                          onChange,
-                          onError,
-                      }: StoreManagerProps) {
-    const confirm = useConfirm();
-    const [name, setName] = useState('');
-    const [busy, setBusy] = useState(false);
-
-    async function handleAdd(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        if (!name.trim()) return;
-
-        setBusy(true);
-        onError(null);
-        try {
-            await addStore(householdId, name);
-            setName('');
-            await onChange();
-        } catch (err) {
-            onError(getErrorMessage(err));
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function handleRemove(store: Store) {
-        if (!await confirm(`Remove ${store.name}? Items from this store stay on the list.`)) return;
-        onError(null);
-        try {
-            await deleteStore(store.id);
-            await onChange();
-        } catch (err) {
-            onError(getErrorMessage(err));
-        }
-    }
-
+/** The stores the household follows, chosen on Our stores (?tab=stores). */
+function StoreSummary({ stores, branchesByStore }: StoreSummaryProps) {
     return (
         <section className="section" aria-labelledby="shop-stores-title">
             <div className="section-head">
                 <h2 className="section-head__title" id="shop-stores-title">
-                    Where you shop
+                    Where we shop
                 </h2>
+                <Link className="link" to="?tab=stores">
+                    {stores.length === 0 ? "Choose stores" : "Change stores"}
+                </Link>
             </div>
-
             {stores.length === 0 ? (
-                    <p className="empty-line">No stores yet. Add one to group items by where they're bought.</p>
-                ) : (
-                    <ul className="list-reset store-chips">
-                        {stores.map((store) => {
-                            const removable = store.created_by === myPersonId || canManage;
-                            return (
-                                <li key={store.id} className="store-chip">
-                                    <span>{store.name}</span>
-                                    {removable && (
-                                        <button
-                                            type="button"
-                                            className="store-chip__remove"
-                                            aria-label={`Remove ${store.name}`}
-                                            onClick={() => handleRemove(store)}
-                                        >
-                                            <CloseIcon />
-                                        </button>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
-
-                <form className="store-add" onSubmit={handleAdd}>
-                    <FormField label="New store" htmlFor="storeName">
-                        <Input
-                            id="storeName"
-                            maxLength={60}
-                            placeholder="Costco, Kroger, farmers market"
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                        />
-                    </FormField>
-                    <Button type="submit" variant="secondary" loading={busy}>
-                        Add store
-                    </Button>
-                </form>
+                <p className="empty-line">No stores chosen yet. Choose the ones you shop to group the list by store.</p>
+            ) : (
+                <ul className="list-reset store-summary">
+                    {stores.map((store) => {
+                        const count = branchesByStore.get(store.id)?.length ?? 0;
+                        return (
+                            <li key={store.id} className="store-chip">
+                                <span>{store.name}</span>
+                                {count > 0 && (
+                                    <span className="store-summary__count">
+                                        {count} {count === 1 ? "branch" : "branches"}
+                                    </span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </section>
     );
 }

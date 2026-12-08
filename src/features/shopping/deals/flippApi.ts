@@ -152,65 +152,7 @@ export async function refreshFlyers(householdId: string) {
     return result;
 }
 
-/** The Host picks which of Flipp's stores this household sees (none = all). */
-export interface FlippStoreLocation {
-    merchant: string;
-    store_name: string | null;
-    address: string | null;
-    postal_code: string | null;
-    /** The chain's own id for the branch (Kroger's locationId), when it has one. */
-    location_id?: string | null;
-    location_label?: string | null;
-}
-
-/** The branch each chain means (flipp_store_locations_phase71). */
-export async function fetchStoreLocations(householdId: string): Promise<FlippStoreLocation[]> {
-    const { data, error } = await supabase
-        .from('flipp_store_locations')
-        .select('merchant, store_name, address, postal_code, location_id, location_label')
-        .eq('household_id', householdId);
-    if (error) throw error;
-    return (data ?? []) as FlippStoreLocation[];
-}
-
-/**
- * The branch a person picked from the chain's own list (kroger_branch_phase72).
- * For Kroger this also sets the store its prices come from, inside the database.
- */
-export async function saveFlippBranch(
-    householdId: string,
-    merchant: string,
-    locationId: string,
-    locationLabel: string,
-): Promise<void> {
-    const { error } = await supabase.rpc('set_flipp_branch', {
-        p_household: householdId,
-        p_merchant: merchant,
-        p_location_id: locationId,
-        p_location_label: locationLabel,
-    });
-    if (error) throw error;
-}
-
-export async function saveStoreLocation(
-    householdId: string,
-    merchant: string,
-    location: { storeName: string; address: string; postalCode: string },
-): Promise<void> {
-    const { error } = await supabase.from('flipp_store_locations').upsert(
-        {
-            household_id: householdId,
-            merchant,
-            store_name: location.storeName.trim() || null,
-            address: location.address.trim() || null,
-            postal_code: location.postalCode.trim() || null,
-            updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'household_id,merchant' },
-    );
-    if (error) throw error;
-}
-
+/** Which of Flipp's stores this household sees (none = all); anyone in it chooses (flipp_stores_anyone_phase70). */
 export async function setFlippStores(householdId: string, merchants: string[]) {
     const { error } = await supabase.rpc('set_flipp_stores', {
         household_id_input: householdId,

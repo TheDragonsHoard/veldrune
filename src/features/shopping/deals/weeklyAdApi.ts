@@ -32,7 +32,7 @@ export interface AdRun {
 export interface WeeklyAd {
     items: AdItem[];
     run: AdRun | null;
-    /** The store the Host picked on the Deals tab, which may be newer than the ad. */
+    /** The first Kroger branch chosen under Our stores (deal_settings, kept in step by the database), which may be newer than the ad. */
     locationId: string | null;
     storeLabel: string | null;
 }

@@ -49,7 +49,7 @@ export async function fetchDeals(householdId: string): Promise<DealsData> {
     const [deals, watched, watches, run, settings, prices] = await Promise.all([
         supabase
             .from('deals')
-            .select('id, item_key, item_name, reason, source, product_name, brand, size, store_label, sale_cents, regular_cents, seen_on, link')
+            .select('id, item_key, item_name, reason, source, product_name, brand, size, store_label, sale_cents, regular_cents, seen_on, link, branch_id')
             .eq('household_id', householdId),
         supabase.rpc('watched_items', { household_id_input: householdId }),
         supabase.from('deal_watches').select('id, name, item_key').eq('household_id', householdId).order('name'),
@@ -83,7 +83,7 @@ export function useSaleTags(householdId: string, staleTime = 0) {
     const load = useCallback(async () => {
         const { data, error } = await supabase
             .from('deals')
-            .select('id, item_key, item_name, reason, source, product_name, brand, size, store_label, sale_cents, regular_cents, seen_on, link')
+            .select('id, item_key, item_name, reason, source, product_name, brand, size, store_label, sale_cents, regular_cents, seen_on, link, branch_id')
             .eq('household_id', householdId);
         if (error) throw error;
         return (data ?? []) as Deal[];
@@ -112,15 +112,6 @@ export async function unpinItem(watchId: string): Promise<void> {
     if (error) throw error;
 }
 
-export async function setDealStore(householdId: string, locationId: string | null, label: string | null): Promise<void> {
-    const { error } = await supabase.rpc('set_deal_store', {
-        household_id_input: householdId,
-        location_id_input: locationId ?? '',
-        label_input: label ?? '',
-    });
-    if (error) throw error;
-}
-
 // ---------- The find-deals Edge Function ----------
 
 async function callFindDeals<T>(body: Record<string, unknown>): Promise<T> {
@@ -135,15 +126,6 @@ export function useDealSources() {
     return useAsyncData(['deal-sources'], load, undefined, { staleTime: 60 * 60_000 });
 }
 
-export interface KrogerStore {
-    id: string;
-    label: string;
-}
-
-export async function findKrogerStores(zip: string): Promise<KrogerStore[]> {
-    const { stores } = await callFindDeals<{ stores: KrogerStore[] }>({ action: 'locations', zip });
-    return stores;
-}
 
 export interface CheckResult {
     fresh?: boolean;

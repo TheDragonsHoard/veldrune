@@ -35,6 +35,7 @@ import { useNutritionData, useRecipeServings } from '../nutrition/nutritionApi';
 import { formatAmount, percentDV, type Nutrition } from '../nutrition/nutritionMath';
 import { planNutrition, type PlanNutrition } from '../nutrition/planNutrition';
 import { SuggestMealDialog, SuggestWeekDialog } from '../suggest/SuggestDialogs';
+import { storeChoices } from '../shopping/stores/storeMath';
 
 /** The meal plan, as the Kitchen tab's Suggested meals section. */
 export function MealsPanel({ householdId }: { householdId: string }) {
@@ -308,7 +309,7 @@ function ShopWeekDialog({ householdId, recipeIds, stores }: { householdId: strin
                             <FormField label="Store" htmlFor="mealStore" hint="Optional">
                                 <select id="mealStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                                     <option value="">Any store</option>
-                                    {stores.map((s) => (
+                                    {storeChoices(stores, storeId).map((s) => (
                                         <option key={s.id} value={s.id}>
                                             {s.name}
                                         </option>

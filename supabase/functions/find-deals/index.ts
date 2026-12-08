@@ -14,6 +14,12 @@
       when there's money for it.
   Only item names, barcodes and the Kroger store number are sent out.
 
+  Kroger branches (store_picker_phase73, Dec 7, 2026): a household picks its
+  branches under Shopping > Our stores; every chosen Kroger branch is priced,
+  up to three, and each deal row carries the branch it came from. The weekly
+  ad stays with the first one chosen (deal_settings, kept in step by the
+  database).
+
   The weekly ad (weekly_ad_phase44.sql, Dec 3, 2026): Kroger's API has no
   circular, so the ad is found by searching about 90 kinds of groceries at the
   household's store (AD_SEARCHES in _shared/weeklyAd.ts) and keeping every
@@ -22,7 +28,8 @@
 
   Actions (POST JSON):
     { action: 'status' }                     signed in: is Kroger set up?
-    { action: 'locations', zip }             signed in: Kroger stores near a ZIP code
+    { action: 'locations', zip | lat, lon }  signed in: Kroger stores near a ZIP code or a point,
+                                             with address and position (Shopping > Our stores)
     { action: 'check', householdId }         a member: look now (at most every 10 minutes)
     { action: 'ad', householdId }            a member: fetch the weekly ad (at most hourly)
     { action: 'all' } + x-deals-secret       the daily pg_cron job (run_deal_check): every
@@ -85,15 +92,38 @@ async function getKrogerToken(): Promise<string> {
     return data.access_token;
 }
 
-async function krogerStores(zip: string) {
+interface KrogerLocation {
+    locationId: string;
+    name?: string;
+    chain?: string;
+    address?: { addressLine1?: string; city?: string; state?: string; zipCode?: string };
+    geolocation?: { latitude?: number; longitude?: number };
+}
+
+/** Kroger's own branches near a ZIP or a point, with what the picker shows. */
+async function krogerStores(near: { zip: string } | { lat: number; lon: number }) {
     const token = await getKrogerToken();
-    const data = (await getJson(`${KROGER}/locations?filter.zipCode.near=${zip}&filter.limit=10`, {
+    const filter =
+        'zip' in near
+            ? `filter.zipCode.near=${near.zip}`
+            : `filter.latLong.near=${near.lat.toFixed(5)},${near.lon.toFixed(5)}`;
+    const data = (await getJson(`${KROGER}/locations?${filter}&filter.limit=15`, {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })) as { data?: { locationId: string; name?: string; chain?: string; address?: { addressLine1?: string; city?: string; state?: string } }[] };
-    return (data.data ?? []).map((s) => ({
-        id: s.locationId,
-        label: [s.name ?? s.chain ?? 'Kroger', s.address?.addressLine1, s.address?.city].filter(Boolean).join(', '),
-    }));
+    })) as { data?: KrogerLocation[] };
+    return (data.data ?? []).map((s) => {
+        const zip = /^\d{5}/.exec(s.address?.zipCode ?? '')?.[0] ?? null;
+        return {
+            id: s.locationId,
+            label: [s.name ?? s.chain ?? 'Kroger', s.address?.addressLine1, s.address?.city].filter(Boolean).join(', '),
+            name: s.name ?? s.chain ?? 'Kroger',
+            address: s.address?.addressLine1 ?? null,
+            city: s.address?.city ?? null,
+            state: s.address?.state ?? null,
+            postal: zip,
+            lat: typeof s.geolocation?.latitude === 'number' ? s.geolocation.latitude : null,
+            lon: typeof s.geolocation?.longitude === 'number' ? s.geolocation.longitude : null,
+        };
+    });
 }
 
 async function krogerLookup(itemName: string, locationId: string, storeLabel: string | null): Promise<FoundDeal | null> {
@@ -214,23 +244,56 @@ async function inBatches<T, R>(items: T[], task: (item: T) => Promise<R>): Promi
     return results;
 }
 
-async function checkHousehold(admin: SupabaseClient, householdId: string, watched: Watched[]) {
+/** Up to three Kroger branches a household follows, first chosen first. */
+const MAX_KROGER_BRANCHES = 3;
+
+interface KrogerBranch {
+    branchId: string | null;
+    locationId: string;
+    label: string | null;
+}
+
+async function krogerBranches(admin: SupabaseClient, householdId: string): Promise<KrogerBranch[]> {
+    const { data: rows } = await admin
+        .from('store_branches')
+        .select('id, source_id, name, address, created_at, stores!inner(following)')
+        .eq('household_id', householdId)
+        .eq('source', 'kroger')
+        .eq('stores.following', true)
+        .order('created_at')
+        .limit(MAX_KROGER_BRANCHES);
+    const branches = (rows ?? [])
+        .filter((r) => typeof r.source_id === 'string')
+        .map((r) => ({
+            branchId: r.id as string,
+            locationId: r.source_id as string,
+            label: [r.name, r.address].filter(Boolean).join(', ') || null,
+        }));
+    if (branches.length) return branches;
+    // A household that chose its store before branches existed
     const { data: settings } = await admin
         .from('deal_settings')
         .select('kroger_location_id, kroger_store_label')
         .eq('household_id', householdId)
         .maybeSingle();
-    const useKroger = !!krogerKeys() && !!settings?.kroger_location_id;
+    return settings?.kroger_location_id
+        ? [{ branchId: null, locationId: settings.kroger_location_id, label: settings.kroger_store_label }]
+        : [];
+}
+
+async function checkHousehold(admin: SupabaseClient, householdId: string, watched: Watched[]) {
+    const branches = krogerKeys() ? await krogerBranches(admin, householdId) : [];
+    const useKroger = branches.length > 0;
     const sources = [...(useKroger ? ['kroger'] : []), 'open_prices'];
     const errors: string[] = [];
 
     const rows = (
         await inBatches(watched, async (item) => {
-            const found: { source: string; deal: FoundDeal }[] = [];
-            if (useKroger) {
+            const found: { source: string; deal: FoundDeal; branchId: string | null }[] = [];
+            for (const branch of branches) {
                 try {
-                    const deal = await krogerLookup(item.item_name, settings!.kroger_location_id!, settings!.kroger_store_label);
-                    if (deal) found.push({ source: 'kroger', deal });
+                    const deal = await krogerLookup(item.item_name, branch.locationId, branch.label);
+                    if (deal) found.push({ source: 'kroger', deal, branchId: branch.branchId });
                 } catch (err) {
                     errors.push(`Kroger: ${err instanceof Error ? err.message : 'failed'}`);
                 }
@@ -238,13 +301,13 @@ async function checkHousehold(admin: SupabaseClient, householdId: string, watche
             if (item.barcode) {
                 try {
                     const deal = await openPricesLookup(item.item_name, item.barcode);
-                    if (deal) found.push({ source: 'open_prices', deal });
+                    if (deal) found.push({ source: 'open_prices', deal, branchId: null });
                 } catch (err) {
                     errors.push(`Open Prices: ${err instanceof Error ? err.message : 'failed'}`);
                 }
             }
             // A paid weekly-ad provider would add its lookup here, behind its own secret
-            return found.map(({ source, deal }) => dealRow(householdId, item, source, deal));
+            return found.map(({ source, deal, branchId }) => dealRow(householdId, item, source, deal, branchId));
         })
     ).flatMap((r) => r ?? []);
 
@@ -299,7 +362,7 @@ Deno.serve(async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
 
-    let body: { action?: string; zip?: unknown; householdId?: unknown };
+    let body: { action?: string; zip?: unknown; lat?: unknown; lon?: unknown; householdId?: unknown };
     try {
         body = await req.json();
     } catch {
@@ -360,7 +423,11 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'locations') {
-        if (typeof body.zip !== 'string' || !/^\d{5}$/.test(body.zip)) return json({ error: 'Enter a 5-digit ZIP code.' }, 400);
+        const hasPoint =
+            typeof body.lat === 'number' && typeof body.lon === 'number' &&
+            Math.abs(body.lat) <= 90 && Math.abs(body.lon) <= 180;
+        const hasZip = typeof body.zip === 'string' && /^\d{5}$/.test(body.zip);
+        if (!hasPoint && !hasZip) return json({ error: 'Enter a 5-digit ZIP code.' }, 400);
         if (!krogerKeys())
             return json(
                 {
@@ -370,7 +437,9 @@ Deno.serve(async (req) => {
                 400,
             );
         try {
-            return json({ stores: await krogerStores(body.zip) });
+            return json({
+                stores: await krogerStores(hasPoint ? { lat: body.lat as number, lon: body.lon as number } : { zip: body.zip as string }),
+            });
         } catch {
             return json({ error: "Kroger's store list couldn't be reached. Try again in a moment." }, 502);
         }
@@ -402,7 +471,7 @@ Deno.serve(async (req) => {
             admin.from('deal_runs').select('ad_run_at, ad_location_id').eq('household_id', body.householdId).maybeSingle(),
             admin.from('deal_settings').select('kroger_location_id').eq('household_id', body.householdId).maybeSingle(),
         ]);
-        if (!settings?.kroger_location_id) return json({ error: 'Choose a Kroger store on the Deals tab first.' }, 400);
+        if (!settings?.kroger_location_id) return json({ error: 'Choose a Kroger branch under Shopping > Our stores first.' }, 400);
         const sameStore = run?.ad_location_id === settings.kroger_location_id;
         if (sameStore && run?.ad_run_at && Date.now() - new Date(run.ad_run_at).getTime() < AD_EVERY_MS) {
             return json({ fresh: true });

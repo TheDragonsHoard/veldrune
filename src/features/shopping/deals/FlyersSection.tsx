@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Row, RowList, Spinner } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { revealRow } from '../../../lib/listReveal';
@@ -17,7 +17,6 @@ import {
     type FlyerItem,
 } from './flippApi';
 import { storeForMerchant } from './storeMatch';
-import { StoreLocations } from './StoreLocations';
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
@@ -315,7 +314,10 @@ export function FlyersSection({ householdId, stores }: Props) {
                             Show every store
                         </Button>
                     </div>
-                    <StoreLocations householdId={householdId} merchants={draft} zip={data.zip} />
+                    <p className="section__note">
+                        Flyers cover a whole area. The branches you shop, and the Kroger branches its prices come
+                        from, are chosen under <Link className="link" to="?tab=stores">Our stores</Link>.
+                    </p>
                 </div>
             )}
 

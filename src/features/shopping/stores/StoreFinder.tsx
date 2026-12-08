@@ -1,0 +1,399 @@
+import { useCallback, useId, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Alert, Button, FormField, Input, Spinner } from '../../../components/ui';
+import { formatMonthDay } from '../../../lib/dates';
+import { useAsyncData } from '../../../lib/useAsyncData';
+import type { StoreActions } from './StoresPanel';
+import {
+    addressLine,
+    chainsNear,
+    distanceKm,
+    formatMiles,
+    isKroger,
+    MAX_KROGER_BRANCHES,
+    searchChains,
+    storeForChain,
+    type BranchRow,
+    type ChainNear,
+    type DirectoryOrigin,
+    type StoreRow,
+} from './storeMath';
+import {
+    addStoreBranch,
+    fetchKrogerBranches,
+    fetchStoresNear,
+    followStore,
+    removeStoreBranch,
+    type BranchInput,
+} from './storesApi';
+
+/** Branches shown for a chain before "Show more". */
+const BRANCHES_SHOWN = 3;
+/** Kroger's branch list is the same all day; the directory itself is kept 30 days by the function. */
+const DAY_MS = 24 * 60 * 60_000;
+
+interface FinderProps {
+    householdId: string;
+    stores: StoreRow[];
+    branchesByStore: Map<string, BranchRow[]>;
+    krogerOn: boolean;
+    actions: StoreActions;
+}
+
+/**
+ * Find stores near the household (its flyers ZIP, or else the garden's) or
+ * near a city or ZIP someone types, nearest first. The store-directory
+ * function asks OpenStreetMap; the browser never does. ?near= and ?sq= keep
+ * the search across a refresh.
+ */
+export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, actions }: FinderProps) {
+    const [params, setParams] = useSearchParams();
+    const near = params.get('near')?.trim() ?? '';
+    const storeQuery = params.get('sq') ?? '';
+    const [typed, setTyped] = useState(near);
+
+    function setParam(key: 'near' | 'sq', value: string) {
+        setParams(
+            (prev) => {
+                const next = new URLSearchParams(prev);
+                if (value) next.set(key, value);
+                else next.delete(key);
+                return next;
+            },
+            { replace: true },
+        );
+    }
+
+    function handleSearch(e: FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        setParam('near', typed.trim());
+    }
+
+    const load = useCallback(() => fetchStoresNear(householdId, near || null), [householdId, near]);
+    const { data, loading, error, refresh } = useAsyncData(['stores-near', householdId, near], load, undefined, {
+        staleTime: 60 * 60_000,
+    });
+
+    const chains = useMemo(() => chainsNear(data?.places ?? []), [data]);
+    const shown = useMemo(() => searchChains(chains, storeQuery), [chains, storeQuery]);
+
+    const krogerCount = useMemo(() => {
+        let count = 0;
+        for (const store of stores) {
+            if (!store.following) continue;
+            count += (branchesByStore.get(store.id) ?? []).filter((b) => b.source === 'kroger').length;
+        }
+        return count;
+    }, [stores, branchesByStore]);
+
+    const origin = data?.origin ?? null;
+    const where = origin?.label || near;
+
+    return (
+        <section className="section" aria-labelledby="find-stores-title">
+            <div className="section-head">
+                <h2 className="section-head__title" id="find-stores-title">
+                    Find stores near you
+                </h2>
+            </div>
+
+            <form className="store-search" onSubmit={handleSearch} role="search" aria-label="Stores near a place">
+                <FormField
+                    label="City or ZIP"
+                    htmlFor="storeNear"
+                    hint={near ? undefined : homeHint(data?.from)}
+                >
+                    <Input
+                        id="storeNear"
+                        maxLength={80}
+                        autoComplete="postal-code"
+                        placeholder="37076 or Hermitage, TN"
+                        value={typed}
+                        onChange={(e) => setTyped(e.target.value)}
+                    />
+                </FormField>
+                <Button type="submit" variant="secondary" loading={loading && typed.trim() === near}>
+                    Search
+                </Button>
+                {near && (
+                    <Button
+                        variant="ghost"
+                        onClick={() => {
+                            setTyped('');
+                            setParam('near', '');
+                        }}
+                    >
+                        Back to home
+                    </Button>
+                )}
+            </form>
+
+            <FormField label="Store name" htmlFor="storeQuery" hint="Narrows the stores below as you type.">
+                <Input
+                    id="storeQuery"
+                    type="search"
+                    maxLength={60}
+                    placeholder="Kroger, Aldi, Publix"
+                    value={storeQuery}
+                    onChange={(e) => setParam('sq', e.target.value)}
+                />
+            </FormField>
+
+            {loading && !data ? (
+                <div className="stores-loading" role="status">
+                    <Spinner />
+                    <span>Looking for stores{near ? ` near ${near}` : ' near home'}&hellip;</span>
+                </div>
+            ) : error ? (
+                <Alert tone="error">
+                    <span className="stores-error">
+                        <span>{error}</span>
+                        <Button size="sm" variant="secondary" onClick={() => void refresh()}>
+                            Try again
+                        </Button>
+                    </span>
+                </Alert>
+            ) : data?.reason === 'no_zip' ? (
+                <div className="stores-empty">
+                    <p className="stores-empty__title">Where should we look?</p>
+                    <p className="stores-empty__text">
+                        The household has no ZIP saved yet. Type a city or ZIP above, or ask a Host to add one under
+                        Weekly ad &gt; Flyers near you, or in Garden.
+                    </p>
+                </div>
+            ) : data?.reason === 'not_found' ? (
+                <div className="stores-empty">
+                    <p className="stores-empty__title">That place wasn&rsquo;t found</p>
+                    <p className="stores-empty__text">{data.error ?? 'Check the ZIP, or try a nearby one.'}</p>
+                </div>
+            ) : chains.length === 0 && data ? (
+                <div className="stores-empty">
+                    <p className="stores-empty__title">No stores found near {where}</p>
+                    <p className="stores-empty__text">
+                        The map lists no grocery stores within 25 miles. Check the ZIP, or try a nearby one. You can
+                        always add a store yourself below.
+                    </p>
+                </div>
+            ) : shown.length === 0 && data ? (
+                <div className="stores-empty">
+                    <p className="stores-empty__title">No store near {where} matches &ldquo;{storeQuery}&rdquo;</p>
+                    <p className="stores-empty__text">Try another spelling, or add the store yourself below.</p>
+                </div>
+            ) : data ? (
+                <>
+                    <p className="section__note">
+                        {shown.length} {shown.length === 1 ? 'store' : 'stores'} near {where}, nearest first.
+                    </p>
+                    <ul className="list-reset store-results">
+                        {shown.map((chain) => (
+                            <ChainResult
+                                key={chain.key}
+                                householdId={householdId}
+                                chain={chain}
+                                origin={origin}
+                                store={storeForChain(stores, chain.chain)}
+                                branchesByStore={branchesByStore}
+                                kroger={krogerOn && isKroger(chain.chain)}
+                                krogerFull={krogerCount >= MAX_KROGER_BRANCHES}
+                                actions={actions}
+                            />
+                        ))}
+                    </ul>
+                    <p className="stores-credit">
+                        Store map data &copy;{' '}
+                        <a className="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+                            OpenStreetMap contributors
+                        </a>
+                        {data.fetchedAt ? `, looked up ${formatMonthDay(new Date(data.fetchedAt))}` : ''}.
+                    </p>
+                </>
+            ) : null}
+        </section>
+    );
+}
+
+function homeHint(from: string | undefined): string {
+    if (from === 'flyers') return 'Showing stores near the flyers ZIP. Type another place to look there.';
+    if (from === 'garden') return "Showing stores near the garden's ZIP. Type another place to look there.";
+    return 'A ZIP, or a city and state.';
+}
+
+/** One branch as the result list shows it, from the map or from Kroger's own list. */
+interface BranchChoice {
+    key: string;
+    input: BranchInput;
+    km: number | null;
+}
+
+interface ChainResultProps {
+    householdId: string;
+    chain: ChainNear;
+    origin: DirectoryOrigin | null;
+    /** The household's store for this chain, if it has one. */
+    store: StoreRow | undefined;
+    branchesByStore: Map<string, BranchRow[]>;
+    /** Kroger with its API on: branches come from Kroger, so its prices can be asked for. */
+    kroger: boolean;
+    krogerFull: boolean;
+    actions: StoreActions;
+}
+
+function ChainResult({ householdId, chain, origin, store, branchesByStore, kroger, krogerFull, actions }: ChainResultProps) {
+    const headingId = useId();
+    const [showAll, setShowAll] = useState(false);
+    const following = store?.following === true;
+    const chosen = store ? (branchesByStore.get(store.id) ?? []) : [];
+    // The household's own spelling, so "kroger" and "Kroger" stay one store
+    const storeName = store?.name ?? chain.chain;
+
+    const mapChoices: BranchChoice[] = chain.places.map((place) => ({
+        key: `osm:${place.id}`,
+        input: {
+            source: 'osm',
+            sourceId: place.id,
+            name: place.name,
+            address: place.address,
+            city: place.city,
+            state: place.state,
+            postal: place.postal,
+            lat: place.lat,
+            lon: place.lon,
+        },
+        km: place.km,
+    }));
+
+    const krogerLoad = useCallback(
+        // Only runs once there is an origin (enabled below)
+        () => fetchKrogerBranches({ lat: origin?.lat ?? 0, lon: origin?.lon ?? 0 }),
+        [origin],
+    );
+    const krogerList = useAsyncData(
+        ['kroger-branches', origin ? origin.lat.toFixed(3) : '', origin ? origin.lon.toFixed(3) : ''],
+        krogerLoad,
+        undefined,
+        { enabled: kroger && origin !== null, staleTime: DAY_MS },
+    );
+    const krogerChoices: BranchChoice[] = (krogerList.data ?? []).map((b) => ({
+        key: `kroger:${b.id}`,
+        input: {
+            source: 'kroger',
+            sourceId: b.id,
+            name: b.name,
+            address: b.address,
+            city: b.city,
+            state: b.state,
+            postal: b.postal,
+            lat: b.lat,
+            lon: b.lon,
+        },
+        km: origin && b.lat !== null && b.lon !== null ? distanceKm(origin.lat, origin.lon, b.lat, b.lon) : null,
+    }));
+
+    // Kroger's own list when it's there, since only its ids can be priced
+    const choices = kroger && krogerChoices.length > 0 ? krogerChoices : mapChoices;
+    const visible = showAll ? choices : choices.slice(0, BRANCHES_SHOWN);
+
+    function isChosen(choice: BranchChoice) {
+        return chosen.find((b) => b.source === choice.input.source && b.source_id === choice.input.sourceId);
+    }
+
+    function follow() {
+        void actions.run(`follow:${chain.key}`, () => followStore(householdId, storeName), `${storeName} added to your stores.`);
+    }
+
+    function addBranch(choice: BranchChoice) {
+        const label = [choice.input.name, choice.input.address].filter(Boolean).join(', ');
+        void actions.run(
+            `add:${choice.key}`,
+            async () => {
+                // Choosing a branch follows its store too
+                const storeId = following && store ? store.id : await followStore(householdId, storeName);
+                await addStoreBranch(storeId, choice.input);
+            },
+            `${label} added.`,
+        );
+    }
+
+    function removeBranch(choice: BranchChoice, branch: BranchRow) {
+        void actions.run(`remove:${choice.key}`, () => removeStoreBranch(branch.id), `${branch.name} removed.`);
+    }
+
+    return (
+        <li className="store-result" aria-labelledby={headingId}>
+            <div className="store-result__head">
+                <h3 className="store-result__name" id={headingId}>
+                    {storeName}
+                </h3>
+                <span className="store-result__near">Nearest {formatMiles(chain.nearestKm)}</span>
+                {following ? (
+                    <span className="store-result__following">Following</span>
+                ) : (
+                    <Button size="sm" onClick={follow} loading={actions.busy === `follow:${chain.key}`} disabled={actions.busy !== null}>
+                        Follow
+                    </Button>
+                )}
+            </div>
+
+            {kroger && krogerList.loading && !krogerList.data && (
+                <p className="section__note">Asking Kroger for its branches&hellip;</p>
+            )}
+            {kroger && krogerList.error && (
+                <p className="section__note">
+                    Kroger&rsquo;s own branch list didn&rsquo;t load, so these come from the map and can&rsquo;t be priced.
+                </p>
+            )}
+            {kroger && krogerFull && (
+                <p className="section__note">
+                    Kroger&rsquo;s prices come from up to {MAX_KROGER_BRANCHES} branches. Remove one above to choose another.
+                </p>
+            )}
+
+            <ul className="list-reset store-branches" aria-label={`${storeName} branches`}>
+                {visible.map((choice) => {
+                    const branch = isChosen(choice);
+                    const where = addressLine(choice.input);
+                    const label = [choice.input.name, where].filter(Boolean).join(', ');
+                    const blocked = !branch && choice.input.source === 'kroger' && krogerFull;
+                    return (
+                        <li key={choice.key} className="store-branch">
+                            <span className="store-branch__text">
+                                <span className="store-branch__name">{choice.input.name}</span>
+                                <span className="store-branch__where">
+                                    {[where, choice.km !== null ? formatMiles(choice.km) : null].filter(Boolean).join(' · ')}
+                                </span>
+                            </span>
+                            {branch ? (
+                                <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    aria-label={`Remove ${label}`}
+                                    loading={actions.busy === `remove:${choice.key}`}
+                                    disabled={actions.busy !== null}
+                                    onClick={() => removeBranch(choice, branch)}
+                                >
+                                    Remove
+                                </Button>
+                            ) : (
+                                <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    aria-label={`Add ${label}`}
+                                    loading={actions.busy === `add:${choice.key}`}
+                                    disabled={actions.busy !== null || blocked}
+                                    onClick={() => addBranch(choice)}
+                                >
+                                    Add
+                                </Button>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+            {choices.length > BRANCHES_SHOWN && (
+                <Button size="sm" variant="ghost" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+                    {showAll ? 'Show fewer' : `Show ${choices.length - BRANCHES_SHOWN} more`}
+                </Button>
+            )}
+        </li>
+    );
+}

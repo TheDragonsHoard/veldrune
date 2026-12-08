@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { CloseIcon, ExternalLinkIcon } from '../../../components/icons';
 import {
     Alert,
@@ -19,19 +20,18 @@ import { revealRow } from '../../../lib/listReveal';
 import { useAccess } from '../../members';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
-import { cheapestStores, groupDeals, percentOff, tidyName, type Deal, type DealGroup, type DealReason } from './dealMath';
+import { branchLabel, storeForLabel, type BranchRow } from '../stores/storeMath';
 import {
-    checkDealsNow,
-    findKrogerStores,
-    pinItem,
-    refreshDeals,
-    setDealStore,
-    unpinItem,
-    useDealSources,
-    useDeals,
-    type DealSettings,
-    type KrogerStore,
-} from './dealsApi';
+    cheapestStores,
+    dealsByPlace,
+    groupDeals,
+    percentOff,
+    tidyName,
+    type Deal,
+    type DealReason,
+    type PlaceBranch,
+} from './dealMath';
+import { checkDealsNow, pinItem, refreshDeals, unpinItem, useDealSources, useDeals } from './dealsApi';
 
 const REASON_TEXT: Record<DealReason, string> = {
     list: 'On your list',
@@ -61,7 +61,10 @@ function metaParts(parts: (ReactNode | null | false)[]): ReactNode {
 
 interface DealsPanelProps {
     householdId: string;
+    /** Every store the household has had; the ones it shops have .following. */
     stores: Store[];
+    /** The branches it chose, by store (Shopping > Our stores). */
+    branchesByStore: Map<string, BranchRow[]>;
 }
 
 /**
@@ -69,9 +72,10 @@ interface DealsPanelProps {
  * household buys most and anything pinned, from free sources (Kroger's API at
  * the chosen store, and Open Prices), plus where each item has been cheapest
  * in the household's own receipts and prices. Checked every morning, with one
- * notification a day when something is on sale.
+ * notification a day when something is on sale. Deals are grouped by where to
+ * buy them: each chosen branch, then each store, list items first.
  */
-export function DealsPanel({ householdId, stores }: DealsPanelProps) {
+export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelProps) {
     const { data, loading, error } = useDeals(householdId);
     const sources = useDealSources();
     const access = useAccess(householdId);
@@ -80,6 +84,24 @@ export function DealsPanel({ householdId, stores }: DealsPanelProps) {
     const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'error'; text: string } | null>(null);
 
     const groups = useMemo(() => groupDeals(data?.deals ?? []), [data?.deals]);
+    // Each chosen branch by id, named for its store
+    const branchInfo = useMemo(() => {
+        const names = new Map(stores.map((s) => [s.id, s.name]));
+        const info = new Map<string, PlaceBranch & { storeId: string }>();
+        for (const [storeId, branches] of branchesByStore) {
+            for (const branch of branches) {
+                info.set(branch.id, { storeId, storeName: names.get(storeId) ?? branch.name, label: branchLabel(branch) });
+            }
+        }
+        return info;
+    }, [stores, branchesByStore]);
+    const places = useMemo(() => dealsByPlace(data?.deals ?? [], branchInfo), [data?.deals, branchInfo]);
+    const groupOf = useMemo(() => new Map(groups.map((g) => [g.itemKey, g])), [groups]);
+    /** The household's store a deal belongs to, so Add to list files it there. */
+    const storeIdFor = (deal: Deal): string | null =>
+        (deal.branch_id ? branchInfo.get(deal.branch_id)?.storeId : undefined) ??
+        storeForLabel(stores, deal.store_label)?.id ??
+        null;
     const cheapest = useMemo(() => {
         const names = new Map(stores.map((s) => [s.id, s.name]));
         const keys = new Set((data?.watched ?? []).map((w) => w.item_key));
@@ -146,7 +168,7 @@ export function DealsPanel({ householdId, stores }: DealsPanelProps) {
                 />
             </StatStrip>
 
-            <SourcesSetup householdId={householdId} isHost={isHost} krogerOn={krogerOn} settings={data.settings} />
+            <SourcesSetup isHost={isHost} krogerOn={krogerOn} stores={stores} branchesByStore={branchesByStore} />
 
             <section className="section" aria-labelledby="deals-on-sale">
                 <div className="section-head">
@@ -162,19 +184,28 @@ export function DealsPanel({ householdId, stores }: DealsPanelProps) {
                             : 'No deals yet. Check now, or wait for the morning check.'}
                     </p>
                 ) : (
-                    <RowList label="On sale now">
-                        {groups.map((group) =>
-                            group.deals.map((deal) => (
-                                <DealRow
-                                    key={deal.id}
-                                    householdId={householdId}
-                                    group={group}
-                                    deal={deal}
-                                    stores={stores}
-                                />
-                            )),
-                        )}
-                    </RowList>
+                    places.map((place) => {
+                        const title = place.branchLabel ? `${place.storeName}, ${place.branchLabel}` : place.storeName;
+                        return (
+                            <div key={place.key} className="deal-place">
+                                <h3 className="deal-place__title">
+                                    {place.storeName}
+                                    {place.branchLabel && <span className="deal-place__branch">{place.branchLabel}</span>}
+                                </h3>
+                                <RowList label={`On sale at ${title}`}>
+                                    {place.deals.map((deal) => (
+                                        <DealRow
+                                            key={deal.id}
+                                            householdId={householdId}
+                                            itemName={groupOf.get(deal.item_key)?.itemName ?? deal.item_name}
+                                            deal={deal}
+                                            storeId={storeIdFor(deal)}
+                                        />
+                                    ))}
+                                </RowList>
+                            </div>
+                        );
+                    })
                 )}
             </section>
 
@@ -213,19 +244,18 @@ export function DealsPanel({ householdId, stores }: DealsPanelProps) {
 
 interface DealRowProps {
     householdId: string;
-    group: DealGroup;
+    itemName: string;
     deal: Deal;
-    stores: Store[];
+    /** The household's store it's sold at, so the item lands under it on the list. */
+    storeId: string | null;
 }
 
-/** One offer, on its own rule: the item, what it is, and what it saves. */
-function DealRow({ householdId, group, deal, stores }: DealRowProps) {
+/** One offer, on its own rule: the item and its price, what it saves, then what it is. */
+function DealRow({ householdId, itemName, deal, storeId }: DealRowProps) {
     const [busy, setBusy] = useState(false);
     const [added, setAdded] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const off = percentOff(deal);
-    // The household's own store with that name, so the item lands under it on the list
-    const store = stores.find((s) => deal.store_label?.toLowerCase().startsWith(s.name.toLowerCase()));
     const product = [deal.brand && !deal.product_name.startsWith(deal.brand) ? deal.brand : null, deal.product_name, deal.size]
         .filter(Boolean)
         .join(' · ');
@@ -236,10 +266,10 @@ function DealRow({ householdId, group, deal, stores }: DealRowProps) {
         try {
             await addShoppingItem({
                 householdId,
-                name: tidyName(group.itemName),
+                name: tidyName(itemName),
                 quantity: null,
                 notes: `On sale: ${formatCents(deal.sale_cents)}${deal.store_label ? ` at ${deal.store_label}` : ''}`,
-                storeId: store?.id ?? null,
+                storeId,
             });
             setAdded(true);
             await refreshDeals(householdId);
@@ -253,14 +283,13 @@ function DealRow({ householdId, group, deal, stores }: DealRowProps) {
     return (
         <Row
             ref={revealRow}
-            title={tidyName(group.itemName)}
+            title={tidyName(itemName)}
             meta={
                 <>
                     {metaParts([
-                        REASON_TEXT[group.reason],
+                        off !== null ? <strong className="deal-off">{off}% off</strong> : null,
+                        REASON_TEXT[deal.reason],
                         product,
-                        off !== null ? `${off}% off` : null,
-                        deal.store_label,
                         SOURCE_TEXT[deal.source],
                         deal.seen_on ? `seen ${formatMonthDay(deal.seen_on)}` : null,
                         deal.link ? (
@@ -279,7 +308,7 @@ function DealRow({ householdId, group, deal, stores }: DealRowProps) {
                 </>
             }
             actions={
-                group.reason !== 'list' ? (
+                deal.reason !== 'list' ? (
                     <Button size="sm" variant="secondary" onClick={() => void addToList()} loading={busy} disabled={added}>
                         {added ? 'On the list' : 'Add to list'}
                     </Button>
@@ -290,121 +319,52 @@ function DealRow({ householdId, group, deal, stores }: DealRowProps) {
 }
 
 interface SourcesSetupProps {
-    householdId: string;
     isHost: boolean;
     krogerOn: boolean;
-    settings: DealSettings | null;
+    stores: Store[];
+    branchesByStore: Map<string, BranchRow[]>;
 }
 
-/** Kroger: off until its free keys are added; then the Host picks the store. Other stores wait for a paid source. */
-function SourcesSetup({ householdId, isHost, krogerOn, settings }: SourcesSetupProps) {
-    const [changing, setChanging] = useState(false);
+/**
+ * Where the prices come from: Kroger's own prices at the household's chosen
+ * Kroger branches (up to three, chosen by anyone on Our stores), and reported
+ * prices everywhere. Kroger is off until its free keys are added.
+ */
+function SourcesSetup({ isHost, krogerOn, stores, branchesByStore }: SourcesSetupProps) {
+    const following = stores.filter((s) => s.following);
+    const krogerBranches = following.flatMap((s) => (branchesByStore.get(s.id) ?? []).filter((b) => b.source === 'kroger'));
 
-    if (!krogerOn) {
-        return (
-            <Alert tone="info">
-                Kroger sales are off until Kroger's free developer keys are added.
-                {isHost
-                    ? ' Create an account at developer.kroger.com, register an app for the Products API, and add its client ID and secret to Supabase as KROGER_CLIENT_ID and KROGER_CLIENT_SECRET.'
-                    : ' Ask the Host to set it up.'}{' '}
-                Meanwhile, Open Prices and your own price history still work. Walmart, Aldi, Dollar General, H.G. Hill and Food Lion have no free
-                deals source; they can come later through a paid weekly-ad service.
-            </Alert>
-        );
-    }
-
-    const store = settings?.kroger_location_id ? settings.kroger_store_label ?? 'Chosen' : null;
     return (
         <section className="section" aria-labelledby="deals-sources">
             <div className="section-head">
                 <h2 className="section-head__title" id="deals-sources">
                     Where the prices come from
                 </h2>
+                <Link className="link" to="?tab=stores">
+                    {following.length === 0 ? 'Choose stores' : 'Change stores'}
+                </Link>
             </div>
-            <div className="deals-source">
-                <p className="deals-source__text">
-                    <strong>Kroger store:</strong> {store ?? 'not chosen yet'}
-                    {!store && !isHost && <span className="muted"> (the Host chooses it)</span>}
+            {!krogerOn ? (
+                <Alert tone="info">
+                    Kroger sales are off until Kroger's free developer keys are added.
+                    {isHost
+                        ? ' Create an account at developer.kroger.com, register an app for the Products API, and add its client ID and secret to Supabase as KROGER_CLIENT_ID and KROGER_CLIENT_SECRET.'
+                        : ' Ask the Host to set it up.'}{' '}
+                    Meanwhile, Open Prices and your own price history still work.
+                </Alert>
+            ) : krogerBranches.length === 0 ? (
+                <p className="section__note">
+                    No Kroger branch is chosen, so Kroger's own prices aren't checked. Add one under Our stores.
                 </p>
-                {isHost && !changing && (
-                    <Button size="sm" variant="secondary" onClick={() => setChanging(true)}>
-                        {store ? 'Change store' : 'Choose your store'}
-                    </Button>
-                )}
-            </div>
-            {isHost && changing && <KrogerStorePicker householdId={householdId} hasStore={!!store} onDone={() => setChanging(false)} />}
+            ) : (
+                <p className="section__note">Kroger's own prices at {krogerBranches.map((b) => branchLabel(b)).join('; ')}.</p>
+            )}
+            <p className="section__note">
+                {following.length > 0 ? `Your stores: ${following.map((s) => s.name).join(', ')}. ` : 'No stores chosen yet. '}
+                Other stores have no free price source; their sales show here when shoppers report them on Open Prices, and
+                in their weekly ads.
+            </p>
         </section>
-    );
-}
-
-function KrogerStorePicker({ householdId, hasStore, onDone }: { householdId: string; hasStore: boolean; onDone: () => void }) {
-    const [zip, setZip] = useState('');
-    const [found, setFound] = useState<KrogerStore[] | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    async function search(e: FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        if (!/^\d{5}$/.test(zip)) {
-            setError('Enter a 5-digit ZIP code.');
-            return;
-        }
-        setBusy(true);
-        setError(null);
-        try {
-            setFound(await findKrogerStores(zip));
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    async function choose(storeChoice: KrogerStore | null) {
-        setBusy(true);
-        setError(null);
-        try {
-            await setDealStore(householdId, storeChoice?.id ?? null, storeChoice?.label ?? null);
-            await refreshDeals(householdId);
-            onDone();
-        } catch (err) {
-            setError(getErrorMessage(err));
-            setBusy(false);
-        }
-    }
-
-    return (
-        <div className="section__form">
-            <form className="deals-zip" onSubmit={(e) => void search(e)}>
-                <FormField label="ZIP code" htmlFor="dealsZip">
-                    <Input id="dealsZip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ''))} />
-                </FormField>
-                <Button type="submit" variant="secondary" loading={busy}>
-                    Find stores
-                </Button>
-                <Button type="button" variant="ghost" onClick={onDone}>
-                    Cancel
-                </Button>
-            </form>
-            {found && found.length === 0 && <p className="empty-line">No Kroger stores near that ZIP code.</p>}
-            {found && found.length > 0 && (
-                <ul className="list-reset deals-stores" aria-label="Kroger stores">
-                    {found.map((s) => (
-                        <li key={s.id}>
-                            <button type="button" className="text-button" disabled={busy} onClick={() => void choose(s)}>
-                                {s.label}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {hasStore && (
-                <Button size="sm" variant="ghost" onClick={() => void choose(null)} disabled={busy}>
-                    Stop using Kroger
-                </Button>
-            )}
-            {error && <p className="field__error">{error}</p>}
-        </div>
     );
 }
 

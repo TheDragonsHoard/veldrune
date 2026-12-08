@@ -145,6 +145,22 @@ async function main() {
             await noErrorAlert();
         });
 
+        await step('Our stores finds stores near home, the list offers only followed ones, and a save is announced', async () => {
+            await page.getByRole('tab', { name: 'List', exact: true }).click();
+            await shown('#shopStore');
+            const offered = await page.locator('#shopStore option').allTextContents();
+            if (offered.includes('Food Lion')) throw new Error('The list offers Food Lion, which the household stopped following');
+            if (!offered.includes('Kroger')) throw new Error(`The list doesn't offer Kroger: ${offered.join(', ')}`);
+
+            await page.getByRole('tab', { name: 'Our stores', exact: true }).click();
+            await shown('.store-result');
+            await page.fill('#storeQuery', 'aldi');
+            const aldi = page.locator('.store-result').filter({ hasText: 'Aldi' });
+            await aldi.getByRole('button', { name: 'Follow', exact: true }).click();
+            await page.waitForFunction(() => /added to your stores/.test(document.querySelector('.stores-saved')?.textContent ?? ''));
+            await noErrorAlert();
+        });
+
         await step('Kitchen holds the recipe book, meals and pantry', async () => {
             await page.goto(`${base}/h/h1/kitchen?tab=book`);
             await shown('.plate');

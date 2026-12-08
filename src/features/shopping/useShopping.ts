@@ -2,16 +2,10 @@ import { useCallback, useEffect } from 'react';
 import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
-import {
-    fetchShoppingItems,
-    fetchStores,
-    subscribeToShoppingChanges,
-    type ShoppingItem,
-    type Store,
-} from './shoppingApi';
+import { fetchShoppingItems, subscribeToShoppingChanges, type ShoppingItem } from './shoppingApi';
+import { useHouseholdStores } from './stores/useHouseholdStores';
 
 const NO_ITEMS: ShoppingItem[] = [];
-const NO_STORES: Store[] = [];
 
 /**
  * One action can change several rows at once ("Clear checked", adding a recipe's
@@ -21,15 +15,13 @@ const LIVE_RELOAD_DELAY_MS = 300;
 
 export function useShopping(householdId: string) {
     const load = useCallback(async () => {
-        const [items, stores, myPersonId] = await Promise.all([
-            fetchShoppingItems(householdId),
-            fetchStores(householdId),
-            fetchMyPersonId(),
-        ]);
-        return { items, stores, myPersonId };
+        const [items, myPersonId] = await Promise.all([fetchShoppingItems(householdId), fetchMyPersonId()]);
+        return { items, myPersonId };
     }, [householdId]);
 
     const { data, loading, error, refresh } = useAsyncData(['shopping', householdId], load);
+    // The stores are their own shared, live copy (Shopping > Our stores)
+    const { stores, following, branchesByStore } = useHouseholdStores(householdId);
 
     // Live: when anyone in the household changes the list, every open copy reloads.
     // Checking items off changes spending too, so that reloads the next time it's shown.
@@ -50,7 +42,12 @@ export function useShopping(householdId: string) {
 
     return {
         items: data?.items ?? NO_ITEMS,
-        stores: data?.stores ?? NO_STORES,
+        /** Every store the household has had, so old items still name theirs. */
+        stores,
+        /** The stores it shops now: what store choices offer. */
+        following,
+        /** The branches chosen for each store. */
+        branchesByStore,
         myPersonId: data?.myPersonId ?? null,
         loading,
         error,

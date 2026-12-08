@@ -10,6 +10,7 @@ import type { Store } from '../../shopping/shoppingApi';
 import { formatAmount } from '../cookingApi';
 import type { RecipeIngredient } from '../kitchenApi';
 import type { IngredientStock } from '../usePantryStock';
+import { storeChoices } from '../../shopping/stores/storeMath';
 
 /** The tag beside an ingredient: what the pantry has of it. */
 function stockTag(stock: IngredientStock | undefined): { text: string; tone: string } | null {
@@ -147,7 +148,7 @@ export function IngredientsSection(props: Props) {
                     <span>Shop at</span>
                     <select className="input input--compact" value={props.storeId} onChange={(e) => props.onStoreChange(e.target.value)}>
                         <option value="">No store</option>
-                        {props.stores.map((store) => (
+                        {storeChoices(props.stores, props.storeId).map((store) => (
                             <option key={store.id} value={store.id}>
                                 {store.name}
                             </option>

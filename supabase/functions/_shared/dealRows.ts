@@ -20,6 +20,8 @@ export interface DealRow {
     regular_cents: number | null;
     seen_on: string | null;
     link: string | null;
+    /** The chosen branch the price is from (store_branches), or null for a chain-wide price. */
+    branch_id: string | null;
 }
 
 export interface WatchedDealItem {
@@ -28,7 +30,13 @@ export interface WatchedDealItem {
     reason: 'list' | 'pinned' | 'usual';
 }
 
-export function dealRow(householdId: string, item: WatchedDealItem, source: string, deal: FoundDeal): DealRow {
+export function dealRow(
+    householdId: string,
+    item: WatchedDealItem,
+    source: string,
+    deal: FoundDeal,
+    branchId: string | null = null,
+): DealRow {
     return {
         household_id: householdId,
         item_key: item.item_key,
@@ -43,6 +51,7 @@ export function dealRow(householdId: string, item: WatchedDealItem, source: stri
         regular_cents: deal.regularCents,
         seen_on: deal.seenOn,
         link: deal.link,
+        branch_id: branchId,
     };
 }
 

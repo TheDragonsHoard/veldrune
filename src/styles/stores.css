@@ -1,0 +1,238 @@
+/*
+  Shopping > Our stores (stores/StoresPanel, store_picker_phase73).
+  Chips reuse .store-chip and .store-chip__remove from shoppingKitchen.css.
+*/
+
+/* The line each save is announced on; empty lines keep their height so nothing jumps */
+.stores-saved {
+    min-height: 1.5em;
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-success);
+}
+
+/* ---------- Where we shop ---------- */
+
+.our-stores {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.our-store {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.our-store:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.store-chip--store {
+    font-weight: var(--weight-semibold);
+    color: var(--color-ink);
+}
+
+.our-store__branches {
+    padding-left: var(--space-4);
+}
+
+.our-store__note {
+    margin: 0;
+    padding-left: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+/* ---------- Empty, loading and error states ---------- */
+
+.stores-empty {
+    padding: var(--space-4);
+    border: 1px dashed var(--color-rule-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-well);
+}
+
+.stores-empty__title {
+    margin: 0 0 var(--space-1);
+    font-weight: var(--weight-semibold);
+    color: var(--color-ink);
+}
+
+.stores-empty__text {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.stores-loading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-4) 0;
+    color: var(--color-text-muted);
+}
+
+.stores-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+/* ---------- Finding stores ---------- */
+
+.store-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.store-search > .field {
+    flex: 1 1 14rem;
+}
+
+.store-results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-top: var(--space-3);
+}
+
+.store-result {
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-panel);
+    background: var(--color-panel);
+}
+
+.store-result__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-2);
+}
+
+.store-result__name {
+    margin: 0;
+    font-size: var(--text-h3);
+    color: var(--color-ink);
+}
+
+.store-result__near {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+.store-result__following {
+    margin-left: auto;
+    font-family: var(--font-display);
+    font-size: var(--text-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-index);
+}
+
+.store-result__head > .btn {
+    margin-left: auto;
+}
+
+.store-branches {
+    display: flex;
+    flex-direction: column;
+}
+
+.store-branch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: 1px solid var(--color-rule);
+}
+
+.store-branch__text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.store-branch__name {
+    color: var(--color-ink);
+}
+
+.store-branch__where {
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+}
+
+.stores-credit {
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+/* ---------- Adding a store by hand ---------- */
+
+.manual-store {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-3);
+    align-items: start;
+}
+
+.manual-store__actions {
+    grid-column: 1 / -1;
+}
+
+/* ---------- The list tab's summary of the stores ---------- */
+
+.store-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.store-summary__count {
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+}
+
+/* Touch: every control on this tab is a full-size target */
+@media (pointer: coarse) {
+    .our-stores .store-chip__remove {
+        min-width: var(--tap-min);
+        min-height: var(--tap-min);
+    }
+
+    .store-branch .btn,
+    .store-result__head .btn,
+    .store-search .btn,
+    .store-result > .btn {
+        min-height: var(--tap-min);
+    }
+}
+
+@media (max-width: 600px) {
+    .store-result {
+        padding: var(--space-3);
+    }
+
+    .our-store__branches,
+    .our-store__note {
+        padding-left: var(--space-2);
+    }
+}

@@ -82,8 +82,17 @@ const tables: Record<string, Row[]> = {
         { id: 'e5', household_id: H, title: 'Dr. Patel — Pediatrician', starts_at: iso(3, 10), ends_at: null, all_day: false, created_by: 'p1', source: 'veldrune', health_person_id: 'p3' },
     ],
     stores: [
-        { id: 's1', household_id: H, name: 'Costco', created_by: 'p1' },
-        { id: 's2', household_id: H, name: "Trader Joe's", created_by: 'p2' },
+        { id: 's1', household_id: H, name: 'Costco', created_by: 'p1', following: true },
+        { id: 's2', household_id: H, name: "Trader Joe's", created_by: 'p2', following: true },
+        { id: 's3', household_id: H, name: 'Kroger', created_by: 'p1', following: true },
+        // No longer followed: old prices still name it, store choices don't offer it
+        { id: 's4', household_id: H, name: 'Food Lion', created_by: 'p2', following: false },
+    ],
+    // The branches the household chose (store_picker_phase73)
+    store_branches: [
+        { id: 'sb1', household_id: H, store_id: 's3', source: 'kroger', source_id: '02600845', name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville', state: 'TN', postal_code: '37212', lat: 36.1296, lon: -86.7993, added_by: 'p1', created_at: iso(-3) },
+        { id: 'sb2', household_id: H, store_id: 's3', source: 'osm', source_id: 'node/4401', name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage', state: 'TN', postal_code: '37076', lat: 36.1909, lon: -86.6213, added_by: 'p2', created_at: iso(-2) },
+        { id: 'sb3', household_id: H, store_id: 's1', source: 'manual', source_id: null, name: 'Costco Nashville', address: '3548 Mallory Ln', city: 'Franklin', state: null, postal_code: '37067', lat: null, lon: null, added_by: 'p1', created_at: iso(-1) },
     ],
     shopping_items: [
         { id: 'i1', household_id: H, store_id: 's1', name: 'Paper towels', quantity: '2 packs', notes: null, added_by: 'p1', checked_at: null, created_at: '1', price_cents: 1899, price_is_estimate: false, coupon_cents: 300, coupon_note: 'Digital coupon', coupon_expires_on: day(3) },
@@ -280,9 +289,6 @@ const tables: Record<string, Row[]> = {
         { household_id: H, flyer_id: 8235736, merchant: 'ALDI', merchant_logo: null, thumbnail: photo('#1a3a6a', '#70a0e0'), valid_from: iso(-4), valid_to: iso(3), item_count: 2, fetched_at: iso(0, 6) },
         { household_id: H, flyer_id: 8250001, merchant: 'Publix', merchant_logo: null, thumbnail: photo('#2a6a3a', '#80d090'), valid_from: iso(-4), valid_to: iso(1), item_count: 2, fetched_at: iso(0, 6) },
     ],
-    flipp_store_locations: [
-        { household_id: H, merchant: 'Kroger', store_name: 'Kroger Hermitage', address: '2101 Old Hickory Blvd', postal_code: '37076', updated_at: iso(-2) },
-    ],
     flipp_items: [
         { household_id: H, item_id: 9001, flyer_id: 8249434, name: 'Tropical Fruit Bowl', brand: null, price_cents: 399, image_url: photo('#a8502a', '#e8a060'), valid_from: iso(-4), valid_to: iso(3) },
         { household_id: H, item_id: 9002, flyer_id: 8249434, name: 'Whole Milk, Gallon', brand: 'Food Lion', price_cents: 249, image_url: null, valid_from: iso(-4), valid_to: iso(3) },
@@ -329,10 +335,10 @@ const tables: Record<string, Row[]> = {
     ],
     deal_watches: [{ id: 'dw1', household_id: H, name: 'Coffee', item_key: 'coffee', created_by: 'p1', created_at: iso(-5) }],
     deals: [
-        { id: 'de1', household_id: H, item_key: 'milk', item_name: 'Milk', reason: 'list', source: 'kroger', product_name: 'Kroger® 2% Reduced Fat Milk', brand: 'Kroger', size: '1 gal', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 279, regular_cents: 349, seen_on: null, link: 'https://www.kroger.com/search?query=milk', found_at: iso(0, 6) },
-        { id: 'de2', household_id: H, item_key: 'olive oil', item_name: 'Olive oil', reason: 'list', source: 'kroger', product_name: 'Private Selection® Extra Virgin Olive Oil', brand: 'Private Selection', size: '16.9 fl oz', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 699, regular_cents: 999, seen_on: null, link: null, found_at: iso(0, 6) },
-        { id: 'de3', household_id: H, item_key: 'coffee', item_name: 'Coffee', reason: 'pinned', source: 'open_prices', product_name: 'Folgers Classic Roast Ground Coffee', brand: 'Folgers', size: '25.9 oz', store_label: 'Food Lion, Nashville', sale_cents: 1149, regular_cents: 1499, seen_on: day(-4), link: 'https://prices.openfoodfacts.org/products/0025500000466', found_at: iso(0, 6) },
-        { id: 'de4', household_id: H, item_key: 'banana', item_name: 'BANANAS', reason: 'usual', source: 'kroger', product_name: 'Fresh Banana', brand: null, size: '1 lb', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 49, regular_cents: 62, seen_on: null, link: null, found_at: iso(0, 6) },
+        { id: 'de1', household_id: H, item_key: 'milk', item_name: 'Milk', reason: 'list', source: 'kroger', product_name: 'Kroger® 2% Reduced Fat Milk', brand: 'Kroger', size: '1 gal', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 279, regular_cents: 349, seen_on: null, link: 'https://www.kroger.com/search?query=milk', found_at: iso(0, 6), branch_id: 'sb1' },
+        { id: 'de2', household_id: H, item_key: 'olive oil', item_name: 'Olive oil', reason: 'list', source: 'kroger', product_name: 'Private Selection® Extra Virgin Olive Oil', brand: 'Private Selection', size: '16.9 fl oz', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 699, regular_cents: 999, seen_on: null, link: null, found_at: iso(0, 6), branch_id: 'sb1' },
+        { id: 'de3', household_id: H, item_key: 'coffee', item_name: 'Coffee', reason: 'pinned', source: 'open_prices', product_name: 'Folgers Classic Roast Ground Coffee', brand: 'Folgers', size: '25.9 oz', store_label: 'Food Lion, Nashville', sale_cents: 1149, regular_cents: 1499, seen_on: day(-4), link: 'https://prices.openfoodfacts.org/products/0025500000466', found_at: iso(0, 6), branch_id: null },
+        { id: 'de4', household_id: H, item_key: 'banana', item_name: 'BANANAS', reason: 'usual', source: 'kroger', product_name: 'Fresh Banana', brand: null, size: '1 lb', store_label: 'Kroger, 2201 21st Ave S, Nashville', sale_cents: 49, regular_cents: 62, seen_on: null, link: null, found_at: iso(0, 6), branch_id: 'sb1' },
     ],
     meal_slots: [
         { household_id: H, meal: 'dinner', weekdays: [0, 1, 2, 3, 4, 5, 6] },
@@ -629,7 +635,11 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         },
     ],
     report_issue: () => 'is1',
-    set_flipp_branch: () => null,
+    // Our stores (store_picker_phase73)
+    follow_store: () => 's3',
+    unfollow_store: () => null,
+    add_store_branch: () => 'sb9',
+    remove_store_branch: () => null,
     admin_log: () => 1,
     admin_issue_set_status: () => null,
     admin_issue_note: () => null,
@@ -907,9 +917,34 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
 
 // ---------- Realtime, storage, functions, auth ----------
 
+/** The stores near the sample household's ZIP, as store-directory answers from OpenStreetMap. */
+const STANDIN_ORIGIN = { label: '37203, Nashville, Tennessee', zip: '37203', lat: 36.15, lon: -86.79 };
+const STANDIN_PLACES = [
+    { id: 'way/5200', chain: 'Publix', name: 'Publix Super Market at Hillsboro', address: '1810 21st Ave S', city: 'Nashville', state: 'TN', postal: '37212', lat: 36.1384, lon: -86.8003, km: 1.6 },
+    { id: 'node/4400', chain: 'Kroger', name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville', state: 'TN', postal: '37212', lat: 36.1296, lon: -86.7993, km: 2.4 },
+    { id: 'node/5100', chain: 'Aldi', name: 'ALDI', address: '2600 Gallatin Pike', city: 'Nashville', state: 'TN', postal: '37216', lat: 36.2061, lon: -86.7297, km: 8.1 },
+    { id: 'node/5300', chain: 'Food Lion', name: 'Food Lion', address: '4101 Hydes Ferry Pike', city: 'Nashville', state: 'TN', postal: '37218', lat: 36.2113, lon: -86.8604, km: 9.3 },
+    { id: 'node/5303', chain: 'Food Lion', name: 'Food Lion', address: '6800 Charlotte Pike', city: 'Nashville', state: 'TN', postal: '37209', lat: 36.1373, lon: -86.9195, km: 11.8 },
+    { id: 'node/5302', chain: 'Food Lion', name: 'Food Lion', address: '660 Old Hickory Blvd', city: 'Brentwood', state: 'TN', postal: '37027', lat: 36.0331, lon: -86.7911, km: 13 },
+    { id: 'node/4401', chain: 'Kroger', name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage', state: 'TN', postal: '37076', lat: 36.1909, lon: -86.6213, km: 15.7 },
+    { id: 'node/5301', chain: 'Food Lion', name: 'Food Lion', address: '2731 Old Hickory Blvd', city: 'Nashville', state: 'TN', postal: '37221', lat: 36.0703, lon: -86.9568, km: 17.2 },
+];
+/** Kroger's own branch list, as find-deals' locations action answers. */
+const STANDIN_KROGER_BRANCHES = [
+    { id: '02600845', label: 'Kroger, 2201 21st Ave S, Nashville', name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville', state: 'TN', postal: '37212', lat: 36.1296, lon: -86.7993 },
+    { id: '02600871', label: 'Kroger Marketplace, 4560 Lebanon Pike, Hermitage', name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage', state: 'TN', postal: '37076', lat: 36.1909, lon: -86.6213 },
+    { id: '02600512', label: 'Kroger, 711 Gallatin Ave, Nashville', name: 'Kroger', address: '711 Gallatin Ave', city: 'Nashville', state: 'TN', postal: '37206', lat: 36.1867, lon: -86.7465 },
+];
+
 /** What the stand-in's edge functions answer; the rest answer nothing. */
 function functionAnswer(name: string, body: Row): unknown {
     if (name === 'find-deals' && body.action === 'status') return { kroger: true };
+    if (name === 'find-deals' && body.action === 'locations') return { stores: STANDIN_KROGER_BRANCHES };
+    if (name === 'store-directory') {
+        return body.near === '00000'
+            ? { origin: null, reason: 'not_found', places: [], error: "ZIP 00000 wasn't found. Check it, or try a nearby one." }
+            : { origin: STANDIN_ORIGIN, from: body.near ? 'typed' : 'flyers', places: STANDIN_PLACES, fetchedAt: iso(-3), cached: true };
+    }
     if (name === 'nutrition-lookup' && body.action === 'search') {
         return { results: [
             { fdcId: 1001, description: `${String(body.query)}, raw`, dataType: 'SR Legacy', per100: { kcal: 120 } },

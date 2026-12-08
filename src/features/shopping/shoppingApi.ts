@@ -1,11 +1,8 @@
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 
-export interface Store {
-    id: string;
-    name: string;
-    created_by: string | null;
-}
+/** A household store. Read through useHouseholdStores (stores/), never fetched here. */
+export type { StoreRow as Store } from './stores/storeMath';
 
 export interface ShoppingItem {
     id: string;
@@ -41,34 +38,6 @@ export interface NewShoppingItem {
     quantity: string | null;
     notes: string | null;
     storeId: string | null;
-}
-
-export async function fetchStores(householdId: string): Promise<Store[]> {
-    const { data, error } = await supabase
-        .from('stores')
-        .select('id, name, created_by')
-        .eq('household_id', householdId)
-        .order('name');
-    if (error) throw error;
-    return (data ?? []) as Store[];
-}
-
-export async function addStore(householdId: string, name: string): Promise<void> {
-    const personId = await fetchMyPersonId();
-    const { error } = await supabase.from('stores').insert({
-        household_id: householdId,
-        name: name.trim(),
-        created_by: personId,
-    });
-    if (error) {
-        if (error.code === '23505') throw new Error('You already have a store with that name.');
-        throw error;
-    }
-}
-
-export async function deleteStore(storeId: string): Promise<void> {
-    const { error } = await supabase.from('stores').delete().eq('id', storeId);
-    if (error) throw error;
 }
 
 export async function fetchShoppingItems(householdId: string): Promise<ShoppingItem[]> {
@@ -139,12 +108,15 @@ export async function deleteShoppingItem(itemId: string): Promise<void> {
     if (error) throw error;
 }
 
-/** Tables whose changes affect the shopping list. Published by realtime_shopping_phase27.sql. */
-const LIVE_TABLES = ['shopping_items', 'stores'] as const;
+/**
+ * Tables whose changes affect the shopping list. Published by realtime_shopping_phase27.sql.
+ * Stores have their own subscription in useHouseholdStores.
+ */
+const LIVE_TABLES = ['shopping_items'] as const;
 
 /**
  * Calls onChange whenever the household's shopping list may have changed: an item
- * added, checked off, priced, put away or removed, or a store added or removed.
+ * added, checked off, priced, put away or removed.
  * Inserts and updates are filtered to the household. Deletes can't be filtered by
  * Realtime, so any delete triggers onChange; a reload is cheap. Returns a cleanup function.
  */

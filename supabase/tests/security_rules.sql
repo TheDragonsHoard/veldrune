@@ -44,6 +44,9 @@ declare
   book uuid;
   book2 uuid;
   book_recipe uuid;
+  probe_store uuid;
+  probe_branch uuid;
+  kroger_store uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   bits text;
@@ -273,6 +276,124 @@ begin
   insert into results (test, passed)
     select 'Nobody signed out can turn flyers on',
            not has_function_privilege('anon', 'set_flipp_settings(uuid, boolean, text)', 'execute');
+
+  -- ---------- Our stores (store_picker_phase73, Dec 7, 2026) ----------
+  -- Any member chooses the stores and branches; only the functions write them.
+  -- The Flipp tests above left one Kroger branch (01400511) through set_flipp_branch.
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    probe_store := follow_store(hid, 'Probe Grocer');
+    insert into results (test, passed) values ('A member can follow a store', probe_store is not null);
+  exception when others then
+    insert into results (test, passed) values ('A member can follow a store', false);
+  end;
+  begin
+    probe_branch := add_store_branch(probe_store, 'manual', null, 'Probe Grocer Midtown', '1 Main St', 'Nashville', 'TN', '37203', null, null);
+    insert into results (test, passed) values ('A member can choose a branch', probe_branch is not null);
+  exception when others then
+    insert into results (test, passed) values ('A member can choose a branch', false);
+  end;
+  insert into results (test, passed)
+    select 'A member sees the household''s branches', count(*) >= 2
+      from store_branches where household_id = hid;
+  begin
+    insert into store_branches (household_id, store_id, source, name)
+      values (hid, probe_store, 'manual', 'Written directly');
+    insert into results (test, passed) values ('Nobody writes branches directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody writes branches directly', true);
+  end;
+  begin
+    update stores set following = false where id = probe_store;
+    get diagnostics changed = row_count;
+    insert into results (test, passed) values ('Nobody unfollows a store directly', changed = 0);
+  exception when others then
+    insert into results (test, passed) values ('Nobody unfollows a store directly', true);
+  end;
+
+  select s.id into kroger_store from stores s where s.household_id = hid and lower(s.name) = 'kroger';
+  -- Everything here is one transaction, so now() gives every branch the same
+  -- time; in the app each choice is its own. Put the first one first.
+  reset role;
+  update store_branches set created_at = created_at - interval '1 hour'
+   where household_id = hid and source = 'kroger' and source_id = '01400511';
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform add_store_branch(kroger_store, 'kroger', '01400512', 'Kroger', '2 Main St', 'Nashville', 'TN', '37203', null, null);
+    perform add_store_branch(kroger_store, 'kroger', '01400513', 'Kroger', '3 Main St', 'Nashville', 'TN', '37203', null, null);
+    insert into results (test, passed) values ('A member can price up to three Kroger branches', true);
+  exception when others then
+    insert into results (test, passed) values ('A member can price up to three Kroger branches', false);
+  end;
+  begin
+    perform add_store_branch(kroger_store, 'kroger', '01400514', 'Kroger', '4 Main St', 'Nashville', 'TN', '37203', null, null);
+    insert into results (test, passed) values ('A fourth Kroger branch is refused', false);
+  exception when others then
+    insert into results (test, passed) values ('A fourth Kroger branch is refused', true);
+  end;
+  insert into results (test, passed)
+    select 'The first Kroger branch chosen stays the store its prices come from', count(*) = 1
+      from deal_settings where household_id = hid and kroger_location_id = '01400511';
+  begin
+    perform remove_store_branch(probe_branch);
+    insert into results (test, passed)
+      values ('A member can remove a branch', not exists (select 1 from store_branches b where b.id = probe_branch));
+  exception when others then
+    insert into results (test, passed) values ('A member can remove a branch', false);
+  end;
+  begin
+    perform unfollow_store(kroger_store);
+    insert into results (test, passed)
+      values ('Stopping following a store removes its branches',
+              not exists (select 1 from store_branches b where b.store_id = kroger_store));
+  exception when others then
+    insert into results (test, passed) values ('Stopping following a store removes its branches', false);
+  end;
+  insert into results (test, passed)
+    select 'With no Kroger branch, Kroger prices stop', count(*) = 1
+      from deal_settings where household_id = hid and kroger_location_id is null;
+  begin
+    perform count(*) from store_directory;
+    insert into results (test, passed) values ('Nobody in the app reads the store directory', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app reads the store directory', true);
+  end;
+  reset role;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'An outsider sees no store branches', count(*) = 0 from store_branches;
+  begin
+    perform follow_store(hid, 'Outsider Mart');
+    insert into results (test, passed) values ('An outsider cannot follow a store', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot follow a store', true);
+  end;
+  begin
+    perform add_store_branch(probe_store, 'manual', null, 'Outsider branch', null, null, null, null, null, null);
+    insert into results (test, passed) values ('An outsider cannot choose a branch', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot choose a branch', true);
+  end;
+  begin
+    perform unfollow_store(probe_store);
+    insert into results (test, passed) values ('An outsider cannot stop following a store', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot stop following a store', true);
+  end;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Nobody signed out can choose stores',
+           not has_function_privilege('anon', 'follow_store(uuid, text)', 'execute')
+       and not has_function_privilege('anon', 'unfollow_store(uuid)', 'execute')
+       and not has_function_privilege('anon', 'remove_store_branch(uuid)', 'execute');
+  insert into results (test, passed)
+    select 'Only the database keeps the Kroger store in step',
+           not has_function_privilege('authenticated', 'sync_kroger_deal_store(uuid)', 'execute');
 
   -- ---------- The admin dashboard (admin_dashboard_phase9, Dec 7, 2026) ----------
   -- Ana is the Host of a household but not a platform admin; Mia is made one.

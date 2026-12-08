@@ -77,8 +77,13 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
         );
     }, [data?.items, department, query, sort]);
 
-    const links = useMemo(() => adLinks(stores.map((s) => s.name)).filter((l) => l.name !== 'Kroger' || !data?.locationId), [stores, data?.locationId]);
-    const krogerStore = stores.find((s) => /kroger/i.test(s.name)) ?? null;
+    // The stores the household shops now (Our stores), not every one it has had
+    const following = useMemo(() => stores.filter((s) => s.following), [stores]);
+    const links = useMemo(
+        () => adLinks(following.map((s) => s.name)).filter((l) => l.name !== 'Kroger' || !data?.locationId),
+        [following, data?.locationId],
+    );
+    const krogerStore = following.find((s) => /kroger/i.test(s.name)) ?? stores.find((s) => /kroger/i.test(s.name)) ?? null;
 
     async function handleRefresh() {
         setBusy(true);
@@ -119,7 +124,7 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
             purpose={
                 data.locationId
                     ? `Everything on sale at ${label} this week. Kroger's printed ad may have a few more.`
-                    : 'Choose your Kroger store on the Deals tab, and everything on sale there shows up here.'
+                    : 'Choose a Kroger branch under Our stores, and everything on sale there shows up here.'
             }
             actions={
                 data.locationId ? (
@@ -144,10 +149,10 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
 
             {!data.locationId && (
                 <p className="section__note">
-                    <Link className="link" to="?tab=deals">
-                        Go to Deals
+                    <Link className="link" to="?tab=stores">
+                        Choose a Kroger branch
                     </Link>{' '}
-                    to choose the store.
+                    under Our stores. The ad comes from the first one chosen.
                 </p>
             )}
 

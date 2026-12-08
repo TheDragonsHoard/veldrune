@@ -6,6 +6,7 @@ import type { Store } from '../../shopping/shoppingApi';
 import type { PantryItem, PantryLocation } from '../kitchenApi';
 import { BarcodeScanner } from './BarcodeScanner';
 import { lookUpBarcode, stockFromScan, type ScannedProduct } from './scanApi';
+import { storeChoices } from '../../shopping/stores/storeMath';
 
 const LOCATIONS: { key: PantryLocation; label: string }[] = [
     { key: 'pantry', label: 'Pantry' },
@@ -214,7 +215,7 @@ function ReviewForm({ householdId, product, items, stores, defaultStore, onAdded
                     <FormField label="Bought at" htmlFor="scanStore">
                         <select id="scanStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                             <option value="">Not saying</option>
-                            {stores.map((s) => (
+                            {storeChoices(stores, storeId).map((s) => (
                                 <option key={s.id} value={s.id}>
                                     {s.name}
                                 </option>

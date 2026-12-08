@@ -7,23 +7,6 @@
     gap: var(--space-2);
 }
 
-/* The chosen store: a line of fact between the rules, not a tinted box */
-.deals-source {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-3);
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-rule);
-}
-
-.deals-source__text {
-    flex: 1 1 14rem;
-    margin: 0;
-    overflow-wrap: anywhere;
-}
-
 /* A store's flyer at the head of its items (Dec 7, 2026) */
 .flyer-picker,
 .flyer-ask {
@@ -61,15 +44,32 @@
     font-weight: var(--weight-semibold);
 }
 
-.deals-stores {
-    display: grid;
+/* On sale now: one heading per branch or store, list items first under each */
+.deal-place + .deal-place {
+    margin-top: var(--space-4);
 }
 
-.deals-stores .text-button {
-    width: 100%;
-    padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-rule);
-    text-align: left;
+.deal-place__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-h3);
+    color: var(--color-ink);
+}
+
+.deal-place__branch {
+    font-family: var(--font-body);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+    color: var(--color-text-muted);
+}
+
+/* The share off leads a deal's meta line */
+.deal-off {
+    color: var(--color-ink);
+    font-weight: var(--weight-semibold);
 }
 
 /* The regular price beside a sale price */

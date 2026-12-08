@@ -1190,6 +1190,7 @@ export type Database = {
       }
       deals: {
         Row: {
+          branch_id: string | null
           brand: string | null
           found_at: string
           household_id: string
@@ -1208,6 +1209,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          branch_id?: string | null
           brand?: string | null
           found_at?: string
           household_id: string
@@ -1225,6 +1227,7 @@ export type Database = {
           store_label?: string | null
         }
         Update: {
+          branch_id?: string | null
           brand?: string | null
           found_at?: string
           household_id?: string
@@ -1242,6 +1245,13 @@ export type Database = {
           store_label?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "deals_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "store_branches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "deals_household_id_fkey"
             columns: ["household_id"]
@@ -5356,10 +5366,116 @@ export type Database = {
           },
         ]
       }
+      store_branches: {
+        Row: {
+          added_by: string | null
+          address: string | null
+          city: string | null
+          created_at: string
+          household_id: string
+          id: string
+          lat: number | null
+          lon: number | null
+          name: string
+          postal_code: string | null
+          source: string
+          source_id: string | null
+          state: string | null
+          store_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          household_id: string
+          id?: string
+          lat?: number | null
+          lon?: number | null
+          name: string
+          postal_code?: string | null
+          source: string
+          source_id?: string | null
+          state?: string | null
+          store_id: string
+        }
+        Update: {
+          added_by?: string | null
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          household_id?: string
+          id?: string
+          lat?: number | null
+          lon?: number | null
+          name?: string
+          postal_code?: string | null
+          source?: string
+          source_id?: string | null
+          state?: string | null
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_branches_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_branches_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_branches_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_directory: {
+        Row: {
+          area_key: string
+          fetched_at: string
+          label: string | null
+          lat: number
+          lon: number
+          places: NonNullable<Json>
+          zip: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          area_key: string
+          fetched_at?: string
+          label?: string | null
+          lat: number
+          lon: number
+          places?: NonNullable<Json>
+          zip?: string | null
+        }
+        Update: {
+          area_key?: string
+          fetched_at?: string
+          label?: string | null
+          lat?: number
+          lon?: number
+          places?: NonNullable<Json>
+          zip?: string | null
+        }
+        Relationships: []
+      }
       stores: {
         Row: {
           created_at: string
           created_by: string | null
+          following: boolean
           household_id: string
           id: string
           name: string
@@ -5368,6 +5484,7 @@ export type Database = {
         Insert: {
           created_at?: string
           created_by?: string | null
+          following?: boolean
           household_id: string
           id?: string
           name: string
@@ -5375,6 +5492,7 @@ export type Database = {
         Update: {
           created_at?: string
           created_by?: string | null
+          following?: boolean
           household_id?: string
           id?: string
           name?: string
@@ -5625,6 +5743,21 @@ export type Database = {
           in_pantry: number
           partly_stocked: number
         }[]
+      }
+      add_store_branch: {
+        Args: {
+          address_input: string
+          city_input: string
+          lat_input: number
+          lon_input: number
+          name_input: string
+          postal_code_input: string
+          source_id_input: string
+          source_input: string
+          state_input: string
+          store_id_input: string
+        }
+        Returns: string
       }
       admin_audit: {
         Args: { p_limit?: number; p_search?: string }
@@ -6063,6 +6196,10 @@ export type Database = {
           person_id: string
         }[]
       }
+      follow_store: {
+        Args: { household_id_input: string; name_input: string }
+        Returns: string
+      }
       generate_schedule_proposal: {
         Args: { days_ahead?: number; hid: string }
         Returns: string
@@ -6418,6 +6555,10 @@ export type Database = {
       remove_connection: { Args: { connection_id: string }; Returns: undefined }
       remove_member: {
         Args: { membership_id_input: string }
+        Returns: undefined
+      }
+      remove_store_branch: {
+        Args: { branch_id_input: string }
         Returns: undefined
       }
       replace_household_deals: {
@@ -6949,6 +7090,10 @@ export type Database = {
           pantry_item_id: string
         }[]
       }
+      sync_kroger_deal_store: {
+        Args: { household_id_input: string }
+        Returns: undefined
+      }
       toggle_reaction: {
         Args: { emoji_input: string; message_id_input: string }
         Returns: boolean
@@ -6964,6 +7109,7 @@ export type Database = {
         Returns: undefined
       }
       undo_pet_log: { Args: { log_id_input: string }; Returns: undefined }
+      unfollow_store: { Args: { store_id_input: string }; Returns: undefined }
       update_proposed_assignment: {
         Args: { assign_id: string; due_input: string; person_input: string }
         Returns: undefined

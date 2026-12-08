@@ -5,6 +5,7 @@ import { Alert, Button, DialogCloseButton, FormField, Stack } from '../../../com
 import { getErrorMessage } from '../../../lib/auth';
 import type { Store } from '../shoppingApi';
 import { readSpokenList, sameItem, type SpokenItem } from './spokenList';
+import { storeChoices } from '../stores/storeMath';
 
 /*
   Voice quick-add (Dec 4, 2026): say the list ("two pounds of chicken, milk and
@@ -200,11 +201,11 @@ function VoiceFlow({ stores, onList, onAdd, onDone }: Props & { onDone: () => vo
                 </fieldset>
             )}
 
-            {stores.length > 0 && (
+            {storeChoices(stores, storeId).length > 0 && (
                 <FormField label="Store" htmlFor="voiceStore">
                     <select id="voiceStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                         <option value="">No store</option>
-                        {stores.map((s) => (
+                        {storeChoices(stores, storeId).map((s) => (
                             <option key={s.id} value={s.id}>
                                 {s.name}
                             </option>

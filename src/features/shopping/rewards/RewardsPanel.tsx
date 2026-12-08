@@ -22,6 +22,7 @@ import { CardBarcode } from './CardBarcode';
 import { deleteRewardCard, saveRewardCard, setCardShared, useRewardCards, type RewardCard } from './rewardsApi';
 import { cardCode, expiryText, pointsText, sortCards } from './rewardsCards';
 import { localDay } from '../../../lib/dates';
+import { storeChoices } from '../stores/storeMath';
 
 interface RewardsPanelProps {
     householdId: string;
@@ -401,7 +402,7 @@ function CardForm({ householdId, stores, card, onDone, onCancel }: CardFormProps
                     <FormField label="Store" htmlFor="rewardStore" hint="Optional">
                         <select id="rewardStore" className="input" value={storeId} onChange={(e) => handleStore(e.target.value)}>
                             <option value="">None</option>
-                            {stores.map((s) => (
+                            {storeChoices(stores, storeId).map((s) => (
                                 <option key={s.id} value={s.id}>
                                     {s.name}
                                 </option>

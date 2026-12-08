@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
 import { listHouseholdMembers } from '../members/memberApi';
-import { fetchStores, type Store } from '../shopping/shoppingApi';
+import { useHouseholdStores } from '../shopping/stores/useHouseholdStores';
 import {
     fetchRecipeIngredients,
     fetchRecipes,
@@ -14,14 +14,12 @@ import { fetchMadeCounts, fetchPhotoLinks } from './recipePhotosApi';
 
 const NO_RECIPES: Recipe[] = [];
 const NO_INGREDIENTS: RecipeIngredient[] = [];
-const NO_STORES: Store[] = [];
 const NO_MAP = new Map<string, never>();
 
 export function useRecipes(householdId: string) {
     const load = useCallback(async () => {
-        const [recipes, stores, myPersonId, members, commentCounts, madeCounts] = await Promise.all([
+        const [recipes, myPersonId, members, commentCounts, madeCounts] = await Promise.all([
             fetchRecipes(householdId),
-            fetchStores(householdId),
             fetchMyPersonId(),
             listHouseholdMembers(householdId),
             fetchCommentCounts(householdId),
@@ -34,10 +32,11 @@ export function useRecipes(householdId: string) {
             fetchPhotoLinks(photoPaths).catch(() => new Map<string, string>()),
         ]);
         const names = new Map(members.map((m) => [m.person_id, m.display_name]));
-        return { recipes, ingredients, stores, myPersonId, names, commentCounts, madeCounts, photoUrls };
+        return { recipes, ingredients, myPersonId, names, commentCounts, madeCounts, photoUrls };
     }, [householdId]);
 
     const { data, loading, error, refresh } = useAsyncData(['recipes', householdId], load);
+    const { stores, following } = useHouseholdStores(householdId);
     const ingredients = data?.ingredients ?? NO_INGREDIENTS;
 
     /** Ingredients grouped by recipe, already in their recipe order. */
@@ -61,7 +60,9 @@ export function useRecipes(householdId: string) {
 
     return {
         recipes: data?.recipes ?? NO_RECIPES,
-        stores: data?.stores ?? NO_STORES,
+        stores,
+        /** The stores the household shops now, for Add missing items. */
+        following,
         myPersonId: data?.myPersonId ?? null,
         /** Display names by person id, for "added by" and the discussion. */
         names: (data?.names ?? NO_MAP) as Map<string, string>,

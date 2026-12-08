@@ -11,6 +11,7 @@ import {
     parseDollars,
 } from './money';
 import { setItemPricing, type ShoppingItem, type Store } from './shoppingApi';
+import { storeChoices } from './stores/storeMath';
 
 // ---------- The price button and its editor ----------
 
@@ -128,7 +129,7 @@ function PriceEditor({ item, stores, onDone }: PriceEditorProps) {
                     onChange={(e) => setStoreId(e.target.value)}
                 >
                     <option value="">No store</option>
-                    {stores.map((store) => (
+                    {storeChoices(stores, storeId).map((store) => (
                         <option key={store.id} value={store.id}>{store.name}</option>
                     ))}
                 </select>

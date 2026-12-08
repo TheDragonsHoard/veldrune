@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cheapestStores, groupDeals, itemKey, percentOff, tidyName, type Deal, type PricePaid } from './dealMath';
+import { cheapestStores, dealsByPlace, groupDeals, itemKey, percentOff, tidyName, type Deal, type PricePaid } from './dealMath';
 
 describe('itemKey', () => {
     it('matches the database', () => {
@@ -13,8 +13,40 @@ describe('itemKey', () => {
 });
 
 function deal(id: string, key: string, reason: Deal['reason'], sale: number, regular: number | null): Deal {
-    return { id, item_key: key, item_name: key, reason, source: 'kroger', product_name: id, brand: null, size: null, store_label: null, sale_cents: sale, regular_cents: regular, seen_on: null, link: null };
+    return { id, item_key: key, item_name: key, reason, source: 'kroger', product_name: id, brand: null, size: null, store_label: null, sale_cents: sale, regular_cents: regular, seen_on: null, link: null, branch_id: null };
 }
+
+describe('dealsByPlace', () => {
+    const branches = new Map([
+        ['b1', { storeName: 'Kroger', label: '2201 21st Ave S, Nashville' }],
+        ['b2', { storeName: 'Kroger', label: 'Hermitage' }],
+    ]);
+    const at = (d: Deal, where: Partial<Pick<Deal, 'branch_id' | 'store_label'>>): Deal => ({ ...d, ...where });
+
+    it('groups by branch, then by the store a price names, then reported prices last', () => {
+        const places = dealsByPlace(
+            [
+                at(deal('a', 'egg', 'usual', 300, 400), { branch_id: 'b1', store_label: 'Kroger, 2201 21st Ave S' }),
+                at(deal('b', 'milk', 'list', 300, 350), { branch_id: 'b2', store_label: 'Kroger, Hermitage' }),
+                at(deal('c', 'bread', 'list', 200, 300), { store_label: 'Food Lion, Old Hickory' }),
+                deal('d', 'coffee', 'pinned', 899, 1099),
+                at(deal('e', 'milk', 'list', 280, 350), { branch_id: 'b1', store_label: 'Kroger, 2201 21st Ave S' }),
+            ],
+            branches,
+        );
+        expect(places.map((p) => p.key)).toEqual(['branch:b1', 'store:food lion, old hickory', 'branch:b2', 'none']);
+        expect(places[0]).toMatchObject({ storeName: 'Kroger', branchLabel: '2201 21st Ave S, Nashville' });
+        // Most list items first; a tie goes by name. List items before usuals inside a place
+        expect(places[0].deals.map((d) => d.id)).toEqual(['e', 'a']);
+        expect(places[1]).toMatchObject({ storeName: 'Food Lion', branchLabel: 'Old Hickory' });
+        expect(places[3].storeName).toBe('Other stores');
+    });
+
+    it('falls back to the store label when a branch is no longer chosen', () => {
+        const [place] = dealsByPlace([at(deal('a', 'egg', 'list', 300, 400), { branch_id: 'gone', store_label: 'Kroger' })], branches);
+        expect(place).toMatchObject({ key: 'store:kroger', storeName: 'Kroger', branchLabel: null });
+    });
+});
 
 describe('deals', () => {
     it('work out percent off', () => {

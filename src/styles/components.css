@@ -213,10 +213,10 @@
     text-underline-offset: 3px;
 }
 
-/* ---------- Icons (Lucide) ---------- */
+/* ---------- Icons (Phosphor, through react-icons) ---------- */
 
 /* Icons take their size and colour from the text around them */
-.lucide {
+.app-icon {
     width: 1em;
     height: 1em;
     flex-shrink: 0;

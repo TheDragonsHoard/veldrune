@@ -30,10 +30,10 @@
     "@tanstack/react-query": "5.107.1",
     "@tesseract.js-data/eng": "1.0.0",
     "barcode-detector": "3.2.4",
-    "lucide-react": "1.73.0",
     "motion": "14.14.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-icons": "5.7.0",
     "react-router-dom": "7.18.7",
     "tesseract.js": "7.0.0"
   },

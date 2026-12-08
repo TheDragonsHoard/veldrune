@@ -61,7 +61,7 @@ export default defineConfig({
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 40 },
             { name: 'supabase', test: /node_modules[\\/]@supabase[\\/]/, priority: 30 },
-            { name: 'ui-kit', test: /node_modules[\\/](@radix-ui|@floating-ui|lucide-react|@tanstack)[\\/]/, priority: 20 },
+            { name: 'ui-kit', test: /node_modules[\\/](@radix-ui|@floating-ui|react-icons|@tanstack)[\\/]/, priority: 20 },
           ],
         },
       },

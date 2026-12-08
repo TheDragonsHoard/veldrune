@@ -172,7 +172,7 @@ Everywhere:
   it, and the whole bar sits on a `--color-rule-strong` rule. On phones the bar
   scrolls sideways rather than wrapping to three lines. `variant="book"` keeps
   the recipe book's own outlined toggle.
-- **Icons**: from `components/icons` (Lucide), sized by `.lucide`, always
+- **Icons**: from `components/icons` (Phosphor, through react-icons), sized by `.app-icon`, always
   labelled on the button around them.
 
 ## Motion

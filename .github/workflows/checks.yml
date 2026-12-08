@@ -59,7 +59,9 @@ jobs:
   pages:
     name: Page checks (phone, tablet, desktop)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The page checks take about 10 minutes and the smoke test about 9 on a
+    # runner, so 20 cut the smoke test off mid-run on Dec 8, 2026
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

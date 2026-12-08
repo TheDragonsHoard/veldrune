@@ -164,9 +164,23 @@ async function main() {
             await noErrorAlert();
         });
 
-        await step('Deals and the Weekly ad share one search, one store filter and one Show more', async () => {
+        await step('Deals and the Weekly ad share one search, one store filter, one Show more and one sale total', async () => {
+            /** The "On sale" figure, and the total the store chips below it add up to. */
+            async function saleTotals() {
+                const stat = await page.locator('.stat').first().locator('.stat__value').innerText();
+                const texts = await page.getByRole('group', { name: 'Store', exact: true }).getByRole('button').allInnerTexts();
+                const [all, ...stores] = texts;
+                const sum = stores.reduce((count, text) => count + Number(text.replace(/\D/g, '')), 0);
+                return { stat: Number(stat.replace(/\D/g, '')), all: Number(all.replace(/\D/g, '')), sum };
+            }
+
             await page.goto(`${base}/h/h1/shopping?tab=deals`);
             await shown('section[aria-labelledby="deals-flyers"]');
+            const dealsTotals = await saleTotals();
+            if (dealsTotals.stat !== dealsTotals.all || dealsTotals.sum !== dealsTotals.all)
+                throw new Error(
+                    `Deals says ${dealsTotals.stat} on sale while its chips add to ${dealsTotals.sum} (All stores ${dealsTotals.all})`,
+                );
             const chips = page.getByRole('group', { name: 'Store', exact: true }).getByRole('button');
             if ((await chips.count()) < 3) throw new Error(`Deals shows ${await chips.count()} store chips`);
             await page.getByRole('button', { name: /^ALDI/ }).click();
@@ -185,6 +199,11 @@ async function main() {
             if (pagers !== 1) throw new Error(`${pagers} Show more buttons on the Weekly ad`);
             const countLine = await page.locator('.ad-more .section__note').innerText();
             if (!/Showing \d+ of \d+ on sale/.test(countLine)) throw new Error(`the count reads "${countLine}"`);
+            const adTotals = await saleTotals();
+            if (adTotals.stat !== adTotals.all || adTotals.sum !== adTotals.all)
+                throw new Error(
+                    `The Weekly ad says ${adTotals.stat} on sale while its chips add to ${adTotals.sum} (All stores ${adTotals.all})`,
+                );
             await noErrorAlert();
         });
 

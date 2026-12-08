@@ -126,6 +126,8 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
 
     const krogerLimit = step * PAGE;
     const flyerLimit = step * FLYER_PAGE;
+    // Every sale row the store chips add up to: Kroger's ad and each flyer's
+    const adRows = list.length + flyerItemCount;
     const saleTotal = saleKroger.length + saleFlyers.reduce((count, group) => count + group.items.length, 0);
     const saleShown =
         Math.min(saleKroger.length, krogerLimit) +
@@ -186,7 +188,11 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
             {run?.ad_error && !notice && <Alert tone="info">Last time some searches failed: {run.ad_error}</Alert>}
 
             <StatStrip>
-                <Stat label="On sale" value={data.items.length} hint={data.items.length === 1 ? 'product' : 'products'} />
+                <Stat
+                    label="On sale"
+                    value={adRows}
+                    hint={adRows === 1 ? 'item in the ad and flyers' : 'items in the ad and flyers'}
+                />
                 <Stat label="Departments" value={counts.size} hint="to browse" />
                 <Stat
                     label="Updated"
@@ -228,7 +234,7 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                             items: storeChips,
                             selected: place,
                             onSelect: (id) => setParam('place', id),
-                            total: list.length + flyerItemCount,
+                            total: adRows,
                         }}
                     />
                     {krogerOn && (

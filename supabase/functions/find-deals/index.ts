@@ -41,10 +41,11 @@
 */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
-import { krogerDeal, openPricesDeal, bestDeal, searchTerm, type FoundDeal, type KrogerProduct, type OpenPrice } from '../_shared/dealsMatch.ts';
+import { flippDeals, krogerDeal, krogerStock, matchesItem, openPricesDeal, bestDeal, searchTerm, type FlyerItem, type FoundDeal, type KrogerProduct, type OpenPrice, type StockLevel } from '../_shared/dealsMatch.ts';
 import { AD_SEARCHES, mergeAd, type AdItem, type AdProduct } from '../_shared/weeklyAd.ts';
 import { sameSecret } from '../_shared/secret.ts';
-import { adRow, dealRow } from '../_shared/dealRows.ts';
+import { followsMerchant } from '../_shared/storeMatch.ts';
+import { adRow, dealRow, stockRow, type StockRow } from '../_shared/dealRows.ts';
 
 const KROGER = 'https://api.kroger.com/v1';
 const OPEN_PRICES = 'https://prices.openfoodfacts.org/api/v1/prices';
@@ -126,16 +127,33 @@ async function krogerStores(near: { zip: string } | { lat: number; lon: number }
     });
 }
 
-async function krogerLookup(itemName: string, locationId: string, storeLabel: string | null): Promise<FoundDeal | null> {
+interface KrogerLook {
+    /** The best sale for the item at this store, if there is one. */
+    deal: FoundDeal | null;
+    /** What the store says it has of the matching product, on sale or not. */
+    stock: { productName: string | null; level: StockLevel } | null;
+}
+
+async function krogerLookup(itemName: string, locationId: string, storeLabel: string | null): Promise<KrogerLook> {
     const term = searchTerm(itemName);
-    if (!term) return null;
+    if (!term) return { deal: null, stock: null };
     const token = await getKrogerToken();
     const data = (await getJson(
         `${KROGER}/products?filter.term=${encodeURIComponent(term)}&filter.locationId=${encodeURIComponent(locationId)}&filter.limit=20`,
         { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } },
     )) as { data?: KrogerProduct[] };
-    const deals = (data.data ?? []).map((p) => krogerDeal(itemName, p, storeLabel)).filter((d): d is FoundDeal => d !== null);
-    return bestDeal(deals);
+    // Only products that are the watched item, so a banana smoothie's stock
+    // never stands in for bananas
+    const matching = (data.data ?? []).filter((p) => !!p.description?.trim() && matchesItem(itemName, p.description));
+    const deals = matching.map((p) => krogerDeal(itemName, p, storeLabel)).filter((d): d is FoundDeal => d !== null);
+    const deal = bestDeal(deals);
+    // Stock comes from the product the sale came from, else the first match
+    const source = deal ? matching.find((p) => p.description?.trim() === deal.productName) : matching[0];
+    const level = source ? krogerStock(source) : null;
+    return {
+        deal,
+        stock: level ? { productName: source?.description?.trim() ?? null, level } : null,
+    };
 }
 
 /** One kind of grocery at the store: up to 50 products, with their prices there. */
@@ -281,19 +299,82 @@ async function krogerBranches(admin: SupabaseClient, householdId: string): Promi
         : [];
 }
 
+/**
+ * The household's priced flyer items (flipp_deals_phase76): what every store
+ * whose flyer Flipp sent has on sale, for the stores the household ticked in
+ * the flyer picker (an empty list means all of them) and the stores it
+ * follows under Our stores. Empty when flyers are off, which is the only free
+ * priced source most chains offer.
+ */
+async function flyerItems(admin: SupabaseClient, householdId: string): Promise<FlyerItem[]> {
+    const { data: settings } = await admin
+        .from('flipp_settings')
+        .select('enabled, merchants')
+        .eq('household_id', householdId)
+        .maybeSingle();
+    if (!settings?.enabled) return [];
+
+    const [{ data: flyers }, { data: followed }] = await Promise.all([
+        admin.from('flipp_flyers').select('flyer_id, merchant, valid_to').eq('household_id', householdId),
+        admin.from('stores').select('name').eq('household_id', householdId).eq('following', true),
+    ]);
+    if (!flyers?.length) return [];
+
+    // Only the stores the household follows now: a chain it stopped following
+    // stays on old items and receipts, but not in its deals
+    const followedNames = (followed ?? []).map((store) => store.name as string);
+    if (followedNames.length === 0) return [];
+
+    const chosen = new Set((settings.merchants ?? []) as string[]);
+    const byFlyer = new Map<number, { merchant: string; validTo: string | null }>();
+    for (const flyer of flyers) {
+        if (chosen.size > 0 && !chosen.has(flyer.merchant)) continue;
+        if (!followsMerchant(flyer.merchant, followedNames)) continue;
+        byFlyer.set(flyer.flyer_id, { merchant: flyer.merchant, validTo: flyer.valid_to });
+    }
+    if (byFlyer.size === 0) return [];
+
+    const { data: items } = await admin
+        .from('flipp_items')
+        .select('name, brand, price_cents, flyer_id')
+        .eq('household_id', householdId)
+        .in('flyer_id', [...byFlyer.keys()]);
+
+    const out: FlyerItem[] = [];
+    for (const item of items ?? []) {
+        const flyer = byFlyer.get(item.flyer_id);
+        if (!flyer) continue;
+        out.push({
+            name: item.name,
+            brand: item.brand,
+            priceCents: item.price_cents,
+            merchant: flyer.merchant,
+            validTo: flyer.validTo,
+        });
+    }
+    return out;
+}
+
 async function checkHousehold(admin: SupabaseClient, householdId: string, watched: Watched[]) {
     const branches = krogerKeys() ? await krogerBranches(admin, householdId) : [];
     const useKroger = branches.length > 0;
-    const sources = [...(useKroger ? ['kroger'] : []), 'open_prices'];
+    const flyers = await flyerItems(admin, householdId);
+    const sources = [...(useKroger ? ['kroger'] : []), 'open_prices', ...(flyers.length ? ['flipp'] : [])];
     const errors: string[] = [];
 
+    const stockRows: StockRow[] = [];
+    const checkedAt = new Date().toISOString();
     const rows = (
         await inBatches(watched, async (item) => {
             const found: { source: string; deal: FoundDeal; branchId: string | null }[] = [];
             for (const branch of branches) {
                 try {
-                    const deal = await krogerLookup(item.item_name, branch.locationId, branch.label);
-                    if (deal) found.push({ source: 'kroger', deal, branchId: branch.branchId });
+                    const look = await krogerLookup(item.item_name, branch.locationId, branch.label);
+                    if (look.deal) found.push({ source: 'kroger', deal: look.deal, branchId: branch.branchId });
+                    // Stock is kept per store even without a sale (store_stock)
+                    if (look.stock) {
+                        stockRows.push(stockRow(item, branch.locationId, look.stock.productName, look.stock.level, checkedAt));
+                    }
                 } catch (err) {
                     errors.push(`Kroger: ${err instanceof Error ? err.message : 'failed'}`);
                 }
@@ -305,6 +386,10 @@ async function checkHousehold(admin: SupabaseClient, householdId: string, watche
                 } catch (err) {
                     errors.push(`Open Prices: ${err instanceof Error ? err.message : 'failed'}`);
                 }
+            }
+            // The stores' own flyers: every chain Flipp carries, not Kroger alone
+            for (const deal of flippDeals(item.item_name, flyers)) {
+                found.push({ source: 'flipp', deal, branchId: null });
             }
             // A paid weekly-ad provider would add its lookup here, behind its own secret
             return found.map(({ source, deal, branchId }) => dealRow(householdId, item, source, deal, branchId));
@@ -318,6 +403,14 @@ async function checkHousehold(admin: SupabaseClient, householdId: string, watche
         rows_input: rows,
     });
     if (replaceError) throw replaceError;
+
+    // What each Kroger store says it has, replaced in the same look
+    const { error: stockError } = await admin.rpc('replace_household_stock', {
+        household_id_input: householdId,
+        rows_input: stockRows,
+    });
+    if (stockError) throw stockError;
+
     const lastError = errors.length ? [...new Set(errors)].slice(0, 3).join('; ').slice(0, 300) : null;
     await admin.from('deal_runs').upsert({
         household_id: householdId,
@@ -326,7 +419,7 @@ async function checkHousehold(admin: SupabaseClient, householdId: string, watche
         sources,
         last_error: lastError,
     });
-    return { checked: watched.length, found: rows.length, sources, error: lastError };
+    return { checked: watched.length, found: rows.length, stock: stockRows.length, sources, error: lastError };
 }
 
 // ---------- Flipp flyers ----------

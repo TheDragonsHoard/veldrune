@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adRow, dealRow } from './dealRows';
+import { adRow, dealRow, stockRow } from './dealRows';
 import type { FoundDeal } from './dealsMatch';
 
 const deal: FoundDeal = {
@@ -78,6 +78,21 @@ describe('adRow', () => {
             regular_cents: 349,
             image_url: 'https://example.com/i.jpg',
             link: 'https://example.com/p',
+        });
+    });
+});
+
+describe('stockRow', () => {
+    it('keeps the item, the store and the level', () => {
+        expect(
+            stockRow({ item_key: 'milk', item_name: 'Milk' }, '02600845', 'Kroger 2% Milk', 'low', '2026-12-08T12:00:00Z'),
+        ).toEqual({
+            location_id: '02600845',
+            item_key: 'milk',
+            item_name: 'Milk',
+            product_name: 'Kroger 2% Milk',
+            stock_level: 'low',
+            checked_at: '2026-12-08T12:00:00Z',
         });
     });
 });

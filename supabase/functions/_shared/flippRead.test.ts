@@ -148,3 +148,40 @@ describe('itemsFrom', () => {
         expect(itemsFrom(items, 1, 1).map((i) => i.name)).toEqual(['Tropical Fruit Bowl']);
     });
 });
+
+describe('answers fitted to the database checks', () => {
+    it('cuts a long item name and brand, and drops a non-https image', () => {
+        const [item] = itemsFrom(
+            [
+                {
+                    id: 9,
+                    name: 'A'.repeat(260),
+                    price: '1.99',
+                    brand: 'B'.repeat(120),
+                    cutout_image_url: 'http://insecure.example/x.jpg',
+                },
+            ],
+            1,
+        );
+        expect(item.name).toHaveLength(200);
+        expect(item.brand).toHaveLength(80);
+        expect(item.imageUrl).toBeNull();
+    });
+
+    it('cuts a long store name and drops a non-https logo or thumbnail', () => {
+        const [flyer] = flyersFrom({
+            flyers: [
+                {
+                    id: 5,
+                    merchant: 'M'.repeat(140),
+                    categories: ['Groceries'],
+                    merchant_logo: 'http://insecure.example/logo.png',
+                    thumbnail_url: 'http://insecure.example/1.jpg',
+                },
+            ],
+        });
+        expect(flyer.merchant).toHaveLength(120);
+        expect(flyer.merchantLogo).toBeNull();
+        expect(flyer.thumbnail).toBeNull();
+    });
+});

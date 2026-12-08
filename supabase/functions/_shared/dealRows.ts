@@ -4,7 +4,7 @@
   calling Kroger or Open Prices. The database truncates these again.
 */
 import type { AdItem } from './weeklyAd.ts';
-import type { FoundDeal } from './dealsMatch.ts';
+import type { FoundDeal, StockLevel } from './dealsMatch.ts';
 
 export interface DealRow {
     household_id: string;
@@ -52,6 +52,34 @@ export function dealRow(
         seen_on: deal.seenOn,
         link: deal.link,
         branch_id: branchId,
+    };
+}
+
+/** One item's stock at one Kroger store (store_stock, kroger_stock_phase75). */
+export interface StockRow {
+    /** Kroger's own locationId, the store the check was made at. */
+    location_id: string;
+    item_key: string;
+    item_name: string;
+    product_name: string | null;
+    stock_level: StockLevel;
+    checked_at: string;
+}
+
+export function stockRow(
+    item: WatchedDealItem,
+    locationId: string,
+    productName: string | null,
+    level: StockLevel,
+    checkedAt: string,
+): StockRow {
+    return {
+        location_id: locationId.slice(0, 40),
+        item_key: item.item_key,
+        item_name: item.item_name,
+        product_name: productName?.slice(0, 200) ?? null,
+        stock_level: level,
+        checked_at: checkedAt,
     };
 }
 

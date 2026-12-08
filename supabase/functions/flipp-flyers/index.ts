@@ -291,8 +291,8 @@ Deno.serve(async (req) => {
         auth: { persistSession: false },
     });
     const { data: who } = await caller.auth.getUser();
-    const personId = who.user?.id;
-    if (!personId) return json({ error: 'Not signed in' }, 401);
+    const authUserId = who.user?.id;
+    if (!authUserId) return json({ error: 'Not signed in' }, 401);
 
     const householdId = typeof body.householdId === 'string' ? body.householdId : '';
     if (!/^[0-9a-f-]{36}$/i.test(householdId)) return json({ error: 'No household' }, 400);
@@ -300,6 +300,12 @@ Deno.serve(async (req) => {
     // Row-level security answers whether this person belongs here at all
     const { data: household } = await caller.from('households').select('id, name').eq('id', householdId).maybeSingle();
     if (!household) return json({ error: 'Not your household' }, 403);
+
+    // rate_limits counts people, not sign-ins: people.id is reached through
+    // people.user_id, so the auth user id can't be passed (it breaks the key)
+    const { data: me } = await admin.from('people').select('id').eq('user_id', authUserId).maybeSingle();
+    if (!me) return json({ error: 'Not signed in' }, 401);
+    const personId = me.id;
 
     if (body.action === 'set') {
         // Runs as the caller, so set_flipp_settings' Host check is the database's

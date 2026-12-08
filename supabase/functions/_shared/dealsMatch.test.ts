@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestDeal, krogerDeal, matchesItem, openPricesDeal, searchTerm, type FoundDeal } from './dealsMatch';
+import { bestDeal, flippDeals, krogerDeal, krogerStock, matchesItem, openPricesDeal, searchTerm, type FoundDeal } from './dealsMatch';
 
 describe('searchTerm', () => {
     it('keeps the words worth searching for', () => {
@@ -120,6 +120,57 @@ describe('openPricesDeal', () => {
     it('names an online store by its website', () => {
         const deal = openPricesDeal('x', [price('2026-12-01', 5, { location: { website_url: 'https://www.shoprite.com' } })], '2026-12-03');
         expect(deal?.storeLabel).toBe('shoprite.com');
+    });
+});
+
+describe('flippDeals', () => {
+    const flyer = (merchant: string, name: string, priceCents: number, validTo: string | null = '2026-12-13') => ({
+        merchant,
+        name,
+        priceCents,
+        brand: 'Store brand',
+        validTo,
+    });
+
+    it('keeps the cheapest sale at each store for the watched item', () => {
+        const deals = flippDeals('Milk', [
+            flyer('Food Lion', 'Whole Milk', 289),
+            flyer('Food Lion', 'Milk, 2%', 249),
+            flyer('Aldi', 'Milk', 199),
+            flyer('Food Lion', 'Almond milk', 399),
+        ]);
+        expect(deals.map((d) => [d.storeLabel, d.saleCents])).toEqual([
+            ['Food Lion', 249],
+            ['Aldi', 199],
+        ]);
+        expect(deals[0].seenOn).toBe('2026-12-13');
+    });
+
+    it('does not let another form of the food stand in for it', () => {
+        expect(flippDeals('Bananas', [flyer('Walmart', 'Strawberry Banana Smoothie', 199)])).toEqual([]);
+        expect(flippDeals('Cheese', [flyer('Aldi', 'Shredded Mozzarella Cheese', 299)])).toHaveLength(1);
+    });
+
+    it('leaves out a price it cannot use', () => {
+        expect(flippDeals('Milk', [flyer('Aldi', 'Milk', 0)])).toEqual([]);
+        expect(flippDeals('Milk', [])).toEqual([]);
+    });
+});
+
+describe('krogerStock', () => {
+    const product = (stockLevel?: string) => ({ description: 'Kroger 2% Milk', items: [{ inventory: stockLevel ? { stockLevel } : undefined }] });
+
+    it('reads the three levels Kroger sends', () => {
+        expect(krogerStock(product('HIGH'))).toBe('high');
+        expect(krogerStock(product('LOW'))).toBe('low');
+        expect(krogerStock(product('TEMPORARILY_OUT_OF_STOCK'))).toBe('out');
+        expect(krogerStock(product('OUT_OF_STOCK'))).toBe('out');
+    });
+
+    it('says nothing when the answer has no stock, rather than guessing', () => {
+        expect(krogerStock(product())).toBeNull();
+        expect(krogerStock(product('PLENTY'))).toBeNull();
+        expect(krogerStock({ items: [] })).toBeNull();
     });
 });
 

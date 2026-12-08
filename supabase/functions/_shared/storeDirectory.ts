@@ -26,6 +26,8 @@ export interface DirectoryPlace {
     lon: number;
     /** Straight-line distance from the search's starting point. */
     km: number;
+    /** The map's opening hours ("Mo-Su 07:00-22:00"), when it lists them. */
+    hours: string | null;
 }
 
 /** Where a search starts. */
@@ -145,6 +147,7 @@ export function placesFromOverpass(answer: unknown, origin: { lat: number; lon: 
             lat,
             lon,
             km: Math.round(distanceKm(origin.lat, origin.lon, lat, lon) * 100) / 100,
+            hours: clean(tags.opening_hours, 160),
         });
     }
 
@@ -157,7 +160,12 @@ export function placesFromOverpass(answer: unknown, origin: { lat: number; lon: 
             (k) => chainKey(k.chain) === chainKey(place.chain) && distanceKm(k.lat, k.lon, place.lat, place.lon) < 0.06,
         );
         if (!twin) kept.push(place);
-        else if (!twin.address && place.address) Object.assign(twin, { address: place.address, city: place.city, state: place.state, postal: place.postal });
+        else {
+            if (!twin.address && place.address) {
+                Object.assign(twin, { address: place.address, city: place.city, state: place.state, postal: place.postal });
+            }
+            if (!twin.hours && place.hours) twin.hours = place.hours;
+        }
     }
     return kept;
 }
@@ -175,15 +183,26 @@ export function parseNear(text: unknown): NearQuery {
     return { kind: 'place', text: trimmed };
 }
 
-/** The cache key for a search's starting point. */
-export function areaKey(near: Exclude<NearQuery, null>): string {
-    return near.kind === 'zip' ? `zip:${near.zip}` : `place:${near.text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`;
+/**
+ * The cache key for a search: where it starts and how far it reaches, since a
+ * wider radius is a different answer (one_location_phase74).
+ */
+export function areaKey(near: Exclude<NearQuery, null>, radiusMiles = DEFAULT_RADIUS_MILES): string {
+    const where = near.kind === 'zip' ? `zip:${near.zip}` : `place:${near.text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}`;
+    return `${where}:r${radiusMiles}`;
 }
 
 /** How long a place's answer is kept before OpenStreetMap is asked again. */
 export const DIRECTORY_MAX_AGE_DAYS = 30;
 
-/** A first look covers 10 miles; when that finds little, 25. */
-export const NEAR_RADIUS_METRES = 16_093;
-export const WIDE_RADIUS_METRES = 40_234;
-export const ENOUGH_PLACES = 8;
+/** The household's search radius: how far from its ZIP's centre to look. */
+export const DEFAULT_RADIUS_MILES = 25;
+export const MIN_RADIUS_MILES = 1;
+export const MAX_RADIUS_MILES = 100;
+
+/** A radius in the metres Overpass works in, kept inside the allowed range. */
+export function radiusMetres(miles: number | null | undefined): number {
+    const value = Number.isFinite(miles) ? Math.round(miles as number) : DEFAULT_RADIUS_MILES;
+    const clamped = Math.min(MAX_RADIUS_MILES, Math.max(MIN_RADIUS_MILES, value));
+    return Math.round(clamped * 1609.344);
+}

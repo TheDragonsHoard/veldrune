@@ -42,6 +42,27 @@ export const GROCERY_CATEGORY = 'Groceries';
 const text = (value: unknown): string | null =>
     typeof value === 'string' && value.trim() ? value.trim() : null;
 
+/**
+ * The database's own limits (flipp_flyers.merchant and flipp_items' name and
+ * brand checks). One long product name would otherwise fail the whole look and
+ * leave the household with nothing, so names are cut to fit instead.
+ */
+const NAME_MAX = 200;
+const BRAND_MAX = 80;
+const MERCHANT_MAX = 120;
+
+/** Cut to a length without splitting a character, and without a trailing space. */
+function clip(value: string, max: number): string {
+    const chars = Array.from(value);
+    return chars.length <= max ? value : chars.slice(0, max).join('').trimEnd();
+}
+
+/** Only an https address passes the database's checks; anything else is left off. */
+function https(value: unknown): string | null {
+    const url = text(value);
+    return url && /^https:\/\//.test(url) ? url : null;
+}
+
 const number = (value: unknown): number | null => {
     const n = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
     return Number.isFinite(n) && n > 0 ? n : null;
@@ -78,12 +99,12 @@ export function flyersFrom(answer: unknown): FlippFlyer[] {
             : [];
         flyers.push({
             id,
-            merchant,
+            merchant: clip(merchant, MERCHANT_MAX),
             categories,
             validFrom: text(raw.valid_from),
             validTo: text(raw.valid_to),
-            merchantLogo: text(raw.merchant_logo),
-            thumbnail: text(raw.thumbnail_url) ?? text(raw.mobile_thumbnail_url),
+            merchantLogo: https(raw.merchant_logo),
+            thumbnail: https(raw.thumbnail_url) ?? https(raw.mobile_thumbnail_url),
         });
     }
     return flyers;
@@ -146,16 +167,17 @@ export function itemsFrom(answer: unknown, flyerId: number, limit = 400): FlippI
         const raw = entry as Record<string, unknown>;
         const id = number(raw.id);
         const name = text(raw.name);
+        const brand = text(raw.brand);
         const cents = priceCents(raw.price);
         if (id === null || !name || cents === null || seen.has(id)) continue;
         seen.add(id);
         items.push({
             id,
             flyerId,
-            name,
-            brand: text(raw.brand),
+            name: clip(name, NAME_MAX),
+            brand: brand ? clip(brand, BRAND_MAX) : null,
             priceCents: cents,
-            imageUrl: text(raw.cutout_image_url),
+            imageUrl: https(raw.cutout_image_url),
             validFrom: text(raw.valid_from),
             validTo: text(raw.valid_to),
         });

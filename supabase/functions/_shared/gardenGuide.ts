@@ -5,10 +5,17 @@
   tab) and the garden-check Edge Function (frost warnings and reminders) read
   this one copy, and Vitest tests it (gardenGuide.test.ts).
 
-  Timings are general home-garden guidance, counted in weeks from the average
+    Timings are general home-garden guidance, counted in weeks from the average
   last spring frost or first fall frost. They're a starting point; local
   conditions and seed packets win.
 */
+
+// Frost dates live on their own (one_location_phase74) so the Manage tab's
+// location form can read them without this whole guide. Re-exported here, so
+// every existing import from the guide keeps working.
+import { estimateFrostDates, type FrostDates } from './frostDates.ts';
+export { estimateFrostDates };
+export type { FrostDates };
 
 // ---------- Dates (yyyy-mm-dd, no time zones) ----------
 
@@ -32,48 +39,7 @@ export function daysBetween(from: string, to: string): number {
 }
 
 // ---------- Frost dates from the zone ----------
-
-/** Average last spring and first fall frost (MM-DD) for whole zones; a/b shift them a few days. */
-const ZONE_FROST: Record<number, { last: string; first: string } | null> = {
-    3: { last: '05-20', first: '09-15' },
-    4: { last: '05-10', first: '09-25' },
-    5: { last: '04-30', first: '10-10' },
-    6: { last: '04-20', first: '10-20' },
-    7: { last: '04-08', first: '10-30' },
-    8: { last: '03-25', first: '11-10' },
-    9: { last: '02-25', first: '12-05' },
-    10: { last: '01-30', first: '12-20' },
-    // Zone 11 and up rarely frost at all
-    11: null,
-    12: null,
-    13: null,
-};
-
-export interface FrostDates {
-    /** MM-DD */
-    lastSpring: string;
-    /** MM-DD */
-    firstFall: string;
-}
-
-function shiftMonthDay(md: string, days: number): string {
-    return addDays(`2001-${md}`, days).slice(5);
-}
-
-/**
- * Typical frost dates for a USDA zone like "7a". "a" is the colder half, so its
- * spring frost is later and its fall frost earlier. Null for frost-free zones
- * or a zone that can't be read.
- */
-export function estimateFrostDates(zone: string): FrostDates | null {
-    const m = /^(\d{1,2})([ab])?$/i.exec(zone.trim());
-    if (!m) return null;
-    const base = ZONE_FROST[Number(m[1])];
-    if (!base) return null;
-    const half = m[2]?.toLowerCase();
-    const shift = half === 'a' ? 5 : half === 'b' ? -5 : 0;
-    return { lastSpring: shiftMonthDay(base.last, shift), firstFall: shiftMonthDay(base.first, -shift) };
-}
+// estimateFrostDates and FrostDates are re-exported at the top of this file.
 
 /** A frost date in a given year. */
 export function frostIn(year: number, md: string): string {

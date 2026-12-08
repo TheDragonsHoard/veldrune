@@ -218,7 +218,7 @@ begin
     select 'A member sees who asked for a store', count(*) = 1
       from flipp_store_requests where household_id = hid;
   begin
-    perform set_flipp_branch(hid, 'Kroger', '01400511', 'Kroger Hermitage');
+    perform add_store_branch(follow_store(hid, 'Kroger'), 'kroger', '01400511', 'Kroger Hermitage', null, null, null, null, null, null);
     insert into results (test, passed) values ('A member can pick the store branch', true);
   exception when others then
     insert into results (test, passed) values ('A member can pick the store branch', false);
@@ -250,7 +250,7 @@ begin
     insert into results (test, passed) values ('An outsider cannot ask for a store', true);
   end;
   begin
-    perform set_flipp_branch(hid, 'Kroger', '01400511', 'Kroger Hermitage');
+    perform add_store_branch(follow_store(hid, 'Kroger'), 'kroger', '01400511', 'Kroger Hermitage', null, null, null, null, null, null);
     insert into results (test, passed) values ('An outsider cannot pick a store branch', false);
   exception when others then
     insert into results (test, passed) values ('An outsider cannot pick a store branch', true);
@@ -279,7 +279,7 @@ begin
 
   -- ---------- Our stores (store_picker_phase73, Dec 7, 2026) ----------
   -- Any member chooses the stores and branches; only the functions write them.
-  -- The Flipp tests above left one Kroger branch (01400511) through set_flipp_branch.
+  -- The Flipp tests above left one Kroger branch (01400511) through add_store_branch.
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   begin
@@ -386,6 +386,66 @@ begin
   end;
   reset role;
 
+  -- ---------- The household's one location (one_location_phase74, Dec 7, 2026) ----------
+  -- The Host sets the ZIP and radius; the location-lookup function's cache is
+  -- nobody's to read; any member may say where the household is shopping now.
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  begin
+    perform set_household_location(hid, '37203', 30, 36.15, -86.79, '37203, Nashville, Tennessee',
+                                   '7a', '04-13', '10-25', true);
+    insert into results (test, passed) values ('A Host can set the household location', true);
+  exception when others then
+    insert into results (test, passed) values ('A Host can set the household location', false);
+  end;
+  insert into results (test, passed)
+    select 'The household location is one row with its radius', count(*) = 1
+      from garden_settings
+     where household_id = hid and zip = '37203' and radius_miles = 30;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform set_household_location(hid, '37076', 10, 36.19, -86.62, null, null, null, null, true);
+    insert into results (test, passed) values ('A member cannot set the household location', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot set the household location', true);
+  end;
+  begin
+    probe_store := follow_store(hid, 'Probe Grocer');
+    probe_branch := add_store_branch(probe_store, 'manual', null, 'Probe Grocer Midtown', '1 Main St',
+                                     'Nashville', 'TN', '37203', null, null, 'Mo-Su 08:00-20:00');
+    perform set_current_branch(probe_branch);
+    insert into results (test, passed)
+      select 'A member can say where we shop', exists (
+        select 1 from store_branches where id = probe_branch and is_current
+      );
+  exception when others then
+    insert into results (test, passed) values ('A member can say where we shop', false);
+  end;
+  begin
+    perform count(*) from zip_lookups;
+    insert into results (test, passed) values ('Nobody in the app reads the ZIP lookup cache', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app reads the ZIP lookup cache', true);
+  end;
+  reset role;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  begin
+    perform set_current_branch(probe_branch);
+    insert into results (test, passed) values ('An outsider cannot say where we shop', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot say where we shop', true);
+  end;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Nobody signed out can set the location',
+           not has_function_privilege('anon',
+             'set_household_location(uuid,text,integer,numeric,numeric,text,text,text,text,boolean)', 'execute')
+       and not has_function_privilege('anon', 'set_current_branch(uuid)', 'execute');
+
   insert into results (test, passed)
     select 'Nobody signed out can choose stores',
            not has_function_privilege('anon', 'follow_store(uuid, text)', 'execute')
@@ -394,6 +454,44 @@ begin
   insert into results (test, passed)
     select 'Only the database keeps the Kroger store in step',
            not has_function_privilege('authenticated', 'sync_kroger_deal_store(uuid)', 'execute');
+
+  -- ---------- Kroger's per-store stock (kroger_stock_phase75, Dec 7, 2026) ----------
+  -- Only find-deals writes it; members read their household's, nobody else sees it.
+  reset role;
+  insert into store_stock (household_id, location_id, item_key, item_name, product_name, stock_level)
+    values (hid, '02600845', 'milk', 'Milk', 'Kroger 2% Milk', 'low');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A member sees the household''s Kroger stock', count(*) = 1
+      from store_stock
+     where household_id = hid and stock_level = 'low';
+  begin
+    insert into store_stock (household_id, location_id, item_key, item_name, stock_level)
+      values (hid, '02600845', 'eggs', 'Eggs', 'high');
+    insert into results (test, passed) values ('Nobody in the app writes stock', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app writes stock', true);
+  end;
+  begin
+    perform replace_household_stock(hid, '[]'::jsonb);
+    insert into results (test, passed) values ('A member cannot replace the stock', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot replace the stock', true);
+  end;
+  reset role;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'An outsider sees no stock', count(*) = 0 from store_stock where household_id = hid;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Only the deals look replaces the stock',
+           not has_function_privilege('authenticated', 'replace_household_stock(uuid, jsonb)', 'execute')
+       and not has_function_privilege('anon', 'replace_household_stock(uuid, jsonb)', 'execute');
 
   -- ---------- The admin dashboard (admin_dashboard_phase9, Dec 7, 2026) ----------
   -- Ana is the Host of a household but not a platform admin; Mia is made one.

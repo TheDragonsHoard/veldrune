@@ -1823,6 +1823,8 @@ export type Database = {
           last_frost: string | null
           lat: number | null
           lon: number | null
+          place_label: string | null
+          radius_miles: number
           updated_at: string
           zip: string
           zone: string | null
@@ -1835,6 +1837,8 @@ export type Database = {
           last_frost?: string | null
           lat?: number | null
           lon?: number | null
+          place_label?: string | null
+          radius_miles?: number
           updated_at?: string
           zip: string
           zone?: string | null
@@ -1846,6 +1850,8 @@ export type Database = {
           last_frost?: string | null
           lat?: number | null
           lon?: number | null
+          place_label?: string | null
+          radius_miles?: number
           updated_at?: string
           zip?: string
           zone?: string | null
@@ -5374,9 +5380,11 @@ export type Database = {
           created_at: string
           household_id: string
           id: string
+          is_current: boolean
           lat: number | null
           lon: number | null
           name: string
+          opening_hours: string | null
           postal_code: string | null
           source: string
           source_id: string | null
@@ -5391,9 +5399,11 @@ export type Database = {
           created_at?: string
           household_id: string
           id?: string
+          is_current?: boolean
           lat?: number | null
           lon?: number | null
           name: string
+          opening_hours?: string | null
           postal_code?: string | null
           source: string
           source_id?: string | null
@@ -5407,9 +5417,11 @@ export type Database = {
           created_at?: string
           household_id?: string
           id?: string
+          is_current?: boolean
           lat?: number | null
           lon?: number | null
           name?: string
+          opening_hours?: string | null
           postal_code?: string | null
           source?: string
           source_id?: string | null
@@ -5470,6 +5482,45 @@ export type Database = {
           zip?: string | null
         }
         Relationships: []
+      }
+      store_stock: {
+        Row: {
+          checked_at: string
+          household_id: string
+          item_key: string
+          item_name: string
+          location_id: string
+          product_name: string | null
+          stock_level: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          household_id: string
+          item_key: string
+          item_name: string
+          location_id: string
+          product_name?: string | null
+          stock_level: string
+        }
+        Update: {
+          checked_at?: string
+          household_id?: string
+          item_key?: string
+          item_name?: string
+          location_id?: string
+          product_name?: string | null
+          stock_level?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_stock_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stores: {
         Row: {
@@ -5666,6 +5717,34 @@ export type Database = {
           },
         ]
       }
+      zip_lookups: {
+        Row: {
+          fetched_at: string
+          label: string | null
+          lat: number
+          lon: number
+          zip: string
+          zone: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          fetched_at?: string
+          label?: string | null
+          lat: number
+          lon: number
+          zip: string
+          zone?: string | null
+        }
+        Update: {
+          fetched_at?: string
+          label?: string | null
+          lat?: number
+          lon?: number
+          zip?: string
+          zone?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -5748,6 +5827,7 @@ export type Database = {
         Args: {
           address_input: string
           city_input: string
+          hours_input?: string
           lat_input: number
           lon_input: number
           name_input: string
@@ -6573,6 +6653,10 @@ export type Database = {
         }
         Returns: Json
       }
+      replace_household_stock: {
+        Args: { household_id_input: string; rows_input: Json }
+        Returns: number
+      }
       replace_weekly_ad: {
         Args: { household_id_input: string; rows_input: Json }
         Returns: number
@@ -6933,21 +7017,8 @@ export type Database = {
         }
         Returns: undefined
       }
-      set_deal_store: {
-        Args: {
-          household_id_input: string
-          label_input: string
-          location_id_input: string
-        }
-        Returns: undefined
-      }
-      set_flipp_branch: {
-        Args: {
-          p_household: string
-          p_location_id: string
-          p_location_label: string
-          p_merchant: string
-        }
+      set_current_branch: {
+        Args: { branch_id_input: string }
         Returns: undefined
       }
       set_flipp_settings: {
@@ -6985,6 +7056,21 @@ export type Database = {
       }
       set_health_morning_nudge: {
         Args: { on_input: boolean; person_input: string }
+        Returns: undefined
+      }
+      set_household_location: {
+        Args: {
+          estimated_input: boolean
+          first_frost_input: string
+          household_id_input: string
+          label_input: string
+          last_frost_input: string
+          lat_input: number
+          lon_input: number
+          radius_input: number
+          zip_input: string
+          zone_input: string
+        }
         Returns: undefined
       }
       set_medication_caregivers: {

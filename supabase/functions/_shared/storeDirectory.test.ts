@@ -7,6 +7,7 @@ import {
     overpassQuery,
     parseNear,
     placesFromOverpass,
+    radiusMetres,
 } from './storeDirectory';
 
 /** Downtown Nashville, the starting point for these answers. */
@@ -28,6 +29,7 @@ const ANSWER = {
                 'addr:city': 'Nashville',
                 'addr:state': 'TN',
                 'addr:postcode': '37212',
+                opening_hours: 'Mo-Su 07:00-22:00',
             },
         },
         // The same Kroger as a pin inside the building, without an address
@@ -81,8 +83,10 @@ describe('placesFromOverpass', () => {
         expect(kroger.address).toBe('2201 21st Avenue South');
         expect(kroger.city).toBe('Nashville');
         expect(kroger.postal).toBe('37212');
+        expect(kroger.hours).toBe('Mo-Su 07:00-22:00');
         expect(places.find((p) => p.id === 'node/300')!.chain).toBe('Publix');
         expect(places.find((p) => p.id === 'node/300')!.name).toBe('Publix #1234');
+        expect(places.find((p) => p.id === 'node/300')!.hours).toBeNull();
     });
 
     it('drops a postcode that is not a ZIP', () => {
@@ -110,8 +114,27 @@ describe('parseNear and areaKey', () => {
     });
 
     it('keys the cache the same however the place was typed', () => {
-        expect(areaKey({ kind: 'zip', zip: '37076' })).toBe('zip:37076');
-        expect(areaKey({ kind: 'place', text: 'Hermitage,  TN' })).toBe(areaKey({ kind: 'place', text: 'hermitage tn' }));
+        expect(areaKey({ kind: 'zip', zip: '37076' }, 25)).toBe('zip:37076:r25');
+        expect(areaKey({ kind: 'place', text: 'Hermitage,  TN' }, 10)).toBe(
+            areaKey({ kind: 'place', text: 'hermitage tn' }, 10),
+        );
+    });
+
+    it('keeps a different radius as a different answer', () => {
+        expect(areaKey({ kind: 'zip', zip: '37076' }, 10)).not.toBe(areaKey({ kind: 'zip', zip: '37076' }, 50));
+    });
+});
+
+describe('radiusMetres', () => {
+    it('turns the household radius into metres', () => {
+        expect(radiusMetres(25)).toBe(40_234);
+        expect(radiusMetres(1)).toBe(1609);
+    });
+
+    it('keeps nonsense inside the allowed range, at the 25-mile default', () => {
+        expect(radiusMetres(null)).toBe(40_234);
+        expect(radiusMetres(0)).toBe(1609);
+        expect(radiusMetres(500)).toBe(160_934);
     });
 });
 

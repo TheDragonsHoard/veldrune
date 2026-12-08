@@ -129,7 +129,67 @@ export interface KrogerProduct {
     upc?: string;
     brand?: string;
     description?: string;
-    items?: { size?: string; price?: { regular?: number; promo?: number } }[];
+    items?: {
+        size?: string;
+        price?: { regular?: number; promo?: number };
+        /** Present only when the request named a store (filter.locationId). */
+        inventory?: { stockLevel?: string };
+    }[];
+}
+
+/** One priced item from a store's flyer (flipp_items). */
+export interface FlyerItem {
+    name: string;
+    brand?: string | null;
+    priceCents: number;
+    /** The store the flyer belongs to ("Food Lion"). */
+    merchant: string;
+    /** The flyer's last day, as a date. */
+    validTo?: string | null;
+}
+
+/**
+ * What the stores' own flyers have the watched item for: the cheapest flyer
+ * price at each store, matched with the same rule as Kroger (the watched item
+ * must be the product's own head noun, so a banana smoothie is not bananas).
+ * Flipp's flyers are the only priced source most chains offer for free
+ * (flipp_deals_phase76).
+ */
+export function flippDeals(itemName: string, items: FlyerItem[]): FoundDeal[] {
+    const best = new Map<string, FoundDeal>();
+    for (const item of items) {
+        if (!Number.isFinite(item.priceCents) || item.priceCents <= 0) continue;
+        if (!item.name || !matchesItem(itemName, item.name)) continue;
+        const deal: FoundDeal = {
+            productName: item.name.trim().slice(0, 200),
+            brand: item.brand?.trim().slice(0, 80) || null,
+            size: null,
+            saleCents: Math.round(item.priceCents),
+            regularCents: null,
+            storeLabel: item.merchant.trim().slice(0, 120) || null,
+            seenOn: item.validTo ? item.validTo.slice(0, 10) : null,
+            link: null,
+        };
+        const kept = best.get(deal.storeLabel ?? '');
+        if (!kept || deal.saleCents < kept.saleCents) best.set(deal.storeLabel ?? '', deal);
+    }
+    return [...best.values()];
+}
+
+/** Kroger's per-store stock level for a product. */
+export type StockLevel = 'high' | 'low' | 'out';
+
+/**
+ * What the store says it has, or null when Kroger didn't say. Kroger sends
+ * HIGH, LOW or TEMPORARILY_OUT_OF_STOCK; anything else is treated as unknown
+ * rather than guessed, so the list never claims stock it wasn't told about.
+ */
+export function krogerStock(product: KrogerProduct): StockLevel | null {
+    const raw = product.items?.[0]?.inventory?.stockLevel;
+    if (raw === 'HIGH') return 'high';
+    if (raw === 'LOW') return 'low';
+    if (raw === 'TEMPORARILY_OUT_OF_STOCK' || raw === 'OUT_OF_STOCK') return 'out';
+    return null;
 }
 
 /** A Kroger result that's the watched item and on sale at the chosen store, or null. */

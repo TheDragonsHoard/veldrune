@@ -435,7 +435,9 @@ async function main() {
             if ((await page.locator('main').getByRole('link', { name: /^Admin/ }).count()) > 0)
                 throw new Error('The household still links to the admin dashboard outside the header');
             await header.click();
-            await shown('.admin-figure');
+            await shown('.admin-chart');
+            if ((await page.locator('.admin-chart .recharts-surface').count()) < 3)
+                throw new Error('The overview charts did not draw');
 
             // A fresh browser: the app keeps finished queries on the device for the same person,
             // so this one would otherwise start from the admin answer above

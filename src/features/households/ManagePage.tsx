@@ -2,6 +2,7 @@ import { m } from 'motion/react';
 import { Page } from '../../components/ui';
 import { staggerContainer, staggerItem } from '../../lib/motion';
 import { DietHealthPanel } from '../health/DietHealthPanel';
+import { LocationSettingsPanel } from '../location/LocationSettingsPanel';
 import { MembersPanel, RolesPanel, useAccess } from '../members';
 import { HouseholdShell } from './HouseholdShell';
 
@@ -25,15 +26,18 @@ function Manage({ householdId }: { householdId: string }) {
         <Page
             eyebrow="Household"
             title="Manage"
-            purpose="The people in this household, what each role can do, and everyone's diet and health needs."
+            purpose="Where the household is, the people in it, what each role can do, and everyone's diet and health needs."
         >
             <m.section
                 className="manage-grid"
-                aria-label="People, roles, diet and health"
+                aria-label="Location, people, roles, diet and health"
                 variants={staggerContainer}
                 initial="initial"
                 animate="animate"
             >
+                <m.div variants={staggerItem}>
+                    <LocationSettingsPanel householdId={householdId} />
+                </m.div>
                 <m.div variants={staggerItem}>
                     <MembersPanel householdId={householdId} access={access} />
                 </m.div>

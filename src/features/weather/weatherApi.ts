@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
 import { useAsyncData } from '../../lib/useAsyncData';
+import { useHouseholdLocation } from '../location/locationApi';
 import type { WeatherPeriod } from './weatherMath';
 
 /*
@@ -55,15 +56,17 @@ export interface WeatherPlace {
     lon: number | null;
 }
 
-/** Where the household is, if the Host has set the garden's ZIP. */
+/**
+ * Where the household is: the one location row set in Manage
+ * (one_location_phase74). The store finder and the shopping list read the same
+ * row, so changing the ZIP there refreshes the weather too.
+ */
 export function useWeatherPlace(householdId: string) {
-    const load = useCallback(async (): Promise<WeatherPlace | null> => {
-        const { data, error } = await supabase.from('garden_settings').select('zip, lat, lon').eq('household_id', householdId).maybeSingle();
-        if (error) throw error;
-        if (!data) return null;
-        return { zip: data.zip, lat: data.lat === null ? null : Number(data.lat), lon: data.lon === null ? null : Number(data.lon) };
-    }, [householdId]);
-    return useAsyncData(['weather-place', householdId], load, undefined, { staleTime: 5 * 60_000, enabled: !!householdId });
+    const { location, loading, error } = useHouseholdLocation(householdId);
+    const data: WeatherPlace | null = location?.zip
+        ? { zip: location.zip, lat: location.lat, lon: location.lon }
+        : null;
+    return { data, loading, error };
 }
 
 // ---------- Each person's own choice ----------

@@ -51,10 +51,19 @@ function ForecastView({ householdId }: { householdId: string }) {
             {spot.loading ? (
                 <Spinner />
             ) : spot.lat === null || spot.lon === null ? (
-                <p className="empty-line">
-                    Choose a place in your profile to see the forecast. The Host can add the
-                    household's ZIP code, or you can choose your own.
-                </p>
+                <div className="weather__empty">
+                    <p className="empty-line">
+                        The forecast needs a place. A Host can add the household&rsquo;s ZIP code in Manage, or you can
+                        choose your own in{' '}
+                        <Link className="link" to="/account?tab=weather">
+                            your weather settings
+                        </Link>
+                        .
+                    </p>
+                    <Link className="btn btn--primary btn--sm" to={`/h/${householdId}/manage`}>
+                        Set the household location
+                    </Link>
+                </div>
             ) : loading && periods.length === 0 ? (
                 <Spinner />
             ) : error ? (

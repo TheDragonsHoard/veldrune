@@ -53,6 +53,42 @@
     align-items: start;
 }
 
+/* Manage > Household location (one_location_phase74) */
+
+.location-panel,
+.location-form {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.location-form__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-3);
+    align-items: start;
+}
+
+.location-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.location-form__aside {
+    font-size: var(--text-sm);
+}
+
+.location-current p {
+    margin: 0 0 var(--space-1);
+}
+
+.location-current__line {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-3);
+}
+
 /* First-run setup on the overview (SetupGuide.tsx) */
 /* First-run setup: a ruled block in the page, not a framed card on top of it */
 .setup-guide {

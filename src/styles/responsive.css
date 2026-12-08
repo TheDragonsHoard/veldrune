@@ -99,8 +99,10 @@
 /* ---------- Tablets (and phones) ---------- */
 
 @media (max-width: 960px) {
-    /* The header is too tight for the email address; it stays in the phone menu */
-    .app-header__email {
+    /* The header is too tight for the email address and the Admin link; the
+       overview's Admin dashboard link and the phone menu still have it */
+    .app-header__email,
+    .app-header__admin {
         display: none;
     }
 }

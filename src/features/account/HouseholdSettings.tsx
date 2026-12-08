@@ -1,17 +1,14 @@
-import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Spinner, Stack } from '../../components/ui';
-import { supabase } from '../../lib/supabase';
-import { useAsyncData } from '../../lib/useAsyncData';
-import type { GardenSettings } from '../garden/gardenApi';
-import { LocationDialog } from '../garden/LocationDialog';
 import { useHouseholds } from '../households';
+import { radiusText } from '../location/locationMath';
+import { useHouseholdLocation } from '../location/locationApi';
 import { useAccess } from '../members';
 
 /**
  * Profile > Household: each household's settings that the rest of Veldrune
- * reads, in one place. The location (ZIP) is the Host's to change here;
- * everything else links to where it's kept.
+ * reads, in one place. The location (ZIP and search radius) is the Host's to
+ * change in Manage; this shows it and links to where everything else is kept.
  */
 export function HouseholdSettings() {
     const { households, loading } = useHouseholds();
@@ -28,20 +25,8 @@ export function HouseholdSettings() {
 
 function HouseholdCard({ householdId, name }: { householdId: string; name: string }) {
     const { can } = useAccess(householdId);
-    const load = useCallback(async (): Promise<GardenSettings | null> => {
-        const { data, error } = await supabase
-            .from('garden_settings')
-            .select('zip, zone, lat, lon, last_frost, first_frost, frost_estimated')
-            .eq('household_id', householdId)
-            .maybeSingle();
-        if (error) throw error;
-        if (!data) return null;
-        return { ...data, lat: data.lat === null ? null : Number(data.lat), lon: data.lon === null ? null : Number(data.lon) } as GardenSettings;
-    }, [householdId]);
-    // Under the garden's key, so saving the location (refreshGarden) refreshes it too
-    const settings = useAsyncData(['garden', householdId, 'settings'], load);
+    const { location, loading } = useHouseholdLocation(householdId);
     const isHost = can('manage_household');
-    const place = settings.data;
 
     return (
         <section className="section">
@@ -52,12 +37,23 @@ function HouseholdCard({ householdId, name }: { householdId: string; name: strin
                 <div>
                     <h3>Location</h3>
                     <p className="muted">
-                        {place ? `ZIP ${place.zip}${place.zone ? `, growing zone ${place.zone}` : ''}.` : 'Not set yet.'} Used for the weather at home, the
-                        garden's zone and frost warnings, and houseplant advice.
+                        {loading && !location ? (
+                            'Loading…'
+                        ) : location ? (
+                            <>
+                                {location.label ?? `ZIP ${location.zip}`}, stores within{' '}
+                                {radiusText(location.radius_miles)}. Used for the weather at home, the stores near
+                                you, the garden&rsquo;s zone and frost warnings, and houseplant advice.
+                            </>
+                        ) : (
+                            'Not set yet. Used for the weather at home, the stores near you, the garden and houseplant advice.'
+                        )}
                     </p>
                 </div>
                 {isHost ? (
-                    <LocationDialog householdId={householdId} settings={place ?? null} />
+                    <Link className="btn btn--secondary btn--sm" to={`/h/${householdId}/manage`}>
+                        {location ? 'Change location' : 'Set the location'}
+                    </Link>
                 ) : (
                     <p className="muted">Only a Host can change it.</p>
                 )}
@@ -69,8 +65,8 @@ function HouseholdCard({ householdId, name }: { householdId: string; name: strin
                     </Link>
                 </li>
                 <li>
-                    <Link className="link" to={`/h/${householdId}/shopping?tab=deals`}>
-                        Stores and the Kroger store for deals
+                    <Link className="link" to={`/h/${householdId}/shopping?tab=stores`}>
+                        The stores we shop and where we shop now
                     </Link>
                 </li>
                 <li>

@@ -21,7 +21,7 @@ export function useShopping(householdId: string) {
 
     const { data, loading, error, refresh } = useAsyncData(['shopping', householdId], load);
     // The stores are their own shared, live copy (Shopping > Our stores)
-    const { stores, following, branchesByStore } = useHouseholdStores(householdId);
+    const { stores, following, branchesByStore, currentBranch } = useHouseholdStores(householdId);
 
     // Live: when anyone in the household changes the list, every open copy reloads.
     // Checking items off changes spending too, so that reloads the next time it's shown.
@@ -48,6 +48,8 @@ export function useShopping(householdId: string) {
         following,
         /** The branches chosen for each store. */
         branchesByStore,
+        /** Where the household is shopping now (one branch), if one is set. */
+        currentBranch,
         myPersonId: data?.myPersonId ?? null,
         loading,
         error,

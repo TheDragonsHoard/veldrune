@@ -1,5 +1,5 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
     Alert,
     Button,
@@ -29,6 +29,8 @@ import { DealsPanel } from './deals/DealsPanel';
 import { WeeklyAdPanel } from './deals/WeeklyAdPanel';
 import { itemKey, percentOff, type Deal } from './deals/dealMath';
 import { useSaleTags } from './deals/dealsApi';
+import { useItemStock } from './stockApi';
+import { stockAge, stockLabel, stockTone, type StockRow } from './stockMath';
 import { SpendingPanel } from './SpendingPanel';
 import {
     addShoppingItem,
@@ -39,8 +41,9 @@ import {
 } from './shoppingApi';
 import { useShopping } from './useShopping';
 import { VoiceAdd } from './voice/VoiceAdd';
-import { storeChoices, type BranchRow } from './stores/storeMath';
+import { storeChoices } from './stores/storeMath';
 import { StoresPanel } from './stores/StoresPanel';
+import { StoreSwitch } from './stores/StoreSwitch';
 
 type Tab = 'list' | 'stores' | 'lists' | 'deals' | 'ad' | 'spending' | 'rewards';
 
@@ -64,7 +67,8 @@ export function ShoppingPage() {
 
 function ShoppingBoard({ householdId }: { householdId: string }) {
     const confirm = useConfirm();
-    const { items, stores, following, branchesByStore, myPersonId, loading, error, refresh } = useShopping(householdId);
+    const { items, stores, following, branchesByStore, currentBranch, myPersonId, loading, error, refresh } =
+        useShopping(householdId);
     const access = useAccess(householdId);
     // Sales found for items on the list (Deals tab), best per item
     const saleTags = useSaleTags(householdId);
@@ -73,6 +77,23 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
             .filter((d) => d.item_key === itemKey(name))
             .sort((a, b) => a.sale_cents - b.sale_cents)[0];
     const canManage = access.can('manage_content');
+
+    // Kroger's stock at the branch the household shops now. It arrives with the
+    // daily deals look, so it is labeled with its age rather than shown bare.
+    const itemStock = useItemStock(householdId);
+    const stockStore = currentBranch?.source === 'kroger' ? currentBranch : null;
+    const stockStoreName = stockStore
+        ? stores.find((s) => s.id === stockStore.store_id)?.name ?? 'Kroger'
+        : null;
+    const stockFor = (
+        name: string,
+    ): { level: StockRow['stock_level']; checkedAt: string; storeName: string } | null => {
+        if (!stockStore?.source_id) return null;
+        const row = itemStock.find(
+            (r) => r.location_id === stockStore.source_id && r.item_key === itemKey(name),
+        );
+        return row ? { level: row.stock_level, checkedAt: row.checked_at, storeName: stockStoreName ?? 'Kroger' } : null;
+    };
 
     // The tab lives in the address (?tab=spending), so refreshing keeps you on it
     const [params, setParams] = useSearchParams();
@@ -197,7 +218,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                         />
                     </section>
 
-                    <StoreSummary stores={following} branchesByStore={branchesByStore} />
+                    <StoreSwitch householdId={householdId} stores={following} branchesByStore={branchesByStore} />
 
                     <div className="shopping-toolbar">
                         {waitingCount > 0 && (
@@ -233,6 +254,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                                             item={item}
                                             stores={stores}
                                             sale={item.checked_at ? undefined : saleFor(item.name)}
+                                            stock={item.checked_at ? null : stockFor(item.name)}
                                             canDelete={item.added_by === myPersonId || canManage}
                                             onToggle={(checked) => run(() => tickItem(householdId, item.id, checked))}
                                             onDelete={() => run(() => deleteShoppingItem(item.id))}
@@ -334,15 +356,23 @@ interface ShoppingRowProps {
     stores: Store[];
     /** A sale found for it on the Deals tab. */
     sale?: Deal;
+    /** Kroger's stock at the branch the household shops, when it was checked. */
+    stock?: { level: StockRow['stock_level']; checkedAt: string; storeName: string } | null;
     canDelete: boolean;
     onToggle: (checked: boolean) => Promise<boolean>;
     onDelete: () => Promise<boolean>;
     onPriced: () => Promise<void>;
 }
 
-function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
+function ShoppingRow({ item, stores, sale, stock, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
     const done = Boolean(item.checked_at);
     const inputId = `shop-item-${item.id}`;
+    const stockClass =
+        stock && stockTone(stock.level) === 'alert'
+            ? 'pill pill--alert'
+            : stock && stockTone(stock.level) === 'warn'
+              ? 'pill pill--warn'
+              : 'pill';
 
     // What the row says under the name, separated by middots rather than a row of boxes
     const meta: ReactNode[] = [];
@@ -354,6 +384,14 @@ function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPric
                 On sale: {formatCents(sale.sale_cents)}
                 {sale.store_label ? ` at ${sale.store_label.split(',')[0]}` : ''}
                 {percentOff(sale) !== null ? ` (${percentOff(sale)}% off)` : ''}
+            </span>
+        );
+    }
+    if (stock) {
+        meta.push(
+            <span className="shop-item__stock">
+                <span className={stockClass}>{stockLabel(stock.level)}</span>
+                {` at ${stock.storeName} · ${stockAge(stock.checkedAt)}`}
             </span>
         );
     }
@@ -393,42 +431,3 @@ function ShoppingRow({ item, stores, sale, canDelete, onToggle, onDelete, onPric
     );
 }
 
-interface StoreSummaryProps {
-    stores: Store[];
-    branchesByStore: Map<string, BranchRow[]>;
-}
-
-/** The stores the household follows, chosen on Our stores (?tab=stores). */
-function StoreSummary({ stores, branchesByStore }: StoreSummaryProps) {
-    return (
-        <section className="section" aria-labelledby="shop-stores-title">
-            <div className="section-head">
-                <h2 className="section-head__title" id="shop-stores-title">
-                    Where we shop
-                </h2>
-                <Link className="link" to="?tab=stores">
-                    {stores.length === 0 ? "Choose stores" : "Change stores"}
-                </Link>
-            </div>
-            {stores.length === 0 ? (
-                <p className="empty-line">No stores chosen yet. Choose the ones you shop to group the list by store.</p>
-            ) : (
-                <ul className="list-reset store-summary">
-                    {stores.map((store) => {
-                        const count = branchesByStore.get(store.id)?.length ?? 0;
-                        return (
-                            <li key={store.id} className="store-chip">
-                                <span>{store.name}</span>
-                                {count > 0 && (
-                                    <span className="store-summary__count">
-                                        {count} {count === 1 ? "branch" : "branches"}
-                                    </span>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
-            )}
-        </section>
-    );
-}

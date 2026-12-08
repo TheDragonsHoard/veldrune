@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { lookUpZone } from '../garden/gardenApi';
 import { getRememberedHousehold, useHouseholds } from '../households';
+import { lookUpZip } from '../location/locationApi';
 import { deviceLocation, saveMyWeather, useForecast, useMyWeather, usePersonalWeatherSpot, useWeatherPlace, type MyWeather, type WeatherMode } from '../weather/weatherApi';
 
 /** The household this person last opened, else their first. */
@@ -44,11 +44,16 @@ function WeatherForm({ saved }: { saved: MyWeather }) {
             setError('Enter a 5-digit ZIP code.');
             return;
         }
+        if (!homeId) {
+            setError('Join a household first, or use the household\u2019s own location.');
+            return;
+        }
         setBusy('zip');
         setError(null);
         try {
-            const z = await lookUpZone(zip);
-            setFound({ zip, lat: z.lat, lon: z.lon });
+            // The same server-side lookup Manage uses; the browser asks nothing
+            const z = await lookUpZip(homeId, zip);
+            setFound({ zip: z.zip, lat: z.lat, lon: z.lon });
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {

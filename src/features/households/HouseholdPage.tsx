@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { m } from 'motion/react';
 import { Page } from '../../components/ui';
 import { ChoresTile } from '../chores';
@@ -9,6 +10,7 @@ import { HouseholdShell } from './HouseholdShell';
 import { SetupGuide } from './SetupGuide';
 import { TodayCard } from './TodayCard';
 import { CareToday } from '../houseplants/CareToday';
+import { useIsPlatformAdmin } from '../admin/platformAdmin';
 
 export function HouseholdPage() {
     return (
@@ -32,12 +34,21 @@ function longToday(): string {
  * have just scanned. The kitchen, with its own overview, is the Kitchen tab.
  */
 function Overview({ householdId, guidance }: { householdId: string; guidance: ReactNode }) {
+    // The same answer the header uses; /admin checks again on the server
+    const isAdmin = useIsPlatformAdmin().data === true;
     return (
         <Page
             frame="wide"
             eyebrow="Today"
             title={longToday()}
             purpose="The day at a glance, and what needs doing."
+            actions={
+                isAdmin ? (
+                    <Link to="/admin" className="link">
+                        Admin dashboard
+                    </Link>
+                ) : undefined
+            }
         >
             {guidance}
             <m.section

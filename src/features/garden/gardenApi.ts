@@ -97,33 +97,17 @@ export function useGarden(householdId: string) {
 }
 
 export async function refreshGarden(householdId: string): Promise<void> {
-    // The weather on the overview uses the garden's place
-    void queryClient.invalidateQueries({ queryKey: ['weather-place', householdId] });
+    // The same row is the household location, so the weather and stores follow it
+    void queryClient.invalidateQueries({ queryKey: ['location', householdId] });
+    void queryClient.invalidateQueries({ queryKey: ['weather'] });
     return queryClient.invalidateQueries({ queryKey: ['garden', householdId] });
 }
 
 // ---------- Where the garden is ----------
 
-export interface ZoneLookup {
-    zone: string;
-    lat: number;
-    lon: number;
-}
-
-/**
- * The USDA hardiness zone and coordinates for a ZIP code, from phzmapi.org
- * (free, no key, built from the USDA's zone map). Only the ZIP is sent.
- */
-export async function lookUpZone(zip: string): Promise<ZoneLookup> {
-    const response = await fetch(`https://phzmapi.org/${zip}.json`, { signal: AbortSignal.timeout(10_000) });
-    if (response.status === 404) throw new Error("That ZIP code isn't in the USDA zone map.");
-    if (!response.ok) throw new Error("The zone map couldn't be reached. Try again in a moment.");
-    const data = (await response.json()) as { zone?: string; coordinates?: { lat?: string; lon?: string } };
-    const lat = Number(data.coordinates?.lat);
-    const lon = Number(data.coordinates?.lon);
-    if (!data.zone || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error("The zone map had no answer for that ZIP code.");
-    return { zone: data.zone, lat, lon };
-}
+// A ZIP's coordinates and growing zone come from the location-lookup Edge
+// Function (features/location), the same server-side lookup Manage uses, so the
+// browser never asks the map services itself (one_location_phase74).
 
 export async function saveGardenLocation(
     householdId: string,

@@ -189,30 +189,23 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
     if (spot.loading) return null;
     if (lat === null || lon === null) {
         return (
-            <p className="empty-line weather__empty">
-                {spot.fallback ? `${spot.fallback} ` : ''}
-                {access.can('manage_household') ? (
-                    <>
-                        Add the household's ZIP code in{' '}
-                        <Link className="link" to="/account?tab=household">
-                            your profile
-                        </Link>{' '}
-                        to see the weather here, or{' '}
-                        <Link className="link" to="/account?tab=weather">
-                            choose your own
-                        </Link>
-                        .
-                    </>
-                ) : (
-                    <>
-                        The weather shows here once the Host adds the household's ZIP code, or{' '}
-                        <Link className="link" to="/account?tab=weather">
-                            choose your own location
-                        </Link>
-                        .
-                    </>
+            <div className="weather__empty">
+                <p className="empty-line">
+                    {spot.fallback ? `${spot.fallback} ` : ''}
+                    {access.can('manage_household')
+                        ? "Add the household's ZIP code and the weather will show here."
+                        : "The weather shows here once a Host adds the household's ZIP code."}{' '}
+                    <Link className="link" to="/account?tab=weather">
+                        Use where you are instead
+                    </Link>
+                    .
+                </p>
+                {access.can('manage_household') && (
+                    <Link className="btn btn--primary btn--sm" to={`/h/${householdId}/manage`}>
+                        Set the household location
+                    </Link>
                 )}
-            </p>
+            </div>
         );
     }
     if (loading && periods.length === 0) return <Spinner />;

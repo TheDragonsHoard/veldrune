@@ -58,11 +58,29 @@ sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
 ## How it works
 
 - **One new source, not a new Shopping page.** Shopping already has Deals
-  (`?tab=deals`) and Weekly ad (`?tab=ad`). Flipp is a second source for the
-  Weekly ad tab: "Flyers near you" sits above the Kroger listings, with a chip
-  per store flyer (merchant and item count), the flyer's thumbnail and dates,
-  and its priced items, each with Add to list — the same button the Kroger
-  cards use (`?flyer=<Flipp id>` keeps the open flyer across a refresh).
+  (`?tab=deals`) and Weekly ad (`?tab=ad`). Flyer sales are listed on both
+  tabs, under "On sale in this week's flyers": one block per store (the
+  store's name and its flyer's dates, on a rule of its own) with the same rows
+  and Add to list button the Kroger cards use, twelve per store, paged with
+  Kroger's own list by one Show more and one "Showing X of Y on sale" line.
+  The Deals tab lists them under its watched deals; the Weekly ad tab lists
+  them beside Kroger's ad. Both read one grouping (`flyerGroups.ts`) and one
+  search bar (`AdFilterBar`), under the same `?adq=`, so the words typed on one
+  tab are already there on the other and the two can't show different flyers.
+  A store chip row (`adPlaces.ts`, `?place=`) narrows either tab to one followed
+  store; Kroger's ad and its flyer count as one store there.
+  "Flyers near you" below the Weekly ad list keeps the picker, the flyer
+  thumbnail and dates, the refresh and the "Don't see your store?" form, and
+  points at that list rather than repeating it (`?flyer=<Flipp id>` keeps the
+  open flyer across a refresh).
+- **Only the stores the household follows.** Both the Weekly ad groups and the
+  flyer deals `find-deals` writes are kept to the stores followed under Our
+  stores (`stores.following`), matched by name with
+  `_shared/storeMatch.ts`; a chain the household stopped following keeps its
+  rows and old prices but is not shown or priced. There are two narrower
+  choices on top of that: the flyer picker (`flipp_settings.merchants`, empty
+  meaning every followed store Flipp carries) and the Deals tab's own filter
+  for reported prices.
 - **Fetching is in an Edge Function**, like `find-deals`: `flipp-flyers` takes
   the household's ZIP (its own, or the garden's), calls the two endpoints, and
   replaces the household's rows in one transaction
@@ -95,6 +113,10 @@ sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
   listed (often only the one whose ad it picked), and cutting the answer to
   them hid every other chain from the picker. A store that sends two books
   (ALDI and Publix each did for 37203) keeps the one with the most items.
+  Flipp's own limits are applied while reading: a product name over 200
+  characters or a brand over 80 is cut to fit rather than failing the whole
+  look (which is how the first live fetch was lost), and a non-https image or
+  logo is dropped.
 - **Tables**: `flipp_settings` (the household's switch, ZIP and chosen stores),
   `flipp_flyers` (Flipp's flyer id, merchant, logo, thumbnail, valid from/to,
   item count) and `flipp_items` (flyer, Flipp's item id, name, brand, price in

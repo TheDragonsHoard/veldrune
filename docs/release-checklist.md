@@ -1,0 +1,75 @@
+# Veldrune release checklist
+
+Run these before a release (a Vercel deploy after merging to `main`). Most of
+them also run in CI (`.github/workflows/checks.yml`) on every push and pull
+request; the three that need this PC are marked.
+
+| # | Check | Command | Passing means |
+| --- | --- | --- | --- |
+| 1 | Types | `npx tsc -b` | no errors |
+| 2 | Lint | `npm run lint` | zero problems |
+| 3 | Unit tests | `npm test` | every file passes (751 in 56 files on Dec 8, 2026) |
+| 4 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
+| 5 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI (Deno is not installed on this PC) |
+| 6 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white |
+| 7 | Smoke test | `npm run check:smoke` (add `-- --build`) | the main paths work and nothing logs an error |
+| 8 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (221 on Dec 8, 2026) |
+| 9 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers a real session (below) |
+| 10 | Migrations | `npx supabase migration list --remote` | local and remote agree |
+
+If a migration changed the schema, regenerate the types before step 1:
+
+```
+npx supabase gen types typescript --remote --schema public > src/lib/database.types.ts
+```
+
+and redeploy every Edge Function the change touches (`npx supabase functions
+deploy <name>`, `--no-verify-jwt` for the ones that check their own secret).
+
+## The signed-in probe
+
+`npm run probe` opens the real app in the saved Chrome profile
+(`%LOCALAPPDATA%\Veldrune\browser-profile`), uses the session the app already
+holds, and calls each read-only function from inside the page — so the browser
+enforces CORS exactly as it does for the app. A bare 500 (a worker that dies
+before it can send its headers) reaches the page as a CORS error, which is why a
+Node-only check cannot see it.
+
+Options: `-- --near=37172` (the store lookup for one place) and
+`-- --only=store-directory,location-lookup`.
+
+### Results, Dec 8, 2026 (household 487d7871, app at localhost:5173)
+
+| Function | Call used | Answer | Note |
+| --- | --- | --- | --- |
+| `store-directory` | `{ householdId }` / `{ householdId, near }` | 200 | 166 stores within 25 miles of 37172; served from the 30-day cache after the first look |
+| `location-lookup` | `{ householdId, zip: '37172' }` | 200 | kept for a year in `zip_lookups` |
+| `find-deals` | `{ action: 'status' }` | 200 | `kroger: true` (the Kroger keys are set) |
+| `flipp-flyers` | `{ action: 'status', householdId }` | 200 | flyers off for this household |
+| `nutrition-lookup` | `{ action: 'search', query: 'milk' }` | 200 | 10 USDA matches |
+
+### What the probe does not call, and why
+
+| Function | Why not |
+| --- | --- |
+| `google-calendar-connect`, `-callback` | writes OAuth state / needs a consent code |
+| `google-calendar-pull`, `-push` | change the household's calendar |
+| `import-recipe` | fetches an arbitrary site and counts against 20 an hour |
+| `flipp-flyers` (refresh, request) | replaces flyers, or emails the owner about a store |
+| `find-deals` (check, ad) | replaces the household's deals and weekly ad |
+| `send-push`, `garden-check` | database-only secrets; not callable from the app |
+| `delete-account`, `admin-actions` | destructive or platform-only |
+
+The probe found two live failures on its first run (Dec 8, 2026): functions
+passing the sign-in id where `rate_limits` needs a `people.id`, and Nominatim
+and Photon answering 403 from Supabase's network. Both are fixed in
+`_shared/rateLimit.ts` callers, `store-directory` and `location-lookup`; see
+CLAUDE.md for the rules.
+
+## After a change to a function's data source
+
+Run `npm run probe` and, if it names a service (an `error`/`detail` pair), check
+that service from this PC and from the function — they can disagree, as Nominatim
+does. The store list's fallbacks are documented in CLAUDE.md (Zippopotam first,
+Overpass retried, the French instance as the keyless second source, and a kept
+answer marked `stale` when both are busy).

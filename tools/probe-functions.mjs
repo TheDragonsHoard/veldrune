@@ -1,0 +1,196 @@
+/*
+  DEVELOPMENT ONLY. Calls the deployed Edge Functions the way the app does —
+  with a real signed-in session — and fails on anything the app couldn't read:
+
+    npm run probe                      # every read-only function
+    npm run probe -- --near=37172      # the store lookup for one place
+    npm run probe -- --only=store-directory,location-lookup
+
+  It opens the real app in the saved Chrome profile (tools/browser.mjs, so the
+  Google sign-in survives), takes the session the app already holds, and asks
+  each function from inside the page. Being in the page matters: the browser
+  enforces CORS there, so a worker that dies before it can send its headers
+  shows up as a failure, which is exactly how store-directory looked broken in
+  the app (a bare 500 reaches the page as "No Access-Control-Allow-Origin").
+
+  A pass means the function answered a signed-in call without a 5xx, without a
+  CORS-only failure, and with the shape the app expects. It does not replace
+  `npm run test:security` (the database's rules) or `npm run check:smoke` (the
+  app's own paths).
+
+  Why the read-only actions: they're safe to repeat. Refreshing flyers, running
+  a deals look, connecting Google, syncing a calendar or deleting an account
+  would change something, so the probe never calls them. It says when an answer
+  came from a cache, since a cached answer skips the fresh-look path (and its
+  per-person limit).
+*/
+import { openApp, APP_BASE, householdId as findHouseholdId } from './browser.mjs';
+
+const args = process.argv.slice(2);
+const arg = (name) => {
+    const hit = args.find((a) => a.startsWith(`--${name}=`));
+    return hit ? hit.slice(name.length + 3).trim() : '';
+};
+const near = arg('near');
+const only = arg('only')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/** Each function's harmless call, what its answer must contain, and how to say what happened. */
+const PROBES = [
+    {
+        name: 'store-directory',
+        body: (householdId) => (near ? { householdId, near } : { householdId }),
+        check: (b) => (Array.isArray(b.places) ? null : 'no places in the answer'),
+        note: (b) => (b.cached ? 'answer kept from the 30-day cache' : 'fresh look'),
+    },
+    {
+        name: 'location-lookup',
+        body: (householdId) => ({ householdId, zip: /^\d{5}$/.test(near) ? near : '37203' }),
+        check: (b) => (typeof b.lat === 'number' && typeof b.lon === 'number' ? null : 'no coordinates in the answer'),
+        note: (b) => (b.cached ? 'answer kept from the year cache' : 'fresh look'),
+    },
+    {
+        name: 'find-deals',
+        body: () => ({ action: 'status' }),
+        check: (b) => (typeof b.kroger === 'boolean' ? null : 'no Kroger status in the answer'),
+        note: (b) => (b.kroger ? 'Kroger keys are set' : 'Kroger keys are missing'),
+    },
+    {
+        name: 'flipp-flyers',
+        body: (householdId) => ({ action: 'status', householdId }),
+        check: (b) => (typeof b.enabled === 'boolean' ? null : 'no flyer status in the answer'),
+        note: (b) => (b.enabled ? 'flyers are on' : 'flyers are off'),
+    },
+    {
+        // A search asks USDA and saves nothing; it needs no household
+        name: 'nutrition-lookup',
+        body: () => ({ action: 'search', query: 'milk' }),
+        check: (b) => (Array.isArray(b.results) ? null : 'no food results in the answer'),
+        note: (b) => `${b.results.length} USDA match${b.results.length === 1 ? '' : 'es'}`,
+    },
+];
+
+function stop(message) {
+    console.error(`\n${message}\n`);
+    process.exitCode = 1;
+}
+
+const context = await openApp();
+let failed = 0;
+try {
+    const page = context.pages()[0] ?? (await context.newPage());
+    console.log(`Probing ${APP_BASE} …`);
+
+    await page.goto(`${APP_BASE}/app`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    // The app forwards a signed-in person to their household
+    await page.waitForURL(/\/h\/[0-9a-f-]{36}/i, { timeout: 60_000 }).catch(() => {});
+    const householdId = await findHouseholdId(context, page);
+    if (!householdId) {
+        stop(
+            `Not signed in. Open ${APP_BASE} in the saved profile and sign in once;\n` +
+                'the probe reuses that session and never asks for a password.',
+        );
+        throw new Error('not signed in');
+    }
+
+    const session = await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k));
+        if (!key) return { error: 'This browser holds no saved session.' };
+        let token = null;
+        try {
+            token = JSON.parse(localStorage.getItem(key) ?? 'null')?.access_token ?? null;
+        } catch {
+            token = null;
+        }
+        if (!token) return { error: 'The saved session has no access token; open the app once to refresh it.' };
+        // sb-<project ref>-auth-token
+        return { token, url: `https://${key.slice(3, -'-auth-token'.length)}.supabase.co` };
+    });
+    if (session.error) {
+        stop(session.error);
+        throw new Error(session.error);
+    }
+
+    const chosen = PROBES.filter((p) => only.length === 0 || only.includes(p.name));
+    if (chosen.length === 0) {
+        stop(`No probe matches --only=${only.join(',')}. Known: ${PROBES.map((p) => p.name).join(', ')}.`);
+        throw new Error('no probes');
+    }
+
+    console.log(`Household ${householdId}${near ? ` · near ${near}` : ''}\n`);
+
+    for (const probe of chosen) {
+        const body = probe.body(householdId);
+        const started = Date.now();
+        // Run inside the page: the browser applies CORS, as it does for the app
+        const answer = await page.evaluate(
+            async ({ url, token, name, body }) => {
+                try {
+                    const response = await fetch(`${url}/functions/v1/${name}`, {
+                        method: 'POST',
+                        headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+                        body: JSON.stringify(body),
+                    });
+                    const text = await response.text();
+                    let json = null;
+                    try {
+                        json = JSON.parse(text);
+                    } catch {
+                        json = null;
+                    }
+                    return { status: response.status, json, text: text.slice(0, 400) };
+                } catch (err) {
+                    // No readable answer: the worker died before its headers, or CORS is missing
+                    return { network: err instanceof Error ? err.message : String(err) };
+                }
+            },
+            { url: session.url, token: session.token, name: probe.name, body },
+        );
+        const ms = Date.now() - started;
+
+        if (answer.network) {
+            failed += 1;
+            console.log(
+                `✗ ${probe.name} — the browser got no answer (${answer.network}).\n` +
+                    '  A bare 500 with no CORS header, or a worker that failed to start, looks like this.',
+            );
+            continue;
+        }
+        if (answer.status >= 500) {
+            failed += 1;
+            const why = answer.json?.detail ?? answer.json?.error ?? answer.text;
+            console.log(`✗ ${probe.name} — ${answer.status} (${ms} ms)\n  ${why}`);
+            continue;
+        }
+        if (!answer.json) {
+            failed += 1;
+            console.log(`✗ ${probe.name} — ${answer.status}, but the answer isn't JSON: ${answer.text}`);
+            continue;
+        }
+        if (answer.json.error) {
+            failed += 1;
+            console.log(`✗ ${probe.name} — ${answer.status}: ${answer.json.error}`);
+            continue;
+        }
+        const wrong = probe.check(answer.json);
+        if (wrong) {
+            failed += 1;
+            console.log(`✗ ${probe.name} — ${answer.status}, ${wrong}`);
+            continue;
+        }
+        console.log(`✓ ${probe.name} — ${answer.status}, ${probe.note(answer.json)} (${ms} ms)`);
+    }
+} catch (err) {
+    if (process.exitCode !== 1) stop(err instanceof Error ? err.message : String(err));
+} finally {
+    await context.close().catch(() => {});
+}
+
+if (failed > 0) {
+    console.log(`\n${failed} function probe(s) failed.`);
+    process.exitCode = 1;
+} else if (process.exitCode !== 1) {
+    console.log('\nEvery probed function answered a signed-in call.');
+}

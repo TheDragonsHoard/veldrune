@@ -17,6 +17,7 @@
     "check:smoke": "node tools/sample-data/smoke.mjs",
     "preview": "vite preview",
     "test:security": "node tools/security-tests.mjs",
+    "probe": "node tools/probe-functions.mjs",
     "backup": "node tools/backup.mjs",
     "errors": "node tools/errors.mjs"
   },

@@ -1,12 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloseIcon } from '../../../components/icons';
-import { Alert, Page, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, Page, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
+import { useHouseholdLocation } from '../../location/locationApi';
+import { radiusText } from '../../location/locationMath';
 import { useDealSources } from '../deals/dealsApi';
 import { ManualStoreForm } from './ManualStoreForm';
 import { StoreFinder } from './StoreFinder';
-import { branchLabel, isKroger, MAX_KROGER_BRANCHES, type BranchRow, type StoreRow } from './storeMath';
-import { refreshStores, removeStoreBranch, unfollowStore } from './storesApi';
+import {
+    branchKm,
+    branchLabel,
+    formatHours,
+    formatMiles,
+    isKroger,
+    MAX_KROGER_BRANCHES,
+    type BranchRow,
+    type StoreRow,
+} from './storeMath';
+import { refreshStores, removeStoreBranch, setCurrentBranch, unfollowStore } from './storesApi';
 import { useHouseholdStores } from './useHouseholdStores';
 
 /** How long "Saved" stays before the line clears for the next one. */
@@ -23,15 +34,18 @@ export interface StoreActions {
 }
 
 /**
- * Shopping > Our stores (?tab=stores; store_picker_phase73, Dec 7, 2026).
+ * Shopping > Our stores (?tab=stores; store_picker_phase73, Dec 7, 2026;
+ * the household location and current branch with one_location_phase74).
  *
- * The stores and branches the household shops, saved for everyone in it.
- * Anyone in the household changes them, and every change saves at once. The
- * list's store choices, the pantry, the kitchen and the deals all read them.
+ * The stores and branches the household shops, saved for everyone in it,
+ * searched within the household's radius of its ZIP. Anyone in the household
+ * changes them, and every change saves at once. One branch is the current one:
+ * the list always shows it, and switching is a single tap here or on the list.
  */
 export function StoresPanel({ householdId }: { householdId: string }) {
     const confirm = useConfirm();
-    const { stores, following, branchesByStore, loading, error } = useHouseholdStores(householdId);
+    const { stores, following, branchesByStore, currentBranch, loading, error } = useHouseholdStores(householdId);
+    const { location } = useHouseholdLocation(householdId);
     const sources = useDealSources();
     const krogerOn = sources.data?.kroger === true;
 
@@ -40,6 +54,8 @@ export function StoresPanel({ householdId }: { householdId: string }) {
     const [saved, setSaved] = useState('');
     const savedTimer = useRef<number | undefined>(undefined);
     useEffect(() => () => window.clearTimeout(savedTimer.current), []);
+
+    const origin = location && location.lat !== null && location.lon !== null ? { lat: location.lat, lon: location.lon } : null;
 
     const run = useCallback(
         async (key: string, action: () => Promise<unknown>, savedText: string) => {
@@ -82,11 +98,21 @@ export function StoresPanel({ householdId }: { householdId: string }) {
         await run(`branch:${branch.id}`, () => removeStoreBranch(branch.id), `${branchLabel(branch)} removed.`);
     }
 
+    async function shopHere(branch: BranchRow) {
+        await run(`current:${branch.id}`, () => setCurrentBranch(branch.id), `Now shopping at ${branchLabel(branch)}.`);
+    }
+
+    const currentStore = currentBranch ? stores.find((s) => s.id === currentBranch.store_id) : null;
+
     return (
         <Page
             eyebrow="Shopping"
             title="Our stores"
-            purpose="The stores and branches this household shops. Everyone in the household sees them and anyone can change them; the list, the pantry, the kitchen and the deals all use them."
+            purpose={
+                location
+                    ? `The stores and branches this household shops within ${radiusText(location.radius_miles)} of ${location.label ?? `ZIP ${location.zip}`}. Everyone in the household sees them and anyone can change them.`
+                    : 'The stores and branches this household shops. Everyone in the household sees them and anyone can change them.'
+            }
             frame="work"
         >
             {error && <Alert tone="error">{error}</Alert>}
@@ -101,7 +127,26 @@ export function StoresPanel({ householdId }: { householdId: string }) {
                     <h2 className="section-head__title" id="our-stores-title">
                         Where we shop
                     </h2>
+                    {location && <span className="section-head__figure">Within {radiusText(location.radius_miles)}</span>}
                 </div>
+
+                {currentBranch ? (
+                    <p className="our-store__current">
+                        <span className="pill">Shopping here</span>{' '}
+                        <strong>{currentStore?.name ?? currentBranch.name}</strong>
+                        {branchLabel(currentBranch) !== (currentStore?.name ?? currentBranch.name) && (
+                            <span className="muted"> · {branchLabel(currentBranch)}</span>
+                        )}
+                        <span className="muted">. The list shows this location for everyone.</span>
+                    </p>
+                ) : (
+                    following.length > 0 && (
+                        <p className="section__note">
+                            Pick a branch below and tap <strong>Shop here</strong>. The list will always show where
+                            you&rsquo;re shopping.
+                        </p>
+                    )
+                )}
 
                 {loading && stores.length === 0 ? (
                     <div className="center">
@@ -136,20 +181,51 @@ export function StoresPanel({ householdId }: { householdId: string }) {
                                     </span>
                                     {branches.length > 0 ? (
                                         <ul className="list-reset store-chips our-store__branches" aria-label={`${store.name} branches`}>
-                                            {branches.map((branch) => (
-                                                <li key={branch.id} className="store-chip">
-                                                    <span>{branchLabel(branch)}</span>
-                                                    <button
-                                                        type="button"
-                                                        className="store-chip__remove"
-                                                        aria-label={`Remove the branch ${branchLabel(branch)}`}
-                                                        disabled={busy !== null}
-                                                        onClick={() => void removeBranch(branch)}
-                                                    >
-                                                        <CloseIcon />
-                                                    </button>
-                                                </li>
-                                            ))}
+                                            {branches.map((branch) => {
+                                                const km = branchKm(origin, branch);
+                                                const hours = formatHours(branch.opening_hours);
+                                                const label = branchLabel(branch);
+                                                return (
+                                                    <li key={branch.id} className="store-chip store-chip--branch">
+                                                        <span className="store-chip__name">{label}</span>
+                                                        {(km !== null || hours) && (
+                                                            <span className="store-chip__meta">
+                                                                {[
+                                                                    km === null ? null : formatMiles(km),
+                                                                    hours ? `Hours: ${hours}` : null,
+                                                                ]
+                                                                    .filter(Boolean)
+                                                                    .join(' · ')}
+                                                            </span>
+                                                        )}
+                                                        <span className="store-chip__actions">
+                                                            {branch.is_current ? (
+                                                                <span className="pill">Shopping here</span>
+                                                            ) : (
+                                                                <Button
+                                                                    size="sm"
+                                                                    variant="ghost"
+                                                                    aria-label={`Shop here at ${label}`}
+                                                                    loading={busy === `current:${branch.id}`}
+                                                                    disabled={busy !== null}
+                                                                    onClick={() => void shopHere(branch)}
+                                                                >
+                                                                    Shop here
+                                                                </Button>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                className="store-chip__remove"
+                                                                aria-label={`Remove the branch ${label}`}
+                                                                disabled={busy !== null}
+                                                                onClick={() => void removeBranch(branch)}
+                                                            >
+                                                                <CloseIcon />
+                                                            </button>
+                                                        </span>
+                                                    </li>
+                                                );
+                                            })}
                                         </ul>
                                     ) : (
                                         <p className="our-store__note">Any branch</p>

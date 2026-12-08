@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { storeForMerchant, storeKey } from './storeMatch';
+import { followsMerchant, storeForMerchant, storeKey } from './storeMatch';
 
 const store = (name: string) => ({ id: name.toLowerCase(), name });
 
@@ -31,6 +31,22 @@ describe('store keys', () => {
         expect(storeKey('Real Canadian Superstore')).toBe('superstore');
         expect(storeKey('WinCo Foods')).toBe('winco');
         expect(storeKey('CVS Pharmacy')).toBe('cvs');
+    });
+});
+
+describe('following only the stores a household keeps', () => {
+    const followed = ['Kroger', 'Walmart', 'H.G. Hill Food Stores'];
+
+    it('matches a flyer merchant onto the followed names', () => {
+        expect(followsMerchant('Kroger', followed)).toBe(true);
+        expect(followsMerchant('Walmart Supercenter', followed)).toBe(true);
+        expect(followsMerchant('H.G. Hill', followed)).toBe(true);
+    });
+
+    it('leaves out a chain the household stopped following', () => {
+        expect(followsMerchant('Food Lion', followed)).toBe(false);
+        expect(followsMerchant('ALDI', followed)).toBe(false);
+        expect(followsMerchant('Kroger', [])).toBe(false);
     });
 });
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useAsyncData } from '../../../lib/useAsyncData';
-import type { BranchRow, StoreRow } from './storeMath';
+import { currentBranchOf, type BranchRow, type StoreRow } from './storeMath';
 import { fetchHouseholdStores, storesKey, subscribeToStoreChanges } from './storesApi';
 
 const NO_STORES: StoreRow[] = [];
@@ -48,5 +48,8 @@ export function useHouseholdStores(householdId: string) {
         return map;
     }, [branches]);
 
-    return { stores, following, branches, branchesByStore, loading, error, refresh };
+    // The branch the household shops at now, whichever member chose it
+    const currentBranch = useMemo(() => currentBranchOf(branches), [branches]);
+
+    return { stores, following, branches, branchesByStore, currentBranch, loading, error, refresh };
 }

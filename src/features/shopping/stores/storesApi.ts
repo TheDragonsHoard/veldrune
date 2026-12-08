@@ -25,7 +25,7 @@ export async function fetchHouseholdStores(householdId: string): Promise<Househo
         supabase.from('stores').select('id, name, created_by, following').eq('household_id', householdId).order('name'),
         supabase
             .from('store_branches')
-            .select('id, store_id, source, source_id, name, address, city, state, postal_code, lat, lon, created_at')
+            .select('id, store_id, source, source_id, name, address, city, state, postal_code, lat, lon, opening_hours, is_current, created_at')
             .eq('household_id', householdId)
             .order('created_at'),
     ]);
@@ -66,6 +66,8 @@ export interface BranchInput {
     postal: string | null;
     lat: number | null;
     lon: number | null;
+    /** The map's opening hours, when it lists them. */
+    hours?: string | null;
 }
 
 export async function addStoreBranch(storeId: string, branch: BranchInput): Promise<string> {
@@ -80,6 +82,7 @@ export async function addStoreBranch(storeId: string, branch: BranchInput): Prom
         postal_code_input: sqlNull(branch.postal),
         lat_input: sqlNull(branch.lat),
         lon_input: sqlNull(branch.lon),
+        hours_input: branch.hours ?? undefined,
     });
     if (error) throw error;
     return data as string;
@@ -87,6 +90,12 @@ export async function addStoreBranch(storeId: string, branch: BranchInput): Prom
 
 export async function removeStoreBranch(branchId: string): Promise<void> {
     const { error } = await supabase.rpc('remove_store_branch', { branch_id_input: branchId });
+    if (error) throw error;
+}
+
+/** Where the household is shopping now: one tap, shared by everyone in it. */
+export async function setCurrentBranch(branchId: string): Promise<void> {
+    const { error } = await supabase.rpc('set_current_branch', { branch_id_input: branchId });
     if (error) throw error;
 }
 
@@ -114,12 +123,16 @@ export interface StoresNear {
     origin: DirectoryOrigin | null;
     from?: NearFrom;
     places: DirectoryPlace[];
+    /** The household's search radius, in miles. */
+    radius?: number;
     /** Why there is no answer: no ZIP saved, or the place wasn't found. */
     reason?: 'no_zip' | 'not_found';
     /** The plain-language reason the place wasn't found. */
     error?: string;
     fetchedAt?: string;
     cached?: boolean;
+    /** An older answer, kept because the map is busy right now. */
+    stale?: boolean;
 }
 
 /** The shops near the household's ZIP, or near what was typed. */

@@ -24,6 +24,7 @@ function place(id: string, chain: string, km: number, extra: Partial<DirectoryPl
         lat: 36,
         lon: -86,
         km,
+        hours: null,
         ...extra,
     };
 }

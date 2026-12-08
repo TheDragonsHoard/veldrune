@@ -39,7 +39,8 @@
 }
 
 .our-store__branches {
-    padding-left: var(--space-4);
+    width: 100%;
+    padding-left: 0;
 }
 
 .our-store__note {
@@ -84,6 +85,29 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+}
+
+/* What went wrong, in the function's own words, with the two things to try */
+.stores-error__body {
+    display: flex;
+    flex: 1 1 18rem;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.stores-error__title {
+    font-weight: var(--weight-semibold);
+}
+
+.stores-error__message {
+    font-size: var(--text-sm);
+}
+
+.stores-error__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
 }
 
 /* ---------- Finding stores ---------- */
@@ -231,8 +255,168 @@
         padding: var(--space-3);
     }
 
-    .our-store__branches,
     .our-store__note {
         padding-left: var(--space-2);
+    }
+}
+
+/* ---------- One branch of a store: distance, hours, Shop here ---------- */
+
+.our-store__current {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-sm);
+}
+
+/*
+  A branch is a small card, not a pill: its name, then how far away it is and
+  its hours, with Shop here and Remove on the right. The address wraps inside
+  its own column, so a long one never squeezes a button.
+*/
+.store-chip--branch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    width: 100%;
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-md);
+}
+
+.store-chip__name {
+    grid-column: 1;
+    min-width: 0;
+    color: var(--color-ink);
+    overflow-wrap: anywhere;
+}
+
+.store-chip__actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.store-chip__meta {
+    grid-column: 1;
+    font-size: var(--text-xs);
+    color: var(--color-ink-3);
+}
+
+.store-branch__hours {
+    flex-basis: 100%;
+    font-size: var(--text-xs);
+    color: var(--color-ink-3);
+}
+
+/* ---------- The list's "where we're shopping" strip (StoreSwitch) ---------- */
+
+.shop-location {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--color-rule);
+    border-bottom: 1px solid var(--color-rule);
+}
+
+.shop-location__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+}
+
+.shop-location__label {
+    font-size: var(--text-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-index);
+}
+
+.shop-location__where {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.shop-location__note {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-3);
+}
+
+.shop-location__panel {
+    display: grid;
+    gap: var(--space-2);
+    width: min(23rem, calc(100vw - 2rem));
+}
+
+.shop-location__panel-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-3);
+}
+
+.shop-location__list {
+    display: grid;
+    gap: var(--space-1);
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.shop-location__option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-2);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.shop-location__option:hover {
+    background: var(--color-well);
+}
+
+.shop-location__option:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.shop-location__option--current {
+    border-color: var(--color-rule-strong);
+    background: var(--color-well);
+}
+
+.shop-location__option-name {
+    font-weight: var(--weight-semibold);
+}
+
+.shop-location__option-where {
+    grid-column: 1;
+    font-size: var(--text-xs);
+    color: var(--color-ink-3);
+}
+
+.shop-location__option .pill {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+}
+
+.shop-location__panel-link {
+    justify-self: start;
+}
+
+@media (pointer: coarse) {
+    .shop-location__option {
+        min-height: var(--tap-min);
     }
 }

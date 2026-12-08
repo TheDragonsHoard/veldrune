@@ -33,6 +33,10 @@ export interface BranchRow {
     postal_code: string | null;
     lat: number | null;
     lon: number | null;
+    /** The map's opening hours ("Mo-Su 07:00-22:00"), when it lists them. */
+    opening_hours: string | null;
+    /** The branch the household is shopping at now; one per household. */
+    is_current: boolean;
     created_at: string;
 }
 
@@ -69,6 +73,44 @@ export function formatMiles(km: number): string {
     const miles = km / 1.609344;
     if (miles < 0.1) return 'under 0.1 mi';
     return miles < 10 ? `${miles.toFixed(1)} mi` : `${Math.round(miles)} mi`;
+}
+
+/** How far a branch is from a point, in the units formatMiles reads. */
+export function branchKm(
+    origin: { lat: number; lon: number } | null,
+    branch: { lat: number | null; lon: number | null },
+): number | null {
+    if (!origin || branch.lat === null || branch.lon === null) return null;
+    return distanceKm(origin.lat, origin.lon, branch.lat, branch.lon);
+}
+
+const DAY_LABELS: Record<string, string> = {
+    Mo: 'Mon',
+    Tu: 'Tue',
+    We: 'Wed',
+    Th: 'Thu',
+    Fr: 'Fri',
+    Sa: 'Sat',
+    Su: 'Sun',
+};
+
+/**
+ * The map's opening hours in words: "Mo-Su 07:00-22:00" becomes
+ * "Mon–Sun 07:00–22:00", and "24/7" says so. Null when the map doesn't list
+ * them, so the caller can say "Hours not listed" instead of nothing.
+ */
+export function formatHours(hours: string | null): string | null {
+    const text = hours?.trim();
+    if (!text) return null;
+    if (/^24\/7$/i.test(text)) return 'Open 24 hours';
+    return text
+        .replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g, (day) => DAY_LABELS[day] ?? day)
+        .replace(/(\d{1,2}:\d{2})-(\d{1,2}:\d{2})/g, '$1–$2');
+}
+
+/** The branch the household is shopping at now, if one is set. */
+export function currentBranchOf(branches: BranchRow[]): BranchRow | null {
+    return branches.find((b) => b.is_current) ?? null;
 }
 
 /** One line for a branch's address: "2201 21st Ave S, Nashville". */

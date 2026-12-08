@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Spinner } from '../../../components/ui';
+import { radiusText } from '../../location/locationMath';
 import { formatMonthDay } from '../../../lib/dates';
 import { useAsyncData } from '../../../lib/useAsyncData';
 import type { StoreActions } from './StoresPanel';
@@ -8,6 +9,7 @@ import {
     addressLine,
     chainsNear,
     distanceKm,
+    formatHours,
     formatMiles,
     isKroger,
     MAX_KROGER_BRANCHES,
@@ -146,20 +148,34 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                 </div>
             ) : error ? (
                 <Alert tone="error">
-                    <span className="stores-error">
-                        <span>{error}</span>
-                        <Button size="sm" variant="secondary" onClick={() => void refresh()}>
-                            Try again
-                        </Button>
-                    </span>
+                    <div className="stores-error">
+                        <div className="stores-error__body">
+                            <p className="stores-error__title">
+                                We couldn&rsquo;t look up stores{near ? ` near ${near}` : ''}.
+                            </p>
+                            {/* The function's own words (and, in development, what broke behind them) */}
+                            <p className="stores-error__message">{error}</p>
+                        </div>
+                        <span className="stores-error__actions">
+                            <Button size="sm" variant="secondary" onClick={() => void refresh()}>
+                                Try again
+                            </Button>
+                            <Link className="btn btn--ghost btn--sm" to={`/h/${householdId}/manage`}>
+                                Household location
+                            </Link>
+                        </span>
+                    </div>
                 </Alert>
             ) : data?.reason === 'no_zip' ? (
                 <div className="stores-empty">
                     <p className="stores-empty__title">Where should we look?</p>
                     <p className="stores-empty__text">
-                        The household has no ZIP saved yet. Type a city or ZIP above, or ask a Host to add one under
-                        Weekly ad &gt; Flyers near you, or in Garden.
+                        The household has no ZIP saved yet. A Host can add it in Manage, with how far to look. You can
+                        also type a city or ZIP above to see what&rsquo;s there without saving it.
                     </p>
+                    <Link className="btn btn--primary btn--sm" to={`/h/${householdId}/manage`}>
+                        Set the household location
+                    </Link>
                 </div>
             ) : data?.reason === 'not_found' ? (
                 <div className="stores-empty">
@@ -170,9 +186,12 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                 <div className="stores-empty">
                     <p className="stores-empty__title">No stores found near {where}</p>
                     <p className="stores-empty__text">
-                        The map lists no grocery stores within 25 miles. Check the ZIP, or try a nearby one. You can
-                        always add a store yourself below.
+                        The map lists no grocery stores within {radiusText(data.radius ?? 25)}. A larger radius in
+                        Manage searches further; you can always add a store yourself below.
                     </p>
+                    <Link className="btn btn--secondary btn--sm" to={`/h/${householdId}/manage`}>
+                        Change the radius
+                    </Link>
                 </div>
             ) : shown.length === 0 && data ? (
                 <div className="stores-empty">
@@ -182,8 +201,15 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
             ) : data ? (
                 <>
                     <p className="section__note">
-                        {shown.length} {shown.length === 1 ? 'store' : 'stores'} near {where}, nearest first.
+                        {shown.length} {shown.length === 1 ? 'store' : 'stores'} near {where}, within{' '}
+                        {radiusText(data.radius ?? 25)}, nearest first.
                     </p>
+                    {data.stale && data.fetchedAt && (
+                        <p className="section__note">
+                            The map is busy, so these are the stores from {formatMonthDay(new Date(data.fetchedAt))}.
+                            They&rsquo;re right for the radius; a new search will try again.
+                        </p>
+                    )}
                     <ul className="list-reset store-results">
                         {shown.map((chain) => (
                             <ChainResult
@@ -258,6 +284,7 @@ function ChainResult({ householdId, chain, origin, store, branchesByStore, kroge
             postal: place.postal,
             lat: place.lat,
             lon: place.lon,
+            hours: place.hours,
         },
         km: place.km,
     }));
@@ -285,6 +312,7 @@ function ChainResult({ householdId, chain, origin, store, branchesByStore, kroge
             postal: b.postal,
             lat: b.lat,
             lon: b.lon,
+            hours: null,
         },
         km: origin && b.lat !== null && b.lon !== null ? distanceKm(origin.lat, origin.lon, b.lat, b.lon) : null,
     }));
@@ -361,6 +389,11 @@ function ChainResult({ householdId, chain, origin, store, branchesByStore, kroge
                                 <span className="store-branch__where">
                                     {[where, choice.km !== null ? formatMiles(choice.km) : null].filter(Boolean).join(' · ')}
                                 </span>
+                                {formatHours(choice.input.hours ?? null) && (
+                                    <span className="store-branch__hours">
+                                        Hours: {formatHours(choice.input.hours ?? null)}
+                                    </span>
+                                )}
                             </span>
                             {branch ? (
                                 <Button

@@ -7,16 +7,19 @@ import { Button } from '../ui';
 
 interface HeaderMenuProps {
     email: string | undefined;
+    /** The server says this account is a platform admin (is_platform_admin()). */
+    isAdmin: boolean;
     signingOut: boolean;
     onSignOut: () => void;
 }
 
 /**
- * The phone header's menu: the household switcher, your email, and Sign out, which
+ * The phone header's menu: the household switcher, your email, your profile, Report a
+ * problem, Admin (for platform admins only), and Sign out, which
  * don't fit across a phone screen. Hidden on wider screens, where they sit in the header.
  * Radix Popover handles focus, Escape, tapping outside, and announcing the panel.
  */
-export function HeaderMenu({ email, signingOut, onSignOut }: HeaderMenuProps) {
+export function HeaderMenu({ email, isAdmin, signingOut, onSignOut }: HeaderMenuProps) {
     const [open, setOpen] = useState(false);
 
     // Following a link inside the menu closes it
@@ -56,6 +59,11 @@ export function HeaderMenu({ email, signingOut, onSignOut }: HeaderMenuProps) {
                     <Link to="/account/reports" className="link">
                         Report a problem
                     </Link>
+                    {isAdmin && (
+                        <Link to="/admin" className="link">
+                            Admin
+                        </Link>
+                    )}
                     <Button variant="secondary" size="sm" loading={signingOut} onClick={onSignOut}>
                         Sign out
                     </Button>

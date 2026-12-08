@@ -24,8 +24,11 @@ const SCHEMA = 4;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVE_DELAY_MS = 2000;
 
-/** Keys not worth keeping: external searches and one-off previews. */
-const SKIP = new Set(['recipe-library', 'recipe-import', 'cook-plan', 'restock-plan', 'nutrition-foods', 'nutrition-search', 'suggest-typical', 'library-ingredients', 'suggest-library', 'library-meal']);
+/**
+ * Keys not worth keeping: external searches and one-off previews, and whether
+ * this account is a platform admin, which is always asked fresh.
+ */
+const SKIP = new Set(['is-platform-admin', 'recipe-library', 'recipe-import', 'cook-plan', 'restock-plan', 'nutrition-foods', 'nutrition-search', 'suggest-typical', 'library-ingredients', 'suggest-library', 'library-meal']);
 
 type SavedQuery = DehydratedState['queries'][number];
 
@@ -73,6 +76,8 @@ export async function restoreCache(userId: string): Promise<void> {
         const now = Date.now();
         const queries = saved
             .filter((s) => s.schema === SCHEMA && s.userId === userId && now - s.savedAt <= MAX_AGE_MS)
+            // A copy saved before its key joined SKIP is left behind too
+            .filter((s) => !SKIP.has(String(s.query.queryKey[0])))
             .map((s) => s.query);
         if (queries.length) hydrate(queryClient, { mutations: [], queries });
         // Anything from another person, another schema or an older week isn't of use

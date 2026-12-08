@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Alert, Spinner } from '../../components/ui';
-import { useAsyncData } from '../../lib/useAsyncData';
-import { fetchIsPlatformAdmin } from './adminApi';
+import { useIsPlatformAdmin } from './platformAdmin';
 
 /**
  * The gate on every /admin route (admin_dashboard_phase9, Dec 7, 2026).
@@ -12,9 +11,7 @@ import { fetchIsPlatformAdmin } from './adminApi';
  * isn't for them, with no hint of what is behind it.
  */
 export function RequirePlatformAdmin({ children }: { children: ReactNode }) {
-    const { data, loading, error } = useAsyncData(['is-platform-admin'], fetchIsPlatformAdmin, undefined, {
-        staleTime: 5 * 60_000,
-    });
+    const { data, loading, error } = useIsPlatformAdmin();
 
     if (loading) {
         return (

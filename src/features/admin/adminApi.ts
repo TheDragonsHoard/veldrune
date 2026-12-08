@@ -129,12 +129,7 @@ export async function callAdminAction(payload: {
     if (answer?.error) throw new Error(answer.error);
 }
 
-/** True when this signed-in account is a platform admin. */
-export async function fetchIsPlatformAdmin(): Promise<boolean> {
-    const { data, error } = await supabase.rpc('is_platform_admin');
-    if (error) throw error;
-    return Boolean(data);
-}
+export { fetchIsPlatformAdmin } from './platformAdmin';
 
 export async function fetchAdminOverview(): Promise<AdminOverview> {
     const { data, error } = await supabase.rpc('admin_overview');

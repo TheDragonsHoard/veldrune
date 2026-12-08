@@ -6,6 +6,7 @@ import { AnimatedOutlet } from '../motion';
 import { Button } from '../ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage, signOut } from '../../lib/auth';
+import { useIsPlatformAdmin } from '../../features/admin/platformAdmin';
 import { useAuth } from '../../features/auth';
 import { HouseholdSwitcher } from '../../features/households';
 import { useUnreadTotal } from '../../features/messages';
@@ -19,6 +20,8 @@ export function AppShell() {
     const navigate = useNavigate();
     const [signingOut, setSigningOut] = useState(false);
     const unreadMessages = useUnreadTotal();
+    // Only shows the link; /admin and every admin function check again on the server
+    const isAdmin = useIsPlatformAdmin().data === true;
     useOpenPageFromNotifications();
 
     async function handleSignOut() {
@@ -66,6 +69,11 @@ export function AppShell() {
                         )}
                     </NavLink>
                     <NotificationBell />
+                    {isAdmin && (
+                        <Link to="/admin" className="app-header__wide app-header__admin link">
+                            Admin
+                        </Link>
+                    )}
                     <Link to="/account" className="app-header__email app-header__wide link" title="Your profile">
                         {user?.email}
                     </Link>
@@ -78,7 +86,7 @@ export function AppShell() {
                     >
                         Sign out
                     </Button>
-                    <HeaderMenu email={user?.email} signingOut={signingOut} onSignOut={handleSignOut} />
+                    <HeaderMenu email={user?.email} isAdmin={isAdmin} signingOut={signingOut} onSignOut={handleSignOut} />
                 </div>
             </header>
             <main id="main" tabIndex={-1} className="container">

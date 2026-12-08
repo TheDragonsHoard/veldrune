@@ -199,8 +199,20 @@ async function main() {
             await shown('.dialog');
             if ((await page.locator('.dialog .ledger-row').count()) === 0) throw new Error('Quick look listed no prices');
             await page.keyboard.press('Escape');
-            // The whole ad opens from its card, with the one Show more
-            await page.getByRole('button', { name: 'Open the ad', exact: true }).first().click();
+            // The whole ad opens from its card, with the one Show more: the
+            // card with the most rows, so there is always more to show
+            const cards = page.locator('.ad-card');
+            let biggest = 0;
+            let mostRows = 0;
+            for (let index = 0; index < (await cards.count()); index += 1) {
+                const text = await cards.nth(index).innerText();
+                const rows = Number(text.match(/(\d+) on sale/)?.[1] ?? 0);
+                if (rows > mostRows) {
+                    mostRows = rows;
+                    biggest = index;
+                }
+            }
+            await cards.nth(biggest).getByRole('button', { name: 'Open the ad', exact: true }).click();
             await shown('.ad-more .section__note');
             const pagers = await page.getByRole('button', { name: 'Show more', exact: true }).count();
             if (pagers !== 1) throw new Error(`${pagers} Show more buttons on the Weekly ad`);

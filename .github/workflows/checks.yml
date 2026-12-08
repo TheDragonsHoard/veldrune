@@ -60,8 +60,9 @@ jobs:
     name: Page checks (phone, tablet, desktop)
     runs-on: ubuntu-latest
     # The page checks take about 10 minutes and the smoke test about 9 on a
-    # runner, so 20 cut the smoke test off mid-run on Dec 8, 2026
-    timeout-minutes: 35
+    # runner, so 20 cut the smoke test off mid-run on Dec 8, 2026. Chromium's
+    # download has taken as long as 17 minutes; the cache makes it a restore.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,6 +70,11 @@ jobs:
           node-version: 24.14.0
           cache: npm
       - run: npm ci
+      - name: Cache Playwright's Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Check every page on the production build

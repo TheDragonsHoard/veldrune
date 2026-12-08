@@ -100,9 +100,18 @@
 
 @media (max-width: 960px) {
     /* The header is too tight for the email address; the Admin link stays, since
-       it is the only way into the dashboard (phones carry it in the menu) */
+       it is the only way into the dashboard (phones carry it in the menu). The
+       row gives up a little air so Admin and Sign out fit at 768px. */
     .app-header__email {
         display: none;
+    }
+
+    .app-header {
+        gap: var(--space-3);
+    }
+
+    .app-header__actions {
+        gap: var(--space-2);
     }
 }
 

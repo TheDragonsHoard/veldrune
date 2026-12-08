@@ -17,10 +17,28 @@ contents, recipe notes or a pet's health details. `src/features/admin/AdminHidde
 
 ## Adding the first admin
 
+There is no way to do this in the app, on purpose: an admin is made by SQL in the Supabase SQL editor.
+
 ```sql
+-- Use the address you sign in with.
 insert into platform_admins (user_id)
-select id from auth.users where email = 'you@example.com';
+select id from auth.users where email = 'you@example.com'
+on conflict (user_id) do nothing;
+
+-- Confirm it, and that the server agrees.
+select a.user_id, u.email, a.created_at
+  from platform_admins a join auth.users u on u.id = a.user_id;
+select is_platform_admin();   -- true while signed in as that account
 ```
+
+If the address isn't in `auth.users` yet, sign up in the app first. To remove an admin, delete the row; the
+people's accounts and households are untouched.
+
+## The link
+
+The Admin link appears in the top bar on wide screens and in the phone menu, and only when
+`is_platform_admin()` says yes. No household page links to `/admin`, and there is no second copy of the check in
+the browser: `/admin`, every `admin_*` function and the `platform_admins` select policy all ask the database.
 
 ## What is where
 

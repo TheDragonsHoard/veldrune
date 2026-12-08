@@ -534,6 +534,13 @@ begin
   insert into results (test, passed) values ('A member can report a problem', admin_issue is not null);
   insert into results (test, passed)
     select 'A person sees their own report', count(*) = 1 from my_issues();
+  begin
+    insert into issues (reporter_person_id, reporter_user_id, household_id, title, description)
+      values (ana, '00000000-0000-4000-8000-00000000000a', hid, 'Inserted directly', 'Skipping report_issue.');
+    insert into results (test, passed) values ('A member cannot insert a report directly', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot insert a report directly', true);
+  end;
   reset role;
 
   set local role authenticated;
@@ -583,6 +590,9 @@ begin
   insert into results (test, passed)
     select 'Nobody signed out can write the log',
            not has_function_privilege('anon', 'admin_log(text, text, text, text, jsonb)', 'execute');
+  insert into results (test, passed)
+    select 'Nobody signed out can insert a report',
+           not has_table_privilege('anon', 'issues', 'insert');
   reset role;
 
   -- =====================================================================

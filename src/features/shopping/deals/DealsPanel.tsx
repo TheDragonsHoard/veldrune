@@ -234,7 +234,9 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             <StatStrip>
-                <Stat label="On sale" value={groups.length} hint={groups.length === 1 ? 'item' : 'items'} />
+                {/* Every sale row, the same total the store chips add up to; the
+                    section below narrows it to what the household watches. */}
+                <Stat label="On sale" value={saleRows} hint={saleRows === 1 ? 'item at your stores' : 'items at your stores'} />
                 <Stat
                     label="Watching"
                     value={data.watched.length}

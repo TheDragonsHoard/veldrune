@@ -40,6 +40,7 @@ declare
   new_pet uuid;
   med_ana uuid;
   admin_issue uuid;
+  support_issue uuid;
   med_kit uuid;
   book uuid;
   book2 uuid;
@@ -49,6 +50,7 @@ declare
   kroger_store uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
+  broadcast_count integer;
   bits text;
   failed text;
 begin
@@ -616,6 +618,81 @@ begin
   insert into results (test, passed)
     select 'A reply is a notification for the reporter', count(*) = 1
       from notifications where kind = 'issue_reply' and person_id = ana;
+  reset role;
+
+  -- ---------- The support desk: categories, email notices, templates, broadcasts ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  support_issue := report_issue(hid, 'Card charged twice', 'The budget shows the same charge twice.', 'billing');
+  insert into results (test, passed)
+    select 'A report keeps its category', category = 'billing'
+      from issues where id = support_issue;
+  support_issue := report_issue(hid, 'A small thing', 'Nothing serious, just checking the form.', 'nonsense');
+  insert into results (test, passed)
+    select 'An unknown category is filed as other', category = 'other'
+      from issues where id = support_issue;
+  insert into results (test, passed)
+    select 'Email notices start off', my_email_notices() = false;
+  perform set_email_notices(true);
+  insert into results (test, passed)
+    select 'A person can ask for email copies of replies', my_email_notices() = true;
+  insert into results (test, passed)
+    select 'A Host reads no reply templates', count(*) = 0 from admin_support_templates();
+  insert into results (test, passed)
+    select 'A Host counts no broadcast audience', admin_broadcast_audience(null) = 0;
+  begin
+    perform admin_broadcast(null, 'A notice', 'Words that no Host should be able to send.', 'Trying to send a notice as a Host');
+    insert into results (test, passed) values ('A Host cannot send everyone a notice', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot send everyone a notice', true);
+  end;
+  begin
+    perform admin_save_support_template(null, 'A template', 'Words.', 'Trying to edit a template as a Host');
+    insert into results (test, passed) values ('A Host cannot edit reply templates', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot edit reply templates', true);
+  end;
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin reads the reply templates', count(*) = 5 from admin_support_templates();
+  begin
+    perform admin_save_support_template(null, 'Test template', 'Some words for the test.', 'no');
+    insert into results (test, passed) values ('A template edit needs a real reason', false);
+  exception when others then
+    insert into results (test, passed) values ('A template edit needs a real reason', true);
+  end;
+  perform admin_save_support_template(null, 'Test template', 'Some words for the test.', 'Adding a template for the test run');
+  insert into results (test, passed)
+    select 'A saved template is kept', count(*) = 6 from admin_support_templates();
+  insert into results (test, passed)
+    select 'A template edit is in the audit log', count(*) = 1
+      from admin_audit_log where action = 'support.template.create';
+  insert into results (test, passed)
+    select 'A reply has no delivery until it is emailed', count(*) = 1
+      from admin_issue_events(admin_issue) where kind = 'reply' and delivery is null;
+  insert into results (test, passed)
+    select 'A platform admin counts everyone who could hear a notice', admin_broadcast_audience(null) >= 4;
+  begin
+    perform admin_broadcast(null, 'A notice', 'Words that need a reason first.', 'no');
+    insert into results (test, passed) values ('A broadcast needs a real reason', false);
+  exception when others then
+    insert into results (test, passed) values ('A broadcast needs a real reason', true);
+  end;
+  broadcast_count := admin_broadcast(
+    null,
+    'Planned maintenance Sunday',
+    'Veldrune will be read-only for a few minutes early Sunday morning.',
+    'Telling everyone about the maintenance window'
+  );
+  insert into results (test, passed) values ('A broadcast counts its recipients', broadcast_count > 0);
+  insert into results (test, passed)
+    select 'A broadcast is in the audit log', count(*) = 1
+      from admin_audit_log where action = 'support.broadcast';
+  reset role;
+  insert into results (test, passed)
+    select 'Everyone with a sign-in hears the notice', count(*) >= 1
+      from notifications where kind = 'support_broadcast' and person_id = ana;
   reset role;
 
   insert into results (test, passed)

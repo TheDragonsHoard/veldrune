@@ -10,6 +10,13 @@
 
   POST { action: 'disable_user' | 'enable_user' | 'resend_signup' | 'resend_invite',
          userId?: string, email?: string, reason: string }
+
+  Support replies also send by email (support_inbox_phase13):
+  POST { action: 'email_reply', eventId: string, reason: string }
+  It sends only when the reporter asked for email notices and RESEND_API_KEY is
+  set, and records sent, failed or skipped on the reply itself. The sender is
+  "Veldrune Support <admin@veldruneapp.com>" unless SUPPORT_EMAIL_FROM says
+  otherwise (a verified domain in Resend).
 */
 import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -23,7 +30,92 @@ interface Body {
     action?: string;
     userId?: string;
     email?: string;
+    eventId?: string;
     reason?: string;
+}
+
+/**
+ * Sends a written reply to the reporter's inbox, if they asked for that. The
+ * bell copy is already there, so a skip or a failure loses nothing: it only
+ * means no email went out. The outcome is stored on the reply so the thread
+ * can show it.
+ */
+async function sendReplyEmail(admin: SupabaseClient, adminId: string, eventId: string, reason: string) {
+    if (!eventId) return json({ error: 'Say which reply' }, 400);
+
+    const { data: event } = await admin
+        .from('issue_events')
+        .select('id, issue_id, kind, body')
+        .eq('id', eventId)
+        .maybeSingle();
+    if (!event || event.kind !== 'reply') return json({ error: 'That reply is gone.' }, 404);
+
+    const { data: issue } = await admin
+        .from('issues')
+        .select('id, title, reporter_user_id, reporter_person_id')
+        .eq('id', event.issue_id)
+        .maybeSingle();
+    if (!issue) return json({ error: 'That report is gone.' }, 404);
+
+    const { error: logError } = await admin.rpc('admin_log_service', {
+        p_admin_user: adminId,
+        p_action: 'support.reply.email',
+        p_target_kind: 'issue',
+        p_target_id: issue.id,
+        p_reason: reason,
+    });
+    if (logError) return json({ error: logError.message }, 500);
+
+    let delivery: 'sent' | 'failed' | 'skipped' = 'skipped';
+    let failure: string | null = null;
+
+    if (issue.reporter_user_id) {
+        const { data: person } = await admin
+            .from('people')
+            .select('email_notices')
+            .eq('id', issue.reporter_person_id)
+            .maybeSingle();
+
+        if (person?.email_notices) {
+            const { data: userData } = await admin.auth.admin.getUserById(issue.reporter_user_id);
+            const to = userData?.user?.email;
+            const key = Deno.env.get('RESEND_API_KEY');
+
+            if (to && key) {
+                const from = Deno.env.get('SUPPORT_EMAIL_FROM') ?? 'Veldrune Support <admin@veldruneapp.com>';
+                try {
+                    const answer = await fetch('https://api.resend.com/emails', {
+                        method: 'POST',
+                        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            from,
+                            to: [to],
+                            subject: `About your report: ${issue.title}`,
+                            text:
+                                `${event.body}\n\n— Veldrune Support\n\n` +
+                                'You asked for email copies of support replies. Turn this off in Veldrune under Your profile > Notifications.',
+                        }),
+                    });
+                    if (answer.ok) {
+                        delivery = 'sent';
+                    } else {
+                        delivery = 'failed';
+                        failure = (await answer.text()).slice(0, 500);
+                    }
+                } catch (err) {
+                    delivery = 'failed';
+                    failure = err instanceof Error ? err.message : 'The mail service could not be reached.';
+                }
+            }
+        }
+    }
+
+    await admin
+        .from('issue_events')
+        .update({ delivery, delivery_at: new Date().toISOString(), delivery_error: failure })
+        .eq('id', eventId);
+
+    return json({ delivery });
 }
 
 serve('admin-actions', async (request) => {
@@ -58,6 +150,10 @@ serve('admin-actions', async (request) => {
 
     const { data: allowed } = await admin.from('platform_admins').select('user_id').eq('user_id', adminId).maybeSingle();
     if (!allowed) return json({ error: 'Not permitted' }, 403);
+
+    // Email replies resolve their own target (the report) before logging, so
+    // the audit entry names the report rather than the reply row.
+    if (action === 'email_reply') return await sendReplyEmail(admin, adminId, body.eventId ?? '', reason);
 
     const targetKind = action.endsWith('signup') || action.endsWith('user') ? 'user' : 'user';
     const targetId = body.userId ?? body.email ?? '';

@@ -5,14 +5,20 @@ import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
+import { SupportBroadcast } from './SupportBroadcast';
+import { SupportTemplates } from './SupportTemplates';
 import {
     adminAddIssueNote,
     adminReplyToIssue,
     adminSetIssueStatus,
+    emailIssueReply,
     fetchAdminIssueEvents,
     fetchAdminIssues,
+    fetchAdminTemplates,
     type AdminIssue,
+    type AdminTemplate,
 } from './adminApi';
+import { CATEGORY_LABELS } from './adminMath';
 
 const STATUSES = [
     { key: '', label: 'All' },
@@ -21,14 +27,32 @@ const STATUSES = [
     { key: 'resolved', label: 'Resolved' },
 ];
 
+const CATEGORIES = [
+    { key: '', label: 'Every category' },
+    ...Object.entries(CATEGORY_LABELS).map(([key, label]) => ({ key, label })),
+];
+
+function categoryName(category: string): string {
+    return CATEGORY_LABELS[category] ?? category;
+}
+
+function deliveryWord(delivery: string | null): string {
+    if (delivery === 'sent') return 'Emailed';
+    if (delivery === 'failed') return 'Email failed';
+    if (delivery === 'skipped') return 'No email';
+    return '';
+}
+
 /** The support queue: what people reported, and what was done about it. */
 export function AdminIssuesPage() {
     const [params, setParams] = useSearchParams();
     const status = params.get('status') ?? '';
     const q = params.get('q') ?? '';
+    const category = params.get('category') ?? '';
 
-    const { data, loading, error, refresh } = useAsyncData(['admin-issues', status, q], () =>
-        fetchAdminIssues(status, q),
+    const templates = useAsyncData(['admin-templates'], fetchAdminTemplates);
+    const { data, loading, error, refresh } = useAsyncData(['admin-issues', status, q, category], () =>
+        fetchAdminIssues(status, q, category),
     );
 
     function setParam(key: string, value: string) {
@@ -39,7 +63,12 @@ export function AdminIssuesPage() {
     }
 
     return (
-        <Page eyebrow="Admin" title="Issues" purpose="Reports from households, worked through in the open." frame="wide">
+        <Page
+            eyebrow="Admin"
+            title="Issues"
+            purpose="Reports from households, worked through in the open."
+            frame="wide"
+        >
             <div className="admin-filters">
                 <FormField label="Search" htmlFor="admin-issue-search">
                     <Input
@@ -49,6 +78,20 @@ export function AdminIssuesPage() {
                         placeholder="Title or description"
                         onChange={(e) => setParam('q', e.target.value)}
                     />
+                </FormField>
+                <FormField label="Category" htmlFor="admin-issue-category">
+                    <select
+                        id="admin-issue-category"
+                        className="input"
+                        value={category}
+                        onChange={(e) => setParam('category', e.target.value)}
+                    >
+                        {CATEGORIES.map((option) => (
+                            <option key={option.key || 'all'} value={option.key}>
+                                {option.label}
+                            </option>
+                        ))}
+                    </select>
                 </FormField>
                 <div className="admin-chips" role="group" aria-label="Status">
                     {STATUSES.map((option) => (
@@ -71,18 +114,37 @@ export function AdminIssuesPage() {
 
             <ul className="admin-list">
                 {(data ?? []).map((issue) => (
-                    <IssueCard key={issue.id} issue={issue} onChanged={refresh} />
+                    <IssueCard
+                        key={issue.id}
+                        issue={issue}
+                        templates={templates.data ?? []}
+                        onChanged={async () => {
+                            await refresh();
+                            await templates.refresh();
+                        }}
+                    />
                 ))}
             </ul>
 
+            <SupportBroadcast />
+            <SupportTemplates />
             <AdminHiddenNote />
         </Page>
     );
 }
 
-function IssueCard({ issue, onChanged }: { issue: AdminIssue; onChanged: () => Promise<void> }) {
+function IssueCard({
+    issue,
+    templates,
+    onChanged,
+}: {
+    issue: AdminIssue;
+    templates: AdminTemplate[];
+    onChanged: () => Promise<void>;
+}) {
     const [open, setOpen] = useState(false);
     const [writing, setWriting] = useState<'note' | 'reply' | null>(null);
+    const [note, setNote] = useState<string | null>(null);
 
     const events = useAsyncData(['admin-issue-events', issue.id], () => fetchAdminIssueEvents(issue.id), undefined, {
         enabled: open,
@@ -91,6 +153,26 @@ function IssueCard({ issue, onChanged }: { issue: AdminIssue; onChanged: () => P
     async function changed() {
         await events.refresh();
         await onChanged();
+    }
+
+    async function send(body: string, reason: string): Promise<string> {
+        if (writing === 'note') {
+            await adminAddIssueNote(issue.id, body, reason);
+            return 'Note saved. The household never sees it.';
+        }
+
+        const eventId = await adminReplyToIssue(issue.id, body, reason);
+        try {
+            const delivery = await emailIssueReply(eventId, reason);
+            if (delivery === 'sent') return 'Reply sent and emailed.';
+            if (delivery === 'failed') return 'Reply sent. The email failed; it is still in their bell.';
+            if (delivery === 'skipped') {
+                return 'Reply sent. No email was sent: either they turned email notices off, or mail is not set up.';
+            }
+            return 'Reply sent.';
+        } catch (err) {
+            return `Reply sent. The email could not be attempted (${getErrorMessage(err)}).`;
+        }
     }
 
     return (
@@ -104,10 +186,15 @@ function IssueCard({ issue, onChanged }: { issue: AdminIssue; onChanged: () => P
                         {new Date(issue.created_at).toLocaleDateString()}
                     </p>
                 </div>
-                <span className={`admin-badge admin-badge--${issue.status}`}>{issue.status.replace('_', ' ')}</span>
+                <div className="admin-badges">
+                    <span className="admin-badge">{categoryName(issue.category)}</span>
+                    <span className={`admin-badge admin-badge--${issue.status}`}>{issue.status.replace('_', ' ')}</span>
+                </div>
             </div>
 
             <p className="admin-meta">{issue.description}</p>
+
+            {note && <Alert tone="success">{note}</Alert>}
 
             <div className="admin-actions">
                 <Button size="sm" variant="secondary" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
@@ -128,10 +215,24 @@ function IssueCard({ issue, onChanged }: { issue: AdminIssue; onChanged: () => P
                         />
                     ))}
 
-                <Button size="sm" variant="secondary" onClick={() => setWriting(writing === 'note' ? null : 'note')}>
+                <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                        setWriting(writing === 'note' ? null : 'note');
+                        setNote(null);
+                    }}
+                >
                     Add a note
                 </Button>
-                <Button size="sm" variant="primary" onClick={() => setWriting(writing === 'reply' ? null : 'reply')}>
+                <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => {
+                        setWriting(writing === 'reply' ? null : 'reply');
+                        setNote(null);
+                    }}
+                >
                     Reply to the reporter
                 </Button>
             </div>
@@ -139,16 +240,14 @@ function IssueCard({ issue, onChanged }: { issue: AdminIssue; onChanged: () => P
             {writing && (
                 <WriteForm
                     kind={writing}
+                    templates={templates}
                     onClose={() => setWriting(null)}
-                    onSent={async () => {
+                    onSent={async (message) => {
                         setWriting(null);
+                        setNote(message);
                         await changed();
                     }}
-                    send={(body, reason) =>
-                        writing === 'note'
-                            ? adminAddIssueNote(issue.id, body, reason)
-                            : adminReplyToIssue(issue.id, body, reason)
-                    }
+                    send={send}
                 />
             )}
 
@@ -161,13 +260,17 @@ function IssueCard({ issue, onChanged }: { issue: AdminIssue; onChanged: () => P
                         {(events.data ?? []).map((event) => (
                             <li key={event.id} className="admin-row admin-row--stack">
                                 <span className="admin-row__main">
-                                    {event.kind === 'status'
-                                        ? `Status → ${event.status}`
-                                        : event.body}
+                                    {event.kind === 'status' ? `Status → ${event.status}` : event.body}
                                 </span>
                                 <span className="admin-row__meta muted">
                                     {event.kind} · {event.admin_email ?? 'system'} ·{' '}
                                     {new Date(event.created_at).toLocaleString()}
+                                    {event.delivery && (
+                                        <>
+                                            {' '}
+                                            · <span className="admin-badge">{deliveryWord(event.delivery)}</span>
+                                        </>
+                                    )}
                                 </span>
                             </li>
                         ))}
@@ -178,17 +281,23 @@ function IssueCard({ issue, onChanged }: { issue: AdminIssue; onChanged: () => P
     );
 }
 
-/** A note or a reply: the words, then the reason that goes in the audit log. */
+/**
+ * A note or a reply: the words, then the reason that goes in the audit log.
+ * A reply offers the stored templates to start from; sending it also asks for
+ * the email copy, which the person may have turned off.
+ */
 function WriteForm({
     kind,
+    templates,
     send,
     onClose,
     onSent,
 }: {
     kind: 'note' | 'reply';
-    send: (body: string, reason: string) => Promise<void>;
+    templates: AdminTemplate[];
+    send: (body: string, reason: string) => Promise<string>;
     onClose: () => void;
-    onSent: () => Promise<void>;
+    onSent: (note: string) => Promise<void>;
 }) {
     const [body, setBody] = useState('');
     const [reason, setReason] = useState('');
@@ -202,8 +311,8 @@ function WriteForm({
         setBusy(true);
         setError(null);
         try {
-            await send(body, reason);
-            await onSent();
+            const message = await send(body, reason);
+            await onSent(message);
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {
@@ -216,13 +325,33 @@ function WriteForm({
             <p className="admin-action__note">
                 {kind === 'note'
                     ? 'Internal note: the household never sees this.'
-                    : 'This reaches the person who reported it as a notification in Veldrune.'}
+                    : 'This reaches the person who reported it as a notification in Veldrune, and by email if they asked for that.'}
             </p>
+            {kind === 'reply' && templates.length > 0 && (
+                <label className="admin-action__field">
+                    <span className="admin-action__label">Start from a template</span>
+                    <select
+                        className="input"
+                        defaultValue=""
+                        onChange={(e) => {
+                            const chosen = templates.find((template) => template.id === e.target.value);
+                            if (chosen) setBody(chosen.body);
+                        }}
+                    >
+                        <option value="">Write it myself</option>
+                        {templates.map((template) => (
+                            <option key={template.id} value={template.id}>
+                                {template.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            )}
             <label className="admin-action__field">
                 <span className="admin-action__label">{kind === 'note' ? 'Note' : 'Reply'}</span>
                 <textarea
                     className="input admin-action__body"
-                    rows={3}
+                    rows={kind === 'reply' ? 7 : 3}
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     autoFocus

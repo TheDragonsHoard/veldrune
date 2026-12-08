@@ -2691,6 +2691,9 @@ export type Database = {
           admin_user_id: string | null
           body: string | null
           created_at: string
+          delivery: string | null
+          delivery_at: string | null
+          delivery_error: string | null
           id: string
           issue_id: string
           kind: string
@@ -2701,6 +2704,9 @@ export type Database = {
           admin_user_id?: string | null
           body?: string | null
           created_at?: string
+          delivery?: string | null
+          delivery_at?: string | null
+          delivery_error?: string | null
           id?: string
           issue_id: string
           kind: string
@@ -2710,6 +2716,9 @@ export type Database = {
           admin_user_id?: string | null
           body?: string | null
           created_at?: string
+          delivery?: string | null
+          delivery_at?: string | null
+          delivery_error?: string | null
           id?: string
           issue_id?: string
           kind?: string
@@ -3896,6 +3905,7 @@ export type Database = {
         Row: {
           created_at: string
           display_name: string
+          email_notices: boolean
           handle: string | null
           id: string
           last_active: string | null
@@ -3905,6 +3915,7 @@ export type Database = {
         Insert: {
           created_at?: string
           display_name: string
+          email_notices?: boolean
           handle?: string | null
           id?: string
           last_active?: string | null
@@ -3913,6 +3924,7 @@ export type Database = {
         Update: {
           created_at?: string
           display_name?: string
+          email_notices?: boolean
           handle?: string | null
           id?: string
           last_active?: string | null
@@ -5577,6 +5589,70 @@ export type Database = {
           },
         ]
       }
+      support_broadcasts: {
+        Row: {
+          admin_user_id: string | null
+          audience_household: string | null
+          body: string
+          created_at: string
+          id: string
+          recipients: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id?: string | null
+          audience_household?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          title: string
+        }
+        Update: {
+          admin_user_id?: string | null
+          audience_household?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          recipients?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_broadcasts_audience_household_fkey"
+            columns: ["audience_household"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_templates: {
+        Row: {
+          body: string
+          id: string
+          name: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          name: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          body?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       sync_links: {
         Row: {
           event_id: string
@@ -5864,6 +5940,19 @@ export type Database = {
           target_kind: string
         }[]
       }
+      admin_broadcast: {
+        Args: {
+          p_body: string
+          p_household: string
+          p_reason: string
+          p_title: string
+        }
+        Returns: number
+      }
+      admin_broadcast_audience: {
+        Args: { p_household?: string }
+        Returns: number
+      }
       admin_calendar: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -5966,6 +6055,8 @@ export type Database = {
           admin_email: string
           body: string
           created_at: string
+          delivery: string
+          delivery_at: string
           id: string
           kind: string
           status: string
@@ -5977,7 +6068,7 @@ export type Database = {
       }
       admin_issue_reply: {
         Args: { p_body: string; p_issue: string; p_reason: string }
-        Returns: undefined
+        Returns: string
       }
       admin_issue_set_status: {
         Args: { p_issue: string; p_reason: string; p_status: string }
@@ -5993,8 +6084,9 @@ export type Database = {
         }[]
       }
       admin_issues: {
-        Args: { p_search?: string; p_status?: string }
+        Args: { p_category?: string; p_search?: string; p_status?: string }
         Returns: {
+          category: string
           created_at: string
           description: string
           event_count: number
@@ -6056,6 +6148,19 @@ export type Database = {
           occurrences: number
           page: string
           source: string
+        }[]
+      }
+      admin_save_support_template: {
+        Args: { p_body: string; p_id: string; p_name: string; p_reason: string }
+        Returns: string
+      }
+      admin_support_templates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: string
+          id: string
+          name: string
+          updated_at: string
         }[]
       }
       admin_users: {
@@ -6519,6 +6624,7 @@ export type Database = {
           last_synced_at: string
         }[]
       }
+      my_email_notices: { Args: Record<PropertyKey, never>; Returns: boolean }
       my_issues: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6738,7 +6844,12 @@ export type Database = {
         Returns: undefined
       }
       report_issue: {
-        Args: { p_description: string; p_household: string; p_title: string }
+        Args: {
+          p_category?: string
+          p_description: string
+          p_household: string
+          p_title: string
+        }
         Returns: string
       }
       request_connection: { Args: { target_handle: string }; Returns: string }
@@ -7086,6 +7197,7 @@ export type Database = {
         Args: { branch_id_input: string }
         Returns: undefined
       }
+      set_email_notices: { Args: { p_on: boolean }; Returns: undefined }
       set_flipp_settings: {
         Args: {
           enabled_input: boolean

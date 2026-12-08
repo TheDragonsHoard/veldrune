@@ -77,6 +77,15 @@ export interface AdminIssueEvent {
     status: string | null;
     admin_email: string | null;
     created_at: string;
+    delivery: 'sent' | 'failed' | 'skipped' | null;
+    delivery_at: string | null;
+}
+
+export interface AdminTemplate {
+    id: string;
+    name: string;
+    body: string;
+    updated_at: string;
 }
 
 export interface AdminCalendarRow {
@@ -170,10 +179,11 @@ export async function fetchAdminHouseholdRoles(householdId: string): Promise<{ i
     return (data ?? []) as { id: string; name: string }[];
 }
 
-export async function fetchAdminIssues(status: string, search: string): Promise<AdminIssue[]> {
+export async function fetchAdminIssues(status: string, search: string, category = ''): Promise<AdminIssue[]> {
     const { data, error } = await supabase.rpc('admin_issues', {
         p_status: status ? status : sqlNull(undefined),
         p_search: search.trim() ? search.trim() : sqlNull(undefined),
+        p_category: category ? category : sqlNull(undefined),
     });
     if (error) throw error;
     return (data ?? []) as AdminIssue[];
@@ -281,11 +291,17 @@ export async function fetchMyIssues(): Promise<MyIssue[]> {
     return (data ?? []) as MyIssue[];
 }
 
-export async function reportIssue(householdId: string, title: string, description: string): Promise<void> {
+export async function reportIssue(
+    householdId: string,
+    title: string,
+    description: string,
+    category = 'other',
+): Promise<void> {
     const { error } = await supabase.rpc('report_issue', {
         p_household: householdId,
         p_title: title.trim(),
         p_description: description.trim(),
+        p_category: category,
     });
     if (error) throw error;
 }
@@ -302,9 +318,71 @@ export async function adminAddIssueNote(issueId: string, body: string, reason: s
     if (error) throw error;
 }
 
-export async function adminReplyToIssue(issueId: string, body: string, reason: string) {
-    const { error } = await supabase.rpc('admin_issue_reply', { p_issue: issueId, p_body: body.trim(), p_reason: reason.trim() });
+export async function adminReplyToIssue(issueId: string, body: string, reason: string): Promise<string> {
+    const { data, error } = await supabase.rpc('admin_issue_reply', {
+        p_issue: issueId,
+        p_body: body.trim(),
+        p_reason: reason.trim(),
+    });
     if (error) throw error;
+    return data as string;
+}
+
+/**
+ * Sends that reply by email through admin-actions, which decides whether the
+ * person asked for email notices and whether the mail key is set. The answer
+ * is recorded on the reply itself: sent, failed, or skipped.
+ */
+export async function emailIssueReply(eventId: string, reason: string): Promise<'sent' | 'failed' | 'skipped' | null> {
+    const { data, error } = await supabase.functions.invoke('admin-actions', {
+        body: { action: 'email_reply', eventId, reason },
+    });
+    if (error) throw error;
+    return ((data as { delivery?: 'sent' | 'failed' | 'skipped' } | null) ?? {}).delivery ?? null;
+}
+
+export async function fetchAdminTemplates(): Promise<AdminTemplate[]> {
+    const { data, error } = await supabase.rpc('admin_support_templates');
+    if (error) throw error;
+    return (data ?? []) as AdminTemplate[];
+}
+
+export async function saveAdminTemplate(input: {
+    id: string | null;
+    name: string;
+    body: string;
+    reason: string;
+}): Promise<void> {
+    const { error } = await supabase.rpc('admin_save_support_template', {
+        p_id: sqlNull(input.id),
+        p_name: input.name.trim(),
+        p_body: input.body.trim(),
+        p_reason: input.reason.trim(),
+    });
+    if (error) throw error;
+}
+
+/** How many people a notice would reach, shown before the confirmation. */
+export async function fetchAdminAudience(householdId: string | null): Promise<number> {
+    const { data, error } = await supabase.rpc('admin_broadcast_audience', { p_household: sqlNull(householdId) });
+    if (error) throw error;
+    return Number(data ?? 0);
+}
+
+export async function adminBroadcast(
+    householdId: string | null,
+    title: string,
+    body: string,
+    reason: string,
+): Promise<number> {
+    const { data, error } = await supabase.rpc('admin_broadcast', {
+        p_household: sqlNull(householdId),
+        p_title: title.trim(),
+        p_body: body.trim(),
+        p_reason: reason.trim(),
+    });
+    if (error) throw error;
+    return Number(data ?? 0);
 }
 
 export async function adminRemoveMember(membershipId: string, reason: string) {

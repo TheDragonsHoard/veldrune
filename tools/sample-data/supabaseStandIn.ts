@@ -614,8 +614,57 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             status: null,
             admin_email: 'philip@example.com',
             created_at: iso(-1),
+            delivery: null,
+            delivery_at: null,
+        },
+        {
+            id: 'ie2',
+            kind: 'reply',
+            body: 'Thank you for telling us — we can see what you described and we are looking into it.',
+            status: null,
+            admin_email: 'philip@example.com',
+            created_at: iso(-1),
+            delivery: 'sent',
+            delivery_at: iso(-1),
         },
     ],
+    admin_support_templates: () => [
+        {
+            id: 'st1',
+            name: 'Bug acknowledged',
+            body: 'Thank you for telling us — we can see what you described and we are looking into it.',
+            updated_at: iso(-9),
+        },
+        {
+            id: 'st2',
+            name: 'Fix shipped',
+            body: 'This is fixed and live now. Reload Veldrune and the problem should be gone.',
+            updated_at: iso(-9),
+        },
+        {
+            id: 'st3',
+            name: 'Need more details',
+            body: 'Thanks for the report. Could you tell us a little more so we can find it?',
+            updated_at: iso(-9),
+        },
+        {
+            id: 'st4',
+            name: 'Calendar reconnect steps',
+            body: 'Open Veldrune, go to Calendar and choose Reconnect, then allow calendar access.',
+            updated_at: iso(-9),
+        },
+        {
+            id: 'st5',
+            name: 'Account locked',
+            body: "We have re-enabled sign-in for your account. Sign in with your usual email and password.",
+            updated_at: iso(-9),
+        },
+    ],
+    admin_save_support_template: () => 'st1',
+    admin_broadcast_audience: () => 4,
+    admin_broadcast: () => 4,
+    my_email_notices: () => false,
+    set_email_notices: () => true,
     admin_calendar: () => [
         {
             household_id: H,
@@ -1070,6 +1119,7 @@ function functionAnswer(name: string, body: Row): unknown {
             { fdcId: 1002, description: `${String(body.query)}, prepared`, dataType: 'Foundation', per100: { kcal: 180 } },
         ] };
     }
+    if (name === 'admin-actions' && body.action === 'email_reply') return { delivery: 'sent' };
     if (name === 'flipp-flyers') return { enabled: true, flyers: 4, items: 10, error: null };
     if (name === 'nutrition-lookup') return { matches: [], failed: [], match: null };
     return null;

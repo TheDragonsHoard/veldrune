@@ -10,6 +10,7 @@ import { ProfileForm, Summary } from '../health/DietHealthPanel';
 import { saveMyName, useMyProfile } from '../health/healthApi';
 import { useHouseholds } from '../households/useHouseholds';
 import { PushKinds, PushSetting } from '../notifications/PushSetting';
+import { EmailNotices } from '../notifications/EmailNotices';
 import { deleteMyAccount, downloadMyData } from './accountApi';
 import { AppearanceSettings } from './AppearanceSettings';
 import { HouseholdSettings } from './HouseholdSettings';
@@ -246,6 +247,7 @@ function NotificationsSection() {
             <PushSetting />
             <h3>What buzzes your phone</h3>
             <PushKinds alwaysOpen />
+            <EmailNotices />
         </section>
     );
 }

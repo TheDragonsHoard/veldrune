@@ -109,12 +109,33 @@ function reported it, and a count for the last 24 hours. Refresh tokens and sync
 
 ## Support queue
 
-- A person reports from `/account/reports` (the phone menu's "Report a problem"): household, a short title, what
-  happened. `report_issue()` keeps them to five open reports.
+- A person reports from `/account/reports` (the phone menu's "Report a problem"): household, a category, a short
+  title, what happened. `report_issue()` keeps them to five open reports. Categories: bug, account, calendar, billing,
+  data, other; an unknown one is filed as other, and the queue filters by category.
 - Statuses: open, in progress, resolved. Internal notes are for admins only. A reply writes `issue_events` and inserts
   a notification for the reporter (kind `issue_reply`), so it reaches their bell and their phone if they turned that
   on; they never read the internal thread.
 - `my_issues()` is what a person sees of their own reports: title, status, dates, household.
+
+## Support desk (support_inbox_phase13, Dec 8, 2026)
+
+- **Email copies.** A reply always reaches the bell. If the person ticked *Email me support replies* in Your profile >
+  Notifications (`people.email_notices`, off by default), the app asks `admin-actions` to email the same words. The
+  sender is `Veldrune Support <admin@veldruneapp.com>` (`SUPPORT_EMAIL_FROM` can change it to another verified
+  address), sent through Resend with `RESEND_API_KEY`. Without the key, or with the choice off, nothing is emailed and
+  the reply records `skipped`; a refused send records `failed` with Resend's message. `sent` means Resend accepted it.
+  **`delivered` needs a Resend webhook**, which is not built yet; the column is ready for it.
+- **Templates.** `support_templates` holds the five replies (bug acknowledged, fix shipped, need more details,
+  calendar reconnect, account locked). They are seeded by the migration, read through `admin_support_templates()` and
+  edited through `admin_save_support_template()`; an edit needs a reason and is logged (`support.template.*`). The
+  reply box offers them by name.
+- **Broadcasts.** `admin_broadcast_audience(household)` counts the people a notice would reach (household members
+  with a sign-in, or everyone). `admin_broadcast()` then writes one `notifications` row per person (kind
+  `support_broadcast`), records `support_broadcasts`, and logs `support.broadcast`; both need a platform admin, and the
+  app shows the count and asks for confirmation before sending. Replies and broadcasts never email everyone: only a
+  reply, only to the person who asked for email.
+- **Privacy.** Admins see report text, category, household name and the reporter's name and sign-in address; they
+  still cannot read messages, events, recipes or health records. The email copy contains only the reply's words.
 
 ## Check queries
 
@@ -147,8 +168,10 @@ select has_function_privilege('anon', 'admin_growth(integer)', 'execute');   -- 
 ```
 
 `npm run test:security` covers all of this with real claims: a Host is not an admin, a Host reads no admin rows and
-cannot write the log, a platform admin reads every account and household, an admin action needs a real reason and
-lands in the log, a reply becomes the reporter's notification, and nobody signed out can run an admin function.
+cannot write the log or the templates and cannot broadcast, a platform admin reads every account, household and
+reply template, an admin action needs a real reason and lands in the log, a reply becomes the reporter's notification
+and starts with no email delivery, a broadcast counts and reaches everyone with a sign-in, email notices are the
+person's own choice, and nobody signed out can run an admin function.
 
 ## Deploying
 
@@ -158,7 +181,9 @@ npx supabase functions deploy admin-actions --no-verify-jwt
 
 It checks the caller's own JWT, then `platform_admins`, and only then uses the service role. Its only secret needs are
 the ones Supabase provides (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) plus `APP_URL` for the
-invitation redirect.
+invitation redirect. Email replies also read `RESEND_API_KEY` (Resend, free tier) and, optionally,
+`SUPPORT_EMAIL_FROM`. Until `veldruneapp.com` is verified in Resend, use a sender Resend accepts (for example
+`onboarding@resend.dev`) or replies are recorded as failed; when the key is missing they are recorded as skipped.
 
 ## Known limits
 

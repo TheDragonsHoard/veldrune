@@ -18,6 +18,7 @@ export function ReportProblemPage() {
     const [householdId, setHouseholdId] = useState('');
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
+    const [category, setCategory] = useState('bug');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [sent, setSent] = useState(false);
@@ -30,7 +31,7 @@ export function ReportProblemPage() {
         setBusy(true);
         setError(null);
         try {
-            await reportIssue(household, title, description);
+            await reportIssue(household, title, description, category);
             setTitle('');
             setDescription('');
             setSent(true);
@@ -78,6 +79,21 @@ export function ReportProblemPage() {
                             </select>
                         </FormField>
                     )}
+                    <FormField label="What is it about?" htmlFor="report-category">
+                        <select
+                            id="report-category"
+                            className="input"
+                            value={category}
+                            onChange={(e) => setCategory(e.target.value)}
+                        >
+                            <option value="bug">Something is broken</option>
+                            <option value="account">Sign-in and account</option>
+                            <option value="calendar">Calendar</option>
+                            <option value="billing">Budget and billing</option>
+                            <option value="data">Missing or wrong data</option>
+                            <option value="other">Something else</option>
+                        </select>
+                    </FormField>
                     <FormField label="What went wrong?" htmlFor="report-title" hint="A few words, like “Shopping total is wrong”.">
                         <Input id="report-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
                     </FormField>

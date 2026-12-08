@@ -18,6 +18,7 @@
   POST JSON, signed in: { householdId, zip }
   Answers { zip, lat, lon, label, zone, cached } or { error }.
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
@@ -89,7 +90,7 @@ async function zoneOf(zip: string): Promise<string | null> {
     }
 }
 
-Deno.serve(async (req) => {
+serve('location-lookup', async (req) => {
     try {
         return await handle(req);
     } catch (err) {

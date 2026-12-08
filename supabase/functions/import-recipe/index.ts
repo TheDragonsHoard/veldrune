@@ -1,3 +1,4 @@
+import { serve } from '../_shared/serve.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
@@ -346,7 +347,7 @@ function toRecipe(node: Record<string, unknown>, sourceUrl: string) {
     };
 }
 
-Deno.serve(async (req) => {
+serve('import-recipe', async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders });
     }

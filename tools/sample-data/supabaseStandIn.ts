@@ -696,6 +696,27 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { table_name: 'app_errors', row_count: 0 },
     ],
     admin_database_size: () => 21_458_944,
+    admin_recent_errors: () => [
+        {
+            kind: 'function',
+            source: 'function',
+            function_name: 'google-calendar-pull',
+            page: null,
+            message: 'TypeError: fetch failed',
+            occurrences: 3,
+            last_seen: iso(0, 1),
+        },
+        {
+            kind: 'error',
+            source: 'app',
+            function_name: null,
+            page: '/h/:id/kitchen',
+            message: 'TypeError: Cannot read properties of undefined',
+            occurrences: 1,
+            last_seen: iso(-2),
+        },
+    ],
+    report_function_error: () => null,
     touch_last_active: () => null,
     admin_audit: () => [
         {

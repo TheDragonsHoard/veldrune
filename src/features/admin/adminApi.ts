@@ -223,25 +223,37 @@ export interface AdminTableCount {
     row_count: number;
 }
 
+export interface AdminErrorRow {
+    kind: string;
+    source: string;
+    function_name: string | null;
+    page: string | null;
+    message: string;
+    occurrences: number;
+    last_seen: string;
+}
+
 export interface AdminAnalytics {
     growth: AdminGrowthPoint[];
     features: AdminFeatureRow[];
     issueTrends: AdminIssueTrendPoint[];
     tables: AdminTableCount[];
     databaseSize: number | null;
+    errors: AdminErrorRow[];
 }
 
 /** Every chart on the overview, from the five aggregate functions in one go. */
 export async function fetchAdminAnalytics(days: number | null): Promise<AdminAnalytics> {
     const p_days = days ?? undefined;
-    const [growth, features, issueTrends, tables, size] = await Promise.all([
+    const [growth, features, issueTrends, tables, size, errors] = await Promise.all([
         supabase.rpc('admin_growth', { p_days }),
         supabase.rpc('admin_feature_use', { p_days }),
         supabase.rpc('admin_issue_trends', { p_days }),
         supabase.rpc('admin_data_used'),
         supabase.rpc('admin_database_size'),
+        supabase.rpc('admin_recent_errors', { p_limit: 12 }),
     ]);
-    const failure = [growth, features, issueTrends, tables, size].find((answer) => answer.error)?.error;
+    const failure = [growth, features, issueTrends, tables, size, errors].find((answer) => answer.error)?.error;
     if (failure) throw failure;
     return {
         growth: growth.data ?? [],
@@ -250,6 +262,7 @@ export async function fetchAdminAnalytics(days: number | null): Promise<AdminAna
         issueTrends: (issueTrends.data ?? []) as AdminIssueTrendPoint[],
         tables: tables.data ?? [],
         databaseSize: size.data ?? null,
+        errors: errors.data ?? [],
     };
 }
 

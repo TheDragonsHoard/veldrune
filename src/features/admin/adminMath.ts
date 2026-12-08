@@ -1,5 +1,6 @@
 import { formatMonthDay } from '../../lib/dates';
 import type {
+    AdminErrorRow,
     AdminFeatureRow,
     AdminGrowthPoint,
     AdminIssueTrendPoint,
@@ -154,6 +155,12 @@ export function tableRows(tables: AdminTableCount[]): { table: string; rows: num
     return [...tables]
         .map((row) => ({ table: row.table_name, rows: Number(row.row_count ?? 0) }))
         .sort((a, b) => b.rows - a.rows || a.table.localeCompare(b.table));
+}
+
+/** Where an error happened: the Edge Function's name, or the page it broke on. */
+export function errorWhere(row: AdminErrorRow): string {
+    if (row.function_name) return `${row.function_name} (function)`;
+    return row.page ? row.page : 'In the app';
 }
 
 /** "1.2 MB": bytes as a reader would say them. */

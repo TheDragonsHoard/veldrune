@@ -87,12 +87,14 @@ export type Database = {
           count: number
           fingerprint: string
           first_seen: string
+          function_name: string | null
           id: number
           kind: string
           last_seen: string
           message: string
           page: string | null
           release: string | null
+          source: string
           stack: string | null
         }
         ComputedFields: never
@@ -101,12 +103,14 @@ export type Database = {
           count?: number
           fingerprint: string
           first_seen?: string
+          function_name?: string | null
           id?: never
           kind: string
           last_seen?: string
           message: string
           page?: string | null
           release?: string | null
+          source?: string
           stack?: string | null
         }
         Update: {
@@ -114,12 +118,14 @@ export type Database = {
           count?: number
           fingerprint?: string
           first_seen?: string
+          function_name?: string | null
           id?: never
           kind?: string
           last_seen?: string
           message?: string
           page?: string | null
           release?: string | null
+          source?: string
           stack?: string | null
         }
         Relationships: []
@@ -6040,6 +6046,18 @@ export type Database = {
           recent_signups: Json
         }[]
       }
+      admin_recent_errors: {
+        Args: { p_limit?: number }
+        Returns: {
+          function_name: string
+          kind: string
+          last_seen: string
+          message: string
+          occurrences: number
+          page: string
+          source: string
+        }[]
+      }
       admin_users: {
         Args: { p_limit?: number; p_search?: string; p_status?: string }
         Returns: {
@@ -6713,6 +6731,10 @@ export type Database = {
           release_input?: string
           stack_input?: string
         }
+        Returns: undefined
+      }
+      report_function_error: {
+        Args: { p_function: string; p_message: string; p_stack?: string }
         Returns: undefined
       }
       report_issue: {

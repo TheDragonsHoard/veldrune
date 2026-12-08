@@ -172,6 +172,13 @@
     color: var(--color-text-muted);
 }
 
+.admin-error__message {
+    margin: 0;
+    font-family: var(--font-mono, monospace);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+}
+
 .admin-chart__figures strong {
     color: var(--color-text);
     font-variant-numeric: tabular-nums;

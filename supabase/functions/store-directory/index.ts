@@ -25,6 +25,7 @@
   Answers { origin, from, places, radius, fetchedAt, cached }
        or { origin: null, reason: 'no_zip', places: [] }.
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
@@ -257,7 +258,7 @@ async function overpass(lat: number, lon: number, radius: number): Promise<Direc
     throw lastError ?? new Error('No store map answered.');
 }
 
-Deno.serve(async (req) => {
+serve('store-directory', async (req) => {
     try {
         return await handle(req);
     } catch (err) {

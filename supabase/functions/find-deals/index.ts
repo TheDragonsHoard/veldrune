@@ -39,6 +39,7 @@
   Deployed with --no-verify-jwt: 'all' checks DEALS_HOOK_SECRET, and the
   others check the caller's own sign-in below.
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { flippDeals, krogerDeal, krogerStock, matchesItem, openPricesDeal, bestDeal, searchTerm, type FlyerItem, type FoundDeal, type KrogerProduct, type OpenPrice, type StockLevel } from '../_shared/dealsMatch.ts';
@@ -451,7 +452,7 @@ async function refreshFlipp(url: string): Promise<{ looked?: number; error?: str
 
 // ---------- Requests ----------
 
-Deno.serve(async (req) => {
+serve('find-deals', async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
 

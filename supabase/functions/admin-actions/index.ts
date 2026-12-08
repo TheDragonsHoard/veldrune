@@ -11,6 +11,7 @@
   POST { action: 'disable_user' | 'enable_user' | 'resend_signup' | 'resend_invite',
          userId?: string, email?: string, reason: string }
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 
@@ -25,7 +26,7 @@ interface Body {
     reason?: string;
 }
 
-Deno.serve(async (request) => {
+serve('admin-actions', async (request) => {
     if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
 

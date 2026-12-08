@@ -5,6 +5,7 @@
   The app calls 'sync' after creating an event and 'remove' before deleting one.
 */
 
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { deleteGoogleEvent, getAccessToken } from '../_shared/google.ts';
@@ -126,7 +127,7 @@ async function pushToHousehold(admin: AdminClient, event: EventRow): Promise<Pus
     }
 }
 
-Deno.serve(async (req) => {
+serve('google-calendar-push', async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders });
     }

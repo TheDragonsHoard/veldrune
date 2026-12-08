@@ -11,6 +11,7 @@
   APP_URL when it is https, else the project's own Supabase address.
   SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { sendPush, type VapidKeys } from '../_shared/webPush.ts';
 import { sameSecret } from '../_shared/secret.ts';
@@ -40,7 +41,7 @@ function contactUrl(): string {
     return candidates.find((c) => c && /^(https:|mailto:)/.test(c)) ?? '';
 }
 
-Deno.serve(async (req) => {
+serve('send-push', async (req) => {
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
 
     const hookSecret = Deno.env.get('PUSH_HOOK_SECRET');

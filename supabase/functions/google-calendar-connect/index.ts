@@ -1,9 +1,10 @@
+import { serve } from '../_shared/serve.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { signState } from '../_shared/state.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
 
-Deno.serve(async (req) => {
+serve('google-calendar-connect', async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders });
     }

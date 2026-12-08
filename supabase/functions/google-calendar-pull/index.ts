@@ -1,3 +1,4 @@
+import { serve } from '../_shared/serve.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { getAccessToken } from '../_shared/google.ts';
@@ -37,7 +38,7 @@ function toRange(ge: GoogleEvent): EventRange | null {
     return null;
 }
 
-Deno.serve(async (req) => {
+serve('google-calendar-pull', async (req) => {
     if (req.method === 'OPTIONS') {
         return new Response('ok', { headers: corsHeaders });
     }

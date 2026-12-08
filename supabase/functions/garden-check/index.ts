@@ -18,6 +18,7 @@
   Only the garden's coordinates are sent out, to the Weather Service.
   Deployed with --no-verify-jwt; the secret is the check.
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
     addDays,
@@ -63,7 +64,7 @@ function listText(items: string[]): string {
     return items.length <= 2 ? items.join(' and ') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
-Deno.serve(async (req) => {
+serve('garden-check', async (req) => {
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
     const secret = Deno.env.get('GARDEN_HOOK_SECRET');
     if (!secret || !sameSecret(req.headers.get('x-garden-secret') ?? '', secret)) return json({ error: 'Not allowed' }, 401);

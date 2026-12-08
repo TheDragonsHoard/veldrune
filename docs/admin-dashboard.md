@@ -75,6 +75,21 @@ light and dark, and every contrast level work.
   before the category existed are `other`.
 - Storage and egress are measured in Supabase, so the page links to the usage dashboard instead of copying them.
 
+## Errors
+
+`app_errors` holds two kinds of failure, both scrubbed before they are stored:
+
+- **In the app** (`source = 'app'`, kinds `error`, `rejection`, `render`): `report_app_error()`, called by the
+  browser's reporter and crash screen. `npm run errors` still reads this log.
+- **In an Edge Function** (`source = 'function'`, kind `function`): every function serves through
+  `supabase/functions/_shared/serve.ts`, which catches whatever its handler didn't, calls the service-only
+  `report_function_error(function, message, stack)` and answers a plain 500. Only the function's name and the
+  error's name, message and stack are sent; never the request, its body, a person or a household.
+
+The database strips emails, ids, tokens, query strings and long numbers again, keeps one row per distinct error with
+an occurrence count, and refuses new rows past 2,000 or 50 new in an hour. The overview's **Recent errors** card reads
+`admin_recent_errors(limit)`, so an admin sees the newest scrubbed errors, where each happened and when.
+
 ## The audit log
 
 `admin_audit_log` has a select policy for platform admins and no other policy, and no table grant for insert, update or

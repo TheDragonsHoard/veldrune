@@ -27,6 +27,7 @@
   check the caller's own sign-in below (the settings write checks the Host in
   set_flipp_settings, which runs as the caller).
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { flyersFrom, groceryFlyers, itemsFrom, onePerMerchant, type FlippFlyer, type FlippItem } from '../_shared/flippRead.ts';
@@ -248,7 +249,7 @@ async function tellOwner(householdName: string, merchant: string, note: string):
 
 // ---------- Requests ----------
 
-Deno.serve(async (req) => {
+serve('flipp-flyers', async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ error: 'POST only' }, 405);
 

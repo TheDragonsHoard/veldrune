@@ -1,3 +1,4 @@
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { verifyState } from '../_shared/state.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
@@ -46,7 +47,7 @@ async function releasePreviousHost(
     if (connError) throw connError;
 }
 
-Deno.serve(async (req) => {
+serve('google-calendar-callback', async (req) => {
     const url = new URL(req.url);
     const code = url.searchParams.get('code');
     const stateParam = url.searchParams.get('state');

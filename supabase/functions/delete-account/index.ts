@@ -16,6 +16,7 @@
   Uses the service role only for steps 1, 3 and 4. Safe to retry: if a later
   step fails, calling it again finishes the job.
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 
@@ -47,7 +48,7 @@ async function removeFolder(admin: SupabaseClient, bucket: string, prefix: strin
     }
 }
 
-Deno.serve(async (req) => {
+serve('delete-account', async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
 

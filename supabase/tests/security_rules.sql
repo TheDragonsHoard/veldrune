@@ -499,6 +499,14 @@ begin
   perform set_config('request.jwt.claims', '{"role":"postgres"}', true);
   insert into platform_admins (user_id) values ('00000000-0000-4000-8000-00000000000d');
 
+  -- An Edge Function's error, written the way the functions write it
+  set local role service_role;
+  perform report_function_error('demo-function', 'TestError: a demo failure', null);
+  reset role;
+  insert into results (test, passed)
+    select 'The service role can write a function error', count(*) = 1
+      from app_errors where function_name = 'demo-function' and kind = 'function';
+
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   insert into results (test, passed) values ('A Host is not a platform admin', is_platform_admin() = false);
@@ -513,9 +521,13 @@ begin
   insert into results (test, passed)
     select 'A Host reads no growth numbers', count(*) = 0 from admin_growth(30);
   insert into results (test, passed)
+    select 'A Host reads no issue trends', count(*) = 0 from admin_issue_trends(30);
+  insert into results (test, passed)
     select 'A Host reads no table counts', count(*) = 0 from admin_data_used();
   insert into results (test, passed)
     select 'A Host reads no database size', admin_database_size() is null;
+  insert into results (test, passed)
+    select 'A Host reads no error log', count(*) = 0 from admin_recent_errors(10);
   perform touch_last_active();
   insert into results (test, passed)
     select 'A person can mark themselves active', last_active is not null from people where id = ana;
@@ -575,6 +587,11 @@ begin
     select 'A platform admin reads the calendar view', count(*) >= 1 from admin_calendar();
   insert into results (test, passed)
     select 'A platform admin reads the growth numbers', count(*) >= 1 from admin_growth(30);
+  -- Runs the week-bucketed query too, which the overview always asks for on 90 days
+  insert into results (test, passed)
+    select 'A platform admin reads issue trends', count(*) >= 0 from admin_issue_trends(null);
+  insert into results (test, passed)
+    select 'A platform admin reads the error log', count(*) >= 1 from admin_recent_errors(10);
   insert into results (test, passed)
     select 'A platform admin reads every table''s count', count(*) >= 10 from admin_data_used();
   insert into results (test, passed)
@@ -616,6 +633,12 @@ begin
   insert into results (test, passed)
     select 'Nobody signed out can mark activity',
            not has_function_privilege('anon', 'touch_last_active()', 'execute');
+  insert into results (test, passed)
+    select 'Nobody signed in can write a function error',
+           not has_function_privilege('authenticated', 'report_function_error(text, text, text)', 'execute');
+  insert into results (test, passed)
+    select 'Only the functions can write a function error',
+           has_function_privilege('service_role', 'report_function_error(text, text, text)', 'execute');
   reset role;
 
   -- =====================================================================

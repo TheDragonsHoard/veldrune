@@ -20,6 +20,7 @@
     { action: 'choose', householdId, name, fdcId }  save that food for the name;
                                                     fdcId null means "don't count it"
 */
+import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { bestFdcMatch, fdcGrams, fdcNutrition, nameKey, usdaQuery, type FdcFood } from '../_shared/nutritionMath.ts';
@@ -91,7 +92,7 @@ async function save(db: SupabaseClient, householdId: string, personId: string, n
     return row;
 }
 
-Deno.serve(async (req) => {
+serve('nutrition-lookup', async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
     if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
 

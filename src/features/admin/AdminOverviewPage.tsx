@@ -17,6 +17,7 @@ import {
 import { fetchAdminAnalytics, fetchAdminOverview } from './adminApi';
 import {
     RANGES,
+    errorWhere,
     featureRows,
     growthIsEmpty,
     growthRows,
@@ -166,6 +167,33 @@ export function AdminOverviewPage() {
                     </ChartCard>
                 </div>
             )}
+
+            <section className="admin-section">
+                <h2 className="admin-section__title">Recent errors</h2>
+                <p className="muted">
+                    Crashes in the app and errors in the Edge Functions. Emails, ids, tokens and query strings are
+                    stripped before an error is stored; no request body, message or household content is ever sent.
+                </p>
+                {(analytics.data?.errors ?? []).length === 0 ? (
+                    <p className="empty-line">Nothing has failed recently.</p>
+                ) : (
+                    <ul className="admin-list">
+                        {(analytics.data?.errors ?? []).map((row) => (
+                            <li key={`${row.message}-${row.last_seen}`} className="admin-card admin-card--tight">
+                                <div className="admin-card__head">
+                                    <p className="admin-error__message">{row.message}</p>
+                                    <span className="admin-badge">{row.kind}</span>
+                                </div>
+                                <p className="admin-meta muted">
+                                    {errorWhere(row)} · seen {row.occurrences}{' '}
+                                    {row.occurrences === 1 ? 'time' : 'times'} · last{' '}
+                                    {new Date(row.last_seen).toLocaleString()}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
 
             <section className="admin-section">
                 <h2 className="admin-section__title">Recent sign-ups</h2>

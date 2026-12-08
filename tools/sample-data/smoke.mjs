@@ -427,12 +427,14 @@ async function main() {
             await noErrorAlert();
         });
 
-        await step('an admin finds Admin in the header and on the overview; others get no link and a polite no', async () => {
+        await step('an admin finds Admin in the header alone; others get no link and a polite no', async () => {
             await page.goto(`${base}/h/h1`);
             await shown('.today-card');
             const header = page.locator('.app-header').getByRole('link', { name: 'Admin', exact: true });
             if (!(await header.isVisible())) throw new Error('No Admin link in the header for an admin');
-            await page.locator('main').getByRole('link', { name: 'Admin dashboard', exact: true }).click();
+            if ((await page.locator('main').getByRole('link', { name: /^Admin/ }).count()) > 0)
+                throw new Error('The household still links to the admin dashboard outside the header');
+            await header.click();
             await shown('.admin-figure');
 
             // A fresh browser: the app keeps finished queries on the device for the same person,

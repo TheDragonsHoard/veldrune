@@ -2721,6 +2721,7 @@ export type Database = {
       }
       issues: {
         Row: {
+          category: string
           created_at: string
           description: string
           household_id: string
@@ -2733,6 +2734,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          category?: string
           created_at?: string
           description: string
           household_id: string
@@ -2744,6 +2746,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category?: string
           created_at?: string
           description?: string
           household_id?: string
@@ -3889,6 +3892,7 @@ export type Database = {
           display_name: string
           handle: string | null
           id: string
+          last_active: string | null
           user_id: string | null
         }
         ComputedFields: never
@@ -3897,6 +3901,7 @@ export type Database = {
           display_name: string
           handle?: string | null
           id?: string
+          last_active?: string | null
           user_id?: string | null
         }
         Update: {
@@ -3904,6 +3909,7 @@ export type Database = {
           display_name?: string
           handle?: string | null
           id?: string
+          last_active?: string | null
           user_id?: string | null
         }
         Relationships: []
@@ -5876,6 +5882,34 @@ export type Database = {
         Args: { p_household: string; p_reason: string }
         Returns: undefined
       }
+      admin_data_used: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          row_count: number
+          table_name: string
+        }[]
+      }
+      admin_database_size: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_feature_use: {
+        Args: { p_days?: number }
+        Returns: {
+          feature: string
+          households: number
+          label: string
+          records: number
+        }[]
+      }
+      admin_growth: {
+        Args: { p_days?: number }
+        Returns: {
+          active_users: number
+          bucket_start: string
+          new_households: number
+          new_users: number
+          total_households: number
+          total_users: number
+        }[]
+      }
       admin_household_archive: {
         Args: { p_archived: boolean; p_household: string; p_reason: string }
         Returns: undefined
@@ -5942,6 +5976,15 @@ export type Database = {
       admin_issue_set_status: {
         Args: { p_issue: string; p_reason: string; p_status: string }
         Returns: undefined
+      }
+      admin_issue_trends: {
+        Args: { p_days?: number }
+        Returns: {
+          bucket_start: string
+          category: string
+          issues: number
+          status: string
+        }[]
       }
       admin_issues: {
         Args: { p_search?: string; p_status?: string }
@@ -7183,6 +7226,10 @@ export type Database = {
       toggle_reaction: {
         Args: { emoji_input: string; message_id_input: string }
         Returns: boolean
+      }
+      touch_last_active: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       undo_cooking: { Args: { cook_id_input: string }; Returns: undefined }
       undo_home_task: { Args: { log_id_input: string }; Returns: undefined }

@@ -116,6 +116,7 @@ function reported it, and a count for the last 24 hours. Refresh tokens and sync
   a notification for the reporter (kind `issue_reply`), so it reaches their bell and their phone if they turned that
   on; they never read the internal thread.
 - `my_issues()` is what a person sees of their own reports: title, status, dates, household.
+- `my_issue_replies()` (phase 15) is the replies on those reports, and each one's delivery state: *Delivered*, *Sent*, *Email failed* or *In the app only*. The Report a problem page shows them under each report. Internal notes are never returned.
 
 ## Support desk (support_inbox_phase13, Dec 8, 2026)
 
@@ -198,7 +199,7 @@ npx supabase secrets set RESEND_WEBHOOK_SECRET=whsec_...
 npx supabase functions deploy resend-webhook --no-verify-jwt
 ```
 
-Without the secret the function answers 503 and replies stay at **Emailed**.
+Without the secret the function answers 503 and replies stay at **Emailed**. The signature check and the event-to-state mapping live in `_shared/webhookSignature.ts`; `webhookSignature.test.ts` proves them against an HMAC computed independently with `node:crypto` (accepted signature, several signatures, changed body, wrong key, replay older than five minutes, missing headers, and delivered/bounced/opened mapping).
 
 ## Deploying
 
@@ -220,7 +221,7 @@ optionally, `SUPPORT_EMAIL_FROM`. Until `veldruneapp.com` is verified in Resend,
   widths and the axe scan cover them. That is a development convenience only: the real gate is the database's.
 - `people` has no disabled flag: disabling a login sets `auth.users.banned_until` through the Auth admin API and
   leaves the household's data alone.
-- The audit log is shown newest first, searchable, capped at 500 rows per look.
+- The audit log is newest first, searchable, filterable by group (Accounts, Support, Households, Calendar) and paged 50 at a time with **Load older** (`admin_audit_page`, by id).
 - An admin export is metadata and the person's own support thread. It is not a full copy of their private content, by
   design; only the person's own *Download my data* gets everything about them, including email notices and replies.
 - Schedule reset removes queued or checked rows, not pets, routines or price history. It is confirmed and logged.

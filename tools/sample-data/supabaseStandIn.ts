@@ -815,6 +815,36 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             household_name: 'The McDaniel House',
         },
     ],
+    my_issue_replies: () => [
+        {
+            issue_id: 'is1',
+            body: 'Thank you for telling us — we can see what you described and we are looking into it.',
+            created_at: iso(-1),
+            delivery: 'delivered',
+        },
+    ],
+    admin_audit_page: () => [
+        {
+            id: 1,
+            admin_email: 'philip@example.com',
+            action: 'issue.status',
+            target_kind: 'issue',
+            target_id: 'is1',
+            reason: 'Looking into the doubled total',
+            detail: { from: 'open', to: 'in_progress' },
+            created_at: iso(-1),
+        },
+        {
+            id: 0,
+            admin_email: 'philip@example.com',
+            action: 'user.export',
+            target_kind: 'user',
+            target_id: 'u2',
+            reason: 'Sending a copy of the account for the support request',
+            detail: null,
+            created_at: iso(-2),
+        },
+    ],
     report_issue: () => 'is1',
     // Our stores (store_picker_phase73)
     follow_store: () => 's3',

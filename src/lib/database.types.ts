@@ -5943,6 +5943,24 @@ export type Database = {
           target_kind: string
         }[]
       }
+      admin_audit_page: {
+        Args: {
+          p_before?: number
+          p_group?: string
+          p_limit?: number
+          p_search?: string
+        }
+        Returns: {
+          action: string
+          admin_email: string
+          created_at: string
+          detail: Json
+          id: number
+          reason: string
+          target_id: string
+          target_kind: string
+        }[]
+      }
       admin_broadcast: {
         Args: {
           p_body: string
@@ -6683,6 +6701,15 @@ export type Database = {
         }[]
       }
       my_email_notices: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_issue_replies: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          body: string
+          created_at: string
+          delivery: string
+          issue_id: string
+        }[]
+      }
       my_issues: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -1401,6 +1401,30 @@ begin
     select 'Closing the last login in a household deletes the household',
            not exists (select 1 from households where name = 'Outsider household');
 
+  -- ---------- The reporter's replies and the paged audit log (phase 15) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The reporter sees the reply and its delivery', count(*) = 1
+      from my_issue_replies() where issue_id = admin_issue and delivery = 'delivered';
+  insert into results (test, passed)
+    select 'A Host reads no audit page', count(*) = 0 from admin_audit_page(null, null, null, 50);
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Nobody else reads your support replies', count(*) = 0 from my_issue_replies();
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The audit page filters account actions',
+           (select bool_and(action like 'auth.%' or action like 'user.%')
+              from admin_audit_page('accounts', null, null, 100));
+  insert into results (test, passed)
+    select 'The audit page pages older entries',
+           (select count(*) from admin_audit_page(
+                null, null,
+                (select min(id) from (select id from admin_audit_page(null, null, null, 2)) first_page),
+                2)) > 0;
+  reset role;
+
   -- ---------- Signing out never means permission to run or replace ----------
   reset role;
   insert into results (test, passed)

@@ -392,6 +392,35 @@ export async function fetchAdminAnalytics(days: number | null): Promise<AdminAna
     };
 }
 
+export async function fetchAdminAuditPage(
+    group: string,
+    search: string,
+    before: number | null,
+    limit = 50,
+): Promise<AdminAuditRow[]> {
+    const { data, error } = await supabase.rpc('admin_audit_page', {
+        p_group: sqlNull(group),
+        p_search: search.trim() ? search.trim() : sqlNull(undefined),
+        p_before: sqlNull(before),
+        p_limit: limit,
+    });
+    if (error) throw error;
+    return (data ?? []) as AdminAuditRow[];
+}
+
+export interface MyIssueReply {
+    issue_id: string;
+    body: string | null;
+    created_at: string;
+    delivery: 'sent' | 'delivered' | 'failed' | 'skipped' | null;
+}
+
+export async function fetchMyIssueReplies(): Promise<MyIssueReply[]> {
+    const { data, error } = await supabase.rpc('my_issue_replies');
+    if (error) throw error;
+    return (data ?? []) as MyIssueReply[];
+}
+
 export async function fetchAdminAudit(search: string): Promise<AdminAuditRow[]> {
     const { data, error } = await supabase.rpc('admin_audit', {
         p_search: search.trim() ? search.trim() : sqlNull(undefined),

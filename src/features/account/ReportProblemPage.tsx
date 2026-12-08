@@ -3,7 +3,33 @@ import { Alert, Button, FormField, Input, Page, Spinner, Stack } from '../../com
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { useHouseholds } from '../households';
-import { fetchMyIssues, reportIssue } from '../admin/adminApi';
+import { fetchMyIssueReplies, fetchMyIssues, reportIssue, type MyIssueReply } from '../admin/adminApi';
+
+function deliveryLabel(delivery: MyIssueReply['delivery']): string {
+    if (delivery === 'delivered') return 'Delivered';
+    if (delivery === 'sent') return 'Sent';
+    if (delivery === 'failed') return 'Email failed';
+    if (delivery === 'skipped') return 'In the app only';
+    return '';
+}
+
+function ReportReplies({ replies }: { replies: MyIssueReply[] }) {
+    if (replies.length === 0) return null;
+
+    return (
+        <ol className="report-replies">
+            {replies.map((reply, index) => (
+                <li key={`${reply.created_at}-${index}`} className="report-replies__item">
+                    <p className="report-replies__body">{reply.body}</p>
+                    <p className="report-replies__meta muted">
+                        {new Date(reply.created_at).toLocaleString()}
+                        {reply.delivery && <> · {deliveryLabel(reply.delivery)}</>}
+                    </p>
+                </li>
+            ))}
+        </ol>
+    );
+}
 
 /**
  * "Report a problem" (admin_dashboard_phase9, Dec 7, 2026): the person's side of
@@ -14,6 +40,7 @@ import { fetchMyIssues, reportIssue } from '../admin/adminApi';
 export function ReportProblemPage() {
     const { households, loading: loadingHouses } = useHouseholds();
     const issues = useAsyncData(['my-issues'], fetchMyIssues);
+    const replies = useAsyncData(['my-issue-replies'], fetchMyIssueReplies);
 
     const [householdId, setHouseholdId] = useState('');
     const [title, setTitle] = useState('');
@@ -122,13 +149,15 @@ export function ReportProblemPage() {
                 {issues.error && <Alert tone="error">{issues.error}</Alert>}
                 {issues.loading && !issues.data && <Spinner />}
                 {issues.data && issues.data.length === 0 && <p className="muted">You haven&rsquo;t reported anything.</p>}
+                {replies.error && <Alert tone="error">{replies.error}</Alert>}
                 <ul className="admin-list">
                     {(issues.data ?? []).map((issue) => (
-                        <li key={issue.id} className="admin-row">
+                        <li key={issue.id} className="admin-row admin-row--stack">
                             <span className="admin-row__main">{issue.title}</span>
                             <span className="admin-row__meta muted">
                                 {issue.status.replace('_', ' ')} · {new Date(issue.created_at).toLocaleDateString()}
                             </span>
+                            <ReportReplies replies={(replies.data ?? []).filter((r) => r.issue_id === issue.id)} />
                         </li>
                     ))}
                 </ul>

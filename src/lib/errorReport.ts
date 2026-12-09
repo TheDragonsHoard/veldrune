@@ -56,7 +56,13 @@ function isNoise(message: string, stack?: string): boolean {
     return (
         /ResizeObserver loop|Failed to fetch$|NetworkError|Load failed$|The operation was aborted|AbortError/i.test(
             message,
-        ) || /(chrome|moz|safari(-web)?)-extension:\/\//.test(stack ?? '')
+        ) ||
+        // A deploy between a tab loading and its later chunks being fetched leaves
+        // the old hashed file gone (motionFeatures, and the pages AnimatedOutlet
+        // preloads). A reload fixes it, and the route loader already says
+        // "Veldrune was updated", so this is the same stale client, not a bug.
+        /dynamically imported module|Importing a module script failed/i.test(message) ||
+        /(chrome|moz|safari(-web)?)-extension:\/\//.test(stack ?? '')
     );
 }
 

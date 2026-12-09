@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, Page, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -165,11 +165,19 @@ export function HealthJournal({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Page
-            eyebrow="Health"
-            title="Health journal"
-            purpose="What happened, what you want to remember, and the questions to ask at the next visit."
-        >
+        // A section of the Health page, which already carries the h1, as Goals and
+        // the other Health sections are
+        <section className="section" aria-labelledby="journal-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="journal-title">
+                        Health journal
+                    </h2>
+                    <p className="muted">
+                        What happened, what you want to remember, and the questions to ask at the next visit.
+                    </p>
+                </div>
+            </div>
             <Alert tone="info">
                 Only you, the caregivers you choose in Meds, and whoever manages you can see this journal. It is a place
                 to keep track, not medical advice: call your doctor or emergency services when you need help now.
@@ -276,7 +284,7 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                     onSummary={openSummary}
                     onAdded={() => void refreshAppointments(householdId)}
                 />
-            )}
-        </Page>
+                            )}
+        </section>
     );
 }

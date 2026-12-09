@@ -10,7 +10,7 @@ request; the three that need this PC are marked.
 | 2 | Lint | `npm run lint` | zero problems |
 | 3 | Unit tests | `npm test` | every file passes (879 in 65 files on Dec 9, 2026) |
 | 4 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
-| 5 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI (Deno is not installed on this PC) |
+| 5 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI, and here since Dec 9, 2026 (Deno 2.9.9 installed with `npm install -g deno`): all 18 functions check clean |
 | 6 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white |
 | 7 | Smoke test | `npm run check:smoke` (add `-- --build`) | the main paths work and nothing logs an error (29 steps on Dec 9, 2026, including logging a food and then a suggested one, a member logging her own and adding a goal, and the admin Health card's counts) |
 | 8 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (355 on Dec 9, 2026, the health build's included) |
@@ -50,6 +50,8 @@ Options: `-- --near=37172` (the store lookup for one place) and
 | `health-food` | `{ action: 'search', query: 'milk' }` | 200 | 25 USDA foods with 15 values each; the second run came from the 1-hour cache |
 | `health-workouts` | `{ action: 'search', query: 'squat' }` | 200 | 20 exercises; the second run came from the 1-hour cache. Before Dec 8, 2026 this answered **502** *GymFit is not set up yet* while `GYMFIT_API_KEY` was unset, which replaced an earlier misleading *GymFit isn't answering right now* (the key check threw inside the `fetch` catch) |
 | `health-workouts (suggest)` | `{ action: 'suggest', daysPerWeek: 2, minutes: 30 }`, only with `-- --suggest` | 200 | 2 days, 10 exercises, credited to GymFit (Dec 8, 2026, once the key was set) |
+
+The fresh path was exercised on Dec 9, 2026 with `-- --only=store-directory,location-lookup --near=43055`, a place never looked up before, so both answered `cached: false`: `store-directory` 200 in 2.8 s (a live Overpass look) and `location-lookup` 200 in 1.5 s (Zippopotam and the zone map). The 37172 answers above stay cached, as designed.
 
 ### What the probe does not call, and why
 

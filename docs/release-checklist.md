@@ -12,8 +12,8 @@ request; the three that need this PC are marked.
 | 4 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
 | 5 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI (Deno is not installed on this PC) |
 | 6 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white |
-| 7 | Smoke test | `npm run check:smoke` (add `-- --build`) | the main paths work and nothing logs an error (26 steps on Dec 9, 2026, including logging a food and then a suggested one) |
-| 8 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (354 on Dec 9, 2026, the health build's included) |
+| 7 | Smoke test | `npm run check:smoke` (add `-- --build`) | the main paths work and nothing logs an error (29 steps on Dec 9, 2026, including logging a food and then a suggested one, a member logging her own and adding a goal, and the admin Health card's counts) |
+| 8 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (355 on Dec 9, 2026, the health build's included) |
 | 9 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers a real session (below) |
 | 10 | Migrations | `npx supabase migration list --remote` | local and remote agree |
 

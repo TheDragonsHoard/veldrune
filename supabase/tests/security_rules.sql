@@ -1929,6 +1929,15 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'A Host gets no platform health totals', admin_health_counts() = '{}'::jsonb;
+  -- The platform admin does get the totals, with two people keeping health rows,
+  -- and only counts: nothing that names a goal, a food or a person
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin gets health counts, and only counts',
+           (admin_health_counts() ->> 'people_tracking')::int >= 2
+       and (admin_health_counts() ->> 'goals_active')::int >= 1
+       and not (admin_health_counts() ? 'goals')
+       and not (admin_health_counts() ? 'food');
 
   -- Mia's own download carries her health build, and only hers
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);

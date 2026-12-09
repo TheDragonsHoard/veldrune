@@ -817,11 +817,18 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     replace_household_flipp: () => ({ flyers: 2, items: 6 }),
     set_flipp_stores: () => null,
     request_flipp_store: () => null,
-    // The health journal's whose-journal picker: Philip's, and Ana's as his caregiver
-    health_journal_people: () => [
-        { person_id: 'p1', display_name: 'Philip', is_me: true, can_edit: true, morning_nudge: true },
-        { person_id: 'p2', display_name: 'Ana', is_me: false, can_edit: false, morning_nudge: false },
-    ],
+    // The health journal's whose-journal picker: the signed-in person, and whoever
+    // else may open a journal (the Host manages Ana; Ana is Sam's caregiver)
+    health_journal_people: () =>
+        AS_MEMBER
+            ? [
+                  { person_id: 'p2', display_name: 'Ana', is_me: true, can_edit: true, morning_nudge: false },
+                  { person_id: 'p3', display_name: 'Sam', is_me: false, can_edit: false, morning_nudge: false },
+              ]
+            : [
+                  { person_id: 'p1', display_name: 'Philip', is_me: true, can_edit: true, morning_nudge: true },
+                  { person_id: 'p2', display_name: 'Ana', is_me: false, can_edit: true, morning_nudge: false },
+              ],
     set_health_morning_nudge: () => null,
     // The overview's setup guide: half done, so the checks see it
     setup_progress: () => ({ dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false }),
@@ -829,15 +836,21 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // The platform admin dashboard (admin_dashboard_phase9): the sample account is an
     // admin so the pages can be checked; metadata only, as in the real functions.
     is_platform_admin: () => !NOT_ADMIN,
-    // The health build's totals (health_sharing_export_phase81): counts only
-    admin_health_counts: () => ({
-        people_tracking: 2,
-        goals_active: 3,
-        households_with_health: 1,
-        sessions_7d: 4,
-        food_entries_7d: 12,
-        measurements_7d: 2,
-    }),
+    // The health build's totals (health_sharing_export_phase81): counts only.
+    // Counted from the sample rows, so both people's health data shows here
+    // exactly as admin_health_counts() counts it; the sample is one household.
+    admin_health_counts: () => {
+        const lastWeek = day(-6);
+        const inWeek = (row: Row) => String(row.day) >= lastWeek;
+        return {
+            people_tracking: tables.health_settings.length,
+            goals_active: tables.health_goals.filter((goal) => goal.status === 'active').length,
+            households_with_health: 1,
+            sessions_7d: tables.workout_sessions.filter(inWeek).length,
+            food_entries_7d: tables.food_log_entries.filter(inWeek).length,
+            measurements_7d: tables.health_measurements.filter(inWeek).length,
+        };
+    },
     admin_overview: () => [
         {
             accounts: 5,
@@ -1231,8 +1244,10 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     admin_household_archive: () => null,
     admin_calendar_disconnect: () => null,
     admin_calendar_resync: () => null,
-    // Emergency info: a shared card, one kept private, and a child's card with medicines
-    emergency_cards: () => [
+    // Emergency info: a shared card, one kept private, and a child's card with medicines.
+    // A plain Member (Ana) changes only her own card; the Host manages the child's.
+    emergency_cards: () => {
+        const cards = [
         {
             person_id: 'p1',
             display_name: 'Philip',
@@ -1315,7 +1330,9 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             custom_conditions: [],
             medicines: [{ name: 'Cetirizine', dose: '5 mg', instructions: 'One at bedtime', as_needed: false }],
         },
-    ],
+        ];
+        return AS_MEMBER ? cards.map((row) => ({ ...row, can_edit: row.person_id === 'p2' })) : cards;
+    },
     points_balances: () => [
         { person_id: 'p1', display_name: 'Philip', balance: 0, earned_this_week: 0, pending: 0 },
         { person_id: 'p2', display_name: 'Ana', balance: 850, earned_this_week: 200, pending: 0 },

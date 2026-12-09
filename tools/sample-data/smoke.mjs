@@ -283,6 +283,53 @@ async function main() {
             await noErrorAlert();
         });
 
+        await step('a member logs their own food', async () => {
+            // ?as=member signs in as Ana, a plain Member: she still writes her own journal
+            await page.goto(`${base}/h/h1/health?tab=food&as=member`);
+            await shown('.food-section');
+            await page.getByRole('button', { name: 'Log food', exact: true }).first().click();
+            await shown('.dialog');
+            await page.fill('#foodQuery', 'oats');
+            const result = page.locator('.food-result').first();
+            await result.waitFor({ state: 'visible', timeout: SLOW_MS });
+            await result.click();
+            await shown('.food-figures');
+            await page.getByRole('button', { name: /^Add to / }).click();
+            // Sample writes aren't kept, so the proof is that the dialog closed cleanly
+            await page.waitForSelector('.dialog', { state: 'detached', timeout: SLOW_MS });
+            await noErrorAlert();
+        });
+
+        await step('a member adds a goal of their own', async () => {
+            await page.goto(`${base}/h/h1/health?tab=goals&as=member`);
+            await shown('.goal-row');
+            await page.getByRole('button', { name: 'New goal', exact: true }).click();
+            const title = page.locator('#goalTitle');
+            await title.waitFor({ state: 'visible', timeout: SLOW_MS });
+            await title.fill('Walk after lunch');
+            await page.getByRole('button', { name: 'Add this goal', exact: true }).click();
+            await page.waitForSelector('.dialog', { state: 'detached', timeout: SLOW_MS });
+            await noErrorAlert();
+        });
+
+        await step("the admin Health card counts both people's health data", async () => {
+            await page.goto(`${base}/admin`);
+            const section = page
+                .locator('.admin-section')
+                .filter({ has: page.locator('h2.admin-section__title', { hasText: 'Health' }) });
+            const stats = section.locator('.stat');
+            await stats.first().waitFor({ state: 'visible', timeout: SLOW_MS });
+            const read = async (label) =>
+                (await stats.filter({ hasText: label }).first().locator('.stat__value').innerText()).trim();
+            const tracking = await read('Tracking');
+            const foods = await read('Food entries, 7 days');
+            if (tracking !== '2') throw new Error(`Tracking reads ${tracking}, with two people keeping health rows`);
+            if (foods !== '4') throw new Error(`Food entries read ${foods}, with four in the sample's week`);
+            await noErrorAlert();
+            // Back to the household, where the next step's shell links live
+            await page.goto(`${base}/h/h1`);
+        });
+
         await step('Budget still shows the month', async () => {
             await page.getByRole('link', { name: 'Budget', exact: true }).click();
             await shown('.budget-month-nav');

@@ -324,7 +324,7 @@ async function main() {
             const tracking = await read('Tracking');
             const foods = await read('Food entries, 7 days');
             if (tracking !== '2') throw new Error(`Tracking reads ${tracking}, with two people keeping health rows`);
-            if (foods !== '4') throw new Error(`Food entries read ${foods}, with four in the sample's week`);
+            if (foods !== '6') throw new Error(`Food entries read ${foods}, with six in the sample's week`);
             await noErrorAlert();
             // Back to the household, where the next step's shell links live
             await page.goto(`${base}/h/h1`);

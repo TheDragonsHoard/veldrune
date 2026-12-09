@@ -84,6 +84,7 @@ const ALL_PAGES = [
     // Health opens on Today since health_nutrition_journal_phase79; Food is its own view
     ['Health', '/h/h1/health', '.food-section'],
     ['Health food', '/h/h1/health?tab=food', '.food-meal'],
+    ['Health food as a member', '/h/h1/health?tab=food&as=member', '.food-meal'],
     ['Health workouts', '/h/h1/health?tab=workouts', '.routine'],
     ['Health goals', '/h/h1/health?tab=goals', '.goal-row'],
     // The member's side (?as=member signs in as Ana): her own rows and a joined household goal

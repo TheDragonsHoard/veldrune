@@ -331,6 +331,72 @@ const tables: Record<string, Row[]> = {
         },
     ],
     food_log_entries: [
+        // Ana logs her own breakfast and lunch, so a member's Food tab has
+        // something to show and the admin's count covers both people
+        {
+            id: 'fl5',
+            person_id: 'p2',
+            day: day(0),
+            meal: 'breakfast',
+            meal_label: null,
+            source: 'usda',
+            fdc_id: 170903,
+            custom_food_id: null,
+            custom_recipe_id: null,
+            description: 'Greek yogurt, plain',
+            brand: null,
+            amount: 1,
+            unit: 'cup',
+            grams: 245,
+            kcal: 150,
+            protein_g: 17,
+            carbs_g: 8,
+            fat_g: 4,
+            fiber_g: null,
+            sugar_g: 8,
+            sat_fat_g: 2.5,
+            cholesterol_mg: 10,
+            sodium_mg: 80,
+            potassium_mg: 300,
+            calcium_mg: 260,
+            iron_mg: 0.1,
+            vitamin_c_mg: null,
+            vitamin_a_ug: null,
+            vitamin_d_ug: null,
+            logged_at: iso(0, 8, 10),
+        },
+        {
+            id: 'fl6',
+            person_id: 'p2',
+            day: day(0),
+            meal: 'lunch',
+            meal_label: null,
+            source: 'manual',
+            fdc_id: null,
+            custom_food_id: null,
+            custom_recipe_id: null,
+            description: 'Chicken salad',
+            brand: null,
+            amount: 1,
+            unit: 'bowl',
+            grams: null,
+            kcal: 320,
+            protein_g: 28,
+            carbs_g: 9,
+            fat_g: 19,
+            fiber_g: 3,
+            sugar_g: null,
+            sat_fat_g: 3.5,
+            cholesterol_mg: 75,
+            sodium_mg: 540,
+            potassium_mg: null,
+            calcium_mg: null,
+            iron_mg: null,
+            vitamin_c_mg: null,
+            vitamin_a_ug: null,
+            vitamin_d_ug: null,
+            logged_at: iso(0, 12, 40),
+        },
         {
             id: 'fl1',
             person_id: 'p1',
@@ -1499,6 +1565,12 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
                 tables.medication_caregivers.filter((c) => c.caregiver_id === 'p2').map((c) => c.person_id),
             );
             rows = rows.filter((r) => r.person_id === 'p2' || caring.has(String(r.person_id)));
+        }
+        // The food journal is the person's own row-level rule: nobody else's entries
+        // load, not even a Host's
+        if (this.table === 'food_log_entries') {
+            const me = AS_MEMBER ? 'p2' : 'p1';
+            rows = rows.filter((r) => r.person_id === me);
         }
         // can_see_health_goals() is a row-level rule, so the stand-in applies it too:
         // your own goals, and another person's only once they have shared theirs

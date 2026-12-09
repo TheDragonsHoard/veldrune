@@ -1425,6 +1425,36 @@ begin
                 2)) > 0;
   reset role;
 
+  -- ---------- Writing back, the delivery in the download, and audit dates (phase 16) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform reply_to_my_issue(admin_issue, 'The receipt total is in the photo I attached to the report.');
+  insert into results (test, passed)
+    select 'A reporter can write back on their own report', count(*) = 1
+      from my_issue_replies() where issue_id = admin_issue and kind = 'reporter';
+  insert into results (test, passed)
+    select 'The reporter sees both sides of the thread', count(*) >= 2
+      from my_issue_replies() where issue_id = admin_issue;
+  insert into results (test, passed)
+    select 'The download keeps each reply''s delivery',
+           exists (select 1
+                     from jsonb_array_elements(export_my_data()->'support') s,
+                          jsonb_array_elements(s->'messages') m
+                    where m->>'delivery' = 'delivered');
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform reply_to_my_issue(admin_issue, 'Trying to write on someone else''s report.');
+    insert into results (test, passed) values ('Nobody can write on someone else''s report', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody can write on someone else''s report', true);
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The audit date range keeps today and leaves out tomorrow',
+           (select count(*) from admin_audit_page(null, null, null, 100, current_date, current_date)) >= 1
+       and (select count(*) from admin_audit_page(null, null, null, 100, current_date + 1, current_date + 1)) = 0;
+  reset role;
+
   -- ---------- Signing out never means permission to run or replace ----------
   reset role;
   insert into results (test, passed)

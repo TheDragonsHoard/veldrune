@@ -818,11 +818,20 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     my_issue_replies: () => [
         {
             issue_id: 'is1',
+            kind: 'reporter',
+            body: 'It happens after I tick one item off, in the Shopping list.',
+            created_at: iso(-1, 2),
+            delivery: null,
+        },
+        {
+            issue_id: 'is1',
+            kind: 'reply',
             body: 'Thank you for telling us — we can see what you described and we are looking into it.',
             created_at: iso(-1),
             delivery: 'delivered',
         },
     ],
+    reply_to_my_issue: () => 'ie3',
     admin_audit_page: () => [
         {
             id: 1,

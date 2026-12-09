@@ -20,6 +20,8 @@ export function AdminAuditPage() {
     const [params, setParams] = useSearchParams();
     const q = params.get('q') ?? '';
     const group = params.get('group') ?? '';
+    const from = params.get('from') ?? '';
+    const to = params.get('to') ?? '';
 
     function setParam(key: string, value: string) {
         const next = new URLSearchParams(params);
@@ -58,9 +60,27 @@ export function AdminAuditPage() {
                         </button>
                     ))}
                 </div>
+                <FormField label="From" htmlFor="admin-audit-from">
+                    <Input
+                        id="admin-audit-from"
+                        type="date"
+                        value={from}
+                        max={to || undefined}
+                        onChange={(e) => setParam('from', e.target.value)}
+                    />
+                </FormField>
+                <FormField label="To" htmlFor="admin-audit-to">
+                    <Input
+                        id="admin-audit-to"
+                        type="date"
+                        value={to}
+                        min={from || undefined}
+                        onChange={(e) => setParam('to', e.target.value)}
+                    />
+                </FormField>
             </div>
 
-            <AuditList key={`${group}:${q}`} group={group} search={q} />
+            <AuditList key={`${group}:${q}:${from}:${to}`} group={group} search={q} from={from} to={to} />
 
             <p className="muted admin-footnote">
                 The log is append-only: no policy allows an update or a delete, so an entry cannot be changed after
@@ -75,8 +95,10 @@ export function AdminAuditPage() {
  * filter pair, so changing a filter starts again at the newest entry instead of
  * mixing two lists.
  */
-function AuditList({ group, search }: { group: string; search: string }) {
-    const first = useAsyncData(['admin-audit', group, search], () => fetchAdminAuditPage(group, search, null, PAGE));
+function AuditList({ group, search, from, to }: { group: string; search: string; from: string; to: string }) {
+    const first = useAsyncData(['admin-audit', group, search, from, to], () =>
+        fetchAdminAuditPage(group, search, null, PAGE, from, to),
+    );
     const [older, setOlder] = useState<AdminAuditRow[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -90,7 +112,7 @@ function AuditList({ group, search }: { group: string; search: string }) {
         setBusy(true);
         setError(null);
         try {
-            const next = await fetchAdminAuditPage(group, search, last, PAGE);
+            const next = await fetchAdminAuditPage(group, search, last, PAGE, from, to);
             setOlder((current) => [...current, ...next]);
         } catch (err) {
             setError(getErrorMessage(err));

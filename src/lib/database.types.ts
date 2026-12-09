@@ -5946,9 +5946,11 @@ export type Database = {
       admin_audit_page: {
         Args: {
           p_before?: number
+          p_from?: string
           p_group?: string
           p_limit?: number
           p_search?: string
+          p_to?: string
         }
         Returns: {
           action: string
@@ -6708,6 +6710,7 @@ export type Database = {
           created_at: string
           delivery: string
           issue_id: string
+          kind: string
         }[]
       }
       my_issues: {
@@ -6912,6 +6915,10 @@ export type Database = {
       replace_weekly_ad: {
         Args: { household_id_input: string; rows_input: Json }
         Returns: number
+      }
+      reply_to_my_issue: {
+        Args: { p_body: string; p_issue: string }
+        Returns: string
       }
       report_app_error: {
         Args: {

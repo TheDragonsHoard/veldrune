@@ -397,12 +397,16 @@ export async function fetchAdminAuditPage(
     search: string,
     before: number | null,
     limit = 50,
+    from = '',
+    to = '',
 ): Promise<AdminAuditRow[]> {
     const { data, error } = await supabase.rpc('admin_audit_page', {
         p_group: sqlNull(group),
         p_search: search.trim() ? search.trim() : sqlNull(undefined),
-        p_before: sqlNull(before),
+        p_before: sqlNull(before) as unknown as number | undefined,
         p_limit: limit,
+        p_from: sqlNull(from),
+        p_to: sqlNull(to),
     });
     if (error) throw error;
     return (data ?? []) as AdminAuditRow[];
@@ -410,6 +414,7 @@ export async function fetchAdminAuditPage(
 
 export interface MyIssueReply {
     issue_id: string;
+    kind: 'reply' | 'reporter';
     body: string | null;
     created_at: string;
     delivery: 'sent' | 'delivered' | 'failed' | 'skipped' | null;
@@ -419,6 +424,14 @@ export async function fetchMyIssueReplies(): Promise<MyIssueReply[]> {
     const { data, error } = await supabase.rpc('my_issue_replies');
     if (error) throw error;
     return (data ?? []) as MyIssueReply[];
+}
+
+export async function replyToMyIssue(issueId: string, body: string): Promise<void> {
+    const { error } = await supabase.rpc('reply_to_my_issue', {
+        p_issue: issueId,
+        p_body: body.trim(),
+    });
+    if (error) throw error;
 }
 
 export async function fetchAdminAudit(search: string): Promise<AdminAuditRow[]> {

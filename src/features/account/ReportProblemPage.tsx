@@ -3,7 +3,13 @@ import { Alert, Button, FormField, Input, Page, Spinner, Stack } from '../../com
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { useHouseholds } from '../households';
-import { fetchMyIssueReplies, fetchMyIssues, reportIssue, type MyIssueReply } from '../admin/adminApi';
+import {
+    fetchMyIssueReplies,
+    fetchMyIssues,
+    replyToMyIssue,
+    reportIssue,
+    type MyIssueReply,
+} from '../admin/adminApi';
 
 function deliveryLabel(delivery: MyIssueReply['delivery']): string {
     if (delivery === 'delivered') return 'Delivered';
@@ -13,21 +19,83 @@ function deliveryLabel(delivery: MyIssueReply['delivery']): string {
     return '';
 }
 
-function ReportReplies({ replies }: { replies: MyIssueReply[] }) {
-    if (replies.length === 0) return null;
+function ReportThread({
+    issueId,
+    replies,
+    onReplied,
+}: {
+    issueId: string;
+    replies: MyIssueReply[];
+    onReplied: () => Promise<void>;
+}) {
+    const [open, setOpen] = useState(false);
+    const [body, setBody] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    async function send() {
+        if (body.trim().length === 0) return;
+        setBusy(true);
+        setError(null);
+        try {
+            await replyToMyIssue(issueId, body);
+            setBody('');
+            setOpen(false);
+            await onReplied();
+        } catch (err) {
+            setError(getErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
 
     return (
-        <ol className="report-replies">
-            {replies.map((reply, index) => (
-                <li key={`${reply.created_at}-${index}`} className="report-replies__item">
-                    <p className="report-replies__body">{reply.body}</p>
-                    <p className="report-replies__meta muted">
-                        {new Date(reply.created_at).toLocaleString()}
-                        {reply.delivery && <> · {deliveryLabel(reply.delivery)}</>}
-                    </p>
-                </li>
-            ))}
-        </ol>
+        <>
+            {replies.length > 0 && (
+                <ol className="report-replies">
+                    {replies.map((reply, index) => (
+                        <li key={`${reply.created_at}-${index}`} className="report-replies__item">
+                            <p className="report-replies__label muted">
+                                {reply.kind === 'reporter' ? 'You' : 'Veldrune Support'}
+                            </p>
+                            <p className="report-replies__body">{reply.body}</p>
+                            <p className="report-replies__meta muted">
+                                {new Date(reply.created_at).toLocaleString()}
+                                {reply.kind === 'reply' && reply.delivery && <> · {deliveryLabel(reply.delivery)}</>}
+                            </p>
+                        </li>
+                    ))}
+                </ol>
+            )}
+
+            {open ? (
+                <div className="report-reply-form">
+                    <label className="admin-action__field">
+                        <span className="admin-action__label">Add to this report</span>
+                        <textarea
+                            className="input admin-action__body"
+                            rows={3}
+                            maxLength={4000}
+                            value={body}
+                            onChange={(e) => setBody(e.target.value)}
+                        />
+                    </label>
+                    {error && <p className="admin-action__error">{error}</p>}
+                    <div className="admin-action__buttons">
+                        <Button size="sm" loading={busy} disabled={body.trim().length === 0} onClick={() => void send()}>
+                            Send message
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+                            Cancel
+                        </Button>
+                    </div>
+                </div>
+            ) : (
+                <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+                    Reply
+                </Button>
+            )}
+        </>
     );
 }
 
@@ -157,7 +225,14 @@ export function ReportProblemPage() {
                             <span className="admin-row__meta muted">
                                 {issue.status.replace('_', ' ')} · {new Date(issue.created_at).toLocaleDateString()}
                             </span>
-                            <ReportReplies replies={(replies.data ?? []).filter((r) => r.issue_id === issue.id)} />
+                            <ReportThread
+                                issueId={issue.id}
+                                replies={(replies.data ?? []).filter((r) => r.issue_id === issue.id)}
+                                onReplied={async () => {
+                                    await replies.refresh();
+                                    await issues.refresh();
+                                }}
+                            />
                         </li>
                     ))}
                 </ul>

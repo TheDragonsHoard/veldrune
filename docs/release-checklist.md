@@ -38,14 +38,14 @@ Node-only check cannot see it.
 Options: `-- --near=37172` (the store lookup for one place) and
 `-- --only=store-directory,location-lookup`.
 
-### Results, Dec 8, 2026 (household 487d7871, app at localhost:5173)
+### Results, Dec 9, 2026 (household 487d7871, app at localhost:5173)
 
 | Function | Call used | Answer | Note |
 | --- | --- | --- | --- |
 | `store-directory` | `{ householdId }` / `{ householdId, near }` | 200 | 166 stores within 25 miles of 37172; served from the 30-day cache after the first look |
 | `location-lookup` | `{ householdId, zip: '37172' }` | 200 | kept for a year in `zip_lookups` |
 | `find-deals` | `{ action: 'status' }` | 200 | `kroger: true` (the Kroger keys are set) |
-| `flipp-flyers` | `{ action: 'status', householdId }` | 200 | flyers off for this household |
+| `flipp-flyers` | `{ action: 'status', householdId }` | 200 | flyers are on for this household |
 | `nutrition-lookup` | `{ action: 'search', query: 'milk' }` | 200 | 10 USDA matches |
 | `health-food` | `{ action: 'search', query: 'milk' }` | 200 | 25 USDA foods with 15 values each; the second run came from the 1-hour cache |
 | `health-workouts` | `{ action: 'search', query: 'squat' }` | 200 | 20 exercises; the second run came from the 1-hour cache. Before Dec 8, 2026 this answered **502** *GymFit is not set up yet* while `GYMFIT_API_KEY` was unset, which replaced an earlier misleading *GymFit isn't answering right now* (the key check threw inside the `fetch` catch) |

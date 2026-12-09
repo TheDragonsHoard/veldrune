@@ -65,7 +65,7 @@ export function TodaySection() {
             {error && <Alert tone="error">{error}</Alert>}
 
             {targetsAllowed ? (
-                <StatStrip>
+                <StatStrip className="food-today__stats">
                     <Stat label="Calories" value={formatValue('kcal', totals.totals.kcal)} hint={settings?.targets.calories ? `of ${formatValue('kcal', settings.targets.calories)}` : 'no target set'} />
                     <Stat label="Protein" value={formatValue('protein', totals.totals.protein)} hint={settings?.targets.proteinG ? `of ${formatValue('protein', settings.targets.proteinG)}` : 'no target set'} />
                     <Stat label="Carbs" value={formatValue('carbs', totals.totals.carbs)} hint={settings?.targets.carbsG ? `of ${formatValue('carbs', settings.targets.carbsG)}` : 'no target set'} />

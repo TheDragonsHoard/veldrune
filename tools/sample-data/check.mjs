@@ -86,6 +86,10 @@ const ALL_PAGES = [
     ['Health food', '/h/h1/health?tab=food', '.food-meal'],
     ['Health workouts', '/h/h1/health?tab=workouts', '.routine'],
     ['Health goals', '/h/h1/health?tab=goals', '.goal-row'],
+    // The member's side (?as=member signs in as Ana): her own rows and a joined household goal
+    ['Health as a member', '/h/h1/health?as=member', '.food-section'],
+    ['Health goals as a member', '/h/h1/health?tab=goals&as=member', '.goal-row'],
+    ['Health workouts as a member', '/h/h1/health?tab=workouts&as=member', '.fitness-section'],
     ['Health medicines', '/h/h1/health?tab=meds&meds=list', '.ledger-row'],
     ['Health caregivers', '/h/h1/health?tab=meds&meds=care', '.ledger-row'],
     ['Health journal', '/h/h1/health?tab=journal', '#journal-new'],

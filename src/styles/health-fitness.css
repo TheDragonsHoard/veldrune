@@ -530,6 +530,12 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+    /* Four figures pair up, rather than three and a lonely fourth */
+    .food-today__stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .food-entry__body {
         min-width: 0;
         flex-basis: 100%;

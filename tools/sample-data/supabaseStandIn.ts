@@ -67,7 +67,19 @@ const NOT_ADMIN = new URLSearchParams(window.location.search).get('notadmin') ==
  * shopping and Manage checks use it for the no-ZIP state.
  */
 const NO_LOCATION = new URLSearchParams(window.location.search).get('nohome') === '1';
-const person = UNCONFIRMED ? { ...USER, email_confirmed_at: null } : USER;
+/**
+ * ?as=member answers as Ana, a plain Member of the household: her own Health
+ * rows, no manager controls, and a goal of her own plus the household's. It is
+ * how the member's side of the Health page is walked without a second sign-in.
+ */
+const AS_MEMBER = new URLSearchParams(window.location.search).get('as') === 'member';
+const MEMBER_USER = {
+    id: 'u2',
+    email: 'ana@example.com',
+    user_metadata: { full_name: 'Ana' },
+    email_confirmed_at: '2026-01-01T00:00:00Z',
+};
+const person = UNCONFIRMED ? { ...USER, email_confirmed_at: null } : AS_MEMBER ? MEMBER_USER : USER;
 const H = 'h1';
 // Columns from messaging_plus_phase42 that most sample messages leave empty
 const NO_EXTRAS = { reply_to_id: null, pinned_at: null, pinned_by: null, reactions: {}, shared_kind: null, shared_id: null, shared_household_id: null, shared_title: null, shared_detail: null };
@@ -298,6 +310,24 @@ const tables: Record<string, Row[]> = {
             targets_source: 'manual',
             created_at: iso(-2),
             updated_at: iso(-2),
+        },
+        // Ana, who shares the one goal she keeps and sets no targets of her own
+        {
+            person_id: 'p2',
+            unit_system: 'imperial',
+            share_goals: true,
+            targets_hidden: false,
+            disclaimer_ack_at: iso(-9),
+            target_calories: null,
+            target_protein_g: null,
+            target_carbs_g: null,
+            target_fat_g: null,
+            target_fiber_g: null,
+            target_sodium_mg: null,
+            target_water_ml: null,
+            targets_source: null,
+            created_at: iso(-9),
+            updated_at: iso(-9),
         },
     ],
     food_log_entries: [
@@ -1306,10 +1336,10 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { person_id: 'p2', can_edit: false, has_login: true },
         { person_id: 'p3', can_edit: true, has_login: false },
     ],
-    my_permissions: () => ['manage_household', 'manage_members', 'manage_roles', 'manage_calendar', 'manage_content'],
+    my_permissions: () => AS_MEMBER ? [] : ['manage_household', 'manage_members', 'manage_roles', 'manage_calendar', 'manage_content'],
     list_household_members: () => [
-        { membership_id: 'mb1', person_id: 'p1', display_name: 'Philip', role_id: 'ro1', role_name: 'Host', is_self: true },
-        { membership_id: 'mb2', person_id: 'p2', display_name: 'Ana', role_id: 'ro2', role_name: 'Manager', is_self: false },
+        { membership_id: 'mb1', person_id: 'p1', display_name: 'Philip', role_id: 'ro1', role_name: 'Host', is_self: !AS_MEMBER },
+        { membership_id: 'mb2', person_id: 'p2', display_name: 'Ana', role_id: AS_MEMBER ? 'ro3' : 'ro2', role_name: AS_MEMBER ? 'Member' : 'Manager', is_self: AS_MEMBER },
         { membership_id: 'mb3', person_id: 'p3', display_name: 'Sam', role_id: 'ro3', role_name: 'Member', is_self: false },
     ],
     my_pending_invitations: () => [],
@@ -1437,6 +1467,13 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
             return { data: this.mode === 'many' ? [row] : row, error: null };
         }
         let rows = (tables[this.table] ?? []).filter((r) => this.filters.every((f) => f(r)));
+        // can_see_health_goals() is a row-level rule, so the stand-in applies it too:
+        // your own goals, and another person's only once they have shared theirs
+        if (this.table === 'health_goals') {
+            const me = AS_MEMBER ? 'p2' : 'p1';
+            const shared = new Set(tables.health_settings.filter((s) => s.share_goals === true).map((s) => s.person_id));
+            rows = rows.filter((r) => r.person_id === me || shared.has(String(r.person_id)));
+        }
         for (const s of [...this.sorts].reverse()) {
             rows = [...rows].sort((a, b) => {
                 const x = String(a[s.column] ?? '');

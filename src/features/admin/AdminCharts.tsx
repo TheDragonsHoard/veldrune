@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
     Bar,
     BarChart,
@@ -22,6 +22,28 @@ import { formatCount, formatBytes, type GrowthRow, type IssueBucket } from './ad
 */
 
 const axisTick = { fill: 'var(--color-text-muted)', fontSize: 12 } as const;
+
+/*
+  A phone cannot give a chart four hundred pixels, and squeezing one into what
+  it has is what makes the labels crowd. Below the phone width each chart takes
+  a shorter, wider shape and a narrower label column, so the plot keeps its
+  room; the table behind every chart is untouched.
+*/
+const narrowQuery = '(max-width: 600px)';
+
+function subscribeNarrow(onChange: () => void) {
+    const query = window.matchMedia(narrowQuery);
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+}
+
+function useNarrowChart() {
+    return useSyncExternalStore(
+        subscribeNarrow,
+        () => window.matchMedia(narrowQuery).matches,
+        () => false,
+    );
+}
 const axisLine = { stroke: 'var(--color-line)' } as const;
 
 const tooltipStyle = {
@@ -80,11 +102,19 @@ function ChartCard({ title, note, table, empty = false, emptyText, wide = false,
 
 /** Cumulative accounts and households, new households, and the people active each bucket. */
 export function GrowthChart({ rows }: { rows: GrowthRow[] }) {
+    const narrow = useNarrowChart();
+
     return (
-        <ResponsiveContainer width="100%" height={290}>
-            <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: -12 }} accessibilityLayer>
+        <ResponsiveContainer width="100%" height={narrow ? 230 : 290}>
+            <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: narrow ? -6 : -12 }} accessibilityLayer>
                 <CartesianGrid stroke="var(--color-line)" vertical={false} />
-                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={axisLine} minTickGap={16} />
+                <XAxis
+                    dataKey="label"
+                    tick={axisTick}
+                    tickLine={false}
+                    axisLine={axisLine}
+                    minTickGap={narrow ? 28 : 16}
+                />
                 <YAxis
                     yAxisId="totals"
                     tick={axisTick}
@@ -92,7 +122,7 @@ export function GrowthChart({ rows }: { rows: GrowthRow[] }) {
                     axisLine={false}
                     allowDecimals={false}
                     domain={[0, 'auto']}
-                    width={40}
+                    width={narrow ? 30 : 40}
                 />
                 <YAxis
                     yAxisId="weekly"
@@ -102,10 +132,15 @@ export function GrowthChart({ rows }: { rows: GrowthRow[] }) {
                     axisLine={false}
                     allowDecimals={false}
                     domain={[0, 'auto']}
-                    width={36}
+                    width={narrow ? 26 : 36}
                 />
                 <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
-                <Legend wrapperStyle={legendStyle} />
+                {/* Above the plot on a phone, where the legend would otherwise take a third of the height */}
+                <Legend
+                    wrapperStyle={legendStyle}
+                    verticalAlign={narrow ? 'top' : 'bottom'}
+                    align={narrow ? 'left' : 'center'}
+                />
                 <Bar
                     yAxisId="weekly"
                     dataKey="newHouseholds"
@@ -159,8 +194,10 @@ export function FeatureChart({
     rows: { label: string; records: number; households: number }[];
     metric: 'records' | 'households';
 }) {
+    const narrow = useNarrowChart();
+
     return (
-        <ResponsiveContainer width="100%" height={Math.max(240, rows.length * 34)}>
+        <ResponsiveContainer width="100%" height={Math.max(240, rows.length * (narrow ? 30 : 34))}>
             <BarChart
                 data={rows}
                 layout="vertical"
@@ -175,7 +212,7 @@ export function FeatureChart({
                     tick={axisTick}
                     tickLine={false}
                     axisLine={false}
-                    width={132}
+                    width={narrow ? 104 : 132}
                 />
                 <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
                 <Bar
@@ -192,11 +229,19 @@ export function FeatureChart({
 
 /** Support reports per bucket, stacked by status. */
 export function IssueStatusChart({ buckets }: { buckets: IssueBucket[] }) {
+    const narrow = useNarrowChart();
+
     return (
-        <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={buckets} margin={{ top: 8, right: 4, bottom: 0, left: -16 }} accessibilityLayer>
+        <ResponsiveContainer width="100%" height={narrow ? 220 : 260}>
+            <BarChart data={buckets} margin={{ top: 8, right: 4, bottom: 0, left: narrow ? -10 : -16 }} accessibilityLayer>
                 <CartesianGrid stroke="var(--color-line)" vertical={false} />
-                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={axisLine} minTickGap={12} />
+                <XAxis
+                    dataKey="label"
+                    tick={axisTick}
+                    tickLine={false}
+                    axisLine={axisLine}
+                    minTickGap={narrow ? 24 : 12}
+                />
                 <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={36} />
                 <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
                 <Legend wrapperStyle={legendStyle} />
@@ -210,12 +255,21 @@ export function IssueStatusChart({ buckets }: { buckets: IssueBucket[] }) {
 
 /** Support reports per category in the chosen window. */
 export function IssueCategoryChart({ rows }: { rows: { label: string; issues: number }[] }) {
+    const narrow = useNarrowChart();
+
     return (
-        <ResponsiveContainer width="100%" height={Math.max(200, rows.length * 44)}>
+        <ResponsiveContainer width="100%" height={Math.max(200, rows.length * (narrow ? 38 : 44))}>
             <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }} accessibilityLayer>
                 <CartesianGrid stroke="var(--color-line)" horizontal={false} />
                 <XAxis type="number" tick={axisTick} tickLine={false} axisLine={axisLine} allowDecimals={false} />
-                <YAxis type="category" dataKey="label" tick={axisTick} tickLine={false} axisLine={false} width={150} />
+                <YAxis
+                    type="category"
+                    dataKey="label"
+                    tick={axisTick}
+                    tickLine={false}
+                    axisLine={false}
+                    width={narrow ? 108 : 150}
+                />
                 <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
                 <Bar dataKey="issues" name="Reports" fill="var(--chart-1)" barSize={12} radius={[0, 3, 3, 0]} />
             </BarChart>

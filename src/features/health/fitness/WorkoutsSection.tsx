@@ -12,7 +12,7 @@ import {
 } from '../../../components/ui';
 import { ChevronDownIcon } from '../../../components/icons';
 import { getErrorMessage } from '../../../lib/auth';
-import { localDay } from '../../../lib/dates';
+import { formatMonthDay, localDay } from '../../../lib/dates';
 import { throwFunctionError } from '../../../lib/functionError';
 import { supabase } from '../../../lib/supabase';
 import {
@@ -237,7 +237,7 @@ function SessionRow({ session }: { session: Session }) {
             <div>
                 <p className="session__name">{session.name}</p>
                 <p className="muted session__meta">
-                    {session.day} · {formatMinutes(session.minutes)}
+                    {formatMonthDay(session.day)} · {formatMinutes(session.minutes)}
                     {volume > 0 ? ` · ${formatVolume(volume)}` : ''}
                     {session.felt ? ` · ${FELT_LABELS[session.felt]}` : ''}
                 </p>

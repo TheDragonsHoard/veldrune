@@ -103,6 +103,7 @@ export function MeasurementsPanel() {
             {measurements.length > 0 && (
                 <Ledger
                     caption="Your measurements"
+                    className="measurements-table"
                     columns={[
                         { key: 'day', label: 'Day' },
                         { key: 'weight', label: 'Weight', numeric: true },
@@ -115,10 +116,18 @@ export function MeasurementsPanel() {
                     {measurements.map((row) => (
                         <tr key={row.id}>
                             <th scope="row">{formatMonthDayYear(row.day)}</th>
-                            <td className="ledger__num">{formatWeight(row.weightKg, units)}</td>
-                            <td className="ledger__num">{row.waistCm === null ? '—' : `${row.waistCm} cm`}</td>
-                            <td className="ledger__num">{row.bodyFatPct === null ? '—' : `${row.bodyFatPct}%`}</td>
-                            <td className="ledger__num">{row.restingHr === null ? '—' : row.restingHr}</td>
+                            <td className="ledger__num" data-label="Weight">
+                                {formatWeight(row.weightKg, units)}
+                            </td>
+                            <td className="ledger__num" data-label="Waist">
+                                {row.waistCm === null ? '—' : `${row.waistCm} cm`}
+                            </td>
+                            <td className="ledger__num" data-label="Body fat">
+                                {row.bodyFatPct === null ? '—' : `${row.bodyFatPct}%`}
+                            </td>
+                            <td className="ledger__num" data-label="Resting HR">
+                                {row.restingHr === null ? '—' : row.restingHr}
+                            </td>
                             <td>
                                 <Button variant="ghost" size="sm" onClick={() => void remove(row.id)}>
                                     Delete

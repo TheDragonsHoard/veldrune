@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Page, Row, RowList, Spinner, Tabs, useConfirm, type TabItem } from '../../components/ui';
+import { Alert, Button, Row, RowList, Spinner, Tabs, useConfirm, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDay } from '../../lib/dates';
 import { describeSchedule, doseState, formatMoment } from './medMath';
@@ -63,11 +63,20 @@ function MedsView({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Page
-            eyebrow="Health"
-            title="Medicines"
-            purpose="What each person takes, who marks the doses, and who gets the reminders."
-        >
+        // A section of the Health page, not a page of its own: Health already
+        // carries the h1, as it does above Goals, Food and Workouts.
+        <section className="fitness-section" aria-labelledby="meds-title">
+            <div className="fitness-head">
+                <div>
+                    <h2 id="meds-title" className="fitness-head__title">
+                        Medicines
+                    </h2>
+                    <p className="muted">
+                        What each person takes, who marks the doses, and who gets the reminders.
+                    </p>
+                </div>
+            </div>
+
             {data.error && <Alert tone="error">{data.error}</Alert>}
             <Tabs label="Medicine sections" items={TABS} value={tab} onChange={selectTab}>
                 {tab === 'today' ? (
@@ -78,7 +87,7 @@ function MedsView({ householdId }: { householdId: string }) {
                     <CareTab householdId={householdId} people={data.people} caregivers={data.caregivers} />
                 )}
             </Tabs>
-        </Page>
+        </section>
     );
 }
 

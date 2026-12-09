@@ -1338,16 +1338,24 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { person_id: 'p2', display_name: 'Ana', balance: 850, earned_this_week: 200, pending: 0 },
         { person_id: 'p3', display_name: 'Sam', balance: 650, earned_this_week: 150, pending: 300 },
     ],
-    medication_people: () => [
-        { person_id: 'p1', display_name: 'Philip', has_login: true, can_see: true, can_choose_caregivers: true },
-        { person_id: 'p2', display_name: 'Ana', has_login: true, can_see: false, can_choose_caregivers: false },
-        { person_id: 'p3', display_name: 'Sam', has_login: false, can_see: true, can_choose_caregivers: true },
-    ],
-    medication_day: () => [
-        { medication_id: 'md1', due_at: iso(0, 8), scheduled: true, status: 'taken', logged_at: iso(0, 8, 5), logged_by: 'p1', name: 'Lisinopril', dose: '10 mg', person_id: 'p1', person_name: 'Philip' },
-        { medication_id: 'md2', due_at: iso(0, 8), scheduled: true, status: null, logged_at: null, logged_by: null, name: 'Amoxicillin', dose: '5 ml', person_id: 'p3', person_name: 'Sam' },
-        { medication_id: 'md2', due_at: iso(0, 20), scheduled: true, status: null, logged_at: null, logged_by: null, name: 'Amoxicillin', dose: '5 ml', person_id: 'p3', person_name: 'Sam' },
-    ],
+    medication_people: () =>
+        AS_MEMBER
+            ? [
+                  { person_id: 'p1', display_name: 'Philip', has_login: true, can_see: false, can_choose_caregivers: false },
+                  { person_id: 'p2', display_name: 'Ana', has_login: true, can_see: true, can_choose_caregivers: true },
+                  { person_id: 'p3', display_name: 'Sam', has_login: false, can_see: true, can_choose_caregivers: false },
+              ]
+            : [
+                  { person_id: 'p1', display_name: 'Philip', has_login: true, can_see: true, can_choose_caregivers: true },
+                  { person_id: 'p2', display_name: 'Ana', has_login: true, can_see: false, can_choose_caregivers: false },
+                  { person_id: 'p3', display_name: 'Sam', has_login: false, can_see: true, can_choose_caregivers: true },
+              ],
+    medication_day: () =>
+        [
+            { medication_id: 'md1', due_at: iso(0, 8), scheduled: true, status: 'taken', logged_at: iso(0, 8, 5), logged_by: 'p1', name: 'Lisinopril', dose: '10 mg', person_id: 'p1', person_name: 'Philip' },
+            { medication_id: 'md2', due_at: iso(0, 8), scheduled: true, status: null, logged_at: null, logged_by: null, name: 'Amoxicillin', dose: '5 ml', person_id: 'p3', person_name: 'Sam' },
+            { medication_id: 'md2', due_at: iso(0, 20), scheduled: true, status: null, logged_at: null, logged_by: null, name: 'Amoxicillin', dose: '5 ml', person_id: 'p3', person_name: 'Sam' },
+        ].filter((row) => !AS_MEMBER || row.person_id === 'p3'),
     editable_profiles: () => [
         { person_id: 'p1', can_edit: true, has_login: true },
         { person_id: 'p2', can_edit: false, has_login: true },
@@ -1484,6 +1492,14 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
             return { data: this.mode === 'many' ? [row] : row, error: null };
         }
         let rows = (tables[this.table] ?? []).filter((r) => this.filters.every((f) => f(r)));
+        // can_see_meds() is a row-level rule too: your own medicines, and those of
+        // someone who chose you as their caregiver. Ana is Sam's, and none are hers.
+        if (this.table === 'medications' && AS_MEMBER) {
+            const caring = new Set(
+                tables.medication_caregivers.filter((c) => c.caregiver_id === 'p2').map((c) => c.person_id),
+            );
+            rows = rows.filter((r) => r.person_id === 'p2' || caring.has(String(r.person_id)));
+        }
         // can_see_health_goals() is a row-level rule, so the stand-in applies it too:
         // your own goals, and another person's only once they have shared theirs
         if (this.table === 'health_goals') {

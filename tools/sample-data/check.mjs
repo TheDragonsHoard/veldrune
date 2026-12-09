@@ -97,6 +97,8 @@ const ALL_PAGES = [
     ['Health emergency', '/h/h1/health?tab=emergency', '.emergency-card'],
     ['Health journal as a member', '/h/h1/health?tab=journal&as=member', '#journal-new'],
     ['Health emergency as a member', '/h/h1/health?tab=emergency&as=member', '.emergency-card'],
+    ['Health meds as a member', '/h/h1/health?tab=meds&as=member', '.ledger-row'],
+    ['Health meds list as a member', '/h/h1/health?tab=meds&meds=list&as=member', '.ledger-row'],
     ['Meds (old link)', '/h/h1/meds', '.ledger-row'],
     ['Messages', '/messages/cv1', '.bubble'],
     ['Budget', '/h/h1/budget', '.budget-month-nav'],

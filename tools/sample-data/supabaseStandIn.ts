@@ -652,19 +652,37 @@ const tables: Record<string, Row[]> = {
             created_at: iso(-12),
             updated_at: iso(-12),
         },
+        // Ana's own routine, so the member's page (?as=member) has her week and not Sam's
+        {
+            id: 'wr2',
+            person_id: 'p2',
+            name: 'Two mornings a week',
+            goal_kind: 'build_strength',
+            days_per_week: 2,
+            minutes: 30,
+            experience: 'beginner',
+            equipment: [],
+            source: 'manual',
+            created_at: iso(-6),
+            updated_at: iso(-6),
+        },
     ],
     workout_routine_items: [
         { id: 'wri1', routine_id: 'wr1', day_index: 0, position: 0, exercise_id: 'goblet-squat', exercise_name: 'Goblet squat', sets: 3, reps: 8, rest_seconds: 90, minutes: null, notes: null },
         { id: 'wri2', routine_id: 'wr1', day_index: 0, position: 1, exercise_id: 'bench-press', exercise_name: 'Dumbbell bench press', sets: 3, reps: 8, rest_seconds: 90, minutes: null, notes: null },
         { id: 'wri3', routine_id: 'wr1', day_index: 1, position: 0, exercise_id: 'row', exercise_name: 'Bent-over row', sets: 3, reps: 8, rest_seconds: 90, minutes: null, notes: null },
+        { id: 'wri4', routine_id: 'wr2', day_index: 0, position: 0, exercise_id: 'bodyweight-squat', exercise_name: 'Bodyweight squat', sets: 3, reps: 12, rest_seconds: 60, minutes: null, notes: null },
+        { id: 'wri5', routine_id: 'wr2', day_index: 1, position: 0, exercise_id: 'walk', exercise_name: 'Brisk walk', sets: null, reps: null, rest_seconds: null, minutes: 20, notes: null },
     ],
     workout_sessions: [
         { id: 'ws1', person_id: 'p1', day: day(-1), name: 'Suggested week — day 1', minutes: 45, felt: 'good', notes: null, routine_id: 'wr1', created_at: iso(-1, 18) },
         { id: 'ws2', person_id: 'p1', day: day(-4), name: 'Walk and stretch', minutes: 30, felt: 'easy', notes: null, routine_id: null, created_at: iso(-4, 7) },
+        { id: 'ws3', person_id: 'p2', day: day(-2), name: 'Two mornings a week — day 1', minutes: 30, felt: 'good', notes: null, routine_id: 'wr2', created_at: iso(-2, 7) },
     ],
     workout_sets: [
         { id: 'wst1', session_id: 'ws1', position: 0, exercise_id: 'goblet-squat', exercise_name: 'Goblet squat', sets: 3, reps: 8, weight_kg: 20, duration_seconds: null, distance_m: null },
         { id: 'wst2', session_id: 'ws1', position: 1, exercise_id: 'bench-press', exercise_name: 'Dumbbell bench press', sets: 3, reps: 8, weight_kg: 16, duration_seconds: null, distance_m: null },
+        { id: 'wst3', session_id: 'ws3', position: 0, exercise_id: 'bodyweight-squat', exercise_name: 'Bodyweight squat', sets: 3, reps: 12, weight_kg: null, duration_seconds: null, distance_m: null },
     ],
     garden_settings: NO_LOCATION ? [] : [{ household_id: H, zip: '37203', place_label: '37203, Nashville, Tennessee', radius_miles: 25, zone: '7a', lat: 36.15, lon: -86.79, last_frost: '04-13', first_frost: '10-25', frost_estimated: true, updated_at: iso(-10) }],
     garden_crops: ['tomato', 'pepper', 'lettuce', 'garlic', 'onion', 'kale', 'green-beans'].map((crop_key) => ({ household_id: H, crop_key, added_by: 'p1', created_at: iso(-10) })),
@@ -1578,6 +1596,11 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
             const me = AS_MEMBER ? 'p2' : 'p1';
             const shared = new Set(tables.health_settings.filter((s) => s.share_goals === true).map((s) => s.person_id));
             rows = rows.filter((r) => r.person_id === me || shared.has(String(r.person_id)));
+        }
+        // A routine or a workout is the person's own: only theirs load (?as=member is Ana)
+        if (this.table === 'workout_routines' || this.table === 'workout_sessions') {
+            const me = AS_MEMBER ? 'p2' : 'p1';
+            rows = rows.filter((r) => r.person_id === me);
         }
         for (const s of [...this.sorts].reverse()) {
             rows = [...rows].sort((a, b) => {

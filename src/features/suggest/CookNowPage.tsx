@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Page, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { queryClient } from '../../lib/queryClient';
 import { HouseholdShell } from '../households/HouseholdShell';
@@ -87,92 +87,89 @@ function CookNow({ householdId }: { householdId: string }) {
     const close = now?.filter((s) => s.missing.length > 0) ?? [];
 
     return (
-        <Card elevated>
-            <Stack gap="lg">
-                <header className="page-heading">
-                    <p className="eyebrow">Kitchen</p>
-                    <h1>What can I make?</h1>
-                    <p className="muted">
-                        Recipes from your book and the recipe library, checked against the pantry and what's ready in the garden,
-                        for everyone in the household. Salt, pepper and oil are taken as given. Amounts aren't compared here; each
-                        recipe page shows exactly what's short.
-                    </p>
-                </header>
+        <Page
+            eyebrow="Kitchen"
+            title="What can I make?"
+            purpose="Recipes from your book and the recipe library, checked against the pantry and the garden."
+        >
+            <p className="section__note">
+                For everyone in the household. Salt, pepper and oil are taken as given. Amounts aren't compared here; each
+                recipe page shows exactly what's short.
+            </p>
 
-                <div className="cook-now__filters">
-                    <div className="cook-now__filter" role="group" aria-label="Meal">
-                        <span className="cook-now__filter-label">Meal</span>
-                        {MEALS.map((m) => (
-                            <Button
-                                key={m.key}
-                                size="sm"
-                                variant={(meal ?? 'any') === m.key ? 'primary' : 'ghost'}
-                                aria-pressed={(meal ?? 'any') === m.key}
-                                onClick={() => setParam('meal', m.key === 'any' ? null : m.key)}
-                            >
-                                {m.label}
-                            </Button>
-                        ))}
-                    </div>
-                    <div className="cook-now__filter" role="group" aria-label="Missing at most">
-                        <span className="cook-now__filter-label">Missing at most</span>
-                        {SHORT.map((n) => (
-                            <Button
-                                key={n}
-                                size="sm"
-                                variant={short === n ? 'primary' : 'ghost'}
-                                aria-pressed={short === n}
-                                onClick={() => setParam('short', n === 2 ? null : String(n))}
-                            >
-                                {n === 0 ? 'Nothing' : String(n)}
-                            </Button>
-                        ))}
-                    </div>
+            <div className="cook-now__filters">
+                <div className="cook-now__filter" role="group" aria-label="Meal">
+                    <span className="cook-now__filter-label">Meal</span>
+                    {MEALS.map((m) => (
+                        <Button
+                            key={m.key}
+                            size="sm"
+                            variant={(meal ?? 'any') === m.key ? 'primary' : 'ghost'}
+                            aria-pressed={(meal ?? 'any') === m.key}
+                            onClick={() => setParam('meal', m.key === 'any' ? null : m.key)}
+                        >
+                            {m.label}
+                        </Button>
+                    ))}
                 </div>
+                <div className="cook-now__filter" role="group" aria-label="Missing at most">
+                    <span className="cook-now__filter-label">Missing at most</span>
+                    {SHORT.map((n) => (
+                        <Button
+                            key={n}
+                            size="sm"
+                            variant={short === n ? 'primary' : 'ghost'}
+                            aria-pressed={short === n}
+                            onClick={() => setParam('short', n === 2 ? null : String(n))}
+                        >
+                            {n === 0 ? 'Nothing' : String(n)}
+                        </Button>
+                    ))}
+                </div>
+            </div>
 
-                {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+            {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
-                {!pantry.loading && inStock === 0 ? (
-                    <Alert tone="info">
-                        Nothing is in the pantry in Veldrune yet, so every recipe is missing something.{' '}
-                        <Link className="link" to={`/h/${householdId}/kitchen?tab=pantry`}>
-                            Add what you have
-                        </Link>{' '}
-                        (scanning barcodes or a receipt is quickest) and this fills in.
-                    </Alert>
-                ) : null}
+            {!pantry.loading && inStock === 0 ? (
+                <Alert tone="info">
+                    Nothing is in the pantry in Veldrune yet, so every recipe is missing something.{' '}
+                    <Link className="link" to={`/h/${householdId}/kitchen?tab=pantry`}>
+                        Add what you have
+                    </Link>{' '}
+                    (scanning barcodes or a receipt is quickest) and this fills in.
+                </Alert>
+            ) : null}
 
-                {!now ? (
-                    <div className="center">
-                        <Spinner size="lg" />
-                    </div>
-                ) : (
-                    <>
-                        <section className="cook-now__section" aria-labelledby="cook-ready">
-                            <h3 id="cook-ready" className="chore-group__label">
-                                Ready to make ({ready.length})
+            {!now ? (
+                <div className="center">
+                    <Spinner size="lg" />
+                </div>
+            ) : (
+                <>
+                    <section className="cook-now__section" aria-labelledby="cook-ready">
+                        <h3 id="cook-ready" className="chore-group__label">
+                            Ready to make ({ready.length})
+                        </h3>
+                        {ready.length > 0 ? (
+                            <SuggestionList householdId={householdId} suggestions={ready} onPlan={meal ? plan : undefined} busyKey={busy} />
+                        ) : (
+                            <p className="muted">Nothing has everything in the pantry yet.</p>
+                        )}
+                    </section>
+                    {short > 0 && (
+                        <section className="cook-now__section" aria-labelledby="cook-close">
+                            <h3 id="cook-close" className="chore-group__label">
+                                Missing {short === 1 ? 'one thing' : `up to ${short} things`} ({close.length})
                             </h3>
-                            {ready.length > 0 ? (
-                                <SuggestionList householdId={householdId} suggestions={ready} onPlan={meal ? plan : undefined} busyKey={busy} />
+                            {close.length > 0 ? (
+                                <SuggestionList householdId={householdId} suggestions={close} onShop={shop} busyKey={busy} />
                             ) : (
-                                <p className="muted">Nothing has everything in the pantry yet.</p>
+                                <p className="muted">Nothing is that close. Try allowing more missing, or add recipes to the book.</p>
                             )}
                         </section>
-                        {short > 0 && (
-                            <section className="cook-now__section" aria-labelledby="cook-close">
-                                <h3 id="cook-close" className="chore-group__label">
-                                    Missing {short === 1 ? 'one thing' : `up to ${short} things`} ({close.length})
-                                </h3>
-                                {close.length > 0 ? (
-                                    <SuggestionList householdId={householdId} suggestions={close} onShop={shop} busyKey={busy} />
-                                ) : (
-                                    <p className="muted">Nothing is that close. Try allowing more missing, or add recipes to the book.</p>
-                                )}
-                            </section>
-                        )}
-                    </>
-                )}
-            </Stack>
-        </Card>
+                    )}
+                </>
+            )}
+        </Page>
     );
 }

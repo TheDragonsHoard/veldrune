@@ -253,9 +253,9 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                             <p className="empty-line">Nothing on the list yet. Add the first thing above, or say it aloud.</p>
                         ) : (
                             groups.map((group) => (
-                                <section key={group.key} className="section" aria-label={group.label}>
-                                    <div className="section-head">
-                                        <h2 className="section-head__title">{group.label}</h2>
+                                <section key={group.key} className="section shop-group" aria-label={group.label}>
+                                    <div className="section-head section-head--sub">
+                                        <h3 className="section-head__title">{group.label}</h3>
                                         {group.totals && <span className="section-head__figure">{group.totals}</span>}
                                     </div>
                                     <RowList label={group.label}>

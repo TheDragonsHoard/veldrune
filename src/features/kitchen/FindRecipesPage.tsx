@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BookmarkIcon, ExternalLinkIcon } from '../../components/icons';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Input, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { Alert, Button, Card, Input, Page, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -110,16 +110,12 @@ function Finder({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Stack gap="lg">
-            <Link to={`/h/${householdId}/kitchen?tab=book`} className="link">
-                ← Back to the recipe book
-            </Link>
-
-            <header className="book-title book-title--compact">
-                <h1 className="book-title__name">Find Recipes</h1>
-                <span className="book-title__rule" aria-hidden="true" />
-                <p className="book-title__count">Search the recipe library, or bring one in from the web.</p>
-            </header>
+        <Page eyebrow="Kitchen" title="Find recipes" purpose="Search the recipe library, or bring one in from the web.">
+            <p>
+                <Link to={`/h/${householdId}/kitchen?tab=book`} className="link">
+                    Back to the recipe book
+                </Link>
+            </p>
 
             <Tabs
                 label="Where to look"
@@ -177,7 +173,7 @@ function Finder({ householdId }: { householdId: string }) {
                     />
                 )}
             </Tabs>
-        </Stack>
+        </Page>
     );
 }
 

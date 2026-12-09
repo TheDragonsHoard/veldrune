@@ -1030,15 +1030,6 @@
     gap: var(--space-2);
 }
 
-/* A shorter title block for secondary pages such as Find recipes */
-.book-title--compact {
-    padding: var(--space-5) var(--space-4) var(--space-4);
-}
-
-.book-title--compact .book-title__name {
-    font-size: var(--text-2xl);
-}
-
 /* ---------- Find recipes ---------- */
 
 .find-tabs {

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Page, Row, RowList, useConfirm } from '../../components/ui';
+import { Alert, Button, Row, RowList, useConfirm } from '../../components/ui';
 import { revealRow } from '../../lib/listReveal';
 import { getErrorMessage } from '../../lib/auth';
 import {
@@ -85,11 +85,18 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
     }
 
     return (
-        <Page
-            eyebrow="Chores"
-            title="Chore list"
-            purpose="Only the chores that fit your home need to be here. Turn off the ones you pause."
-        >
+        /* A section of the Chores page, which already carries the h1 */
+        <section className="section" aria-labelledby="chores-list-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="chores-list-title">
+                        Chore list
+                    </h2>
+                    <p className="muted">
+                        Only the chores that fit your home need to be here. Turn off the ones you pause.
+                    </p>
+                </div>
+            </div>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             {canManage && (
@@ -229,6 +236,6 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
                     </RowList>
                 )}
             </section>
-        </Page>
+        </section>
     );
 }

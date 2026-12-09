@@ -6,7 +6,6 @@ import {
     DialogCloseButton,
     FormField,
     Input,
-    Page,
     Row,
     RowList,
     Spinner,
@@ -43,11 +42,18 @@ export function RewardsPanel({ householdId, stores }: RewardsPanelProps) {
     const shared = sorted.filter((c) => c.owner_id !== me);
 
     return (
-        <Page
-            eyebrow="Shopping"
-            title="Rewards cards"
-            purpose="Keep your store cards here and show the barcode at the till. Your cards are just yours unless you share one with the household."
-            actions={
+        /* A section of the Shopping page, which already carries the h1 */
+        <section className="section" aria-labelledby="rewards-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="rewards-title">
+                        Rewards cards
+                    </h2>
+                    <p className="muted">
+                        Keep your store cards here and show the barcode at the till. Your cards are just yours
+                        unless you share one with the household.
+                    </p>
+                </div>
                 <CardFormDialog
                     householdId={householdId}
                     stores={stores}
@@ -56,8 +62,7 @@ export function RewardsPanel({ householdId, stores }: RewardsPanelProps) {
                         await refresh();
                     }}
                 />
-            }
-        >
+            </div>
             {notice && <Alert tone="success">{notice}</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
 
@@ -127,7 +132,7 @@ export function RewardsPanel({ householdId, stores }: RewardsPanelProps) {
                     )}
                 </>
             )}
-        </Page>
+        </section>
     );
 }
 

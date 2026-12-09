@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Page, Row, RowList, useConfirm } from '../../components/ui';
+import { Alert, Button, Row, RowList, useConfirm } from '../../components/ui';
 import { KIND_LABELS, TIME_LABELS, WEEKDAY_SHORT, deleteRoutine, type Routine } from './petsApi';
 import { usePetAction } from './usePetAction';
 import type { PetsData } from './usePets';
@@ -30,12 +30,20 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
     }
 
     return (
-        <Page
-            eyebrow="Pets"
-            title="Routines"
-            purpose="Each task appears on the Today board on the days it's due. For medication, Veldrune records what was given and when. It doesn't calculate doses, so follow the label or your vet."
-            actions={
-                editingRoutine ? undefined : (
+        /* A section of the Pets page, which already carries the h1 */
+        <section className="section" aria-labelledby="routines-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="routines-title">
+                        Routines
+                    </h2>
+                    <p className="muted">
+                        Each task appears on the Today board on the days it's due. For medication, Veldrune
+                        records what was given and when. It doesn't calculate doses, so follow the label or
+                        your vet.
+                    </p>
+                </div>
+                {editingRoutine ? undefined : (
                     <Button
                         variant="secondary"
                         size="sm"
@@ -44,9 +52,8 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
                     >
                         New task
                     </Button>
-                )
-            }
-        >
+                )}
+            </div>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             {data.pets.length === 0 && (
@@ -116,6 +123,6 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
                     </section>
                 );
             })}
-        </Page>
+        </section>
     );
 }

@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLinkIcon } from '../../../components/icons';
-import { Alert, Button, Page, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
+import { Alert, Button, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { revealRow } from '../../../lib/listReveal';
 import { formatCents } from '../money';
@@ -241,22 +241,25 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
     const updated = run?.ad_run_at ? new Date(run.ad_run_at) : null;
 
     return (
-        <Page
-            eyebrow="Shopping"
-            title="Weekly ad"
-            purpose={
-                data.locationId
-                    ? `Everything on sale at ${label} this week. Kroger's printed ad may have a few more.`
-                    : 'Choose a Kroger branch under Our stores, and everything on sale there shows up here.'
-            }
-            actions={
-                data.locationId ? (
+        /* A section of the Shopping page, which already carries the h1 */
+        <section className="section" aria-labelledby="weekly-ad-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="weekly-ad-title">
+                        Weekly ad
+                    </h2>
+                    <p className="muted">
+                        {data.locationId
+                            ? `Everything on sale at ${label} this week. Kroger's printed ad may have a few more.`
+                            : 'Choose a Kroger branch under Our stores, and everything on sale there shows up here.'}
+                    </p>
+                </div>
+                {data.locationId ? (
                     <Button onClick={() => void handleRefresh()} loading={busy}>
                         {run?.ad_run_at && !storeChanged ? 'Refresh' : "Get this week's sales"}
                     </Button>
-                ) : undefined
-            }
-        >
+                ) : undefined}
+            </div>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
             {run?.ad_error && !notice && <Alert tone="info">Last time some searches failed: {run.ad_error}</Alert>}
 
@@ -400,7 +403,7 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                 <summary className="flyer-settings__summary">Flyer settings and stores</summary>
                 <FlyersSection householdId={householdId} stores={stores} showItems={false} />
             </details>
-        </Page>
+        </section>
     );
 }
 

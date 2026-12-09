@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Page, useConfirm } from '../../components/ui';
+import { Alert, Button, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     approveProposal,
@@ -105,11 +105,18 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
     }
 
     return (
-        <Page
-            eyebrow="Chores"
-            title="Schedule"
-            purpose="Build a schedule, review who has what, then approve it. Members are only notified after you approve."
-            actions={
+        /* A section of the Chores page, which already carries the h1 */
+        <section className="section" aria-labelledby="schedule-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="schedule-title">
+                        Schedule
+                    </h2>
+                    <p className="muted">
+                        Build a schedule, review who has what, then approve it. Members are only notified
+                        after you approve.
+                    </p>
+                </div>
                 <>
                     <select
                         className="input input--compact"
@@ -125,8 +132,7 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
                         {proposalId ? 'Rebuild schedule' : 'Build schedule'}
                     </Button>
                 </>
-            }
-        >
+            </div>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             {!proposalId ? (
@@ -210,6 +216,6 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
                     </div>
                 </section>
             )}
-        </Page>
+        </section>
     );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Page, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
+import { Alert, Button, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { available, formatChange, formatPoints } from './allowanceMath';
 import { decideReward, requestReward, useAllowance, type AllowanceSettings, type Balance, type Reward } from './allowanceApi';
@@ -35,15 +35,20 @@ export function AllowanceTab({ householdId, settings, isHost, myPersonId }: Allo
     if (data.loading) return <Spinner />;
 
     return (
-        <Page
-            eyebrow="Chores"
-            title={money ? 'Allowance' : 'Rewards'}
-            purpose={
-                money
-                    ? 'Points earned for chores, shown as money, and spent on the rewards list.'
-                    : 'Points earned for chores, spent on the rewards list.'
-            }
-        >
+        /* A section of the Chores page, which already carries the h1 */
+        <section className="section" aria-labelledby="allowance-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="allowance-title">
+                        {money ? 'Allowance' : 'Rewards'}
+                    </h2>
+                    <p className="muted">
+                        {money
+                            ? 'Points earned for chores, shown as money, and spent on the rewards list.'
+                            : 'Points earned for chores, spent on the rewards list.'}
+                    </p>
+                </div>
+            </div>
             {data.error && <Alert tone="error">{data.error}</Alert>}
             {!on && (
                 <p className="empty-line">
@@ -136,7 +141,7 @@ export function AllowanceTab({ householdId, settings, isHost, myPersonId }: Allo
             )}
 
             {isHost && <HostAllowance householdId={householdId} settings={settings} balances={data.balances} rewards={data.rewards} />}
-        </Page>
+        </section>
     );
 }
 

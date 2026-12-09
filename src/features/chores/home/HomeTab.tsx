@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Page, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import { formatCents } from '../../shopping/money';
@@ -86,11 +86,19 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
     }
 
     return (
-        <Page
-            eyebrow="Chores"
-            title="Home upkeep"
-            purpose="Filters, alarms, gutters and the other jobs that come round every few months or once a year. Each becomes a chore a few days before it's due."
-        >
+        /* A section of the Chores page, which already carries the h1 */
+        <section className="section" aria-labelledby="home-upkeep-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="home-upkeep-title">
+                        Home upkeep
+                    </h2>
+                    <p className="muted">
+                        Filters, alarms, gutters and the other jobs that come round every few months or once a
+                        year. Each becomes a chore a few days before it's due.
+                    </p>
+                </div>
+            </div>
                 {error && <Alert tone="error">{error}</Alert>}
                 {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
@@ -265,6 +273,6 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
                 {spentThisYear > 0 && (
                     <p className="section__note">Spent on home jobs this year: {formatCents(spentThisYear)}.</p>
                 )}
-        </Page>
+        </section>
     );
 }

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Tabs, type TabItem } from '../../components/ui';
+import { Page, Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households';
 import { MealsPanel } from '../meals/MealsPage';
 import { KitchenOverview } from './KitchenOverview';
@@ -51,11 +51,18 @@ function KitchenSections({ householdId, householdName }: { householdId: string; 
     }
 
     return (
-        <Tabs label="Kitchen sections" items={ITEMS} value={active} onChange={select}>
-            {active === 'overview' && <KitchenOverview householdId={householdId} />}
-            {active === 'book' && <RecipeBook householdId={householdId} householdName={householdName} />}
-            {active === 'meals' && <MealsPanel householdId={householdId} />}
-            {active === 'pantry' && <PantryTab householdId={householdId} />}
-        </Tabs>
+        <Page
+            eyebrow="Kitchen"
+            title="Kitchen"
+            purpose="The recipe book, the meals planned for the week, and what's in the pantry."
+            frame="work"
+        >
+            <Tabs label="Kitchen sections" items={ITEMS} value={active} onChange={select}>
+                {active === 'overview' && <KitchenOverview householdId={householdId} />}
+                {active === 'book' && <RecipeBook householdId={householdId} householdName={householdName} />}
+                {active === 'meals' && <MealsPanel householdId={householdId} />}
+                {active === 'pantry' && <PantryTab householdId={householdId} />}
+            </Tabs>
+        </Page>
     );
 }

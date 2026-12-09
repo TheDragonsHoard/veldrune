@@ -149,125 +149,137 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Tabs
-            label="Shopping sections"
-            items={SHOPPING_TABS}
-            value={tab}
-            onChange={(key) => setParams(key === 'list' ? {} : { tab: key }, { replace: true })}
+        <Page
+            eyebrow="Shopping"
+            title="Shopping"
+            purpose="What to buy, what it costs, and the sales worth a trip. A price you enter counts in Spending and the budget."
+            frame="work"
         >
-            {tab === 'stores' ? (
-                <StoresPanel householdId={householdId} />
-            ) : tab === 'lists' ? (
-                <ListsPanel householdId={householdId} />
-            ) : tab === 'spending' ? (
-                <SpendingPanel householdId={householdId} stores={stores} />
-            ) : tab === 'deals' ? (
-                <DealsPanel householdId={householdId} stores={stores} branchesByStore={branchesByStore} />
-            ) : tab === 'ad' ? (
-                <WeeklyAdPanel householdId={householdId} stores={stores} />
-            ) : tab === 'rewards' ? (
-                <RewardsPanel householdId={householdId} stores={stores} />
-            ) : (
-                <Page
-                    eyebrow="Shopping"
-                    title="Shopping list"
-                    purpose="What to buy, and what it will cost. A price you enter counts in Spending and the budget."
-                    frame="work"
+            <Tabs
+                    label="Shopping sections"
+                    items={SHOPPING_TABS}
+                    value={tab}
+                    onChange={(key) => setParams(key === 'list' ? {} : { tab: key }, { replace: true })}
                 >
-                    {error && <Alert tone="error">{error}</Alert>}
-                    {actionError && <Alert tone="error">{actionError}</Alert>}
-                    {notice && <Alert tone="success">{notice}</Alert>}
-
-                    {items.length > 0 && (
-                        <StatStrip>
-                            <Stat
-                                label="To buy"
-                                value={totals.count}
-                                hint={totals.count === 1 ? 'item' : 'items'}
-                            />
-                            {listTotals && (
-                                <Stat
-                                    label="Total"
-                                    value={formatCents(netCents)}
-                                    hint={totals.estimated ? 'partly estimated' : 'after coupons'}
-                                />
-                            )}
-                            <Stat
-                                label="Checked off"
-                                value={checkedCount}
-                                hint={waitingCount > 0 ? `${waitingCount} to put away` : 'in the basket'}
-                            />
-                        </StatStrip>
-                    )}
-
-                    <section className="section shop-add-section" aria-label="Add an item">
-                        <AddItemForm
-                            stores={stores}
-                            onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
-                        />
-                        <VoiceAdd
-                            stores={stores}
-                            onList={items.filter((i) => !i.checked_at).map((i) => i.name)}
-                            onAdd={async (spoken, storeId) => {
-                                for (const s of spoken) {
-                                    await addShoppingItem({ householdId, name: s.name, quantity: s.quantity, notes: null, storeId });
-                                }
-                                setNotice(spoken.length === 1 ? `${spoken[0].name} added.` : `${spoken.length} items added.`);
-                                if (navigator.onLine) await refresh();
-                            }}
-                        />
-                    </section>
-
-                    <StoreSwitch householdId={householdId} stores={following} branchesByStore={branchesByStore} />
-
-                    <div className="shopping-toolbar">
-                        {waitingCount > 0 && (
-                            <RestockDialog householdId={householdId} waiting={waitingCount} onDone={setNotice} />
-                        )}
-                        <Button variant="secondary" size="sm" onClick={() => setShowChecked((v) => !v)}>
-                            {showChecked ? 'Hide checked' : `Show checked (${checkedCount})`}
-                        </Button>
-                        {canManage && checkedCount > 0 && (
-                            <Button variant="ghost" size="sm" onClick={handleClear}>
-                                Clear checked
-                            </Button>
-                        )}
-                    </div>
-
-                    {loading ? (
-                        <div className="center">
-                            <Spinner size="lg" />
+                {tab === 'stores' ? (
+                    <StoresPanel householdId={householdId} />
+                ) : tab === 'lists' ? (
+                    <ListsPanel householdId={householdId} />
+                ) : tab === 'spending' ? (
+                    <SpendingPanel householdId={householdId} stores={stores} />
+                ) : tab === 'deals' ? (
+                    <DealsPanel householdId={householdId} stores={stores} branchesByStore={branchesByStore} />
+                ) : tab === 'ad' ? (
+                    <WeeklyAdPanel householdId={householdId} stores={stores} />
+                ) : tab === 'rewards' ? (
+                    <RewardsPanel householdId={householdId} stores={stores} />
+                ) : (
+                    // A section of the Shopping page, which carries the h1, as Health's
+                    // sections do
+                    <section className="section" aria-labelledby="shopping-list-title">
+                        <div className="section-head">
+                            <div>
+                                <h2 className="section-head__title" id="shopping-list-title">
+                                    Shopping list
+                                </h2>
+                                <p className="muted">What to buy, and what it will cost.</p>
+                            </div>
                         </div>
-                    ) : groups.length === 0 ? (
-                        <p className="empty-line">Nothing on the list yet. Add the first thing above, or say it aloud.</p>
-                    ) : (
-                        groups.map((group) => (
-                            <section key={group.key} className="section" aria-label={group.label}>
-                                <div className="section-head">
-                                    <h2 className="section-head__title">{group.label}</h2>
-                                    {group.totals && <span className="section-head__figure">{group.totals}</span>}
-                                </div>
-                                <RowList label={group.label}>
-                                    {group.items.map((item) => (
-                                        <ShoppingRow
-                                            key={item.id}
-                                            item={item}
-                                            stores={stores}
-                                            sale={item.checked_at ? undefined : saleFor(item.name)}
-                                            stock={item.checked_at ? null : stockFor(item.name)}
-                                            canDelete={item.added_by === myPersonId || canManage}
-                                            onToggle={(checked) => run(() => tickItem(householdId, item.id, checked))}
-                                            onDelete={() => run(() => deleteShoppingItem(item.id))}
-                                            onPriced={refresh}
-                                        />
-                                    ))}
-                                </RowList>
-                            </section>
-                        ))
-                    )}
-                </Page>
-            )}
-        </Tabs>
+                        {error && <Alert tone="error">{error}</Alert>}
+                        {actionError && <Alert tone="error">{actionError}</Alert>}
+                        {notice && <Alert tone="success">{notice}</Alert>}
+
+                        {items.length > 0 && (
+                            <StatStrip>
+                                <Stat
+                                    label="To buy"
+                                    value={totals.count}
+                                    hint={totals.count === 1 ? 'item' : 'items'}
+                                />
+                                {listTotals && (
+                                    <Stat
+                                        label="Total"
+                                        value={formatCents(netCents)}
+                                        hint={totals.estimated ? 'partly estimated' : 'after coupons'}
+                                    />
+                                )}
+                                <Stat
+                                    label="Checked off"
+                                    value={checkedCount}
+                                    hint={waitingCount > 0 ? `${waitingCount} to put away` : 'in the basket'}
+                                />
+                            </StatStrip>
+                        )}
+
+                        <section className="section shop-add-section" aria-label="Add an item">
+                            <AddItemForm
+                                stores={stores}
+                                onAdd={(input) => run(() => addShoppingItem({ householdId, ...input }))}
+                            />
+                            <VoiceAdd
+                                stores={stores}
+                                onList={items.filter((i) => !i.checked_at).map((i) => i.name)}
+                                onAdd={async (spoken, storeId) => {
+                                    for (const s of spoken) {
+                                        await addShoppingItem({ householdId, name: s.name, quantity: s.quantity, notes: null, storeId });
+                                    }
+                                    setNotice(spoken.length === 1 ? `${spoken[0].name} added.` : `${spoken.length} items added.`);
+                                    if (navigator.onLine) await refresh();
+                                }}
+                            />
+                        </section>
+
+                        <StoreSwitch householdId={householdId} stores={following} branchesByStore={branchesByStore} />
+
+                        <div className="shopping-toolbar">
+                            {waitingCount > 0 && (
+                                <RestockDialog householdId={householdId} waiting={waitingCount} onDone={setNotice} />
+                            )}
+                            <Button variant="secondary" size="sm" onClick={() => setShowChecked((v) => !v)}>
+                                {showChecked ? 'Hide checked' : `Show checked (${checkedCount})`}
+                            </Button>
+                            {canManage && checkedCount > 0 && (
+                                <Button variant="ghost" size="sm" onClick={handleClear}>
+                                    Clear checked
+                                </Button>
+                            )}
+                        </div>
+
+                        {loading ? (
+                            <div className="center">
+                                <Spinner size="lg" />
+                            </div>
+                        ) : groups.length === 0 ? (
+                            <p className="empty-line">Nothing on the list yet. Add the first thing above, or say it aloud.</p>
+                        ) : (
+                            groups.map((group) => (
+                                <section key={group.key} className="section" aria-label={group.label}>
+                                    <div className="section-head">
+                                        <h2 className="section-head__title">{group.label}</h2>
+                                        {group.totals && <span className="section-head__figure">{group.totals}</span>}
+                                    </div>
+                                    <RowList label={group.label}>
+                                        {group.items.map((item) => (
+                                            <ShoppingRow
+                                                key={item.id}
+                                                item={item}
+                                                stores={stores}
+                                                sale={item.checked_at ? undefined : saleFor(item.name)}
+                                                stock={item.checked_at ? null : stockFor(item.name)}
+                                                canDelete={item.added_by === myPersonId || canManage}
+                                                onToggle={(checked) => run(() => tickItem(householdId, item.id, checked))}
+                                                onDelete={() => run(() => deleteShoppingItem(item.id))}
+                                                onPriced={refresh}
+                                            />
+                                        ))}
+                                    </RowList>
+                                </section>
+                            ))
+                        )}
+                    </section>
+                )}
+            </Tabs>
+        </Page>
     );
 }
 

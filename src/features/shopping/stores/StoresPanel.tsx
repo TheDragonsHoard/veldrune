@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloseIcon } from '../../../components/icons';
-import { Alert, Button, Page, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { useHouseholdLocation } from '../../location/locationApi';
 import { radiusText } from '../../location/locationMath';
@@ -105,16 +105,20 @@ export function StoresPanel({ householdId }: { householdId: string }) {
     const currentStore = currentBranch ? stores.find((s) => s.id === currentBranch.store_id) : null;
 
     return (
-        <Page
-            eyebrow="Shopping"
-            title="Our stores"
-            purpose={
-                location
-                    ? `The stores and branches this household shops within ${radiusText(location.radius_miles)} of ${location.label ?? `ZIP ${location.zip}`}. Everyone in the household sees them and anyone can change them.`
-                    : 'The stores and branches this household shops. Everyone in the household sees them and anyone can change them.'
-            }
-            frame="work"
-        >
+        /* A section of the Shopping page, which already carries the h1 */
+        <section className="section" aria-labelledby="stores-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="stores-title">
+                        Our stores
+                    </h2>
+                    <p className="muted">
+                        {location
+                            ? `The stores and branches this household shops within ${radiusText(location.radius_miles)} of ${location.label ?? `ZIP ${location.zip}`}. Everyone in the household sees them and anyone can change them.`
+                            : 'The stores and branches this household shops. Everyone in the household sees them and anyone can change them.'}
+                    </p>
+                </div>
+            </div>
             {error && <Alert tone="error">{error}</Alert>}
             {actionError && <Alert tone="error">{actionError}</Alert>}
             {/* Always on the page, so a screen reader hears each save */}
@@ -247,6 +251,6 @@ export function StoresPanel({ householdId }: { householdId: string }) {
             <StoreFinder householdId={householdId} stores={stores} branchesByStore={branchesByStore} krogerOn={krogerOn} actions={actions} />
 
             <ManualStoreForm householdId={householdId} stores={stores} actions={actions} />
-        </Page>
+        </section>
     );
 }

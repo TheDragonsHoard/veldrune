@@ -7,7 +7,6 @@ import {
     FormField,
     IconButton,
     Input,
-    Page,
     Row,
     RowList,
     Spinner,
@@ -221,16 +220,21 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
     const lastRun = data.run?.last_run_at ? new Date(data.run.last_run_at) : null;
 
     return (
-        <Page
-            eyebrow="Shopping"
-            title="Deals"
-            purpose={`Sales on your list, the ${usualCount === 1 ? 'thing' : `${usualCount} things`} you buy most, and anything you pin. Checked every morning.`}
-            actions={
+        /* A section of the Shopping page, which already carries the h1 */
+        <section className="section" aria-labelledby="deals-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="deals-title">
+                        Deals
+                    </h2>
+                    <p className="muted">
+                        {`Sales on your list, the ${usualCount === 1 ? 'thing' : `${usualCount} things`} you buy most, and anything you pin. Checked every morning.`}
+                    </p>
+                </div>
                 <Button onClick={() => void handleCheck()} loading={checking} disabled={data.watched.length === 0}>
                     Check now
                 </Button>
-            }
-        >
+            </div>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             <StatStrip>
@@ -353,7 +357,7 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
             )}
 
             <Watching householdId={householdId} watches={data.watches} listCount={listCount} usualCount={usualCount} />
-        </Page>
+        </section>
     );
 }
 

@@ -58,18 +58,22 @@ function PetsView({ householdId }: { householdId: string }) {
     }
 
     const board = (
-        <Page
-            eyebrow="Pets"
-            title="Today"
-            purpose="What each pet needs today. Tick a task off as you do it."
-        >
+        <section className="section" aria-labelledby="pets-today-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="pets-today-title">
+                        Today
+                    </h2>
+                    <p className="muted">What each pet needs today. Tick a task off as you do it.</p>
+                </div>
+            </div>
             <PetsBoard
                 householdId={householdId}
                 data={data}
                 medical={medical}
                 canManage={canManage}
             />
-        </Page>
+        </section>
     );
 
     // Everyone else sees the board without a tab bar
@@ -77,7 +81,14 @@ function PetsView({ householdId }: { householdId: string }) {
         return (
             <Stack gap="lg">
                 {data.error && <p className="field__error">{data.error}</p>}
-                {board}
+                <Page
+                    eyebrow="Pets"
+                    title="Pets"
+                    purpose="What each pet needs today, and who looks after them."
+                    frame="work"
+                >
+                    {board}
+                </Page>
             </Stack>
         );
     }
@@ -86,20 +97,27 @@ function PetsView({ householdId }: { householdId: string }) {
         <Stack gap="lg">
             {data.error && <p className="field__error">{data.error}</p>}
 
-            <Tabs label="Pet sections" items={tabs} value={activeTab} onChange={selectTab}>
-                {activeTab === 'today' && board}
-                {activeTab === 'pets' && (
+            <Page
+                eyebrow="Pets"
+                title="Pets"
+                purpose="What each pet needs today, who looks after them, and the routines that keep them well."
+                frame="work"
+            >
+                <Tabs label="Pet sections" items={tabs} value={activeTab} onChange={selectTab}>
+                    {activeTab === 'today' && board}
+                    {activeTab === 'pets' && (
                     <PetsManager
                         householdId={householdId}
                         data={data}
                         canManage={canManage}
                         canSetOwner={access.can('manage_household')}
                     />
-                )}
-                {canManage && activeTab === 'routines' && (
+                    )}
+                    {canManage && activeTab === 'routines' && (
                     <RoutinesManager householdId={householdId} data={data} />
-                )}
+                    )}
             </Tabs>
+            </Page>
         </Stack>
     );
 }

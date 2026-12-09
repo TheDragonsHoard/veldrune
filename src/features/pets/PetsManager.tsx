@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Page, useConfirm } from '../../components/ui';
+import { Alert, Button, useConfirm } from '../../components/ui';
 import { SPECIES_LABELS, deletePet, setupDefaultPets, type Pet } from './petsApi';
 import { canAddPet, canEditPet, petsForViewer } from './petAccess';
 import { usePetAction } from './usePetAction';
@@ -50,15 +50,20 @@ export function PetsManager({
     }
 
     return (
-        <Page
-            eyebrow="Pets"
-            title="Our pets"
-            purpose={
-                canManage
-                    ? "Add each pet and say who it belongs to. An owner gets their pet's care notices, and is chosen first when a chore is pushed for one of its tasks."
-                    : "Keep your pet's details up to date. The Host chooses who a pet belongs to."
-            }
-        >
+        /* A section of the Pets page, which already carries the h1 */
+        <section className="section" aria-labelledby="pets-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="pets-title">
+                        Our pets
+                    </h2>
+                    <p className="muted">
+                        {canManage
+                            ? "Add each pet and say who it belongs to. An owner gets their pet's care notices, and is chosen first when a chore is pushed for one of its tasks."
+                            : "Keep your pet's details up to date. The Host chooses who a pet belongs to."}
+                    </p>
+                </div>
+            </div>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
             {pets.length === 0 ? (
@@ -143,6 +148,6 @@ export function PetsManager({
                     </Button>
                 </div>
             ) : null}
-        </Page>
+        </section>
     );
 }

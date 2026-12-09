@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Page, Row, RowList, Spinner, Stat, StatStrip } from '../../components/ui';
+import { Alert, Row, RowList, Spinner, Stat, StatStrip } from '../../components/ui';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { useBudgetPeople } from '../budget/useBudget';
 import { usePantry } from '../kitchen/usePantry';
@@ -47,12 +47,17 @@ export function SpendingPanel({ householdId, stores }: SpendingPanelProps) {
     const hasSpending = purchases.length > 0;
 
     return (
-        <Page
-            eyebrow="Shopping"
-            title="Spending"
-            purpose="What the household spent, from the prices you enter and the receipts you save, after coupons."
-            frame="wide"
-            actions={
+        /* A section of the Shopping page, which already carries the h1 */
+        <section className="section" aria-labelledby="spending-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="spending-title">
+                        Spending
+                    </h2>
+                    <p className="muted">
+                        What the household spent, from the prices you enter and the receipts you save, after coupons.
+                    </p>
+                </div>
                 <ReceiptDialog
                     householdId={householdId}
                     stores={stores}
@@ -61,8 +66,7 @@ export function SpendingPanel({ householdId, stores }: SpendingPanelProps) {
                     pantry={pantry.items}
                     onSaved={setSaved}
                 />
-            }
-        >
+            </div>
             {saved && <Alert tone="success">{saved}</Alert>}
             {error && <Alert tone="error">{error}</Alert>}
 
@@ -181,6 +185,6 @@ export function SpendingPanel({ householdId, stores }: SpendingPanelProps) {
                 canManage={access.can('manage_content')}
                 nameOf={people.nameOf}
             />
-        </Page>
+        </section>
     );
 }

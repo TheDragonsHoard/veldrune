@@ -83,8 +83,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
             <Card elevated>
                 <Stack gap="lg">
                     <header className="page-heading">
-                        <p className="eyebrow">Inventory</p>
-                        <h1>Pantry</h1>
+                        <h2 id="pantry-title">Pantry</h2>
                         <p className="muted">
                             Track what you have. Items marked Low can go straight onto the shopping list.
                         </p>

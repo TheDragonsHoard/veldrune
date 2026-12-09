@@ -6,7 +6,6 @@ import {
     Button,
     FormField,
     Input,
-    Page,
     Row,
     RowList,
     Spinner,
@@ -84,12 +83,18 @@ export function ListsPanel({ householdId }: { householdId: string }) {
         items.filter((i) => i.list_id === listId && !i.checked_at).length;
 
     return (
-        <Page
-            eyebrow="Shopping"
-            title="Lists"
-            purpose="Anything that isn't a shopping trip: packing, errands, gift ideas."
-            frame="work"
-        >
+        /* A section of the Shopping page, which already carries the h1 */
+        <section className="section" aria-labelledby="lists-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="lists-title">
+                        Lists
+                    </h2>
+                    <p className="muted">
+                        Anything that isn't a shopping trip: packing, errands, gift ideas.
+                    </p>
+                </div>
+            </div>
             <section className="section" aria-label="Your lists">
                     {error && <Alert tone="error">{error}</Alert>}
                     {actionError && <Alert tone="error">{actionError}</Alert>}
@@ -132,7 +137,7 @@ export function ListsPanel({ householdId }: { householdId: string }) {
                     onDeleted={() => selectList(null)}
                 />
             )}
-        </Page>
+        </section>
     );
 }
 

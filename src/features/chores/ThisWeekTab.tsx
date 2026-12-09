@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CloseIcon } from '../../components/icons';
-import { Alert, IconButton, Page, Row, RowList, useConfirm } from '../../components/ui';
+import { Alert, IconButton, Row, RowList, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { logRoutine, TIME_LABELS, undoLog } from '../pets/petsApi';
 import { usePets } from '../pets/usePets';
@@ -217,11 +217,16 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
     }
 
     return (
-        <Page
-            eyebrow="Chores"
-            title="This week"
-            purpose="Check off chores as you finish them, day by day."
-        >
+        /* A section of the Chores page, which already carries the h1 */
+        <section className="section" aria-labelledby="chores-week-title">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="chores-week-title">
+                        This week
+                    </h2>
+                    <p className="muted">Check off chores as you finish them, day by day.</p>
+                </div>
+            </div>
             {error && <Alert tone="error">{error}</Alert>}
 
             {canManage && <PushChoreForm householdId={householdId} board={board} />}
@@ -277,6 +282,6 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                     })
                 )}
             </section>
-        </Page>
+        </section>
     );
 }

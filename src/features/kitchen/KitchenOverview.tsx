@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Page, Row, RowList } from '../../components/ui';
+import { Row, RowList } from '../../components/ui';
 import { TodayMealsTile } from '../meals/TodayMealsTile';
 import { useRecipeBooks } from './booksApi';
 import { PantryQuickLink } from './PantryQuickLink';
@@ -34,17 +34,23 @@ export function KitchenOverview({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Page
-            className="kitchen-overview"
-            eyebrow="Kitchen"
-            title="Overview"
-            purpose="What's cooking today, what's in the pantry, and the whole recipe book."
-        >
-            <section className="section" aria-labelledby="kitchen-today">
-                <div className="section-head">
-                    <h2 className="section-head__title" id="kitchen-today">
-                        Suggested meals
+        /* A section of the Kitchen page, which already carries the h1 */
+        <div className="kitchen-overview">
+            <div className="section-head">
+                <div>
+                    <h2 className="section-head__title" id="kitchen-overview-title">
+                        Overview
                     </h2>
+                    <p className="muted">
+                        What's cooking today, what's in the pantry, and the whole recipe book.
+                    </p>
+                </div>
+            </div>
+            <section className="section" aria-labelledby="kitchen-today">
+                <div className="section-head section-head--sub">
+                    <h3 className="section-head__title" id="kitchen-today">
+                        Suggested meals
+                    </h3>
                     <Link to={`/h/${householdId}/kitchen?tab=meals`} className="link">
                         Plan the week
                     </Link>
@@ -53,10 +59,10 @@ export function KitchenOverview({ householdId }: { householdId: string }) {
             </section>
 
             <section className="section" aria-labelledby="kitchen-book">
-                <div className="section-head">
-                    <h2 className="section-head__title" id="kitchen-book">
+                <div className="section-head section-head--sub">
+                    <h3 className="section-head__title" id="kitchen-book">
                         The recipe book
-                    </h2>
+                    </h3>
                     {!loading && !error && (
                         <span className="section-head__figure">{counted(recipes.length, 'recipe', 'recipes')}</span>
                     )}
@@ -75,10 +81,10 @@ export function KitchenOverview({ householdId }: { householdId: string }) {
             </section>
 
             <section className="section" aria-labelledby="kitchen-find">
-                <div className="section-head">
-                    <h2 className="section-head__title" id="kitchen-find">
+                <div className="section-head section-head--sub">
+                    <h3 className="section-head__title" id="kitchen-find">
                         Find a recipe
-                    </h2>
+                    </h3>
                 </div>
                 <RowList label="Find a recipe">
                     <Row
@@ -109,15 +115,15 @@ export function KitchenOverview({ householdId }: { householdId: string }) {
             </section>
 
             <section className="section" aria-labelledby="kitchen-pantry">
-                <div className="section-head">
-                    <h2 className="section-head__title" id="kitchen-pantry">
+                <div className="section-head section-head--sub">
+                    <h3 className="section-head__title" id="kitchen-pantry">
                         Pantry
-                    </h2>
+                    </h3>
                 </div>
                 <RowList label="Pantry">
                     <PantryQuickLink householdId={householdId} />
                 </RowList>
             </section>
-        </Page>
+        </div>
     );
 }

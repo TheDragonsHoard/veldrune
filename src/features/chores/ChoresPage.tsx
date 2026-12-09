@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Spinner, Stack, Tabs } from '../../components/ui';
+import { Alert, Page, Spinner, Stack, Tabs } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { AllowanceTab } from './allowance/AllowanceTab';
@@ -67,7 +67,13 @@ function ChoresBoard({ householdId }: { householdId: string }) {
         <Stack gap="lg">
             {board.error && <Alert tone="error">{board.error}</Alert>}
 
-            <Tabs label="Chore sections" items={tabs} value={activeTab} onChange={selectTab}>
+            <Page
+                eyebrow="Chores"
+                title="Chores"
+                purpose="Who does what, this week and every week, and the points that come with it."
+                frame="work"
+            >
+                <Tabs label="Chore sections" items={tabs} value={activeTab} onChange={selectTab}>
                 {activeTab === 'week' && (
                     <ThisWeekTab householdId={householdId} board={board} canManage={canManage} />
                 )}
@@ -89,7 +95,8 @@ function ChoresBoard({ householdId }: { householdId: string }) {
                 {activeTab === 'allowance' && (
                     <AllowanceTab householdId={householdId} settings={settings} isHost={isHost} myPersonId={board.myPersonId} />
                 )}
-            </Tabs>
+                </Tabs>
+            </Page>
         </Stack>
     );
 }

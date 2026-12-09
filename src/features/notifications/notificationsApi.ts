@@ -10,6 +10,8 @@ export interface AppNotification {
     conversation_id: string | null;
     /** Set on recipe comment notifications, so clicking one opens the recipe. */
     recipe_id: string | null;
+    /** Set on a weekly recap item, so clicking it opens that support report. */
+    issue_id: string | null;
     household_id: string | null;
     /** What it's about, e.g. 'budget_due' for a bill reminder. */
     kind: string;
@@ -22,7 +24,7 @@ export { notificationLink } from '../../../supabase/functions/_shared/notificati
 export async function fetchNotifications(): Promise<AppNotification[]> {
     const { data, error } = await supabase
         .from('notifications')
-        .select('id, title, body, created_at, read_at, conversation_id, recipe_id, household_id, kind')
+        .select('id, title, body, created_at, read_at, conversation_id, recipe_id, issue_id, household_id, kind')
         .order('created_at', { ascending: false })
         .limit(20);
     if (error) throw error;

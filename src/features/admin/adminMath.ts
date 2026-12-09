@@ -1,4 +1,4 @@
-import { formatMonthDay } from '../../lib/dates';
+import { formatMonthDay, localDay } from '../../lib/dates';
 import type {
     AdminErrorRow,
     AdminFeatureRow,
@@ -148,6 +148,28 @@ export function issueCategoryRows(rows: AdminIssueTrendPoint[]): { label: string
     return [...totals.entries()]
         .map(([category, issues]) => ({ label: categoryLabel(category), issues }))
         .sort((a, b) => b.issues - a.issues);
+}
+
+export type AuditDateKey = 'today' | '7' | '30' | 'month';
+
+export const AUDIT_DATE_SHORTCUTS: { key: AuditDateKey; label: string }[] = [
+    { key: 'today', label: 'Today' },
+    { key: '7', label: 'Last 7 days' },
+    { key: '30', label: 'Last 30 days' },
+    { key: 'month', label: 'This month' },
+];
+
+/**
+ * The From/To dates a shortcut fills in, on the reader's own calendar, ending
+ * today (so "Last 7 days" includes today). A date input carries a plain day;
+ * the audit function reads it as a day too.
+ */
+export function auditDateRange(key: AuditDateKey, now: Date = new Date()): { from: string; to: string } {
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (key === '7') from.setDate(from.getDate() - 6);
+    else if (key === '30') from.setDate(from.getDate() - 29);
+    else if (key === 'month') from.setDate(1);
+    return { from: localDay(from), to: localDay(now) };
 }
 
 /** Row counts for the "what the database holds" table, biggest first. */

@@ -47,6 +47,9 @@ Options: `-- --near=37172` (the store lookup for one place) and
 | `find-deals` | `{ action: 'status' }` | 200 | `kroger: true` (the Kroger keys are set) |
 | `flipp-flyers` | `{ action: 'status', householdId }` | 200 | flyers off for this household |
 | `nutrition-lookup` | `{ action: 'search', query: 'milk' }` | 200 | 10 USDA matches |
+| `health-food` | `{ action: 'search', query: 'milk' }` | 200 | 25 USDA foods with 15 values each; the second run came from the 1-hour cache |
+| `health-workouts` | `{ action: 'search', query: 'squat' }` | 200 | 20 exercises; the second run came from the 1-hour cache. Before Dec 8, 2026 this answered **502** *GymFit is not set up yet* while `GYMFIT_API_KEY` was unset, which replaced an earlier misleading *GymFit isn't answering right now* (the key check threw inside the `fetch` catch) |
+| `health-workouts (suggest)` | `{ action: 'suggest', daysPerWeek: 2, minutes: 30 }`, only with `-- --suggest` | 200 | 2 days, 10 exercises, credited to GymFit (Dec 8, 2026, once the key was set) |
 
 ### What the probe does not call, and why
 
@@ -57,6 +60,7 @@ Options: `-- --near=37172` (the store lookup for one place) and
 | `import-recipe` | fetches an arbitrary site and counts against 20 an hour |
 | `flipp-flyers` (refresh, request) | replaces flyers, or emails the owner about a store |
 | `find-deals` (check, ad) | replaces the household's deals and weekly ad |
+| `health-workouts` (`suggest`) by default | spends the person's one suggested week a day and up to 7 GymFit requests, so it waits for `-- --suggest`; the plain run uses `search` instead |
 | `send-push`, `garden-check` | database-only secrets; not callable from the app |
 | `delete-account`, `admin-actions` | destructive or platform-only |
 

@@ -279,6 +279,297 @@ const tables: Record<string, Row[]> = {
     chore_view_settings: [],
     // Where each person's weather comes from (plant_weather_profile_phase54): none saved, so home
     person_weather: [],
+    // The food journal (health_nutrition_journal_phase79): a day of food for the sample person,
+    // with targets set, so Today, Food and its totals all have something real to show
+    health_settings: [
+        {
+            person_id: 'p1',
+            unit_system: 'imperial',
+            share_goals: false,
+            targets_hidden: false,
+            disclaimer_ack_at: iso(-2),
+            target_calories: 2200,
+            target_protein_g: 120,
+            target_carbs_g: 240,
+            target_fat_g: 73,
+            target_fiber_g: 30,
+            target_sodium_mg: 2300,
+            target_water_ml: 2000,
+            targets_source: 'manual',
+            created_at: iso(-2),
+            updated_at: iso(-2),
+        },
+    ],
+    food_log_entries: [
+        {
+            id: 'fl1',
+            person_id: 'p1',
+            day: day(0),
+            meal: 'breakfast',
+            meal_label: null,
+            source: 'usda',
+            fdc_id: 173904,
+            custom_food_id: null,
+            custom_recipe_id: null,
+            description: 'Oats, cooked with water',
+            brand: null,
+            amount: 1,
+            unit: 'cup',
+            grams: 234,
+            kcal: 166,
+            protein_g: 5.9,
+            carbs_g: 28.1,
+            fat_g: 3.6,
+            fiber_g: 4,
+            sugar_g: null,
+            sat_fat_g: 0.7,
+            cholesterol_mg: 0,
+            sodium_mg: 9,
+            potassium_mg: 164,
+            calcium_mg: 21,
+            iron_mg: 1.5,
+            vitamin_c_mg: null,
+            vitamin_a_ug: null,
+            vitamin_d_ug: null,
+            logged_at: iso(0, 7, 30),
+        },
+        {
+            id: 'fl2',
+            person_id: 'p1',
+            day: day(0),
+            meal: 'breakfast',
+            meal_label: null,
+            source: 'manual',
+            fdc_id: null,
+            custom_food_id: null,
+            custom_recipe_id: null,
+            description: 'Coffee with milk',
+            brand: null,
+            amount: 1,
+            unit: 'mug',
+            grams: null,
+            kcal: 35,
+            protein_g: 2,
+            carbs_g: 3,
+            fat_g: 1.5,
+            fiber_g: null,
+            sugar_g: null,
+            sat_fat_g: null,
+            cholesterol_mg: null,
+            sodium_mg: 30,
+            potassium_mg: null,
+            calcium_mg: null,
+            iron_mg: null,
+            vitamin_c_mg: null,
+            vitamin_a_ug: null,
+            vitamin_d_ug: null,
+            logged_at: iso(0, 7, 50),
+        },
+        {
+            id: 'fl3',
+            person_id: 'p1',
+            day: day(0),
+            meal: 'lunch',
+            meal_label: null,
+            source: 'recipe',
+            fdc_id: null,
+            custom_food_id: null,
+            custom_recipe_id: 'cr1',
+            description: 'Chili',
+            brand: null,
+            amount: 1,
+            unit: 'serving',
+            grams: null,
+            kcal: 412,
+            protein_g: 28,
+            carbs_g: 34,
+            fat_g: 17,
+            fiber_g: 9,
+            sugar_g: null,
+            sat_fat_g: 5,
+            cholesterol_mg: 62,
+            sodium_mg: 690,
+            potassium_mg: null,
+            calcium_mg: null,
+            iron_mg: null,
+            vitamin_c_mg: null,
+            vitamin_a_ug: null,
+            vitamin_d_ug: null,
+            logged_at: iso(0, 12, 20),
+        },
+        {
+            id: 'fl4',
+            person_id: 'p1',
+            day: day(-1),
+            meal: 'dinner',
+            meal_label: null,
+            source: 'custom',
+            fdc_id: null,
+            custom_food_id: 'cf1',
+            custom_recipe_id: null,
+            description: 'Morning shake',
+            brand: 'Home',
+            amount: 1,
+            unit: 'glass',
+            grams: 350,
+            kcal: 305,
+            protein_g: 31,
+            carbs_g: 24,
+            fat_g: 9,
+            fiber_g: 4,
+            sugar_g: 12,
+            sat_fat_g: 2,
+            cholesterol_mg: 12,
+            sodium_mg: 210,
+            potassium_mg: null,
+            calcium_mg: null,
+            iron_mg: null,
+            vitamin_c_mg: null,
+            vitamin_a_ug: null,
+            vitamin_d_ug: null,
+            logged_at: iso(-1, 18, 40),
+        },
+    ],
+    custom_foods: [
+        {
+            id: 'cf1',
+            person_id: 'p1',
+            name: 'Morning shake',
+            brand: 'Home',
+            serving_amount: 1,
+            serving_unit: 'glass',
+            grams_per_serving: 350,
+            kcal: 305,
+            protein_g: 31,
+            carbs_g: 24,
+            fat_g: 9,
+            fiber_g: 4,
+            sugar_g: 12,
+            sat_fat_g: 2,
+            cholesterol_mg: 12,
+            sodium_mg: 210,
+            potassium_mg: null,
+            calcium_mg: null,
+            iron_mg: null,
+            vitamin_c_mg: null,
+            vitamin_a_ug: null,
+            vitamin_d_ug: null,
+            barcode: null,
+            created_at: iso(-30),
+            updated_at: iso(-30),
+        },
+    ],
+    custom_recipes: [
+        {
+            id: 'cr1',
+            person_id: 'p1',
+            name: 'Chili',
+            servings: 4,
+            notes: 'Better the next day.',
+            created_at: iso(-20),
+            updated_at: iso(-20),
+        },
+    ],
+    custom_recipe_ingredients: [
+        { id: 'cri1', recipe_id: 'cr1', position: 0, name: 'Minced beef', grams: 500, fdc_id: null, custom_food_id: null, per_100g: { kcal: 250, protein: 26, carbs: 0, fat: 15 } },
+        { id: 'cri2', recipe_id: 'cr1', position: 1, name: 'Kidney beans', grams: 400, fdc_id: null, custom_food_id: null, per_100g: { kcal: 127, protein: 8.7, carbs: 22.8, fat: 0.5 } },
+        { id: 'cri3', recipe_id: 'cr1', position: 2, name: 'Tomatoes', grams: 800, fdc_id: null, custom_food_id: null, per_100g: { kcal: 18, protein: 0.9, carbs: 3.9, fat: 0.2 } },
+    ],
+    food_favorites: [
+        {
+            id: 'ff1',
+            person_id: 'p1',
+            name: 'Morning shake',
+            source: 'custom',
+            fdc_id: null,
+            custom_food_id: 'cf1',
+            custom_recipe_id: null,
+            default_amount: 1,
+            default_unit: 'glass',
+            created_at: iso(-20),
+        },
+    ],
+    // Goals and workouts (health_fitness_phase80)
+    health_measurements: [
+        { id: 'hm1', person_id: 'p1', day: day(-28), weight_kg: 82.4, waist_cm: 92, body_fat_pct: 21, resting_hr: 58, notes: null },
+        { id: 'hm2', person_id: 'p1', day: day(-14), weight_kg: 81.2, waist_cm: 91, body_fat_pct: 20.4, resting_hr: 57, notes: null },
+        { id: 'hm3', person_id: 'p1', day: day(-2), weight_kg: 80.4, waist_cm: 90, body_fat_pct: 20, resting_hr: 56, notes: null },
+    ],
+    health_goals: [
+        {
+            id: 'hg1',
+            person_id: 'p1',
+            kind: 'weight',
+            title: 'Down to 75 kg by spring',
+            start_value: 82.4,
+            current_value: 80.4,
+            target_value: 75,
+            target_unit: 'kg',
+            target_date: day(120),
+            notes: 'Steady, no rush.',
+            status: 'active',
+            completed_at: null,
+            created_at: iso(-30),
+        },
+        {
+            id: 'hg2',
+            person_id: 'p2',
+            kind: 'habit',
+            title: 'Walk every morning',
+            start_value: null,
+            current_value: null,
+            target_value: null,
+            target_unit: null,
+            target_date: null,
+            notes: null,
+            status: 'active',
+            completed_at: null,
+            created_at: iso(-10),
+        },
+    ],
+    household_goals: [
+        {
+            id: 'hgh1',
+            household_id: H,
+            title: 'Everyone outside once a week',
+            description: 'A walk, a bike ride, the garden — anything out of doors, together or not.',
+            target_date: day(60),
+            created_by: 'p1',
+            archived_at: null,
+            created_at: iso(-8),
+        },
+    ],
+    household_goal_members: [
+        { goal_id: 'hgh1', person_id: 'p2', joined_at: iso(-7) },
+    ],
+    workout_routines: [
+        {
+            id: 'wr1',
+            person_id: 'p1',
+            name: 'Suggested week (build strength)',
+            goal_kind: 'build_strength',
+            days_per_week: 3,
+            minutes: 45,
+            experience: 'beginner',
+            equipment: ['dumbbells'],
+            source: 'gymfit',
+            created_at: iso(-12),
+            updated_at: iso(-12),
+        },
+    ],
+    workout_routine_items: [
+        { id: 'wri1', routine_id: 'wr1', day_index: 0, position: 0, exercise_id: 'goblet-squat', exercise_name: 'Goblet squat', sets: 3, reps: 8, rest_seconds: 90, minutes: null, notes: null },
+        { id: 'wri2', routine_id: 'wr1', day_index: 0, position: 1, exercise_id: 'bench-press', exercise_name: 'Dumbbell bench press', sets: 3, reps: 8, rest_seconds: 90, minutes: null, notes: null },
+        { id: 'wri3', routine_id: 'wr1', day_index: 1, position: 0, exercise_id: 'row', exercise_name: 'Bent-over row', sets: 3, reps: 8, rest_seconds: 90, minutes: null, notes: null },
+    ],
+    workout_sessions: [
+        { id: 'ws1', person_id: 'p1', day: day(-1), name: 'Suggested week — day 1', minutes: 45, felt: 'good', notes: null, routine_id: 'wr1', created_at: iso(-1, 18) },
+        { id: 'ws2', person_id: 'p1', day: day(-4), name: 'Walk and stretch', minutes: 30, felt: 'easy', notes: null, routine_id: null, created_at: iso(-4, 7) },
+    ],
+    workout_sets: [
+        { id: 'wst1', session_id: 'ws1', position: 0, exercise_id: 'goblet-squat', exercise_name: 'Goblet squat', sets: 3, reps: 8, weight_kg: 20, duration_seconds: null, distance_m: null },
+        { id: 'wst2', session_id: 'ws1', position: 1, exercise_id: 'bench-press', exercise_name: 'Dumbbell bench press', sets: 3, reps: 8, weight_kg: 16, duration_seconds: null, distance_m: null },
+    ],
     garden_settings: NO_LOCATION ? [] : [{ household_id: H, zip: '37203', place_label: '37203, Nashville, Tennessee', radius_miles: 25, zone: '7a', lat: 36.15, lon: -86.79, last_frost: '04-13', first_frost: '10-25', frost_estimated: true, updated_at: iso(-10) }],
     garden_crops: ['tomato', 'pepper', 'lettuce', 'garlic', 'onion', 'kale', 'green-beans'].map((crop_key) => ({ household_id: H, crop_key, added_by: 'p1', created_at: iso(-10) })),
     garden_varieties: [
@@ -508,6 +799,15 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // The platform admin dashboard (admin_dashboard_phase9): the sample account is an
     // admin so the pages can be checked; metadata only, as in the real functions.
     is_platform_admin: () => !NOT_ADMIN,
+    // The health build's totals (health_sharing_export_phase81): counts only
+    admin_health_counts: () => ({
+        people_tracking: 2,
+        goals_active: 3,
+        households_with_health: 1,
+        sessions_7d: 4,
+        food_entries_7d: 12,
+        measurements_7d: 2,
+    }),
     admin_overview: () => [
         {
             accounts: 5,
@@ -604,6 +904,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             reporter_email: 'ana@example.com',
             household_name: 'The McDaniel House',
             event_count: 1,
+            reopened_at: iso(-1),
         },
     ],
     admin_issue_events: () => [
@@ -691,6 +992,34 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     admin_broadcast: () => 4,
     my_email_notices: () => false,
     set_email_notices: () => true,
+    my_support_digest: () => true,
+    set_support_digest: () => true,
+    admin_send_support_digest: () => ({ bell: 1, email: true }),
+    admin_support_digest_status: () => [
+        {
+            last_run_at: iso(-1),
+            last_run_by: 'System',
+            last_bell: 4,
+            last_manual: false,
+            weekly_day: 1,
+            weekly_run_at: iso(-3),
+            weekly_run_by: 'System',
+            weekly_resolved: 2,
+            weekly_bell: 2,
+            next_daily_at: iso(0, 4),
+            next_weekly_at: iso(1, 4),
+            last_email_at: iso(-1),
+            last_email_kind: 'digest',
+            last_email_to: 'admin@example.com',
+            last_email_status: 'delivered',
+            last_email_detail: 'Support: 4 reports waiting',
+        },
+    ],
+    admin_support_digest_preview: () => [
+        { waiting: 4, title: 'Support: 4 reports waiting', body: '4 reports are waiting: Shopping total is wrong; Card charged twice.' },
+    ],
+    admin_set_support_weekly_day: () => 1,
+    admin_send_support_resolved_weekly: () => 1,
     admin_calendar: () => [
         {
             household_id: H,
@@ -1185,11 +1514,80 @@ function functionAnswer(name: string, body: Row): unknown {
         ] };
     }
     if (name === 'admin-actions' && body.action === 'email_reply') return { delivery: 'sent' };
+    if (name === 'admin-actions' && body.action === 'test_support_email') return { to: 'admin@example.com', status: 'sent' };
+    if (name === 'admin-actions' && body.action === 'email_status') return { status: 'delivered', to: 'admin@example.com', kind: 'test' };
+    if (name === 'admin-actions' && body.action === 'notify_reporter_reply') return { emailed: 1 };
     if (name === 'admin-actions' && (body.action === 'delete_user' || body.action === 'send_password_reset')) {
         return { ok: true };
     }
     if (name === 'flipp-flyers') return { enabled: true, flyers: 4, items: 10, error: null };
     if (name === 'nutrition-lookup') return { matches: [], failed: [], match: null };
+    // The food journal's USDA reader (health-food), as a search and a detail would answer
+    if (name === 'health-food' && body.action === 'search') {
+        return {
+            results: [
+                {
+                    fdcId: 173904,
+                    description: 'Oats, cooked with water',
+                    brand: null,
+                    dataType: 'SR Legacy',
+                    per100: { kcal: 71, protein: 2.5, carbs: 12, fat: 1.5, fiber: 1.7, sugar: null, satFat: 0.3, cholesterol: 0, sodium: 4, potassium: 70, calcium: 9, iron: 0.9, vitaminC: null, vitaminA: null, vitaminD: null },
+                },
+                {
+                    fdcId: 170148,
+                    description: 'Milk, whole',
+                    brand: null,
+                    dataType: 'SR Legacy',
+                    per100: { kcal: 61, protein: 3.2, carbs: 4.8, fat: 3.3, fiber: 0, sugar: 5.1, satFat: 1.9, cholesterol: 10, sodium: 43, potassium: 132, calcium: 113, iron: 0, vitaminC: 0, vitaminA: 46, vitaminD: 1.3 },
+                },
+            ],
+            cached: false,
+        };
+    }
+    if (name === 'health-food' && body.action === 'detail') {
+        return {
+            food: {
+                fdcId: Number(body.fdcId ?? 173904),
+                description: 'Oats, cooked with water',
+                brand: null,
+                dataType: 'SR Legacy',
+                per100: { kcal: 71, protein: 2.5, carbs: 12, fat: 1.5, fiber: 1.7, sugar: null, satFat: 0.3, cholesterol: 0, sodium: 4, potassium: 70, calcium: 9, iron: 0.9, vitaminC: null, vitaminA: null, vitaminD: null },
+                portions: [
+                    { label: '1 cup', grams: 234 },
+                    { label: '100 g', grams: 100 },
+                ],
+            },
+            cached: false,
+        };
+    }
+    if (name === 'health-workouts' && body.action === 'search') {
+        return {
+            results: [
+                { id: 'goblet-squat', name: 'Goblet squat', bodyPart: 'legs', equipment: 'dumbbell', level: 'beginner' },
+                { id: 'back-squat', name: 'Barbell back squat', bodyPart: 'legs', equipment: 'barbell', level: 'intermediate' },
+            ],
+            cached: false,
+        };
+    }
+    if (name === 'health-workouts' && body.action === 'suggest') {
+        const days = Math.min(6, Math.max(1, Number(body.daysPerWeek) || 3));
+        return {
+            plan: {
+                days: Array.from({ length: days }, (_, index) => ({
+                    name: index % 2 === 0 ? 'Full body' : 'Upper body',
+                    focuses: index % 2 === 0 ? ['legs', 'chest'] : ['back', 'shoulders'],
+                    items: [
+                        { exerciseId: 'goblet-squat', slug: 'goblet-squat', name: 'Goblet squat', sets: 3, reps: 8, durationSeconds: null, restSeconds: 90, why: 'Strength: 3 sets of 8.' },
+                        { exerciseId: 'bench-press', slug: 'bench-press', name: 'Dumbbell bench press', sets: 3, reps: 8, durationSeconds: null, restSeconds: 90, why: 'A push that pairs with the squat.' },
+                    ],
+                })),
+                reasons: ['Three days is enough to build the habit.', 'Paired movements keep the session short.'],
+                note: 'Add a walk on the days between if you feel like it.',
+            },
+            input: { goal: body.goal ?? 'stay_active', experience: body.experience ?? 'beginner', equipment: body.equipment ?? [], minutes: body.minutes ?? 45, daysPerWeek: days },
+            credit: { text: 'Exercise data by GymFit (gymfit-api.com)', href: 'https://gymfit-api.com' },
+        };
+    }
     return null;
 }
 

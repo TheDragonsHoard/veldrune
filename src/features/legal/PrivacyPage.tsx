@@ -35,7 +35,8 @@ export function PrivacyPage() {
                 </li>
                 <li>
                     Health details you choose to enter: diets, allergies and health conditions, used only to suggest and flag
-                    recipes.
+                    recipes; and, if you use the health build, a food journal, goals, workouts, measurements, and any foods or
+                    recipes you write for yourself.
                 </li>
                 <li>Rewards card numbers you add, and the devices you turn phone notifications on for.</li>
                 <li>
@@ -56,6 +57,12 @@ export function PrivacyPage() {
                     Health conditions are private unless you share them with the household. People who manage someone
                     without a login (such as a young child) can see and edit that person's.
                 </li>
+                <li>
+                    Your food journal, goals, workouts and measurements are yours alone. A goal reaches the Host of your
+                    household only if you tick that they may see your goals; otherwise the Host sees counts, never a title or a
+                    figure. Veldrune's platform admins see totals (how many accounts, households and entries exist), never a
+                    name, a food or a goal.
+                </li>
                 <li>Direct messages are seen only by the people in the conversation.</li>
                 <li>
                     These rules are enforced by the database itself, not just hidden in the app, and they're tested
@@ -70,6 +77,11 @@ export function PrivacyPage() {
                 <li>Open Food Facts and Open Prices: barcode numbers, to name a product and find recent prices.</li>
                 <li>TheMealDB: ingredient names and searches, for the recipe library.</li>
                 <li>USDA FoodData Central: ingredient names, for nutrition.</li>
+                <li>
+                    GymFit: the short description of the training week you ask for (a goal, your experience, minutes, days and
+                    the equipment you have), and the exercises it returns with their instructions. No health detail, food or
+                    name goes with it. Exercise data is GymFit&rsquo;s and is credited where the app shows it.
+                </li>
                 <li>Kroger: item names and the numbers of the Kroger branches your household chose, for deals and the weekly ad; and a ZIP code or a map location, to list its branches.</li>
                 <li>
                     Zippopotam.us, Photon (komoot) and OpenStreetMap: the ZIP code you save in Manage, or the city or ZIP

@@ -81,7 +81,11 @@ const ALL_PAGES = [
     ['Plant library', '/h/h1/plants/library/128931', '.taxon-ladder'],
     ['Allowance', '/h/h1/chores?tab=allowance', '.stat'],
     ['Home jobs', '/h/h1/chores?tab=home', '.home-job'],
-    ['Health', '/h/h1/health', '.ledger-row'],
+    // Health opens on Today since health_nutrition_journal_phase79; Food is its own view
+    ['Health', '/h/h1/health', '.food-section'],
+    ['Health food', '/h/h1/health?tab=food', '.food-meal'],
+    ['Health workouts', '/h/h1/health?tab=workouts', '.routine'],
+    ['Health goals', '/h/h1/health?tab=goals', '.goal-row'],
     ['Health medicines', '/h/h1/health?tab=meds&meds=list', '.ledger-row'],
     ['Health caregivers', '/h/h1/health?tab=meds&meds=care', '.ledger-row'],
     ['Health journal', '/h/h1/health?tab=journal', '#journal-new'],

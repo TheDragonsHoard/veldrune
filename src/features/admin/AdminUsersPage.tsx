@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, FormField, Input, Page, Spinner } from '../../components/ui';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
@@ -87,6 +87,12 @@ export function AdminUsersPage() {
                                 Households: {user.households.map((h) => `${h.name} (${h.role})`).join(' · ')}
                             </p>
                         )}
+
+                        <p className="admin-meta">
+                            <Link to={`/admin/audit?target=${encodeURIComponent(user.user_id)}`}>
+                                Open their audit trail
+                            </Link>
+                        </p>
 
                         <div className="admin-actions">
                             {user.disabled ? (

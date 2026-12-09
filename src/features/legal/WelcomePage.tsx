@@ -116,7 +116,7 @@ export function WelcomePage() {
                     <ul>
                         <li>
                             What you add is seen by your household, as the roles and permissions the Host sets allow.
-                            Private lists, rewards cards and health conditions are yours alone unless you share them.
+                            Private lists, rewards cards, health conditions, and your food journal, goals and workouts are yours alone unless you choose to share them.
                         </li>
                         <li>
                             These rules are enforced by the database itself, not just hidden in the app, and they’re tested

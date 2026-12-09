@@ -5,6 +5,7 @@
     npm run probe                      # every read-only function
     npm run probe -- --near=37172      # the store lookup for one place
     npm run probe -- --only=store-directory,location-lookup
+    npm run probe -- --suggest         # also asks GymFit for a composed week
 
   It opens the real app in the saved Chrome profile (tools/browser.mjs, so the
   Google sign-in survives), takes the session the app already holds, and asks
@@ -32,6 +33,8 @@ const arg = (name) => {
     return hit ? hit.slice(name.length + 3).trim() : '';
 };
 const near = arg('near');
+// A composed week costs the person's one suggestion a day, so it is opt-in
+const withSuggest = args.includes('--suggest');
 const only = arg('only')
     .split(',')
     .map((s) => s.trim())
@@ -69,6 +72,46 @@ const PROBES = [
         body: () => ({ action: 'search', query: 'milk' }),
         check: (b) => (Array.isArray(b.results) ? null : 'no food results in the answer'),
         note: (b) => `${b.results.length} USDA match${b.results.length === 1 ? '' : 'es'}`,
+    },
+    {
+        // The food journal's own USDA reader (health_foundation_phase78)
+        name: 'health-food',
+        body: () => ({ action: 'search', query: 'milk' }),
+        check: (b) =>
+            Array.isArray(b.results) && b.results.every((r) => typeof r.fdcId === 'number' && r.per100)
+                ? null
+                : 'no usable food rows in the answer',
+        note: (b) => `${b.results.length} food${b.results.length === 1 ? '' : 's'}${b.cached ? ' (kept answer)' : ''}`,
+    },
+    {
+        // One GymFit search: read-only, and a single request of their monthly quota.
+        // The composed week (`suggest`) is the opt-in entry below, since it spends
+        // the person's one suggestion a day.
+        name: 'health-workouts',
+        body: () => ({ action: 'search', query: 'squat' }),
+        check: (b) =>
+            Array.isArray(b.results) && b.results.every((r) => typeof r.id === 'string')
+                ? null
+                : 'no usable exercises in the answer',
+        note: (b) => `${b.results.length} exercise${b.results.length === 1 ? '' : 's'}${b.cached ? ' (kept answer)' : ''}`,
+    },
+    {
+        // A week composed by `_shared/workoutPlan.ts` from GymFit's catalog. It is
+        // the one call the app makes that spends a suggestion, so it waits for
+        // --suggest rather than running with every probe.
+        name: 'health-workouts (suggest)',
+        fn: 'health-workouts',
+        needsSuggest: true,
+        body: () => ({ action: 'suggest', goal: 'build_strength', experience: 'beginner', equipment: [], minutes: 30, daysPerWeek: 2 }),
+        check: (b) =>
+            Array.isArray(b.plan?.days) &&
+            b.plan.days.length >= 1 &&
+            b.plan.days.every((day) => Array.isArray(day.items) && day.items.length > 0 && typeof day.name === 'string')
+                ? null
+                : 'no usable days in the plan',
+        note: (b) =>
+            `${b.plan.days.length} day${b.plan.days.length === 1 ? '' : 's'}, ` +
+            `${b.plan.days.reduce((n, day) => n + day.items.length, 0)} exercises${b.credit?.text ? ', credited' : ''}`,
     },
 ];
 
@@ -113,7 +156,9 @@ try {
         throw new Error(session.error);
     }
 
-    const chosen = PROBES.filter((p) => only.length === 0 || only.includes(p.name));
+    const chosen = PROBES.filter(
+        (p) => (only.length === 0 || only.includes(p.name)) && (!p.needsSuggest || withSuggest),
+    );
     if (chosen.length === 0) {
         stop(`No probe matches --only=${only.join(',')}. Known: ${PROBES.map((p) => p.name).join(', ')}.`);
         throw new Error('no probes');
@@ -146,7 +191,7 @@ try {
                     return { network: err instanceof Error ? err.message : String(err) };
                 }
             },
-            { url: session.url, token: session.token, name: probe.name, body },
+            { url: session.url, token: session.token, name: probe.fn ?? probe.name, body },
         );
         const ms = Date.now() - started;
 

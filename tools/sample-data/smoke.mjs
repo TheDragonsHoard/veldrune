@@ -246,6 +246,43 @@ async function main() {
             await noErrorAlert();
         });
 
+        await step('the food journal logs a food through search, the serving step and the save', async () => {
+            await page.goto(`${base}/h/h1/health?tab=food`);
+            await shown('.food-meal');
+            await page.getByRole('button', { name: 'Log food', exact: true }).first().click();
+            await shown('.dialog');
+            await page.fill('#foodQuery', 'oats');
+            const result = page.locator('.food-result').first();
+            await result.waitFor({ state: 'visible', timeout: SLOW_MS });
+            await result.click();
+            // The serving step shows the figures before anything is written
+            await shown('.food-figures');
+            const label = await page.locator('.food-serve .food-figures dd').first().innerText();
+            if (!/kcal$/.test(label.trim())) throw new Error(`the serving step showed \"${label}\"`);
+            await page.getByRole('button', { name: /^Add to / }).click();
+            // Sample writes aren't kept, so the proof is that the dialog closed cleanly
+            await page.waitForSelector('.dialog', { state: 'detached', timeout: SLOW_MS });
+            await noErrorAlert();
+        });
+
+        await step('Worth adding offers a food, says why, and logs it', async () => {
+            // Still on the food page: the block reads the week's own entries
+            await shown('.food-suggest');
+            const first = page.locator('.food-suggest__row').first();
+            const name = (await first.locator('.food-suggest__name').innerText()).trim();
+            if (!name) throw new Error('a suggestion had no name');
+            // Why this opens a disclosure, not a dialog
+            await first.locator('summary').click();
+            const reasons = await first.locator('.food-suggest__reasons li').count();
+            if (reasons < 1) throw new Error(`Why this showed ${reasons} reasons`);
+            await first.getByRole('button', { name: /^Add to / }).click();
+            const notice = page.locator('.food-suggest__notice');
+            await notice.waitFor({ state: 'visible', timeout: SLOW_MS });
+            const said = (await notice.innerText()).trim();
+            if (!said.includes(name)) throw new Error(`the notice said "${said}" for ${name}`);
+            await noErrorAlert();
+        });
+
         await step('Budget still shows the month', async () => {
             await page.getByRole('link', { name: 'Budget', exact: true }).click();
             await shown('.budget-month-nav');

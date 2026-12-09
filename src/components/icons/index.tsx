@@ -10,6 +10,7 @@ import {
     PiArrowsClockwise,
     PiBell,
     PiBookmarkSimple,
+    PiCaretDown,
     PiCaretLeft,
     PiCaretRight,
     PiChatCircle,
@@ -59,6 +60,7 @@ export const BellIcon = appIcon('BellIcon', PiBell);
 export const BookmarkIcon = appIcon('BookmarkIcon', PiBookmarkSimple);
 export const DoneIcon = appIcon('DoneIcon', PiCheckCircle);
 export const TodoIcon = appIcon('TodoIcon', PiCircle);
+export const ChevronDownIcon = appIcon('ChevronDownIcon', PiCaretDown);
 export const ChevronLeftIcon = appIcon('ChevronLeftIcon', PiCaretLeft);
 export const ChevronRightIcon = appIcon('ChevronRightIcon', PiCaretRight);
 export const ExternalLinkIcon = appIcon('ExternalLinkIcon', PiArrowSquareOut);

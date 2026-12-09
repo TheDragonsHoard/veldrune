@@ -6,8 +6,10 @@ import { useHouseholds } from '../households';
 import {
     fetchMyIssueReplies,
     fetchMyIssues,
+    notifyAdminsOfReporterReply,
     replyToMyIssue,
     reportIssue,
+    type MyIssue,
     type MyIssueReply,
 } from '../admin/adminApi';
 
@@ -22,26 +24,40 @@ function deliveryLabel(delivery: MyIssueReply['delivery']): string {
 function ReportThread({
     issueId,
     replies,
+    status,
     onReplied,
 }: {
     issueId: string;
     replies: MyIssueReply[];
+    status: MyIssue['status'];
     onReplied: () => Promise<void>;
 }) {
     const [open, setOpen] = useState(false);
     const [body, setBody] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [notice, setNotice] = useState<string | null>(null);
 
     async function send() {
         if (body.trim().length === 0) return;
         setBusy(true);
         setError(null);
         try {
-            await replyToMyIssue(issueId, body);
+            const eventId = await replyToMyIssue(issueId, body);
             setBody('');
             setOpen(false);
+            setNotice(
+                status === 'resolved'
+                    ? 'Sent. This report is back in the team’s queue.'
+                    : 'Sent to the team.',
+            );
             await onReplied();
+            try {
+                const emailed = await notifyAdminsOfReporterReply(eventId);
+                if (emailed > 0) setNotice('Sent. The team was emailed as well.');
+            } catch {
+                // The message is in the queue already; the email is a courtesy.
+            }
         } catch (err) {
             setError(getErrorMessage(err));
         } finally {
@@ -51,6 +67,7 @@ function ReportThread({
 
     return (
         <>
+            {notice && <p className="report-replies__meta muted">{notice}</p>}
             {replies.length > 0 && (
                 <ol className="report-replies">
                     {replies.map((reply, index) => (
@@ -227,6 +244,7 @@ export function ReportProblemPage() {
                             </span>
                             <ReportThread
                                 issueId={issue.id}
+                                status={issue.status}
                                 replies={(replies.data ?? []).filter((r) => r.issue_id === issue.id)}
                                 onReplied={async () => {
                                     await replies.refresh();

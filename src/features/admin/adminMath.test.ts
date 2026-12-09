@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminGrowthPoint, AdminIssueTrendPoint } from './adminApi';
 import {
+    AUDIT_DATE_SHORTCUTS,
+    auditDateRange,
     featureRows,
     formatBytes,
     growthIsEmpty,
@@ -105,6 +107,30 @@ describe('support trends', () => {
 
     it('writes statuses as people say them', () => {
         expect(statusLabel('in_progress')).toBe('In progress');
+    });
+});
+
+describe('the audit log date shortcuts', () => {
+    const now = new Date(2026, 11, 9, 15, 30);
+
+    it('covers today, the last week, the last month and this month', () => {
+        expect(auditDateRange('today', now)).toEqual({ from: '2026-12-09', to: '2026-12-09' });
+        expect(auditDateRange('7', now)).toEqual({ from: '2026-12-03', to: '2026-12-09' });
+        expect(auditDateRange('30', now)).toEqual({ from: '2026-11-10', to: '2026-12-09' });
+        expect(auditDateRange('month', now)).toEqual({ from: '2026-12-01', to: '2026-12-09' });
+    });
+
+    it('starts the month on the first, even across a year boundary', () => {
+        expect(auditDateRange('month', new Date(2027, 0, 3))).toEqual({ from: '2027-01-01', to: '2027-01-03' });
+    });
+
+    it('names the four shortcuts', () => {
+        expect(AUDIT_DATE_SHORTCUTS.map((option) => option.label)).toEqual([
+            'Today',
+            'Last 7 days',
+            'Last 30 days',
+            'This month',
+        ]);
     });
 });
 

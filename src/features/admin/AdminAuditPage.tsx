@@ -4,6 +4,7 @@ import { Alert, Button, FormField, Input, Page, Spinner } from '../../components
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchAdminAuditPage, type AdminAuditRow } from './adminApi';
+import { AUDIT_DATE_SHORTCUTS, auditDateRange } from './adminMath';
 
 const GROUPS = [
     { key: '', label: 'Everything' },
@@ -22,6 +23,7 @@ export function AdminAuditPage() {
     const group = params.get('group') ?? '';
     const from = params.get('from') ?? '';
     const to = params.get('to') ?? '';
+    const target = params.get('target') ?? '';
 
     function setParam(key: string, value: string) {
         const next = new URLSearchParams(params);
@@ -78,9 +80,61 @@ export function AdminAuditPage() {
                         onChange={(e) => setParam('to', e.target.value)}
                     />
                 </FormField>
+                <FormField label="Account" htmlFor="admin-audit-target" hint="An email or user id">
+                    <Input
+                        id="admin-audit-target"
+                        type="search"
+                        value={target}
+                        placeholder="Email or user id"
+                        onChange={(e) => setParam('target', e.target.value)}
+                    />
+                </FormField>
             </div>
 
-            <AuditList key={`${group}:${q}:${from}:${to}`} group={group} search={q} from={from} to={to} />
+            <div className="admin-chips" role="group" aria-label="Date shortcuts">
+                {AUDIT_DATE_SHORTCUTS.map((option) => {
+                    const range = auditDateRange(option.key);
+                    return (
+                        <button
+                            key={option.key}
+                            type="button"
+                            className="admin-chip"
+                            aria-pressed={from === range.from && to === range.to}
+                            onClick={() => {
+                                const next = new URLSearchParams(params);
+                                next.set('from', range.from);
+                                next.set('to', range.to);
+                                setParams(next, { replace: true });
+                            }}
+                        >
+                            {option.label}
+                        </button>
+                    );
+                })}
+                {(from || to) && (
+                    <button
+                        type="button"
+                        className="admin-chip"
+                        onClick={() => {
+                            const next = new URLSearchParams(params);
+                            next.delete('from');
+                            next.delete('to');
+                            setParams(next, { replace: true });
+                        }}
+                    >
+                        Clear dates
+                    </button>
+                )}
+            </div>
+
+            <AuditList
+                key={`${group}:${q}:${from}:${to}:${target}`}
+                group={group}
+                search={q}
+                from={from}
+                to={to}
+                target={target}
+            />
 
             <p className="muted admin-footnote">
                 The log is append-only: no policy allows an update or a delete, so an entry cannot be changed after
@@ -95,9 +149,21 @@ export function AdminAuditPage() {
  * filter pair, so changing a filter starts again at the newest entry instead of
  * mixing two lists.
  */
-function AuditList({ group, search, from, to }: { group: string; search: string; from: string; to: string }) {
-    const first = useAsyncData(['admin-audit', group, search, from, to], () =>
-        fetchAdminAuditPage(group, search, null, PAGE, from, to),
+function AuditList({
+    group,
+    search,
+    from,
+    to,
+    target,
+}: {
+    group: string;
+    search: string;
+    from: string;
+    to: string;
+    target: string;
+}) {
+    const first = useAsyncData(['admin-audit', group, search, from, to, target], () =>
+        fetchAdminAuditPage(group, search, null, PAGE, from, to, target),
     );
     const [older, setOlder] = useState<AdminAuditRow[]>([]);
     const [busy, setBusy] = useState(false);
@@ -112,7 +178,7 @@ function AuditList({ group, search, from, to }: { group: string; search: string;
         setBusy(true);
         setError(null);
         try {
-            const next = await fetchAdminAuditPage(group, search, last, PAGE, from, to);
+            const next = await fetchAdminAuditPage(group, search, last, PAGE, from, to, target);
             setOlder((current) => [...current, ...next]);
         } catch (err) {
             setError(getErrorMessage(err));
@@ -138,7 +204,7 @@ function AuditList({ group, search, from, to }: { group: string; search: string;
                             <span className="admin-badge">{entry.target_kind}</span>
                         </div>
                         <p className="admin-meta">
-                            {entry.admin_email ?? 'unknown admin'} · target {entry.target_id} ·{' '}
+                            {entry.admin_email ?? 'System'} · target {entry.target_id} ·{' '}
                             {new Date(entry.created_at).toLocaleString()}
                         </p>
                     </li>

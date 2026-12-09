@@ -1371,7 +1371,12 @@ begin
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'Data download holds your own things only',
-           jsonb_array_length(d->'rewards_cards') = 1 and d->'health' = 'null'::jsonb and d->'profile'->>'id' = ben::text
+           jsonb_array_length(d->'rewards_cards') = 1
+       and d ? 'health'
+       and jsonb_typeof(d->'health_data') = 'object'
+       and jsonb_array_length(d->'health_data'->'goals') = 0
+       and jsonb_array_length(d->'health_data'->'food_log') = 0
+       and d->'profile'->>'id' = ben::text
       from export_my_data() d;
 
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
@@ -1455,6 +1460,122 @@ begin
        and (select count(*) from admin_audit_page(null, null, null, 100, current_date + 1, current_date + 1)) = 0;
   reset role;
 
+  -- ---------- A reporter's message reopens a resolved report (phase 17) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  perform admin_issue_set_status(admin_issue, 'resolved', 'The doubled total is fixed in the latest release');
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform reply_to_my_issue(admin_issue, 'It is still wrong on my phone after the update.');
+  insert into results (test, passed)
+    select 'A reporter''s message reopens a resolved report',
+           (select status from my_issues() where id = admin_issue) = 'open';
+  insert into results (test, passed)
+    select 'A reporter cannot hide the team''s email',
+           admins_notified_at is null from issues where id = admin_issue;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Reopening is kept on the report''s history',
+           (select count(*) from admin_issue_events(admin_issue)
+             where kind = 'status' and status = 'open') >= 1;
+  reset role;
+
+  -- ---------- Reopened markers, the account filter and the daily summary (phase 18) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  begin
+    perform send_support_digest();
+    insert into results (test, passed) values ('A member cannot ask for the support summary', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot ask for the support summary', true);
+  end;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The queue marks a report its reporter reopened',
+           (select reopened_at is not null from admin_issues(null, null, null) where id = admin_issue);
+  perform admin_log('user.test', 'user', '00000000-0000-4000-8000-00000000000d', 'Checking the account filter', null);
+  insert into results (test, passed)
+    select 'The audit log narrows to one target account',
+           (select count(*) from admin_audit_page(null, null, null, 100, null, null, '00000000-0000-4000-8000-00000000000d')) >= 1
+       and (select bool_and(target_id = '00000000-0000-4000-8000-00000000000d')
+              from admin_audit_page(null, null, null, 100, null, null, '00000000-0000-4000-8000-00000000000d'));
+  reset role;
+
+  -- ---------- The daily summary's switch and secret (phase 19) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform set_support_digest(false);
+  insert into results (test, passed)
+    select 'A person can turn the daily summary off', my_support_digest() = false;
+  begin
+    perform support_digest_secret();
+    insert into results (test, passed) values ('Nobody but the job reads the summary secret', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody but the job reads the summary secret', true);
+  end;
+  reset role;
+
+  -- ---------- The manual summary stays with admins (phase 20) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform admin_send_support_digest('Trying to run the support summary as a Host');
+    insert into results (test, passed) values ('Only a platform admin sends the support summary by hand', false);
+  exception when others then
+    insert into results (test, passed) values ('Only a platform admin sends the support summary by hand', true);
+  end;
+  insert into results (test, passed)
+    select 'A Host does not see the summary runs in the audit log',
+           (select count(*) from admin_audit_page(null, null, null, 20)) = 0;
+  reset role;
+
+  -- ---------- The last run, the channels and the weekly recap (phase 21) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A Host reads no support summary runs', count(*) = 0 from admin_support_digest_status();
+  begin
+    perform send_support_resolved_weekly();
+    insert into results (test, passed) values ('A member cannot ask for the weekly support recap', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot ask for the weekly support recap', true);
+  end;
+  reset role;
+
+  -- ---------- The recap day and the preview (phase 23) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform admin_set_support_weekly_day(3, 'Trying to move the recap as a Host');
+    insert into results (test, passed) values ('Only a platform admin chooses the recap day', false);
+  exception when others then
+    insert into results (test, passed) values ('Only a platform admin chooses the recap day', true);
+  end;
+  insert into results (test, passed)
+    select 'A Host reads no summary preview', count(*) = 0 from admin_support_digest_preview();
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'An admin reads the recap day and the words a send would use',
+           (select weekly_day between 1 and 7 from admin_support_digest_status())
+       and (select count(*) from admin_support_digest_preview()) = 1;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform admin_send_support_resolved_weekly('Trying to send the recap as a Host');
+    insert into results (test, passed) values ('Only a platform admin sends the weekly recap by hand', false);
+  exception when others then
+    insert into results (test, passed) values ('Only a platform admin sends the weekly recap by hand', true);
+  end;
+  insert into results (test, passed)
+    select 'A Host reads neither the next runs nor the recap day',
+           count(*) = 0 from admin_support_digest_status();
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  begin
+    perform support_note_email('test', 'someone@example.com', 'sent', 'not the mail service', null);
+    insert into results (test, passed) values ('Only the mail service records the last support email', false);
+  exception when others then
+    insert into results (test, passed) values ('Only the mail service records the last support email', true);
+  end;
+  reset role;
+
   -- ---------- Signing out never means permission to run or replace ----------
   reset role;
   insert into results (test, passed)
@@ -1515,6 +1636,328 @@ begin
   insert into results (test, passed)
     select 'Nobody signed out can count for someone',
            not has_function_privilege('anon', 'consume_rate_limit_for(uuid, text, integer, integer)', 'execute');
+
+  -- ---------- Fitness and nutrition stay with their person (phase 78) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into health_settings (person_id, share_goals) values (ana, true);
+  insert into health_measurements (person_id, day, weight_kg) values (ana, today, 70);
+  insert into results (test, passed)
+    select 'A person reads their own health settings and measurements',
+           (select count(*) from health_settings where person_id = ana) = 1
+       and (select count(*) from health_measurements where person_id = ana) = 1;
+  begin
+    insert into health_settings (person_id) values (mia);
+    insert into results (test, passed) values ('A person cannot write someone else''s health settings', false);
+  exception when others then
+    insert into results (test, passed) values ('A person cannot write someone else''s health settings', true);
+  end;
+  -- Mia, a Manager, keeps her own settings and shares her goals
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into health_settings (person_id, share_goals) values (mia, false);
+  insert into results (test, passed)
+    select 'A Manager reads her own health settings', count(*) = 1
+      from health_settings where person_id = mia;
+  insert into results (test, passed)
+    select 'Nobody reads the Host''s settings', count(*) = 0
+      from health_settings where person_id = ana;
+  begin
+    -- A day she has not logged, so only row-level security can stop it
+    insert into health_measurements (person_id, day, weight_kg) values (ana, today - 1, 65);
+    insert into results (test, passed) values ('A person cannot log someone else''s weight', false);
+  exception when others then
+    insert into results (test, passed) values ('A person cannot log someone else''s weight', true);
+  end;
+  update health_settings set share_goals = true where person_id = mia;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A Host reads no member''s health settings, shared or not', count(*) = 0
+      from health_settings where person_id = mia;
+  insert into results (test, passed)
+    select 'A Host reads no member''s measurements', count(*) = 0
+      from health_measurements where person_id <> ana;
+  -- Eve is in no household at all
+  reset role;
+  insert into auth.users (id, email, aud, role) values
+    ('00000000-0000-4000-8000-0000000000e1', 'eve@test.invalid', 'authenticated', 'authenticated');
+  insert into people (id, display_name, user_id) values
+    ('10000000-0000-4000-8000-0000000000e1', 'Test Eve', '00000000-0000-4000-8000-0000000000e1');
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Someone in no household reads no one''s health settings', count(*) = 0 from health_settings;
+  insert into results (test, passed)
+    select 'Someone in no household reads no one''s measurements', count(*) = 0 from health_measurements;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Nobody signed out reads health settings or measurements',
+           not has_table_privilege('anon', 'health_settings', 'select')
+       and not has_table_privilege('anon', 'health_measurements', 'select');
+  insert into results (test, passed)
+    select 'Only the functions read the health caches',
+           not has_table_privilege('authenticated', 'food_search_cache', 'select')
+       and not has_table_privilege('authenticated', 'gymfit_cache', 'select')
+       and not has_table_privilege('anon', 'gymfit_cache', 'select');
+  insert into results (test, passed)
+    select 'The health caches have no policy at all',
+           (select count(*) from pg_policies
+             where tablename in ('food_search_cache', 'gymfit_cache')) = 0;
+  insert into results (test, passed)
+    select 'Health rows are never broadcast to a device',
+           not exists (select 1 from pg_publication_tables
+                        where pubname = 'supabase_realtime'
+                          and schemaname = 'public'
+                          and tablename in ('health_settings', 'health_measurements'));
+
+  -- ---------- The food journal stays with its person (phase 79) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into custom_foods (id, person_id, name, kcal) values
+    ('00000000-0000-4000-8000-0000000000f1', ana, 'Journal oats', 150);
+  insert into custom_recipes (id, person_id, name, servings) values
+    ('00000000-0000-4000-8000-0000000000f2', ana, 'Journal soup', 2);
+  insert into custom_recipe_ingredients (recipe_id, name, grams) values
+    ('00000000-0000-4000-8000-0000000000f2', 'Carrot', 100);
+  insert into food_log_entries (person_id, day, meal, source, description, amount, unit, kcal) values
+    (ana, today, 'breakfast', 'manual', 'Journal oats', 1, 'bowl', 150);
+  insert into food_favorites (person_id, name, source, default_amount, default_unit) values
+    (ana, 'Journal oats', 'manual', 1, 'bowl');
+  insert into results (test, passed)
+    select 'A person keeps their own food journal',
+           (select count(*) from food_log_entries where person_id = ana) = 1
+       and (select count(*) from custom_foods where person_id = ana) = 1
+       and (select count(*) from custom_recipes where person_id = ana) = 1
+       and (select count(*) from custom_recipe_ingredients) = 1
+       and (select count(*) from food_favorites where person_id = ana) = 1;
+  begin
+    -- Logging breakfast for someone else is not a share, it is a write
+    insert into food_log_entries (person_id, day, source, description, amount, unit) values
+      (mia, today, 'manual', 'Not mine to log', 1, 'bowl');
+    insert into results (test, passed) values ('A person cannot log food for someone else', false);
+  exception when others then
+    insert into results (test, passed) values ('A person cannot log food for someone else', true);
+  end;
+  -- Mia, a Manager, sees none of it
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Nobody else reads a person''s food journal',
+           (select count(*) from food_log_entries) = 0
+       and (select count(*) from custom_foods) = 0
+       and (select count(*) from custom_recipes) = 0
+       and (select count(*) from custom_recipe_ingredients) = 0
+       and (select count(*) from food_favorites) = 0;
+  begin
+    insert into custom_recipe_ingredients (recipe_id, name, grams) values
+      ('00000000-0000-4000-8000-0000000000f2', 'Not my carrot', 100);
+    insert into results (test, passed) values ('A person cannot add to someone else''s recipe', false);
+  exception when others then
+    insert into results (test, passed) values ('A person cannot add to someone else''s recipe', true);
+  end;
+  begin
+    insert into food_log_entries (person_id, day, source, description, amount, unit) values
+      (ana, today, 'manual', 'A Manager cannot write this', 1, 'bowl');
+    insert into results (test, passed) values ('A Manager cannot write a Host''s food journal', false);
+  exception when others then
+    insert into results (test, passed) values ('A Manager cannot write a Host''s food journal', true);
+  end;
+  -- Eve is in no household at all
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Someone in no household reads nothing from a food journal',
+           (select count(*) from food_log_entries) = 0
+       and (select count(*) from custom_foods) = 0
+       and (select count(*) from food_favorites) = 0;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Nobody signed out reads or writes a food journal',
+           not has_table_privilege('anon', 'food_log_entries', 'select')
+       and not has_table_privilege('anon', 'food_log_entries', 'insert')
+       and not has_table_privilege('anon', 'custom_foods', 'select')
+       and not has_table_privilege('anon', 'custom_recipes', 'select')
+       and not has_table_privilege('anon', 'custom_recipe_ingredients', 'select')
+       and not has_table_privilege('anon', 'food_favorites', 'select');
+  insert into results (test, passed)
+    select 'Every food journal table has a policy, and only one',
+           (select count(distinct tablename) from pg_policies
+             where tablename in ('food_log_entries', 'custom_foods', 'custom_recipes',
+                                 'custom_recipe_ingredients', 'food_favorites')) = 5
+       and (select count(*) from pg_policies
+             where tablename in ('food_log_entries', 'custom_foods', 'custom_recipes',
+                                 'custom_recipe_ingredients', 'food_favorites')) = 5;
+  insert into results (test, passed)
+    select 'Nobody signed out asks whether a recipe is theirs',
+           not has_function_privilege('anon', 'owns_custom_recipe(uuid)', 'execute');
+  insert into results (test, passed)
+    select 'A food journal is never broadcast to a device',
+           not exists (select 1 from pg_publication_tables
+                        where pubname = 'supabase_realtime'
+                          and schemaname = 'public'
+                          and tablename in ('food_log_entries', 'custom_foods', 'custom_recipes',
+                                            'custom_recipe_ingredients', 'food_favorites'));
+
+  -- ---------- Goals and workouts stay with their person (phase 80) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  -- Mia, a Manager, keeps a goal of her own and shares it
+  insert into health_goals (id, person_id, kind, title, start_value, current_value, target_value, target_unit) values
+    ('00000000-0000-4000-8000-0000000000b1', mia, 'weight', 'Mia''s private goal', 70, 69, 65, 'kg');
+  insert into health_settings (person_id, share_goals) values (mia, true)
+    on conflict (person_id) do update set share_goals = true;
+  insert into results (test, passed)
+    select 'A person reads their own goal', count(*) = 1
+      from health_goals where person_id = mia;
+  -- Ana, the Host, may read it *because Mia shared it*
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A Host reads a goal that was shared', count(*) = 1
+      from health_goals where person_id = mia;
+  begin
+    insert into health_goals (person_id, kind, title) values (mia, 'habit', 'A Host cannot write this');
+    insert into results (test, passed) values ('A Host cannot write a member''s goal', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot write a member''s goal', true);
+  end;
+  -- Mia takes the sharing back, and the Host stops seeing it
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  update health_settings set share_goals = false where person_id = mia;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A Host reads nothing once sharing is off', count(*) = 0
+      from health_goals where person_id = mia;
+  -- Workouts are the person's own, always
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into workout_routines (id, person_id, name, days_per_week, minutes) values
+    ('00000000-0000-4000-8000-0000000000b2', mia, 'Mia''s week', 3, 45);
+  insert into workout_routine_items (routine_id, exercise_name, sets, reps) values
+    ('00000000-0000-4000-8000-0000000000b2', 'Squat', 3, 8);
+  insert into workout_sessions (id, person_id, day, name, minutes) values
+    ('00000000-0000-4000-8000-0000000000b3', mia, today, 'A session', 45);
+  insert into workout_sets (session_id, exercise_name, sets, reps, weight_kg) values
+    ('00000000-0000-4000-8000-0000000000b3', 'Squat', 3, 8, 20);
+  insert into results (test, passed)
+    select 'A person keeps their own routines and workouts',
+           (select count(*) from workout_routines where person_id = mia) = 1
+       and (select count(*) from workout_routine_items) = 1
+       and (select count(*) from workout_sessions where person_id = mia) = 1
+       and (select count(*) from workout_sets) = 1;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Even a Host reads no one else''s workouts',
+           (select count(*) from workout_routines) = 0
+       and (select count(*) from workout_sessions) = 0
+       and (select count(*) from workout_sets) = 0;
+  begin
+    insert into workout_sets (session_id, exercise_name) values ('00000000-0000-4000-8000-0000000000b3', 'Not mine');
+    insert into results (test, passed) values ('A Host cannot add to someone else''s workout', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot add to someone else''s workout', true);
+  end;
+  -- The household goal: anyone joins for themselves, only the Host writes it
+  insert into household_goals (id, household_id, title) values
+    ('00000000-0000-4000-8000-0000000000b4', hid, 'Everyone outside once a week');
+  insert into results (test, passed)
+    select 'The Host sets the household goal', count(*) = 1 from household_goals;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A member reads the household goal', count(*) = 1 from household_goals;
+  insert into household_goal_members (goal_id, person_id) values ('00000000-0000-4000-8000-0000000000b4', mia);
+  insert into results (test, passed)
+    select 'A member joins the household goal for themselves', count(*) = 1
+      from household_goal_members where person_id = mia;
+  begin
+    insert into household_goal_members (goal_id, person_id) values ('00000000-0000-4000-8000-0000000000b4', ana);
+    insert into results (test, passed) values ('A member cannot join for someone else', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot join for someone else', true);
+  end;
+  -- An update the policy refuses matches no rows rather than raising, so the
+  -- test is that the row is still exactly as the Host wrote it
+  update household_goals set title = 'A member cannot rename this' where id = '00000000-0000-4000-8000-0000000000b4';
+  insert into results (test, passed)
+    select 'A member cannot rewrite the household goal',
+           (select title from household_goals where id = '00000000-0000-4000-8000-0000000000b4') = 'Everyone outside once a week';
+  -- The Host's summary is counts, and only the Host may ask
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'The Host reads a summary of counts',
+           (health_household_summary(hid) ->> 'people')::int >= 1
+       and (health_household_summary(hid) ->> 'with_goals')::int >= 1;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  begin
+    perform health_household_summary(hid);
+    insert into results (test, passed) values ('A Manager cannot ask for the household summary', false);
+  exception when others then
+    insert into results (test, passed) values ('A Manager cannot ask for the household summary', true);
+  end;
+  -- Eve is in no household
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Someone in no household reads no goals or workouts',
+           (select count(*) from health_goals) = 0
+       and (select count(*) from workout_sessions) = 0
+       and (select count(*) from household_goals) = 0;
+  reset role;
+
+  insert into results (test, passed)
+    select 'Nobody signed out reads goals or workouts',
+           not has_table_privilege('anon', 'health_goals', 'select')
+       and not has_table_privilege('anon', 'workout_sessions', 'select')
+       and not has_table_privilege('anon', 'workout_sets', 'select')
+       and not has_table_privilege('anon', 'household_goals', 'select');
+  insert into results (test, passed)
+    select 'Nobody signed out asks for the household summary',
+           not has_function_privilege('anon', 'health_household_summary(uuid)', 'execute');
+  insert into results (test, passed)
+    select 'Goals and workouts are never broadcast to a device',
+           not exists (select 1 from pg_publication_tables
+                        where pubname = 'supabase_realtime'
+                          and schemaname = 'public'
+                          and tablename in ('health_goals', 'household_goals', 'household_goal_members',
+                                            'workout_routines', 'workout_routine_items',
+                                            'workout_sessions', 'workout_sets'));
+
+  -- ---------- The health build leaves with the account, and names nobody (phase 81) ----------
+  set local role authenticated;
+  -- Mia (000d) is the test's platform admin on purpose, so the negative check
+  -- is Eve: signed in, in no household, and not an admin.
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000e1","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Someone outside any household gets no platform health totals', admin_health_counts() = '{}'::jsonb;
+  -- and neither does the Host of a household
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A Host gets no platform health totals', admin_health_counts() = '{}'::jsonb;
+
+  -- Mia's own download carries her health build, and only hers
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A person''s download carries their health build',
+           jsonb_typeof(export_my_data() -> 'health_data') = 'object'
+       and jsonb_array_length(export_my_data() -> 'health_data' -> 'goals') >= 1
+       and jsonb_array_length(export_my_data() -> 'health_data' -> 'workout_sessions') >= 1
+       and jsonb_array_length(export_my_data() -> 'health_data' -> 'food_log') =
+           (select count(*) from food_log_entries where person_id = current_person_id());
+
+  -- Closing the account takes the health data with it
+  perform close_my_account();
+  reset role;
+  insert into results (test, passed)
+    select 'Closing an account removes its health data',
+           (select count(*) from health_settings where person_id = mia) = 0
+       and (select count(*) from health_goals where person_id = mia) = 0
+       and (select count(*) from health_measurements where person_id = mia) = 0
+       and (select count(*) from workout_sessions where person_id = mia) = 0
+       and (select count(*) from workout_routines where person_id = mia) = 0
+       and (select count(*) from workout_routine_items
+             where routine_id not in (select id from workout_routines)) = 0;
+
+  insert into results (test, passed)
+    select 'Nobody signed out asks for totals, a download or a close',
+           not has_function_privilege('anon', 'admin_health_counts()', 'execute')
+       and not has_function_privilege('anon', 'export_my_data()', 'execute')
+       and not has_function_privilege('anon', 'close_my_account()', 'execute');
 
   -- ---------- Report by raising, which also undoes everything above ----------
   -- One digit per test in order (1 held, 0 failed), then the names of any that failed:

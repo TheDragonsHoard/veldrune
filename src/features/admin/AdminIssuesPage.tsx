@@ -6,6 +6,7 @@ import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
 import { SupportBroadcast } from './SupportBroadcast';
+import { SupportDigestSetting } from './SupportDigestSetting';
 import { SupportTemplates } from './SupportTemplates';
 import {
     adminAddIssueNote,
@@ -49,11 +50,14 @@ export function AdminIssuesPage() {
     const status = params.get('status') ?? '';
     const q = params.get('q') ?? '';
     const category = params.get('category') ?? '';
+    const issueId = params.get('issue') ?? '';
 
     const templates = useAsyncData(['admin-templates'], fetchAdminTemplates);
     const { data, loading, error, refresh } = useAsyncData(['admin-issues', status, q, category], () =>
         fetchAdminIssues(status, q, category),
     );
+
+    const shown = issueId ? (data ?? []).filter((issue) => issue.id === issueId) : (data ?? []);
 
     function setParam(key: string, value: string) {
         const next = new URLSearchParams(params);
@@ -110,13 +114,26 @@ export function AdminIssuesPage() {
 
             {error && <Alert tone="error">{error}</Alert>}
             {loading && !data && <Spinner size="lg" />}
-            {data && data.length === 0 && !loading && <p className="muted">Nothing in the queue.</p>}
+
+            {issueId && (
+                <div className="admin-filters">
+                    <p className="admin-meta">Showing one report.</p>
+                    <Button size="sm" variant="secondary" onClick={() => setParam('issue', '')}>
+                        Show the whole queue
+                    </Button>
+                </div>
+            )}
+
+            {shown.length === 0 && !loading && (
+                <p className="muted">{issueId ? 'That report is not in this view.' : 'Nothing in the queue.'}</p>
+            )}
 
             <ul className="admin-list">
-                {(data ?? []).map((issue) => (
+                {shown.map((issue) => (
                     <IssueCard
                         key={issue.id}
                         issue={issue}
+                        initialOpen={Boolean(issueId)}
                         templates={templates.data ?? []}
                         onChanged={async () => {
                             await refresh();
@@ -126,6 +143,7 @@ export function AdminIssuesPage() {
                 ))}
             </ul>
 
+            <SupportDigestSetting manage />
             <SupportBroadcast />
             <SupportTemplates />
             <AdminHiddenNote />
@@ -137,12 +155,14 @@ function IssueCard({
     issue,
     templates,
     onChanged,
+    initialOpen = false,
 }: {
     issue: AdminIssue;
     templates: AdminTemplate[];
     onChanged: () => Promise<void>;
+    initialOpen?: boolean;
 }) {
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(initialOpen);
     const [writing, setWriting] = useState<'note' | 'reply' | null>(null);
     const [note, setNote] = useState<string | null>(null);
 
@@ -188,6 +208,14 @@ function IssueCard({
                 </div>
                 <div className="admin-badges">
                     <span className="admin-badge">{categoryName(issue.category)}</span>
+                    {issue.reopened_at && (
+                        <span
+                            className="admin-badge admin-badge--reopened"
+                            title="The reporter wrote back after this report was resolved; it is back in the queue."
+                        >
+                            Reopened {new Date(issue.reopened_at).toLocaleDateString()}
+                        </span>
+                    )}
                     <span className={`admin-badge admin-badge--${issue.status}`}>{issue.status.replace('_', ' ')}</span>
                 </div>
             </div>

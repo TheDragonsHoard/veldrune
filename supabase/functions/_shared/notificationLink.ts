@@ -11,12 +11,17 @@ export interface NotificationTarget {
     household_id: string | null;
     conversation_id?: string | null;
     recipe_id?: string | null;
+    issue_id?: string | null;
 }
 
 /** The page to open, or null if it isn't a link (no household to open it in). */
 export function notificationLink(n: NotificationTarget): string | null {
     if (n.conversation_id) return `/messages/${n.conversation_id}`;
     if (n.recipe_id && n.household_id) return `/h/${n.household_id}/kitchen/${n.recipe_id}`;
+    // One resolved report from the weekly recap (support_digest_extras_phase25.sql)
+    if (n.issue_id) return `/admin/issues?issue=${n.issue_id}`;
+    // The daily summary of support reports still waiting (support_digest_phase18.sql)
+    if (n.kind === 'support_digest' || n.kind === 'support_weekly') return '/admin/issues';
     // Bill reminders (budget_reminders_phase29.sql) open the household's budget
     if (n.kind === 'budget_due' && n.household_id) return `/h/${n.household_id}/budget`;
     // Chores and pet tasks done (chore_overview_phase35.sql), for Hosts who asked

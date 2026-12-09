@@ -33,6 +33,7 @@ interface NotificationRow {
     body: string | null;
     conversation_id: string | null;
     recipe_id: string | null;
+    issue_id: string | null;
     read_at: string | null;
 }
 
@@ -74,7 +75,7 @@ serve('send-push', async (req) => {
 
     const { data: notification, error } = await admin
         .from('notifications')
-        .select('id, person_id, household_id, kind, title, body, conversation_id, recipe_id, read_at')
+        .select('id, person_id, household_id, kind, title, body, conversation_id, recipe_id, issue_id, read_at')
         .eq('id', notificationId)
         .maybeSingle<NotificationRow>();
     if (error) return json({ error: error.message }, 500);

@@ -68,6 +68,7 @@ export interface AdminIssue {
     reporter_email: string | null;
     household_name: string;
     event_count: number;
+    reopened_at: string | null;
 }
 
 export interface AdminIssueEvent {
@@ -146,6 +147,26 @@ export async function callAdminAction(payload: {
 }
 
 export { fetchIsPlatformAdmin } from './platformAdmin';
+
+export interface AdminHealthCounts {
+    people_tracking?: number;
+    goals_active?: number;
+    households_with_health?: number;
+    sessions_7d?: number;
+    food_entries_7d?: number;
+    measurements_7d?: number;
+}
+
+/**
+ * The health build as totals (health_sharing_export_phase81). The function
+ * returns an empty object to anyone who is not a platform admin, so a stale
+ * page shows nothing rather than an error.
+ */
+export async function fetchAdminHealthCounts(): Promise<AdminHealthCounts> {
+    const { data, error } = await supabase.rpc('admin_health_counts');
+    if (error) throw error;
+    return (data ?? {}) as AdminHealthCounts;
+}
 
 export async function fetchAdminOverview(): Promise<AdminOverview> {
     const { data, error } = await supabase.rpc('admin_overview');
@@ -399,6 +420,7 @@ export async function fetchAdminAuditPage(
     limit = 50,
     from = '',
     to = '',
+    target = '',
 ): Promise<AdminAuditRow[]> {
     const { data, error } = await supabase.rpc('admin_audit_page', {
         p_group: sqlNull(group),
@@ -407,6 +429,7 @@ export async function fetchAdminAuditPage(
         p_limit: limit,
         p_from: sqlNull(from),
         p_to: sqlNull(to),
+        p_target: sqlNull(target),
     });
     if (error) throw error;
     return (data ?? []) as AdminAuditRow[];
@@ -426,12 +449,28 @@ export async function fetchMyIssueReplies(): Promise<MyIssueReply[]> {
     return (data ?? []) as MyIssueReply[];
 }
 
-export async function replyToMyIssue(issueId: string, body: string): Promise<void> {
-    const { error } = await supabase.rpc('reply_to_my_issue', {
+export async function replyToMyIssue(issueId: string, body: string): Promise<string> {
+    const { data, error } = await supabase.rpc('reply_to_my_issue', {
         p_issue: issueId,
         p_body: body.trim(),
     });
     if (error) throw error;
+    return data as string;
+}
+
+/**
+ * Tells the team by email that the reporter wrote back. The bell copy is written
+ * by the database already, so a failure here only loses the email. Answers how
+ * many admins were emailed (0 when mail is off, throttled, or they have none).
+ */
+export async function notifyAdminsOfReporterReply(eventId: string): Promise<number> {
+    const { data, error } = await supabase.functions.invoke('admin-actions', {
+        body: { action: 'notify_reporter_reply', eventId },
+    });
+    if (error) throw error;
+    const answer = (data ?? {}) as { emailed?: number; error?: string };
+    if (answer.error) throw new Error(answer.error);
+    return Number(answer.emailed ?? 0);
 }
 
 export async function fetchAdminAudit(search: string): Promise<AdminAuditRow[]> {

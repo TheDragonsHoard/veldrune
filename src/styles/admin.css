@@ -419,6 +419,20 @@
     color: var(--color-success);
 }
 
+/* The words a support summary would send (support_weekly_day_phase23) */
+.admin-preview {
+    border: 1px dashed var(--color-line);
+    border-radius: var(--radius-md);
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface-2);
+}
+
+/* A report its reporter sent back to the queue (support_digest_phase18) */
+.admin-badge--reopened {
+    border-color: var(--color-accent);
+    color: var(--color-accent-text);
+}
+
 .admin-meta {
     margin: var(--space-2) 0 0;
     font-size: var(--text-sm);

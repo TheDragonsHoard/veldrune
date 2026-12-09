@@ -14,7 +14,7 @@ import {
     DataUsedTable,
     ChartCard,
 } from './AdminCharts';
-import { fetchAdminAnalytics, fetchAdminOverview } from './adminApi';
+import { fetchAdminAnalytics, fetchAdminHealthCounts, fetchAdminOverview } from './adminApi';
 import {
     RANGES,
     errorWhere,
@@ -43,6 +43,7 @@ export function AdminOverviewPage() {
     const analytics = useAsyncData(['admin-analytics', range], () => fetchAdminAnalytics(days), undefined, {
         staleTime: 60_000,
     });
+    const health = useAsyncData(['admin-health-counts'], fetchAdminHealthCounts, undefined, { staleTime: 60_000 });
 
     function chooseRange(key: string) {
         const next = new URLSearchParams(params);
@@ -167,6 +168,23 @@ export function AdminOverviewPage() {
                     </ChartCard>
                 </div>
             )}
+
+            <section className="admin-section">
+                <h2 className="admin-section__title">Health</h2>
+                <p className="muted">
+                    Totals from the health build. The dashboard never receives a food, a goal, a measurement or an exercise.
+                </p>
+                {health.data?.people_tracking === undefined ? (
+                    <p className="empty-line">Nothing to count yet.</p>
+                ) : (
+                    <StatStrip>
+                        <Stat label="Tracking" value={health.data.people_tracking} hint="People with health settings" />
+                        <Stat label="Active goals" value={health.data.goals_active ?? 0} />
+                        <Stat label="Workouts, 7 days" value={health.data.sessions_7d ?? 0} />
+                        <Stat label="Food entries, 7 days" value={health.data.food_entries_7d ?? 0} />
+                    </StatStrip>
+                )}
+            </section>
 
             <section className="admin-section">
                 <h2 className="admin-section__title">Recent errors</h2>

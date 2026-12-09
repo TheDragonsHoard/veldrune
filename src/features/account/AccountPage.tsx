@@ -11,6 +11,8 @@ import { saveMyName, useMyProfile } from '../health/healthApi';
 import { useHouseholds } from '../households/useHouseholds';
 import { PushKinds, PushSetting } from '../notifications/PushSetting';
 import { EmailNotices } from '../notifications/EmailNotices';
+import { SupportDigestSetting } from '../admin/SupportDigestSetting';
+import { useIsPlatformAdmin } from '../admin/platformAdmin';
 import { deleteMyAccount, downloadMyData } from './accountApi';
 import { AppearanceSettings } from './AppearanceSettings';
 import { HouseholdSettings } from './HouseholdSettings';
@@ -173,6 +175,7 @@ function NameForm({ saved }: { saved: string }) {
 
 function HealthSection() {
     const profile = useMyProfile();
+    const { households } = useHouseholds();
     const [notice, setNotice] = useState<string | null>(null);
     if (profile.loading && !profile.data) return <Spinner />;
     if (profile.error) return <Alert tone="error">{profile.error}</Alert>;
@@ -187,6 +190,16 @@ function HealthSection() {
                 They tailor recipes, the meal plan, suggestions and the garden for you, in every household.
             </p>
             <Summary profile={p} />
+            {households[0] && (
+                <p className="muted">
+                    Your food journal, goals, workouts and measurements live in{' '}
+                    <Link className="link" to={`/h/${households[0].id}/health`}>
+                        Health
+                    </Link>
+                    . They are yours alone: the Host sees a goal only if you tick “Let the Host of this household see my goals”,
+                    and counts otherwise.
+                </p>
+            )}
             {notice && <Alert tone="success">{notice}</Alert>}
             <ProfileForm key={JSON.stringify(p)} profile={p} inline onDone={() => setNotice('Saved.')} />
             <p className="muted diet-disclaimer">
@@ -238,6 +251,7 @@ function EmergencySection() {
 }
 
 function NotificationsSection() {
+    const isAdmin = useIsPlatformAdmin();
     return (
         <section className="section">
             <header className="section-head">
@@ -248,6 +262,8 @@ function NotificationsSection() {
             <h3>What buzzes your phone</h3>
             <PushKinds alwaysOpen />
             <EmailNotices />
+            {/* Platform admins also choose the daily support summary (support_digest_email_phase19). */}
+            {isAdmin.data && <SupportDigestSetting frame="profile" />}
         </section>
     );
 }
@@ -310,7 +326,10 @@ function AccountSection() {
                 </header>
                 <p className="muted">This can't be undone. Download your data first if you'd like a copy.</p>
                 <ul className="account-list">
-                    <li>Your diets, health, weather location, rewards cards, private lists, notifications, devices and Google link are removed.</li>
+                    <li>
+                        Your diets, health conditions, food journal, goals, workouts, measurements, weather location, rewards
+                        cards, private lists, notifications, devices and Google link are removed.
+                    </li>
                     <li>
                         What you added to a household others still use (recipes, list items, messages) stays, shown as
                         from "Former member".

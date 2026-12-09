@@ -26,6 +26,15 @@ describe('notificationLink', () => {
         expect(notificationLink(at('home_due'))).toBe('/h/house-1/chores?tab=home');
         expect(notificationLink(at('med_due'))).toBe('/h/house-1/meds');
         expect(notificationLink(at('health_appointment'))).toBe('/h/house-1/health?tab=journal');
+        // The support summary belongs to the admin dashboard, not a household.
+        expect(notificationLink(at('support_digest', { household_id: null }))).toBe('/admin/issues');
+        expect(notificationLink(at('support_weekly', { household_id: null }))).toBe('/admin/issues');
+    });
+
+    it('opens the report a recap item names', () => {
+        expect(notificationLink(at('support_weekly', { household_id: null, issue_id: 'i1' }))).toBe(
+            '/admin/issues?issue=i1',
+        );
     });
 
     it('has no link without a household, and ignores the rest', () => {

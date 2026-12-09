@@ -18,6 +18,19 @@
   set, and records sent, failed or skipped on the reply itself. The sender is
   "Veldrune Support <admin@veldruneapp.com>" unless SUPPORT_EMAIL_FROM says
   otherwise (a verified domain in Resend).
+
+  A reporter writing back is checked against the message they wrote, not against
+  platform_admins, and emails the team (support_reopen_phase17):
+  POST { action: 'notify_reporter_reply', eventId: string }
+  The bell copy comes from reply_to_my_issue(); this adds the email, at most once
+  per report per five minutes (issues.admins_notified_at).
+
+  The support mailbox can be checked without leaving the dashboard
+  (support_digest_extras_phase25):
+  POST { action: 'test_support_email' }  sends a test to the admin's own address
+  POST { action: 'email_status' }        asks Resend what became of the last email
+  Both record the answer through support_note_email(), which only the service
+  role may run, so the Issues page can show the last email beside the run times.
 */
 import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -33,6 +46,102 @@ interface Body {
     email?: string;
     eventId?: string;
     reason?: string;
+}
+
+const mailFrom = () => Deno.env.get('SUPPORT_EMAIL_FROM') ?? 'Veldrune Support <admin@veldruneapp.com>';
+
+/** Records what the mail service said, for the Issues page (best effort). */
+async function noteEmail(
+    admin: SupabaseClient,
+    kind: string,
+    to: string | null,
+    status: string,
+    detail: string | null,
+    id: string | null,
+) {
+    await admin.rpc('support_note_email', {
+        p_kind: kind,
+        p_to: to,
+        p_status: status,
+        p_detail: detail?.slice(0, 400) ?? null,
+        p_id: id,
+    });
+}
+
+/** Sends a test email to the signed-in admin, so delivery is proved in place. */
+async function testSupportEmail(admin: SupabaseClient, adminId: string) {
+    const { data } = await admin.auth.admin.getUserById(adminId);
+    const to = data?.user?.email ?? null;
+    if (!to) return json({ error: 'Your sign-in has no email address.' }, 400);
+
+    const key = Deno.env.get('RESEND_API_KEY');
+    if (!key) return json({ error: 'Mail is not set up: RESEND_API_KEY is missing.' }, 400);
+
+    const subject = 'Veldrune test email';
+    try {
+        const answer = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                from: mailFrom(),
+                to: [to],
+                subject,
+                text:
+                    'This is a test from the admin dashboard. If you can read this, the support mailbox can send mail.\n\n' +
+                    '— Veldrune Support',
+            }),
+        });
+        const text = await answer.text();
+        if (!answer.ok) {
+            await noteEmail(admin, 'test', to, 'failed', text.slice(0, 400), null);
+            return json({ error: `The mail service refused it: ${text.slice(0, 200)}` }, 502);
+        }
+        let id: string | null = null;
+        try {
+            id = (JSON.parse(text) as { id?: string }).id ?? null;
+        } catch {
+            id = null;
+        }
+        await noteEmail(admin, 'test', to, 'sent', subject, id);
+        return json({ to, status: 'sent' });
+    } catch (err) {
+        const message = err instanceof Error ? err.message : 'The mail service could not be reached.';
+        await noteEmail(admin, 'test', to, 'failed', message, null);
+        return json({ error: message }, 502);
+    }
+}
+
+/** Asks Resend what became of the last support email, and records it. */
+async function emailStatus(admin: SupabaseClient) {
+    const { data: settings } = await admin
+        .from('support_settings')
+        .select('last_email_id, last_email_to, last_email_kind')
+        .maybeSingle();
+    const id = settings?.last_email_id ?? null;
+    if (!id) return json({ error: 'There is no email to check yet.' }, 400);
+
+    const key = Deno.env.get('RESEND_API_KEY');
+    if (!key) return json({ error: 'Mail is not set up: RESEND_API_KEY is missing.' }, 400);
+
+    try {
+        const answer = await fetch(`https://api.resend.com/emails/${id}`, {
+            headers: { Authorization: `Bearer ${key}` },
+        });
+        const text = await answer.text();
+        if (!answer.ok) return json({ error: text.slice(0, 200) }, 502);
+
+        const answerBody = JSON.parse(text) as { last_event?: string };
+        const event = answerBody.last_event ?? 'sent';
+        const status = event === 'delivered' || event === 'opened' || event === 'clicked'
+            ? 'delivered'
+            : event === 'bounced' || event === 'complained' || event === 'failed'
+            ? 'failed'
+            : 'sent';
+        await noteEmail(admin, settings?.last_email_kind ?? 'unknown', settings?.last_email_to ?? null, status, `Resend: ${event}`, id);
+        return json({ status, to: settings?.last_email_to ?? null, kind: settings?.last_email_kind ?? null });
+    } catch (err) {
+        return json({ error: err instanceof Error ? err.message : 'The mail service could not be reached.' }, 502);
+    }
 }
 
 /**
@@ -88,6 +197,7 @@ async function sendReplyEmail(admin: SupabaseClient, adminId: string, eventId: s
     let delivery: 'sent' | 'failed' | 'skipped' = 'skipped';
     let failure: string | null = null;
     let deliveryId: string | null = null;
+    let to: string | null = null;
 
     if (issue.reporter_user_id) {
         const { data: person } = await admin
@@ -98,7 +208,7 @@ async function sendReplyEmail(admin: SupabaseClient, adminId: string, eventId: s
 
         if (person?.email_notices) {
             const { data: userData } = await admin.auth.admin.getUserById(issue.reporter_user_id);
-            const to = userData?.user?.email;
+            to = userData?.user?.email ?? null;
             const key = Deno.env.get('RESEND_API_KEY');
 
             if (to && key) {
@@ -142,7 +252,75 @@ async function sendReplyEmail(admin: SupabaseClient, adminId: string, eventId: s
         })
         .eq('id', eventId);
 
+    if (delivery !== 'skipped') {
+        await noteEmail(admin, 'reply', to, delivery, failure ?? `Reply to ${issue.title}`, deliveryId);
+    }
+
     return json({ delivery });
+}
+
+/**
+ * Emails the platform admins when a reporter writes on their own report, so a
+ * report reopened by its reporter reaches someone who is not in a household
+ * (the bell only reaches admins who have one). Best effort: a missing key, a
+ * refused send or a throttle loses the email, never the message.
+ */
+async function notifyAdminsOfReporterReply(service: SupabaseClient, callerId: string, eventId: string) {
+    if (!eventId) return json({ error: 'Say which message' }, 400);
+
+    const { data: event } = await service
+        .from('issue_events')
+        .select('id, issue_id, kind, body')
+        .eq('id', eventId)
+        .maybeSingle();
+    if (!event || event.kind !== 'reporter') return json({ error: 'That message is gone.' }, 404);
+
+    const { data: issue } = await service
+        .from('issues')
+        .select('id, title, reporter_user_id, admins_notified_at')
+        .eq('id', event.issue_id)
+        .maybeSingle();
+    if (!issue || issue.reporter_user_id !== callerId) return json({ error: 'Not permitted' }, 403);
+
+    // One email per report per five minutes, so a burst of messages cannot use
+    // up the mail quota (Resend's free tier allows a hundred a day).
+    const last = issue.admins_notified_at ? new Date(issue.admins_notified_at).getTime() : 0;
+    if (Date.now() - last < 5 * 60 * 1000) return json({ emailed: 0, throttled: true });
+
+    const key = Deno.env.get('RESEND_API_KEY');
+    if (!key) return json({ emailed: 0, skipped: true });
+
+    await service.from('issues').update({ admins_notified_at: new Date().toISOString() }).eq('id', issue.id);
+
+    const { data: admins } = await service.from('platform_admins').select('user_id');
+    const recipients: string[] = [];
+    for (const admin of admins ?? []) {
+        const { data } = await service.auth.admin.getUserById(admin.user_id);
+        const email = data?.user?.email;
+        if (email) recipients.push(email);
+    }
+    if (recipients.length === 0) return json({ emailed: 0 });
+
+    const appUrl = (Deno.env.get('APP_URL') ?? SUPABASE_URL).replace(/\/$/, '');
+    const from = Deno.env.get('SUPPORT_EMAIL_FROM') ?? 'Veldrune Support <admin@veldruneapp.com>';
+    try {
+        const answer = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                from,
+                to: recipients,
+                subject: `Support report: ${issue.title}`,
+                text:
+                    `The reporter wrote:\n\n${event.body}\n\n` +
+                    `Open the support queue: ${appUrl}/admin/issues`,
+            }),
+        });
+        if (!answer.ok) return json({ emailed: 0, error: (await answer.text()).slice(0, 300) });
+    } catch (err) {
+        return json({ emailed: 0, error: err instanceof Error ? err.message : 'The mail service could not be reached.' });
+    }
+    return json({ emailed: recipients.length });
 }
 
 serve('admin-actions', async (request) => {
@@ -158,7 +336,12 @@ serve('admin-actions', async (request) => {
 
     const action = body.action ?? '';
     const reason = (body.reason ?? '').trim();
-    if (reason.length < 10) return json({ error: 'Give a reason of at least 10 characters.' }, 400);
+    // A reporter writing back has no reason to give: the message is checked
+    // against its own author below instead.
+    const noReason = action === 'notify_reporter_reply' || action === 'test_support_email' || action === 'email_status';
+    if (reason.length < 10 && !noReason) {
+        return json({ error: 'Give a reason of at least 10 characters.' }, 400);
+    }
 
     // Who is asking, from their own token. Never from the body.
     const authorization = request.headers.get('Authorization');
@@ -175,8 +358,15 @@ serve('admin-actions', async (request) => {
         auth: { persistSession: false },
     });
 
+    if (action === 'notify_reporter_reply') {
+        return await notifyAdminsOfReporterReply(admin, adminId, body.eventId ?? '');
+    }
+
     const { data: allowed } = await admin.from('platform_admins').select('user_id').eq('user_id', adminId).maybeSingle();
     if (!allowed) return json({ error: 'Not permitted' }, 403);
+
+    if (action === 'test_support_email') return await testSupportEmail(admin, adminId);
+    if (action === 'email_status') return await emailStatus(admin);
 
     // Email replies resolve their own target (the report) before logging, so
     // the audit entry names the report rather than the reply row.

@@ -178,7 +178,15 @@ export function BarList({ rows, format = formatCents, color = 'var(--chart-1)' }
                 <li key={r.key} className="bar-list__row">
                     <span className="bar-list__label">{r.label}</span>
                     <span className="bar-list__track" aria-hidden="true">
-                        <span className="bar-list__bar" style={{ width: `${Math.max(1, (r.value / most) * 100)}%`, background: color }} />
+                        {/* A week with nothing in it draws no bar: 1% of a track is a
+                            visible tick beside a written 0, which reads as a value */}
+                        <span
+                            className="bar-list__bar"
+                            style={{
+                                width: r.value > 0 ? `${Math.max(1, (r.value / most) * 100)}%` : 0,
+                                background: color,
+                            }}
+                        />
                     </span>
                     <span className="bar-list__value">
                         {format(r.value)}

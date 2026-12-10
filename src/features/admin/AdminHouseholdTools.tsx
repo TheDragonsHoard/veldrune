@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, FormField, Input, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import {
@@ -63,7 +64,7 @@ function Invitations({ householdId }: { householdId: string }) {
                         </span>
                         <span className="admin-row__meta muted">
                             Invited by {invitation.invited_by_name ?? 'someone'} · expires{' '}
-                            {new Date(invitation.expires_at).toLocaleDateString()}
+                            {formatMonthDayYear(invitation.expires_at)}
                         </span>
                         <span className="admin-actions">
                             <AdminActionForm

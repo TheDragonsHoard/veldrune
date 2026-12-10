@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Page, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMomentDateTime } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchAdminAuditPage, type AdminAuditRow } from './adminApi';
 import { AUDIT_DATE_SHORTCUTS, auditDateRange } from './adminMath';
@@ -205,7 +206,7 @@ function AuditList({
                         </div>
                         <p className="admin-meta">
                             {entry.admin_email ?? 'System'} · target {entry.target_id} ·{' '}
-                            {new Date(entry.created_at).toLocaleString()}
+                            {formatMomentDateTime(entry.created_at)}
                         </p>
                     </li>
                 ))}

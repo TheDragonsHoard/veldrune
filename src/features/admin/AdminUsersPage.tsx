@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, FormField, Input, Page, Spinner } from '../../components/ui';
+import { formatMomentDateTime, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
@@ -78,8 +79,8 @@ export function AdminUsersPage() {
                         </div>
 
                         <p className="admin-meta">
-                            Joined {new Date(user.created_at).toLocaleDateString()} · Last sign-in{' '}
-                            {user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'never'}
+                            Joined {formatMonthDayYear(user.created_at)} · Last sign-in{' '}
+                            {user.last_sign_in_at ? formatMomentDateTime(user.last_sign_in_at) : 'never'}
                         </p>
 
                         {user.households.length > 0 && (

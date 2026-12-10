@@ -1,4 +1,5 @@
 import { Alert, Page, Spinner } from '../../components/ui';
+import { formatMomentDateTime } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
@@ -39,7 +40,7 @@ export function AdminIntegrationsPage() {
                         </div>
 
                         <p className="admin-meta">
-                            Last sync: {row.last_synced_at ? new Date(row.last_synced_at).toLocaleString() : 'never'}
+                            Last sync: {row.last_synced_at ? formatMomentDateTime(row.last_synced_at) : 'never'}
                         </p>
 
                         {row.last_error && (
@@ -47,7 +48,7 @@ export function AdminIntegrationsPage() {
                                 <p className="admin-error__text">{row.last_error}</p>
                                 <p className="admin-meta muted">
                                     {row.last_error_function ?? 'unknown function'} ·{' '}
-                                    {row.last_error_at ? new Date(row.last_error_at).toLocaleString() : ''}
+                                    {row.last_error_at ? formatMomentDateTime(row.last_error_at) : ''}
                                 </p>
                             </div>
                         )}

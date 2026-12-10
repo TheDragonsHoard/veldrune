@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Page, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMomentDateTime, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
@@ -203,7 +204,7 @@ function IssueCard({
                     <p className="admin-card__sub">
                         {issue.reporter_name}
                         {issue.reporter_email ? ` · ${issue.reporter_email}` : ''} · {issue.household_name} ·{' '}
-                        {new Date(issue.created_at).toLocaleDateString()}
+                        {formatMonthDayYear(issue.created_at)}
                     </p>
                 </div>
                 <div className="admin-badges">
@@ -213,7 +214,7 @@ function IssueCard({
                             className="admin-badge admin-badge--reopened"
                             title="The reporter wrote back after this report was resolved; it is back in the queue."
                         >
-                            Reopened {new Date(issue.reopened_at).toLocaleDateString()}
+                            Reopened {formatMonthDayYear(issue.reopened_at)}
                         </span>
                     )}
                     <span className={`admin-badge admin-badge--${issue.status}`}>{issue.status.replace('_', ' ')}</span>
@@ -292,7 +293,7 @@ function IssueCard({
                                 </span>
                                 <span className="admin-row__meta muted">
                                     {event.kind} · {event.admin_email ?? 'system'} ·{' '}
-                                    {new Date(event.created_at).toLocaleString()}
+                                    {formatMomentDateTime(event.created_at)}
                                     {event.delivery && (
                                         <>
                                             {' '}

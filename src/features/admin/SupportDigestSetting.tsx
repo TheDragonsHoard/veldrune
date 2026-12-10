@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Input } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMomentDateTime } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import {
     fetchMySupportDigest,
@@ -312,7 +313,7 @@ function EmailLine({
         }
     }
 
-    const at = status.last_email_at ? new Date(status.last_email_at).toLocaleString() : null;
+    const at = status.last_email_at ? formatMomentDateTime(status.last_email_at) : null;
     return (
         <div className="admin-action">
             <p className="admin-meta">
@@ -351,16 +352,16 @@ function Runs({
     if (loading && !status) return <p className="admin-meta">Checking the last runs…</p>;
     if (!status) return <p className="admin-meta">Neither summary has run yet.</p>;
 
-    const at = new Date(status.last_run_at).toLocaleString();
+    const at = formatMomentDateTime(status.last_run_at);
     const who = status.last_run_by === 'System' ? 'by the morning job' : `by ${status.last_run_by}`;
     const told = status.last_bell > 0 ? ` · ${status.last_bell} told in the bell` : '';
     const manual = status.last_manual ? ' · sent by hand' : '';
 
-    const weeklyAt = status.weekly_run_at ? new Date(status.weekly_run_at).toLocaleString() : null;
+    const weeklyAt = status.weekly_run_at ? formatMomentDateTime(status.weekly_run_at) : null;
     const weeklyWho =
         status.weekly_run_by === 'System' || !status.weekly_run_by ? 'by the weekly job' : `by ${status.weekly_run_by}`;
-    const nextDaily = new Date(status.next_daily_at).toLocaleString();
-    const nextWeekly = new Date(status.next_weekly_at).toLocaleString();
+    const nextDaily = formatMomentDateTime(status.next_daily_at);
+    const nextWeekly = formatMomentDateTime(status.next_weekly_at);
 
     return (
         <>

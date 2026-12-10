@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Input, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMomentDateTime } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import {
@@ -71,7 +72,7 @@ export function AdminUserTools({ user, onChanged }: { user: AdminUser; onChanged
                                 <span className="admin-row__main">{row.title}</span>
                                 <span className="admin-row__meta muted">
                                     {row.detail ? `${row.detail} · ` : ''}
-                                    {row.kind} · {new Date(row.at).toLocaleString()}
+                                    {row.kind} · {formatMomentDateTime(row.at)}
                                 </span>
                             </li>
                         ))}

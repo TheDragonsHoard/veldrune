@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Page, Spinner } from '../../components/ui';
+import { formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
@@ -93,7 +94,7 @@ function HouseholdCard({ household, onChanged }: { household: AdminHousehold; on
                     <p className="admin-card__sub">
                         Host: {household.host_name ?? 'nobody'}{' '}
                         {household.host_email ? `· ${household.host_email}` : ''} · Created{' '}
-                        {new Date(household.created_at).toLocaleDateString()}
+                        {formatMonthDayYear(household.created_at)}
                     </p>
                 </div>
                 <div className="admin-badges">

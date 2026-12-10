@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom';
 import { Alert, Page, Spinner, Stat, StatStrip } from '../../components/ui';
+import { formatMomentDateTime, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminHiddenNote } from './AdminHiddenNote';
 import {
@@ -205,7 +206,7 @@ export function AdminOverviewPage() {
                                 <p className="admin-meta muted">
                                     {errorWhere(row)} · seen {row.occurrences}{' '}
                                     {row.occurrences === 1 ? 'time' : 'times'} · last{' '}
-                                    {new Date(row.last_seen).toLocaleString()}
+                                    {formatMomentDateTime(row.last_seen)}
                                 </p>
                             </li>
                         ))}
@@ -223,7 +224,7 @@ export function AdminOverviewPage() {
                             <li key={signup.email} className="admin-row">
                                 <span className="admin-row__main">{signup.email}</span>
                                 <span className="admin-row__meta muted">
-                                    {new Date(signup.created_at).toLocaleDateString()}
+                                    {formatMonthDayYear(signup.created_at)}
                                 </span>
                             </li>
                         ))}

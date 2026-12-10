@@ -178,10 +178,16 @@ function OwnVarieties({ householdId, crop, own }: { householdId: string; crop: C
                 </ul>
             )}
             <form className="deals-zip" onSubmit={(e) => void add(e)}>
-                <FormField label={`Add a ${crop.name.toLowerCase()} variety you grow`} htmlFor="ownVarietyName">
-                    <Input id="ownVarietyName" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+                <FormField label="Variety you grow" htmlFor="ownVarietyName">
+                    <Input
+                        id="ownVarietyName"
+                        value={name}
+                        maxLength={80}
+                        placeholder="e.g. Brandywine"
+                        onChange={(e) => setName(e.target.value)}
+                    />
                 </FormField>
-                <FormField label="Notes" htmlFor="ownVarietyNotes" hint="Optional">
+                <FormField label="Notes (optional)" htmlFor="ownVarietyNotes">
                     <Input id="ownVarietyNotes" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} />
                 </FormField>
                 <Button type="submit" variant="secondary" loading={busy}>

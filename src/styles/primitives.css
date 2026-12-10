@@ -258,7 +258,10 @@
 
     /* The row's name is the other way in to its box (it labels it), so it gets the
        tap target too; the padding is cancelled by the margin so the row is unmoved */
-    .ledger-row__title label {
+    .ledger-row__title label,
+    /* A row whose name opens something (a planned meal's recipe, on the
+       calendar) is a link, and gets the same finger's height without moving */
+    .ledger-row__title .link {
         display: block;
         padding-block: calc((var(--tap-min) - 1.5em) / 2);
         margin-block: calc((1.5em - var(--tap-min)) / 2);

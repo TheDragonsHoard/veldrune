@@ -108,6 +108,14 @@
     border-color: var(--color-danger);
 }
 
+/* Every native checkbox and radio takes the palette's accent, including the
+   profile's diet checks, push switches and emergency card options, which set
+   no accent of their own */
+input[type='checkbox'],
+input[type='radio'] {
+    accent-color: var(--color-primary);
+}
+
 .field {
     display: flex;
     flex-direction: column;

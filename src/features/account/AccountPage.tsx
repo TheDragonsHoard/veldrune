@@ -159,7 +159,7 @@ function NameForm({ saved }: { saved: string }) {
                 <Link className="link" to="/account?tab=weather">
                     where your weather comes from
                 </Link>
-                , and{' '}
+                ,{' '}
                 <Link className="link" to="/account?tab=notifications">
                     what buzzes your phone
                 </Link>

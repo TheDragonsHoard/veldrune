@@ -76,6 +76,7 @@ const ALL_PAGES = [
     ['Chore list', '/h/h1/chores?tab=list', '.ledger-row'],
     ['Pets', '/h/h1/pets', '.routine-row'],
     ['Pets manager', '/h/h1/pets?tab=pets', '.pet-manage'],
+    ['Pets routines', '/h/h1/pets?tab=routines', '#routines-title'],
     ['Pet routines', '/h/h1/pets?tab=routines', '.ledger-row'],
     ['Garden', '/h/h1/garden', '.garden-month-nav'],
     ['Garden calendar', '/h/h1/garden?tab=calendar', '.garden-bar'],

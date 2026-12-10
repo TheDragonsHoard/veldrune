@@ -169,6 +169,11 @@ function JobRow({ householdId, task, today }: { householdId: string; task: Garde
     );
 }
 
+/** "tonight", "Saturday night": a period's name in the middle of a sentence. */
+function nightName(name: string): string {
+    return name.toLowerCase() === 'tonight' ? 'tonight' : name.replace(/\bNight\b/, 'night');
+}
+
 /** Frost in the next week, from the National Weather Service. */
 function FrostForecast({ lat, lon }: { lat: number; lon: number }) {
     const { periods, loading, error } = useForecast(lat, lon);
@@ -178,7 +183,7 @@ function FrostForecast({ lat, lon }: { lat: number; lon: number }) {
     if (nights.length) {
         return (
             <Alert tone="error">
-                Frost likely {nights.map((n) => `${n.name.toLowerCase()} (${n.low}°F)`).join(', ')}. Cover or bring in tender plants.
+                Frost likely {nights.map((n) => `${nightName(n.name)} (${n.low}°F)`).join(', ')}. Cover or bring in tender plants.
             </Alert>
         );
     }

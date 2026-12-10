@@ -104,10 +104,13 @@
 
 /* ---------- Bill form and settings ---------- */
 
+/* Names on the left, their percentage a hand's width away: on the wide Settings
+   tab a full-width row left a thousand pixels between a name and its share */
 .budget-form__shares {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    max-width: 26rem;
     margin: 0;
     padding: 0;
     border: none;
@@ -115,7 +118,7 @@
 
 .budget-form__share {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 8.5rem;
+    grid-template-columns: minmax(0, 14rem) 8.5rem;
     align-items: center;
     gap: var(--space-3);
 }

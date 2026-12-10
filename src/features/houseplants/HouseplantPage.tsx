@@ -75,7 +75,7 @@ function PlantPage({ householdId }: { householdId: string }) {
             {back}
             <PlantHeader householdId={householdId} plant={plant} photos={photos} links={links} />
             <PlantPhotos householdId={householdId} plant={plant} photos={photos} links={links} />
-            <div className="crop-grid">
+            <div className="crop-grid plant-sections">
                 <RoutinesCard householdId={householdId} plant={plant} routines={routines} />
                 {plant.status === 'growing' && (
                     <section className="section crop-card">

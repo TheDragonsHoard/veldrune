@@ -129,6 +129,23 @@
         display: none;
     }
 
+    /* A tab cut off at the edge fades, so it reads as "more this way" rather
+       than as a clipped word. Tabs.tsx marks which edges have more. */
+    .tabs[data-more-end='true'] {
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+    }
+
+    .tabs[data-more-start='true'] {
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem);
+        mask-image: linear-gradient(to right, transparent, #000 2rem);
+    }
+
+    .tabs[data-more-start='true'][data-more-end='true'] {
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+        mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+    }
+
     .tabs__tab {
         flex-shrink: 0;
         padding-inline: var(--space-2);

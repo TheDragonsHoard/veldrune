@@ -47,6 +47,25 @@ export function Tabs<K extends string>({
         open?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }, [value]);
 
+    // Mark which edges have more tabs, so the fade in responsive.css only shows
+    // where the bar really continues (and at the left once it is scrolled).
+    useEffect(() => {
+        const bar = listRef.current;
+        if (!bar) return;
+        const update = () => {
+            bar.dataset.moreStart = String(bar.scrollLeft > 2);
+            bar.dataset.moreEnd = String(bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2);
+        };
+        update();
+        bar.addEventListener('scroll', update, { passive: true });
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+        observer?.observe(bar);
+        return () => {
+            bar.removeEventListener('scroll', update);
+            observer?.disconnect();
+        };
+    }, [items.length]);
+
     const list = (
         <RadixTabs.List ref={listRef} className={variant === 'book' ? 'find-tabs' : 'tabs'} aria-label={label}>
             {items.map((item) => (

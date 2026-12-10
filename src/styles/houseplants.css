@@ -228,14 +228,26 @@
 
 .plant-notes { margin: 0; white-space: pre-line; }
 
+/* The plant page's five cards: three across, then the care guide filling the
+   last row instead of leaving a third of the page empty beside the history */
+@media (min-width: 961px) {
+    .plant-sections {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .plant-sections > :last-child {
+        grid-column: span 2;
+    }
+}
+
+/* One column: the history card is narrow beside the care guide, and two fields
+   side by side clipped the date and the long "What happened" choices */
 .plant-note-form {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2) var(--space-3);
     align-items: end;
 }
-
-.plant-note-form > :nth-child(3) { grid-column: 1 / -1; }
 
 .plant-note-form > button { justify-self: start; }
 
@@ -366,7 +378,6 @@
     .plant-grid { grid-template-columns: minmax(0, 1fr); }
     .taxon-ladder__row { grid-template-columns: 6rem minmax(0, 1fr); padding-inline-start: calc(var(--depth, 0) * var(--space-1)); }
     .care-guide > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .plant-note-form { grid-template-columns: minmax(0, 1fr); }
     .plant-picked { grid-template-columns: 5rem minmax(0, 1fr); }
     .plant-picked__photo img { width: 5rem; height: 5rem; }
     .plant-draft { grid-template-columns: minmax(0, 1fr); }

@@ -200,6 +200,15 @@
     margin-top: var(--space-2);
 }
 
+@media (pointer: coarse) {
+    /* A fold is a control too: the medical section's Add a condition, Add a
+       medicine and Caregivers open on a full finger's height. */
+    .pet-medical__add summary {
+        min-height: var(--tap-min);
+        line-height: var(--tap-min);
+    }
+}
+
 .pet-medical__caregivers {
     margin: var(--space-2) 0;
 }

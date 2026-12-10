@@ -104,6 +104,8 @@ const ALL_PAGES = [
     ['Health meds list as a member', '/h/h1/health?tab=meds&meds=list&as=member', '.ledger-row'],
     ['Meds (old link)', '/h/h1/meds', '.ledger-row'],
     ['Messages', '/messages/cv1', '.bubble'],
+    ['Messages inbox', '/messages', '.inbox-row'],
+    ['Message search', '/messages?q=milk', '.search-result'],
     ['Budget', '/h/h1/budget', '.budget-month-nav'],
     ['Budget balances', '/h/h1/budget?tab=balances', '.budget-owe'],
     ['Budget bills', '/h/h1/budget?tab=bills', '.budget-bill'],

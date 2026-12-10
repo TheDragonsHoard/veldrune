@@ -344,11 +344,13 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
                         {watchedWithHistory.map((w) => {
                             const prices = cheapest.get(w.item_key)!;
                             const [best, ...rest] = prices;
+                            const others = rest.map((p) => `${p.storeName} ${formatCents(p.cents)}`).join(' · ');
                             return (
                                 <Row
                                     key={w.item_key}
                                     title={tidyName(w.item_name)}
-                                    meta={rest.length > 0 ? `${rest.map((p) => `${p.storeName} ${formatCents(p.cents)}`).join(' · ')}` : 'bought at one store'}
+                                    // The figure is the cheapest price, so name the store it was paid at
+                                    meta={`Cheapest at ${best.storeName}${others ? ` · ${others}` : ''}`}
                                     figure={formatCents(best.cents)}
                                 />
                             );

@@ -335,9 +335,12 @@
 .allowance-card__sub { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
 .allowance-card__note { margin: 0; font-size: var(--text-sm); }
 
+/* The chore, its points and Save in one glance: on the wide Host settings tab a
+   1fr label column left a thousand pixels between a chore and its amount */
 .allowance-value {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 18rem) auto auto;
+    justify-content: start;
     align-items: center;
     gap: var(--space-2) var(--space-3);
 }

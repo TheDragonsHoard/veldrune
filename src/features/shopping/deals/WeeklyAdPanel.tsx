@@ -379,6 +379,7 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                         groups={saleFlyers}
                         shown={flyerLimit}
                         variant="cards"
+                        bare
                     />
 
                     {saleTotal > 0 ? (

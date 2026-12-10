@@ -571,3 +571,10 @@
 .health-journal__appointment .health-journal__pick {
     margin-top: var(--space-2);
 }
+
+/* The summary keeps its own disclosure marker, so the row inside it is the flex line */
+.health-journal__appointment-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+}

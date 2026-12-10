@@ -589,6 +589,17 @@ async function main() {
             await noErrorAlert();
         });
 
+        // After the new-account step: creating a household leaves one chosen, and /app
+        // with ?newuser=1 would then open it instead of the welcome screen
+        await step('a household can be started from the New household page', async () => {
+            await page.goto(`${base}/new-household`);
+            await shown('#householdName');
+            await page.fill('#householdName', 'The Cedar House, smoke test');
+            await page.getByRole('button', { name: 'Create household', exact: true }).click();
+            await shown('.today-card');
+            await noErrorAlert();
+        });
+
         await step('nothing logged an error', async () => {
             if (problems.length) throw new Error(problems.join(' | '));
         });

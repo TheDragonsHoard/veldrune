@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, FormField, Input, Page, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMomentDateTime, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { useHouseholds } from '../households';
 import {
@@ -77,7 +78,7 @@ function ReportThread({
                             </p>
                             <p className="report-replies__body">{reply.body}</p>
                             <p className="report-replies__meta muted">
-                                {new Date(reply.created_at).toLocaleString()}
+                                {formatMomentDateTime(reply.created_at)}
                                 {reply.kind === 'reply' && reply.delivery && <> · {deliveryLabel(reply.delivery)}</>}
                             </p>
                         </li>
@@ -240,7 +241,7 @@ export function ReportProblemPage() {
                         <li key={issue.id} className="admin-row admin-row--stack">
                             <span className="admin-row__main">{issue.title}</span>
                             <span className="admin-row__meta muted">
-                                {issue.status.replace('_', ' ')} · {new Date(issue.created_at).toLocaleDateString()}
+                                {issue.status.replace('_', ' ')} · {formatMonthDayYear(issue.created_at)}
                             </span>
                             <ReportThread
                                 issueId={issue.id}

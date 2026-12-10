@@ -299,14 +299,16 @@ export function AppointmentsSection({
                                 <li key={appointment.id} className="ledger-row ledger-row--stack">
                                     <details className="health-journal__appointment">
                                         <summary>
-                                            <span className="ledger-row__title">
-                                                {appointment.title}
-                                                <span className="muted"> · {timeLabel(appointment.starts_at)}</span>
-                                            </span>
-                                            <span className="ledger-row__figure">
-                                                {linked.length > 0
-                                                    ? `${linked.length} ${linked.length === 1 ? 'entry' : 'entries'}`
-                                                    : 'No entries'}
+                                            <span className="health-journal__appointment-head">
+                                                <span className="ledger-row__title">
+                                                    {appointment.title}
+                                                    <span className="muted"> · {timeLabel(appointment.starts_at)}</span>
+                                                </span>
+                                                <span className="ledger-row__figure">
+                                                    {linked.length > 0
+                                                        ? `${linked.length} ${linked.length === 1 ? 'entry' : 'entries'}`
+                                                        : 'No entries'}
+                                                </span>
                                             </span>
                                         </summary>
                                         <fieldset className="health-journal__pick">

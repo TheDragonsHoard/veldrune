@@ -66,6 +66,11 @@ interface LogFoodDialogProps {
     day: string;
     /** Which meal it opens on. */
     meal?: MealKey;
+    /**
+     * A meal_plan row to open on straight away, so the Kitchen's meals card can
+     * log what was planned without the person finding it again (Dec 10, 2026).
+     */
+    initialPlannedId?: string;
     /** "Log dinner" — the dialog's own title. */
     title?: string;
 }
@@ -81,7 +86,7 @@ interface LogFoodDialogProps {
  * Nothing here shows a target or a calorie budget: the journal records what
  * was eaten. Targets live in their own dialog, behind the person's choice.
  */
-export function LogFoodDialog({ open, onOpenChange, householdId, day, meal = 'breakfast', title }: LogFoodDialogProps) {
+export function LogFoodDialog({ open, onOpenChange, householdId, day, meal = 'breakfast', initialPlannedId, title }: LogFoodDialogProps) {
     return (
         <Dialog.Root open={open} onOpenChange={onOpenChange}>
             <Dialog.Portal>
@@ -97,6 +102,7 @@ export function LogFoodDialog({ open, onOpenChange, householdId, day, meal = 'br
                             householdId={householdId}
                             day={day}
                             meal={meal}
+                            initialPlannedId={initialPlannedId}
                             onDone={() => onOpenChange(false)}
                             onCancel={() => onOpenChange(false)}
                         />
@@ -111,16 +117,21 @@ function LogFoodForm({
     householdId,
     day,
     meal,
+    initialPlannedId,
     onDone,
     onCancel,
 }: {
     householdId: string;
     day: string;
     meal: MealKey;
+    initialPlannedId?: string;
     onDone: () => void;
     onCancel: () => void;
 }) {
     const [step, setStep] = useState<Step>('search');
+    // Opening on one planned meal (from the Kitchen's meals card): Back returns
+    // to the tabs rather than reopening it.
+    const [openedOnPlan, setOpenedOnPlan] = useState(false);
     const [source, setSource] = useState<Source>('search');
     const [query, setQuery] = useState('');
     const [picked, setPicked] = useState<Pick | null>(null);
@@ -135,6 +146,12 @@ function LogFoodForm({
     // What the household is cooking that day, so a planned meal is one tap away
     const planned = usePlannedChoices(householdId, day);
     const tabs: TabItem<Source>[] = planned.choices.length > 0 ? [{ key: 'plan', label: 'Planned' }, ...TABS] : TABS;
+    const planChoice =
+        !picked && !openedOnPlan && initialPlannedId
+            ? planned.choices.find((choice) => choice.id === initialPlannedId) ?? null
+            : null;
+    const shownPick: Pick | null = picked ?? (planChoice ? { kind: 'planned', choice: planChoice } : null);
+    const shownStep: Step = planChoice ? 'serve' : step;
 
     async function pickUsda(row: FoodSearchRow) {
         setOpening(true);
@@ -160,7 +177,7 @@ function LogFoodForm({
         <>
             {error && <Alert tone="error">{error}</Alert>}
 
-            {step === 'search' && (
+            {shownStep === 'search' && (
                 <>
                     <Tabs label="Where to look" items={tabs} value={source} onChange={setSource}>
                         {source === 'plan' && (
@@ -374,8 +391,18 @@ function LogFoodForm({
                 </>
             )}
 
-            {step === 'serve' && picked && (
-                <ServeStep picked={picked} day={day} meal={meal} onBack={backToSearch} onDone={onDone} onError={setError} />
+            {shownStep === 'serve' && shownPick && (
+                <ServeStep
+                    picked={shownPick}
+                    day={day}
+                    meal={meal}
+                    onBack={() => {
+                        setOpenedOnPlan(true);
+                        backToSearch();
+                    }}
+                    onDone={onDone}
+                    onError={setError}
+                />
             )}
 
             {step === 'manual' && <ManualStep day={day} meal={meal} onBack={() => setStep('search')} onDone={onDone} />}

@@ -126,6 +126,12 @@ async function main() {
         await step('the Kitchen tab opens on its overview, with the book one click in', async () => {
             await page.goto(`${base}/h/h1/kitchen`);
             await shown('.kitchen-overview');
+            // A planned meal logs straight from the card, already on its serving step
+            await shown('.meals-today');
+            await page.locator('.meals-today .ledger-row').first().getByRole('button', { name: 'Log food', exact: true }).click();
+            await shown('.food-serve');
+            await page.getByRole('button', { name: 'Close', exact: true }).click();
+            await page.waitForSelector('.dialog', { state: 'detached', timeout: SLOW_MS });
             await page.getByRole('link', { name: 'Open the recipe book', exact: true }).click();
             await shown('.plate');
             await noErrorAlert();

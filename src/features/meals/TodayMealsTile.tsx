@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Row, RowList } from '../../components/ui';
+import { Alert, Button, Row, RowList } from '../../components/ui';
 import type { PantryItem } from '../kitchen/kitchenApi';
 import { CookDialog } from '../kitchen/CookDialog';
 import { LowAfterCooking } from '../kitchen/LowAfterCooking';
 import { MealDialog } from './MealDialog';
-import { MEAL_LABELS, MEALS, plannedFor, toIso, weekDays, weekStart } from './mealMath';
+import { MEAL_LABELS, MEALS, plannedFor, toIso, weekDays, weekStart, type Meal } from './mealMath';
 import { useMeals } from './mealsApi';
 import { DinnerIdeas } from '../suggest/DinnerIdeas';
+import { LogFoodDialog } from '../health/food/LogFoodDialog';
 
 /**
  * The Kitchen overview's "Suggested meals" (owner, Dec 2, 2026; on the Kitchen
@@ -25,6 +26,8 @@ export function TodayMealsTile({ householdId }: { householdId: string }) {
     const { meals, loading, error } = useMeals(householdId, week[0], week[6]);
     const [notice, setNotice] = useState<string | null>(null);
     const [low, setLow] = useState<{ recipeTitle: string; items: PantryItem[] } | null>(null);
+    // Which planned meal is being logged to the food journal, if any
+    const [logging, setLogging] = useState<{ id: string; meal: Meal } | null>(null);
 
     const todays = MEALS.flatMap((meal) => plannedFor(meals, today, meal).map((item) => ({ meal, item })));
     const hasDinner = todays.some((t) => t.meal === 'dinner');
@@ -54,17 +57,22 @@ export function TodayMealsTile({ householdId }: { householdId: string }) {
                             }
                             meta={[MEAL_LABELS[meal], item.notes].filter(Boolean).join(' · ')}
                             actions={
-                                item.recipe_id ? (
-                                    <CookDialog
-                                        householdId={householdId}
-                                        recipeId={item.recipe_id}
-                                        recipeTitle={item.title}
-                                        onCooked={(result) => {
-                                            setNotice(result.message);
-                                            setLow(result.low.length ? { recipeTitle: item.title, items: result.low } : null);
-                                        }}
-                                    />
-                                ) : undefined
+                                <>
+                                    <Button variant="ghost" size="sm" onClick={() => setLogging({ id: item.id, meal })}>
+                                        Log food
+                                    </Button>
+                                    {item.recipe_id && (
+                                        <CookDialog
+                                            householdId={householdId}
+                                            recipeId={item.recipe_id}
+                                            recipeTitle={item.title}
+                                            onCooked={(result) => {
+                                                setNotice(result.message);
+                                                setLow(result.low.length ? { recipeTitle: item.title, items: result.low } : null);
+                                            }}
+                                        />
+                                    )}
+                                </>
                             }
                         />
                     ))}
@@ -95,6 +103,17 @@ export function TodayMealsTile({ householdId }: { householdId: string }) {
                     Plan the week →
                 </Link>
             </div>
+
+            <LogFoodDialog
+                open={logging !== null}
+                onOpenChange={(open) => {
+                    if (!open) setLogging(null);
+                }}
+                householdId={householdId}
+                day={today}
+                meal={logging?.meal}
+                initialPlannedId={logging?.id}
+            />
         </div>
     );
 }

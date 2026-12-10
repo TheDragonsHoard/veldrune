@@ -721,6 +721,11 @@
     }
 
     .reaction {
-        min-height: 2rem;
+        min-height: var(--tap-min);
+    }
+
+    /* The pinned strip's expander is a button too, and wants the same target */
+    .pinned-bar__toggle {
+        min-height: var(--tap-min);
     }
 }

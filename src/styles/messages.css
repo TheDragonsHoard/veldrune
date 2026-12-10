@@ -663,6 +663,14 @@
     color: var(--color-ink);
 }
 
+/* The browser's yellow <mark> is jarring on a dark page: the match takes the index colour */
+.search-result mark {
+    padding: 0 var(--space-hair);
+    border-radius: var(--radius-sm);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
 .search-result__link {
     color: inherit;
     text-decoration: none;

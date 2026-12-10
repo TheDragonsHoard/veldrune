@@ -107,6 +107,7 @@ const ALL_PAGES = [
     ['Budget', '/h/h1/budget', '.budget-month-nav'],
     ['Budget balances', '/h/h1/budget?tab=balances', '.budget-owe'],
     ['Budget bills', '/h/h1/budget?tab=bills', '.budget-bill'],
+    ['Budget settings', '/h/h1/budget?tab=settings', '.budget-choice'],
     ['Trends', '/h/h1/budget?tab=trends', '.chart__columns'],
     ['Trends items', '/h/h1/budget?tab=trends&trend=items', '.bar-list'],
     ['Trends (old link)', '/h/h1/trends?tab=items', '.bar-list'],

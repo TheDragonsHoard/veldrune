@@ -1403,6 +1403,29 @@
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Four cells don't fit a phone's folio: a 2×2 block, so "3 hr 30 min"
+       doesn't split over three lines */
+    .folio__times {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .folio__times > div + div {
+        border-left: none;
+    }
+
+    .folio__times > div:nth-child(even) {
+        border-left: 1px solid var(--color-border);
+    }
+
+    .folio__times > div:nth-child(n + 3) {
+        border-top: 1px solid var(--color-border);
+    }
+
+    .folio__times dd {
+        white-space: nowrap;
+    }
+
     .folio__steps li {
         grid-template-columns: 1.75rem minmax(0, 1fr);
     }

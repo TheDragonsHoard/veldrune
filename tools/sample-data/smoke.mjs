@@ -567,6 +567,16 @@ async function main() {
             await shown('.bar-list');
         });
 
+        await step('a new account meets the welcome screen and creates its first household', async () => {
+            // ?newuser=1 answers as someone in no household yet (see the stand-in)
+            await page.goto(`${base}/app?newuser=1`);
+            await shown('#householdName');
+            await page.fill('#householdName', 'The Maple Street House');
+            await page.getByRole('button', { name: 'Create household', exact: true }).click();
+            await shown('.today-card');
+            await noErrorAlert();
+        });
+
         await step('nothing logged an error', async () => {
             if (problems.length) throw new Error(problems.join(' | '));
         });

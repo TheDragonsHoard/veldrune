@@ -480,6 +480,12 @@
     resize: vertical;
 }
 
+/* A button that sits straight in the card (Preview the words) is the width of
+   its words, not the whole card's width */
+.admin-action > .btn {
+    align-self: flex-start;
+}
+
 .admin-action__buttons {
     display: flex;
     gap: var(--space-2);

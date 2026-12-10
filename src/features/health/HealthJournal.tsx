@@ -167,7 +167,7 @@ export function HealthJournal({ householdId }: { householdId: string }) {
     return (
         // A section of the Health page, which already carries the h1, as Goals and
         // the other Health sections are
-        <section className="section" aria-labelledby="journal-title">
+        <section className="section health-journal" aria-labelledby="journal-title">
             <div className="section-head">
                 <div>
                     <h2 className="section-head__title" id="journal-title">

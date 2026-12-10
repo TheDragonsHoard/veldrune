@@ -903,6 +903,14 @@ const tables: Record<string, Row[]> = {
 };
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // The first-run welcome (?newuser=1): creating a household puts the sample
+    // household back, so the smoke walk lands on a real one instead of /h/null
+    create_household: (args) => {
+        if (tables.households.length === 0) {
+            tables.households.push({ id: H, name: String(args.household_name ?? 'The New House'), created_at: '2026-12-09' });
+        }
+        return H;
+    },
     // Flipp flyers: turning it on, and the function's own bulk replace
     set_flipp_settings: () => null,
     replace_household_flipp: () => ({ flyers: 2, items: 6 }),

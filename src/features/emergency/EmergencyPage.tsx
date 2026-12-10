@@ -1,4 +1,4 @@
-import { Alert, Button, Page, Spinner } from '../../components/ui';
+import { Alert, Button, Spinner } from '../../components/ui';
 import { PrintIcon } from '../../components/icons';
 import { EmergencyCardDialog } from './EmergencyCardForm';
 import { EmergencyCardView } from './EmergencyCardView';
@@ -34,20 +34,27 @@ function EmergencyView({ householdId }: { householdId: string }) {
     const people = data ?? [];
 
     return (
-        <Page
-            eyebrow="Health"
-            title="Emergency info"
-            purpose="What a babysitter, a neighbour or a paramedic would need to know. Allergies always show; each person chooses whether the rest of their card, their medicines and their conditions do. Nothing here leaves Veldrune."
-            frame="wide"
-            actions={
-                people.length > 0 ? (
+        // The Health page carries the h1 and its tabs; this is the Emergency tab's
+        // section, as Meds and the journal are (Dec 9, 2026)
+        <section className="section emergency-panel" aria-labelledby="emergency-title">
+            <div className="section-head emergency-panel__head">
+                <div>
+                    <h2 className="section-head__title" id="emergency-title">
+                        Emergency info
+                    </h2>
+                    <p className="muted">
+                        What a babysitter, a neighbour or a paramedic would need to know. Allergies always show; each person
+                        chooses whether the rest of their card, their medicines and their conditions do. Nothing here leaves
+                        Veldrune.
+                    </p>
+                </div>
+                {people.length > 0 && (
                     <Button variant="secondary" onClick={() => window.print()}>
                         <PrintIcon />
                         Print the cards
                     </Button>
-                ) : undefined
-            }
-        >
+                )}
+            </div>
             {people.length === 0 ? (
                 <p className="empty-line">No one is in this household yet.</p>
             ) : (
@@ -61,6 +68,6 @@ function EmergencyView({ householdId }: { householdId: string }) {
                     ))}
                 </div>
             )}
-        </Page>
+        </section>
     );
 }

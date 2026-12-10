@@ -13,7 +13,7 @@ import {
     useConfirm,
 } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
-import { localDay } from '../../../lib/dates';
+import { formatMonthDayYear, localDay } from '../../../lib/dates';
 import { useMyPersonId } from '../../calendar/calendarApi';
 import { useAccess } from '../../members/useAccess';
 import { saveHealthSettings, useHealthSettings } from '../healthSettingsApi';
@@ -220,7 +220,7 @@ function GoalRow({
                     <p className="goal-row__title">{goal.title}</p>
                     <p className="muted goal-row__meta">
                         {kind}
-                        {goal.targetDate ? ` · by ${goal.targetDate}` : ''} · {goalState({
+                        {goal.targetDate ? ` · by ${formatMonthDayYear(goal.targetDate)}` : ''} · {goalState({
                             start_value: goal.startValue,
                             current_value: goal.currentValue,
                             target_value: goal.targetValue,
@@ -488,7 +488,7 @@ function HouseholdGoalCard({ householdId, isHost }: { householdId: string; isHos
                     <p className="household-goal__title">{goal.title}</p>
                     {goal.description && <p className="muted">{goal.description}</p>}
                     <p className="muted">
-                        {goal.targetDate ? `By ${goal.targetDate} · ` : ''}
+                        {goal.targetDate ? `By ${formatMonthDayYear(goal.targetDate)} · ` : ''}
                         {goal.joined.length} {goal.joined.length === 1 ? 'person has' : 'people have'} joined
                     </p>
                     <div className="household-goal__actions">

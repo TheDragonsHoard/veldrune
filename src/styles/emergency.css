@@ -218,6 +218,11 @@
         display: none !important;
     }
 
+    /* The cards themselves are the printout: no heading, no description, no button */
+    .emergency-panel__head {
+        display: none !important;
+    }
+
     body {
         background: var(--print-paper);
         color: var(--print-ink);

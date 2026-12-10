@@ -1,5 +1,5 @@
 import * as RadixTabs from '@radix-ui/react-tabs';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../../lib/cn.ts';
 
 export interface TabItem<K extends string> {
@@ -38,8 +38,17 @@ export function Tabs<K extends string>({
     gap = 'lg',
     children,
 }: TabsProps<K>) {
+    const listRef = useRef<HTMLDivElement>(null);
+
+    // On phones a long bar scrolls sideways. Bring the open tab into the bar, so
+    // a link straight to ?tab=emergency doesn't open with its tab off the edge.
+    useEffect(() => {
+        const open = listRef.current?.querySelector<HTMLElement>('[data-state="active"]');
+        open?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }, [value]);
+
     const list = (
-        <RadixTabs.List className={variant === 'book' ? 'find-tabs' : 'tabs'} aria-label={label}>
+        <RadixTabs.List ref={listRef} className={variant === 'book' ? 'find-tabs' : 'tabs'} aria-label={label}>
             {items.map((item) => (
                 <RadixTabs.Trigger
                     key={item.key}

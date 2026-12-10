@@ -12,7 +12,7 @@ export interface EntryInput {
 }
 
 export const KINDS: { key: HealthEntryKind; label: string }[] = [
-    { key: 'episode', label: 'Something that happened' },
+    { key: 'episode', label: 'An episode' },
     { key: 'note', label: 'Note' },
     { key: 'question', label: 'To ask the doctor' },
 ];

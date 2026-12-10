@@ -53,6 +53,15 @@ Options: `-- --near=37172` (the store lookup for one place) and
 
 The fresh path was exercised on Dec 9, 2026 with `-- --only=store-directory,location-lookup --near=43055`, a place never looked up before, so both answered `cached: false`: `store-directory` 200 in 2.8 s (a live Overpass look) and `location-lookup` 200 in 1.5 s (Zippopotam and the zone map). The 37172 answers above stay cached, as designed.
 
+### Results, Dec 10, 2026 (household 487d7871, app at localhost:5173)
+
+All seven calls above answered 200 again, nothing changed: `store-directory` and
+`location-lookup` from their caches (1310 ms and 836 ms), `find-deals` `kroger:
+true`, flyers on, 10 USDA matches, 25 foods, 20 exercises. A fresh place,
+`-- --only=store-directory,location-lookup --near=90210`, answered `cached:
+false` for both: 200 in 1.3 s and 200 in 1.0 s. No function was redeployed
+between the two runs, so this is the same code answering.
+
 ### What the probe does not call, and why
 
 | Function | Why not |

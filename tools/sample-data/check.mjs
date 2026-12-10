@@ -33,6 +33,7 @@ const DARK = args.has('--dark');
 /** Each page, and an element that only appears once its content has loaded. */
 const ALL_PAGES = [
     ['Dashboard', '/app', '.app-header'],
+    ['New household', '/new-household', '#householdName'],
     // An account in no household yet: the first-run welcome and Create household
     ['New account welcome', '/app?newuser=1', '#householdName'],
     // The gate RequireAuth shows an account that hasn't opened its confirmation link

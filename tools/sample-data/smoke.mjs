@@ -10,8 +10,9 @@
   and pantry one click in), the shopping list (adding an item and opening Lists inside it),
   the Kitchen sections and their old links, the budget and its Trends tab, the long dialogs
   (and the keyboard: the skip link, a dialog taking focus and Escape giving it back),
-  a recipe edit and variation, a pet routine, a chore, a home job and a reward,
-  a conversation, and the old /lists and /trends links. Each step must show its
+  a recipe edit and variation, a pet routine, a chore, a home job, a reward and
+  one of a crop's own varieties, a conversation, and the old /lists and /trends
+  links. Each step must show its
   content and the browser must log no errors. Exits with code 1 on the first
   failure.
 
@@ -488,6 +489,17 @@ async function main() {
             await page.getByRole('button', { name: 'Add reward', exact: true }).click();
             await page.waitForFunction(() => document.querySelector('#rewardTitle')?.value === '');
             await noErrorAlert();
+        });
+
+        await step("a crop's own variety can be added", async () => {
+            await page.goto(`${base}/h/h1/garden/tomato`);
+            await shown('.own-varieties');
+            await page.fill('#ownVarietyName', 'Brandywine, smoke test');
+            await page.fill('#ownVarietyNotes', 'From the seed swap');
+            await page.locator('.own-varieties').getByRole('button', { name: 'Add', exact: true }).click();
+            // The form clears its name only once the save came back
+            await page.waitForFunction(() => document.querySelector('#ownVarietyName')?.value === '', null, { timeout: 20000 });
+            // No noErrorAlert here: the tomato page's own pet warning is an alert too
         });
 
         await step('a conversation opens and a message can be sent', async () => {

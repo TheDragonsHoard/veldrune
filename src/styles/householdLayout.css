@@ -46,11 +46,25 @@
 
 /* ---------- Manage (ManagePage.tsx): people and roles side by side ---------- */
 
+/* Two panels across on a wide page: three across left the fourth (Roles, with
+   its role editor) alone on a row with two thirds of the page empty. Tablets
+   keep the auto-fit columns they had, which fit two. */
 .manage-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: var(--space-5);
     align-items: start;
+}
+
+@media (min-width: 961px) {
+    .manage-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Without roles (a member), diet and health takes the row below */
+.manage-grid > :nth-child(3):last-child {
+    grid-column: 1 / -1;
 }
 
 /* Manage > Household location (one_location_phase74) */

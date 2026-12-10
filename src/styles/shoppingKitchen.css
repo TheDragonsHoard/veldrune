@@ -205,6 +205,12 @@
     padding-top: var(--space-3);
 }
 
+/* A Shopping tab's blocks (Deals, Weekly ad, Our stores, Spending, Rewards,
+   Lists) need more than the room between rows inside one */
+.shopping-tab > .section {
+    margin-top: var(--space-4);
+}
+
 /* The list's total sits at the start of the toolbar, buttons at the end */
 /* ---------- Prices and coupons (ItemPricing.tsx) ---------- */
 

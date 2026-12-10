@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     addressLine,
+    branchDetail,
     branchLabel,
     chainsNear,
     formatMiles,
@@ -99,6 +100,19 @@ describe('words for places', () => {
             'Kroger, 2201 21st Ave S, Nashville',
         );
         expect(branchLabel({ name: 'Kroger, 2201 21st Ave S, Nashville', address: '2201 21st Ave S', city: 'Nashville' })).toBe(
+            'Kroger, 2201 21st Ave S, Nashville',
+        );
+    });
+
+    it('leaves the store name off a branch beside its store', () => {
+        expect(branchDetail({ name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville' }, 'Kroger')).toBe(
+            '2201 21st Ave S, Nashville',
+        );
+        expect(branchDetail({ name: 'Kroger Marketplace', address: '4560 Lebanon Pike', city: 'Hermitage' }, 'Kroger')).toBe(
+            'Kroger Marketplace, 4560 Lebanon Pike, Hermitage',
+        );
+        expect(branchDetail({ name: 'Kroger', address: null, city: null }, 'Kroger')).toBe('');
+        expect(branchDetail({ name: 'Kroger', address: '2201 21st Ave S', city: 'Nashville' }, null)).toBe(
             'Kroger, 2201 21st Ave S, Nashville',
         );
     });

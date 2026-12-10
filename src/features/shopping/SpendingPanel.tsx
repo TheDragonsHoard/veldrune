@@ -48,7 +48,7 @@ export function SpendingPanel({ householdId, stores }: SpendingPanelProps) {
 
     return (
         /* A section of the Shopping page, which already carries the h1 */
-        <section className="section" aria-labelledby="spending-title">
+        <section className="section shopping-tab" aria-labelledby="spending-title">
             <div className="section-head">
                 <div>
                     <h2 className="section-head__title" id="spending-title">

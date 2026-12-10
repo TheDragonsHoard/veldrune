@@ -73,6 +73,11 @@ const NO_LOCATION = new URLSearchParams(window.location.search).get('nohome') ==
  * how the member's side of the Health page is walked without a second sign-in.
  */
 const AS_MEMBER = new URLSearchParams(window.location.search).get('as') === 'member';
+/**
+ * ?newuser=1 answers as someone in no household yet, so /app shows the first-run
+ * welcome and the Create household form rather than opening the household.
+ */
+const NEW_USER = new URLSearchParams(window.location.search).get('newuser') === '1';
 const MEMBER_USER = {
     id: 'u2',
     email: 'ana@example.com',
@@ -85,10 +90,12 @@ const H = 'h1';
 const NO_EXTRAS = { reply_to_id: null, pinned_at: null, pinned_by: null, reactions: {}, shared_kind: null, shared_id: null, shared_household_id: null, shared_title: null, shared_detail: null };
 
 const tables: Record<string, Row[]> = {
-    households: [
-        { id: 'h1', name: 'McDavid-Hodder', created_at: '2026-01-01' },
-        { id: 'h2', name: 'Lake House', created_at: '2026-02-01' },
-    ],
+    households: NEW_USER
+        ? []
+        : [
+              { id: 'h1', name: 'McDavid-Hodder', created_at: '2026-01-01' },
+              { id: 'h2', name: 'Lake House', created_at: '2026-02-01' },
+          ],
     people: [
         { id: 'p1', user_id: 'u1', display_name: 'Philip', handle: 'vr-1a2b3c4d' },
         { id: 'p2', user_id: 'u2', display_name: 'Ana', handle: 'vr-5e6f7a8b' },

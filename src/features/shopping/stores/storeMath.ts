@@ -189,3 +189,20 @@ export function branchLabel(branch: Pick<BranchRow, 'name' | 'address' | 'city'>
     const where = addressLine(branch);
     return where && !branch.name.includes(where) ? `${branch.name}, ${where}` : branch.name;
 }
+
+/**
+ * A branch's label where the store's name is already printed beside it, so it
+ * doesn't read "Kroger · Kroger, 2201 21st Ave S, Nashville". A branch named for
+ * the chain (Kroger) has only its address left; one with its own name (Kroger
+ * Marketplace) keeps it.
+ */
+export function branchDetail(
+    branch: Pick<BranchRow, 'name' | 'address' | 'city'>,
+    storeName: string | null | undefined,
+): string {
+    const label = branchLabel(branch);
+    if (!storeName) return label;
+    const prefix = `${storeName}, `;
+    if (label.toLowerCase() === storeName.toLowerCase()) return '';
+    return label.toLowerCase().startsWith(prefix.toLowerCase()) ? label.slice(prefix.length) : label;
+}

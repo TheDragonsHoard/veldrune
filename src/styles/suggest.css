@@ -171,4 +171,13 @@
     color: var(--color-text-muted);
 }
 
+/* On phones the label takes its own line, so the buttons start at the margin
+   instead of wrapping around it */
+@media (max-width: 600px) {
+    .cook-now__filter-label {
+        flex-basis: 100%;
+        min-width: 0;
+    }
+}
+
 .cook-now__section { display: grid; gap: var(--space-2); }

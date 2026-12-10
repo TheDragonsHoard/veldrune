@@ -8,6 +8,7 @@ import { useDealSources } from '../deals/dealsApi';
 import { ManualStoreForm } from './ManualStoreForm';
 import { StoreFinder } from './StoreFinder';
 import {
+    branchDetail,
     branchKm,
     branchLabel,
     formatHours,
@@ -106,7 +107,7 @@ export function StoresPanel({ householdId }: { householdId: string }) {
 
     return (
         /* A section of the Shopping page, which already carries the h1 */
-        <section className="section" aria-labelledby="stores-title">
+        <section className="section shopping-tab" aria-labelledby="stores-title">
             <div className="section-head">
                 <div>
                     <h2 className="section-head__title" id="stores-title">
@@ -138,8 +139,8 @@ export function StoresPanel({ householdId }: { householdId: string }) {
                     <p className="our-store__current">
                         <span className="pill">Shopping here</span>{' '}
                         <strong>{currentStore?.name ?? currentBranch.name}</strong>
-                        {branchLabel(currentBranch) !== (currentStore?.name ?? currentBranch.name) && (
-                            <span className="muted"> · {branchLabel(currentBranch)}</span>
+                        {branchDetail(currentBranch, currentStore?.name) && (
+                            <span className="muted"> · {branchDetail(currentBranch, currentStore?.name)}</span>
                         )}
                         <span className="muted">. The list shows this location for everyone.</span>
                     </p>

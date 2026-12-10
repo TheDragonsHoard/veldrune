@@ -43,7 +43,7 @@ export function RewardsPanel({ householdId, stores }: RewardsPanelProps) {
 
     return (
         /* A section of the Shopping page, which already carries the h1 */
-        <section className="section" aria-labelledby="rewards-title">
+        <section className="section shopping-tab" aria-labelledby="rewards-title">
             <div className="section-head">
                 <div>
                     <h2 className="section-head__title" id="rewards-title">

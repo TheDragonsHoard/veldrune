@@ -242,7 +242,7 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
 
     return (
         /* A section of the Shopping page, which already carries the h1 */
-        <section className="section" aria-labelledby="weekly-ad-title">
+        <section className="section shopping-tab" aria-labelledby="weekly-ad-title">
             <div className="section-head">
                 <div>
                     <h2 className="section-head__title" id="weekly-ad-title">

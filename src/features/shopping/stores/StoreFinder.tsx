@@ -100,11 +100,7 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
             </div>
 
             <form className="store-search" onSubmit={handleSearch} role="search" aria-label="Stores near a place">
-                <FormField
-                    label="City or ZIP"
-                    htmlFor="storeNear"
-                    hint={near ? undefined : homeHint(data?.from)}
-                >
+                <FormField label="City or ZIP" htmlFor="storeNear">
                     <Input
                         id="storeNear"
                         maxLength={80}
@@ -129,6 +125,9 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                     </Button>
                 )}
             </form>
+
+            {/* Below the form, so Search lines up with the field rather than with this line */}
+            {!near && <p className="section__note">{homeHint(data?.from)}</p>}
 
             <FormField label="Store name" htmlFor="storeQuery" hint="Narrows the stores below as you type.">
                 <Input

@@ -1,5 +1,5 @@
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Card, Spinner, Stack } from '../../components/ui';
+import { Card, Page, Spinner } from '../../components/ui';
 import { useAuth } from '../auth';
 import {
     CreateHouseholdForm,
@@ -40,12 +40,7 @@ export function DashboardPage() {
 
     // New user: set up their first household
     return (
-        <Stack gap="xl">
-            <header className="page-heading">
-                <p className="eyebrow">Welcome</p>
-                <h1>Hello, {firstName}</h1>
-            </header>
-
+        <Page eyebrow="Welcome" title={`Hello, ${firstName}`} purpose="Let's set up your first household.">
             {error && (
                 <Card>
                     <p className="muted">Couldn't load your households: {error}</p>
@@ -55,6 +50,6 @@ export function DashboardPage() {
             <CreateHouseholdForm
                 onCreated={(id) => navigate(`/h/${id}`, { replace: true })}
             />
-        </Stack>
+        </Page>
     );
 }

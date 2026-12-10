@@ -84,7 +84,7 @@ export function ListsPanel({ householdId }: { householdId: string }) {
 
     return (
         /* A section of the Shopping page, which already carries the h1 */
-        <section className="section" aria-labelledby="lists-title">
+        <section className="section shopping-tab" aria-labelledby="lists-title">
             <div className="section-head">
                 <div>
                     <h2 className="section-head__title" id="lists-title">

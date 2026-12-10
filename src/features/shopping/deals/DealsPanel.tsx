@@ -19,7 +19,7 @@ import { revealRow } from '../../../lib/listReveal';
 import { useAccess } from '../../members';
 import { formatCents } from '../money';
 import { addShoppingItem, type Store } from '../shoppingApi';
-import { branchLabel, storeForLabel, type BranchRow } from '../stores/storeMath';
+import { branchDetail, branchLabel, storeForLabel, type BranchRow } from '../stores/storeMath';
 import { storeForMerchant } from './storeMatch';
 import {
     cheapestStores,
@@ -115,7 +115,8 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
         const info = new Map<string, PlaceBranch & { storeId: string }>();
         for (const [storeId, branches] of branchesByStore) {
             for (const branch of branches) {
-                info.set(branch.id, { storeId, storeName: names.get(storeId) ?? branch.name, label: branchLabel(branch) });
+                const storeName = names.get(storeId) ?? branch.name;
+                info.set(branch.id, { storeId, storeName, label: branchDetail(branch, storeName) });
             }
         }
         return info;
@@ -221,7 +222,7 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
 
     return (
         /* A section of the Shopping page, which already carries the h1 */
-        <section className="section" aria-labelledby="deals-title">
+        <section className="section shopping-tab" aria-labelledby="deals-title">
             <div className="section-head">
                 <div>
                     <h2 className="section-head__title" id="deals-title">

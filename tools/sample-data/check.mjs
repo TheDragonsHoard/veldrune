@@ -143,6 +143,8 @@ const ALL_PAGES = [
     ['Admin integrations', '/admin/integrations', '.admin-card'],
     ['Admin audit', '/admin/audit', '.admin-card'],
     ['Welcome', '/welcome', '.welcome'],
+    ['Sign in', '/sign-in?signedout=1', '#email'],
+    ['Sign up', '/sign-up?signedout=1', '#fullName'],
     ['Privacy', '/privacy', '.legal'],
     ['Terms', '/terms', '.legal'],
     ['Contact', '/contact', '.legal'],

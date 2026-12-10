@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMonthDayYear } from '../../lib/dates';
 import { revealRow } from '../../lib/listReveal';
 import { useAccess } from '../members';
 import { addShoppingItem } from '../shopping/shoppingApi';
@@ -142,7 +143,7 @@ export function PantryTab({ householdId }: { householdId: string }) {
                                             {item.brand && ` · ${item.brand}`}
                                             {storeName(item.store_id) && ` · from ${storeName(item.store_id)}`}
                                                 {item.expires_on &&
-                                                    ` · expires ${new Date(`${item.expires_on}T00:00:00`).toLocaleDateString()}`}
+                                                    ` · expires ${formatMonthDayYear(item.expires_on)}`}
                         </span>
                                             {lastUse.has(item.id) && (
                                                 <span className="pantry-item__used">

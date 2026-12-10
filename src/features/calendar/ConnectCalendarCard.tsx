@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMomentDateTime } from '../../lib/dates';
 import {
     fetchCalendarStatus,
     startGoogleConnect,
@@ -50,7 +51,7 @@ export function ConnectCalendarCard() {
                         <div className="row row-between">
                             <p className="muted">
                                 {status.last_synced_at
-                                    ? `Last synced ${new Date(status.last_synced_at).toLocaleString()}`
+                                    ? `Last synced ${formatMomentDateTime(status.last_synced_at)}`
                                     : 'Not synced yet. Syncing turns on in a later step.'}
                             </p>
                             <Button variant="secondary" size="sm" onClick={handleConnect} loading={busy}>

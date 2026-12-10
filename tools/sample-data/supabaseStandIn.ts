@@ -78,6 +78,12 @@ const AS_MEMBER = new URLSearchParams(window.location.search).get('as') === 'mem
  * welcome and the Create household form rather than opening the household.
  */
 const NEW_USER = new URLSearchParams(window.location.search).get('newuser') === '1';
+/**
+ * ?signedout=1 answers as nobody signed in, so /sign-in and /sign-up show their
+ * forms instead of bouncing into the household. It is how the page checks reach
+ * the two public screens, which the signed-in sample otherwise never shows.
+ */
+const SIGNED_OUT = new URLSearchParams(window.location.search).get('signedout') === '1';
 const MEMBER_USER = {
     id: 'u2',
     email: 'ana@example.com',
@@ -1796,11 +1802,11 @@ export const supabase = {
     // find-deals answers its status check; other functions do nothing
     functions: { invoke: (name: string, opts: { body?: Row } = {}) => (count(`fn:${name}`), Promise.resolve({ data: functionAnswer(name, opts.body ?? {}), error: null })) },
     auth: {
-        getSession: () => Promise.resolve({ data: { session }, error: null }),
-        getUser: () => Promise.resolve({ data: { user: person }, error: null }),
+        getSession: () => Promise.resolve({ data: { session: SIGNED_OUT ? null : session }, error: null }),
+        getUser: () => Promise.resolve({ data: { user: SIGNED_OUT ? null : person }, error: null }),
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         signOut: () => Promise.resolve({ error: null }),
-        signInWithPassword: () => Promise.resolve({ data: { session }, error: null }),
+        signInWithPassword: () => Promise.resolve({ data: { session: SIGNED_OUT ? null : session }, error: null }),
         signInWithOAuth: () => Promise.resolve({ data: {}, error: null }),
         signUp: () => Promise.resolve({ data: {}, error: null }),
         resend: () => Promise.resolve({ data: {}, error: null }),

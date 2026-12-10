@@ -54,7 +54,7 @@ export function HealthPage() {
                     <Page
                         eyebrow="Health"
                         title="Health"
-                        purpose="What you ate and how you're doing, your medicines, and the cards for an emergency."
+                        purpose="What you ate and how you're doing, your medicines and emergency cards."
                         frame="work"
                         actions={
                             <Button onClick={() => setLogOpen(true)}>Log food</Button>

@@ -108,6 +108,13 @@
     border-color: var(--color-danger);
 }
 
+/* Chrome's grey placeholder is a fixed colour, so it dimmed to about 3:1 on the
+   dark schemes' wells; every placeholder reads like a field hint instead */
+::placeholder {
+    color: var(--color-text-muted);
+    opacity: 1;
+}
+
 /* Every native checkbox and radio takes the palette's accent, including the
    profile's diet checks, push switches and emergency card options, which set
    no accent of their own */

@@ -37,7 +37,7 @@ import { CustomRecipeDialog } from './CustomRecipeDialog';
  * What it deliberately doesn't do: score the day, grade a food, or compare the
  * total to a budget unless the person set a target and has not hidden it.
  */
-export function FoodSection() {
+export function FoodSection({ householdId }: { householdId: string }) {
     const [params, setParams] = useSearchParams();
     const today = localDay(new Date());
     const day = params.get('day') ?? today;
@@ -128,7 +128,7 @@ export function FoodSection() {
                 <CustomRecipeDialog trigger={<Button variant="ghost" size="sm">Add a recipe of my own</Button>} />
             </div>
 
-            <LogFoodDialog open={logOpen} onOpenChange={setLogOpen} day={day} meal={logMeal} />
+            <LogFoodDialog open={logOpen} onOpenChange={setLogOpen} householdId={householdId} day={day} meal={logMeal} />
             <p className="muted food-credit">
                 Food data from USDA FoodData Central, which is public domain (CC0). Values are general figures, not a measurement of
                 what you ate.

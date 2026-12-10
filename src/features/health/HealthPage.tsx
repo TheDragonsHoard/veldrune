@@ -63,7 +63,7 @@ export function HealthPage() {
                         <HealthSections householdId={household.id} />
                     </Page>
                     {/* Two taps from anywhere on the page: the header, then the food */}
-                    <LogFoodDialog open={logOpen} onOpenChange={setLogOpen} day={today} />
+                    <LogFoodDialog open={logOpen} onOpenChange={setLogOpen} householdId={household.id} day={today} />
                 </>
             )}
         </HouseholdShell>
@@ -108,8 +108,8 @@ function HealthSections({ householdId }: { householdId: string }) {
             {showNotice && <HealthNotice onDismiss={() => void dismissNotice()} busy={acknowledging} />}
 
             <Tabs label="Health sections" items={ITEMS} value={active} onChange={select}>
-                {active === 'today' && <TodaySection />}
-                {active === 'food' && <FoodSection />}
+                {active === 'today' && <TodaySection householdId={householdId} />}
+                {active === 'food' && <FoodSection householdId={householdId} />}
                 {active === 'workouts' && <WorkoutsSection />}
                 {active === 'goals' && <GoalsSection householdId={householdId} />}
                 {active === 'meds' && <MedsPanel householdId={householdId} />}

@@ -266,6 +266,28 @@ async function main() {
             await noErrorAlert();
         });
 
+        await step("a meal planned for the day is one tap away in the food log", async () => {
+            await page.goto(`${base}/h/h1/health?tab=food`);
+            await shown('.food-meal');
+            await page.getByRole('button', { name: 'Log food', exact: true }).first().click();
+            await shown('.dialog');
+            await page.getByRole('tab', { name: 'Planned' }).click();
+            const planned = page.locator('.food-result').first();
+            await planned.waitFor({ state: 'visible', timeout: SLOW_MS });
+            const name = (await planned.locator('.food-result__name').innerText()).trim();
+            const meta = (await planned.locator('.food-result__meta').innerText()).trim();
+            await planned.click();
+            // The serving step opens on the plan's own slot, with the meal's name
+            await shown('.food-figures');
+            const heading = (await page.locator('.food-serve .food-subhead').innerText()).trim();
+            if (heading !== name) throw new Error(`the serving step showed "${heading}" for ${name}`);
+            const slot = (await page.locator('#foodMeal option:checked').innerText()).trim();
+            if (!meta.startsWith(slot)) throw new Error(`a planned ${meta.split('·')[0].trim()} logged as ${slot}`);
+            await page.getByRole('button', { name: /^Add to / }).click();
+            await page.waitForSelector('.dialog', { state: 'detached', timeout: SLOW_MS });
+            await noErrorAlert();
+        });
+
         await step('Worth adding offers a food, says why, and logs it', async () => {
             // Still on the food page: the block reads the week's own entries
             await shown('.food-suggest');

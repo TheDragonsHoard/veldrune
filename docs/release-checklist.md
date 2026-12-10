@@ -8,11 +8,11 @@ request; the three that need this PC are marked.
 | --- | --- | --- | --- |
 | 1 | Types | `npx tsc -b` | no errors |
 | 2 | Lint | `npm run lint` | zero problems |
-| 3 | Unit tests | `npm test` | every file passes (880 in 65 files on Dec 10, 2026) |
+| 3 | Unit tests | `npm test` | every file passes (888 in 66 files on Dec 10, 2026) |
 | 4 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
 | 5 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI, and here since Dec 9, 2026 (Deno 2.9.9 installed with `npm install -g deno`): all 18 functions check clean |
 | 6 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white (106 pages, 211 requests a session on Dec 10, 2026) |
-| 7 | Smoke test | `npm run check:smoke` (add `-- --build`) | the main paths work and nothing logs an error (32 steps on Dec 10, 2026, including logging a food and then a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, and a household started from the New household page) |
+| 7 | Smoke test | `npm run check:smoke` (add `-- --build`) | the main paths work and nothing logs an error (33 steps on Dec 10, 2026, including logging a food, then a meal planned for the day, and a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, and a household started from the New household page) |
 | 8 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (355 on Dec 10, 2026, the health build's included) |
 | 9 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers a real session (below) |
 | 10 | Migrations | `npx supabase migration list --remote` | local and remote agree (127 each on Dec 10, 2026, no drift) |

@@ -22,7 +22,7 @@ import { showTargets } from '../safety';
  * What has been eaten so far, and one button to add to it. A workout card joins
  * this section with part 3; until then nothing here pretends to be a week.
  */
-export function TodaySection() {
+export function TodaySection({ householdId }: { householdId: string }) {
     const [params, setParams] = useSearchParams();
     const today = localDay(new Date());
     const { entries, loading, error } = useFoodDay(today);
@@ -109,7 +109,7 @@ export function TodaySection() {
                 </Button>
             </div>
 
-            <LogFoodDialog open={logOpen} onOpenChange={setLogOpen} day={today} meal={meal} />
+            <LogFoodDialog open={logOpen} onOpenChange={setLogOpen} householdId={householdId} day={today} meal={meal} />
         </section>
     );
 }

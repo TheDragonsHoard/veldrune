@@ -27,10 +27,12 @@ import {
     type CustomRecipe,
     type LoggedEntry,
 } from './foodApi';
+import { plannedSource, type PlannedChoice } from './plannedFood';
+import { usePlannedChoices } from './plannedFoodApi';
 import type { FoodDetail, FoodSearchRow } from '../../../../supabase/functions/_shared/fdcFood.ts';
 
 type Step = 'search' | 'serve' | 'manual';
-type Source = 'search' | 'mine' | 'favorites' | 'recent';
+type Source = 'plan' | 'search' | 'mine' | 'favorites' | 'recent';
 
 const TABS: TabItem<Source>[] = [
     { key: 'search', label: 'Search' },
@@ -43,6 +45,7 @@ type Pick =
     | { kind: 'usda'; row: FoodSearchRow; detail: FoodDetail }
     | { kind: 'custom'; food: CustomFood }
     | { kind: 'recipe'; recipe: CustomRecipe; perServing: Values }
+    | { kind: 'planned'; choice: PlannedChoice }
     | { kind: 'recent'; entry: LoggedEntry };
 
 function kcalOf(values: Values): string {
@@ -57,6 +60,8 @@ function recipeValues(recipe: CustomRecipe): Values {
 interface LogFoodDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    /** The household whose meal plan is offered, and whose recipes are read. */
+    householdId: string;
     /** The day this goes on, as YYYY-MM-DD. */
     day: string;
     /** Which meal it opens on. */
@@ -76,7 +81,7 @@ interface LogFoodDialogProps {
  * Nothing here shows a target or a calorie budget: the journal records what
  * was eaten. Targets live in their own dialog, behind the person's choice.
  */
-export function LogFoodDialog({ open, onOpenChange, day, meal = 'breakfast', title }: LogFoodDialogProps) {
+export function LogFoodDialog({ open, onOpenChange, householdId, day, meal = 'breakfast', title }: LogFoodDialogProps) {
     return (
         <Dialog.Root open={open} onOpenChange={onOpenChange}>
             <Dialog.Portal>
@@ -85,10 +90,11 @@ export function LogFoodDialog({ open, onOpenChange, day, meal = 'breakfast', tit
                     <DialogCloseButton />
                     <Dialog.Title className="dialog__title">{title ?? 'Log food'}</Dialog.Title>
                     <Dialog.Description className="dialog__description">
-                        Search USDA, pick one of your own foods, or add one by hand. A record of what you ate, not a budget.
+                        What you ate on the plan, one of your own foods, a search of USDA, or a food typed in by hand. A record of what you ate, not a budget.
                     </Dialog.Description>
                     {open && (
                         <LogFoodForm
+                            householdId={householdId}
                             day={day}
                             meal={meal}
                             onDone={() => onOpenChange(false)}
@@ -102,11 +108,13 @@ export function LogFoodDialog({ open, onOpenChange, day, meal = 'breakfast', tit
 }
 
 function LogFoodForm({
+    householdId,
     day,
     meal,
     onDone,
     onCancel,
 }: {
+    householdId: string;
     day: string;
     meal: MealKey;
     onDone: () => void;
@@ -124,6 +132,9 @@ function LogFoodForm({
     const { favorites } = useFavorites();
     const { recent } = useRecentFoods();
     const { recipes } = useCustomRecipes();
+    // What the household is cooking that day, so a planned meal is one tap away
+    const planned = usePlannedChoices(householdId, day);
+    const tabs: TabItem<Source>[] = planned.choices.length > 0 ? [{ key: 'plan', label: 'Planned' }, ...TABS] : TABS;
 
     async function pickUsda(row: FoodSearchRow) {
         setOpening(true);
@@ -151,7 +162,35 @@ function LogFoodForm({
 
             {step === 'search' && (
                 <>
-                    <Tabs label="Where to look" items={TABS} value={source} onChange={setSource}>
+                    <Tabs label="Where to look" items={tabs} value={source} onChange={setSource}>
+                        {source === 'plan' && (
+                            <div>
+                                <p className="muted">
+                                    Planned for this day in the Kitchen. Logging one records a serving of it.
+                                </p>
+                                {planned.choices.length === 0 && <p className="muted">Nothing planned for this day.</p>}
+                                <ul className="food-results list-reset">
+                                    {planned.choices.map((choice) => (
+                                        <li key={choice.id}>
+                                            <button
+                                                type="button"
+                                                className="food-result"
+                                                onClick={() => {
+                                                    setPicked({ kind: 'planned', choice });
+                                                    setStep('serve');
+                                                }}
+                                            >
+                                                <span className="food-result__name">{choice.title}</span>
+                                                <span className="food-result__meta muted">
+                                                    {MEAL_LABELS[choice.meal]} · {choice.values ? `${kcalOf(choice.values)} a serving` : 'not counted'}
+                                                </span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
                         {source === 'search' && (
                             <div className="food-search">
                                 <FormField label="Search USDA" htmlFor="foodQuery" hint="Two letters or more. FoodData Central is free and public domain.">
@@ -359,7 +398,7 @@ function ServeStep({
     onDone: () => void;
     onError: (message: string) => void;
 }) {
-    const [mealKey, setMealKey] = useState<MealKey>(meal);
+    const [mealKey, setMealKey] = useState<MealKey>(picked.kind === 'planned' ? picked.choice.meal : meal);
     const [servings, setServings] = useState('1');
     const [grams, setGrams] = useState(() => {
         if (picked.kind === 'usda') return String(picked.detail.portions[0]?.grams ?? 100);
@@ -382,7 +421,9 @@ function ServeStep({
               ? scaleServings(picked.food.values, Number.isFinite(servingCount) ? servingCount : 0)
               : picked.kind === 'recipe'
                 ? scaleServings(picked.perServing, Number.isFinite(servingCount) ? servingCount : 0)
-                : scaleServings(picked.entry.values, Number.isFinite(servingCount) ? servingCount : 0);
+                : picked.kind === 'planned'
+                  ? scaleServings(picked.choice.values ?? emptyValues(), Number.isFinite(servingCount) ? servingCount : 0)
+                  : scaleServings(picked.entry.values, Number.isFinite(servingCount) ? servingCount : 0);
 
     const name =
         picked.kind === 'usda'
@@ -391,7 +432,9 @@ function ServeStep({
               ? picked.food.name
               : picked.kind === 'recipe'
                 ? picked.recipe.name
-                : picked.entry.description;
+                : picked.kind === 'planned'
+                  ? picked.choice.title
+                  : picked.entry.description;
 
     const brand = picked.kind === 'usda' ? picked.detail.brand : picked.kind === 'custom' ? picked.food.brand : null;
 
@@ -450,6 +493,17 @@ function ServeStep({
                     unit: 'serving',
                     values,
                 });
+            } else if (picked.kind === 'planned') {
+                if (!(servingCount > 0)) throw new Error('How many servings?');
+                await logFood({
+                    day,
+                    meal: mealKey,
+                    source: plannedSource(picked.choice),
+                    description: name,
+                    amount: servingCount,
+                    unit: 'serving',
+                    values,
+                });
             } else {
                 if (!(servingCount > 0)) throw new Error('How many servings?');
                 await logFood({
@@ -478,6 +532,7 @@ function ServeStep({
         <div className="food-serve">
             <h3 className="food-subhead">{name}</h3>
             {brand && <p className="muted">{brand}</p>}
+            {picked.kind === 'planned' && picked.choice.notes && <p className="muted">{picked.choice.notes}</p>}
 
             {picked.kind === 'usda' && (
                 <div className="food-portions">
@@ -521,7 +576,13 @@ function ServeStep({
                 <FormField
                     label="Servings"
                     htmlFor="foodServings"
-                    hint={picked.kind === 'custom' ? `1 serving is ${picked.food.servingAmount} ${picked.food.servingUnit}` : undefined}
+                    hint={
+                        picked.kind === 'custom'
+                            ? `1 serving is ${picked.food.servingAmount} ${picked.food.servingUnit}`
+                            : picked.kind === 'planned' && !picked.choice.values
+                              ? 'Planned as words (or a recipe without a serving count), so the numbers are left blank'
+                              : undefined
+                    }
                 >
                     <Input
                         id="foodServings"

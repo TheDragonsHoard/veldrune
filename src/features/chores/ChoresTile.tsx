@@ -98,20 +98,24 @@ export function ChoresTile({ householdId }: { householdId: string }) {
             .filter(Boolean)
             .join(' · ');
 
+        // Tapping the name ticks the box, as on the Chores page: an 18px square is
+        // no target on a phone
+        const inputId = `overview-chore-${item.key}`;
+
         return (
             <Row
                 key={item.key}
                 leading={
                     <input
+                        id={inputId}
                         type="checkbox"
                         // Ticked at once; the item leaves the list when the save is confirmed
                         checked={busyKey === item.key}
                         disabled={busyKey !== null}
                         onChange={() => void tick(item)}
-                        aria-label={`Mark ${item.title} done`}
                     />
                 }
-                title={item.title}
+                title={<label htmlFor={inputId}>{item.title}</label>}
                 meta={meta || undefined}
                 figure={who ?? undefined}
             />

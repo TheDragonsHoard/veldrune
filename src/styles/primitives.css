@@ -255,6 +255,14 @@
     .ledger-row {
         min-height: var(--tap-min);
     }
+
+    /* The row's name is the other way in to its box (it labels it), so it gets the
+       tap target too; the padding is cancelled by the margin so the row is unmoved */
+    .ledger-row__title label {
+        display: block;
+        padding-block: calc((var(--tap-min) - 1.5em) / 2);
+        margin-block: calc((1.5em - var(--tap-min)) / 2);
+    }
 }
 
 /* ---------- Tables (Ledger.tsx) ---------- */

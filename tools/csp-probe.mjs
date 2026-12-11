@@ -19,22 +19,27 @@
 
 import { chromium } from 'playwright';
 import { openApp, APP_BASE, householdId as findHouseholdId } from './browser.mjs';
+import { readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+/**
+ * The policy the site actually sends, read from vercel.json: a copy here would
+ * drift, and drift is how a photo host goes missing from img-src unnoticed.
+ */
+function policyFromVercel() {
+    const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+    for (const rule of config.headers ?? []) {
+        for (const header of rule.headers ?? []) {
+            if (header.key === 'Content-Security-Policy-Report-Only') return header.value;
+        }
+    }
+    throw new Error('vercel.json carries no Content-Security-Policy-Report-Only header');
+}
+
 const live = process.argv.includes('--live');
 const BASE = live ? APP_BASE : 'http://localhost:5199';
-const CSP =
-    "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
-    "form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; " +
-    "img-src 'self' data: blob: https://f.wishabi.net https://www.kroger.com " +
-    'https://images.openfoodfacts.org https://static.openfoodfacts.org https://www.themealdb.com; ' +
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.themealdb.com " +
-    'https://api.weather.gov https://api.inaturalist.org https://api.gbif.org ' +
-    'https://clinicaltables.nlm.nih.gov https://world.openfoodfacts.org ' +
-    'https://prices.openfoodfacts.org https://query.wikidata.org https://api.zippopotam.us ' +
-    "https://phzmapi.org; worker-src 'self' blob:; child-src 'self' blob:; manifest-src 'self'; " +
-    "media-src 'self'";
+const CSP = policyFromVercel();
 
 /** Every violation the page saw, as "directive · blockedURI". */
 const COLLECT = () => {
@@ -83,6 +88,17 @@ await page.route('**/*', async (route) => {
         response,
         headers: { ...response.headers(), 'content-security-policy-report-only': CSP },
     });
+});
+
+/** Every origin an image came from, so a host missing from img-src shows up. */
+const imageHosts = new Set();
+page.on('request', (request) => {
+    if (request.resourceType() !== 'image') return;
+    try {
+        imageHosts.add(new URL(request.url()).origin);
+    } catch {
+        // data: and blob: images have no origin to check
+    }
 });
 
 const seen = new Map();
@@ -159,6 +175,25 @@ if (seen.size === 0) {
     for (const [violation, where] of [...seen].sort((a, b) => b[1].length - a[1].length)) {
         console.log(`${violation}\n    on ${[...new Set(where)].join(', ')}`);
     }
+}
+
+// The photographs the app shows come from signed Supabase Storage links, so a
+// policy that forgets that origin looks clean until someone opens a photo.
+const imgRule = CSP.split(';').map((part) => part.trim()).find((part) => part.startsWith('img-src')) ?? '';
+const imgSources = imgRule.split(/\s+/).slice(1);
+const selfOrigin = new URL(BASE).origin;
+const allowedOrigin = (origin) =>
+    imgSources.some((rule) => {
+        if (rule === "'self'") return origin === selfOrigin;
+        if (rule === 'data:' || rule === 'blob:') return false;
+        if (rule.includes('://*.')) return origin.endsWith(rule.replace('https://*', ''));
+        return rule.replace(/\/$/, '') === origin;
+    });
+if (imageHosts.size > 0) {
+    console.log('\nImage origins seen:');
+    for (const origin of [...imageHosts].sort()) console.log(`  ${allowedOrigin(origin) ? 'ok  ' : 'MISS'}  ${origin}`);
+    const missing = [...imageHosts].filter((origin) => !allowedOrigin(origin));
+    console.log(missing.length ? `\nNot in img-src: ${missing.join(', ')}` : '\nEvery image origin is in img-src.');
 }
 
 await (browser ?? context).close();

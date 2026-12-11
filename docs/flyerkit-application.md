@@ -6,6 +6,10 @@ conversation, not a code change; the app already keeps a place for a licensed
 feed (`LICENSED_OFFERS_KEY` in `offer-sources`), so nothing is built until
 terms exist.
 
+**Sent Dec 11, 2026** to `contactus@flipp.com`, with a follow-up due about
+Dec 25. The `flipp` row's `notes` records it
+(`20261211224725_flipp_enquiry_sent.sql`); any reply goes there too.
+
 ## Read this first: what FlyerKit is for
 
 FlyerKit is Flipp's API for **retailers and publishers** embedding a circular
@@ -93,8 +97,8 @@ breach rather than a licence.
 
 ## What happens next
 
-1. Send the email. Record the date and any reply in the `flipp` row's
-   `notes`.
+1. Sent Dec 11, 2026 (the `flipp` row's `notes` records it). A reply is
+   recorded there too, by migration rather than a dashboard edit.
 2. If nothing comes back in about two weeks, submit the Media Partners tab
    (company Veldrune, its website, pageviews a month) and email again, naming
    the date the form went in: the form records the company, the email carries

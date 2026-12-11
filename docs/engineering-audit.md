@@ -81,9 +81,9 @@ not repeated here: they need the linked CLI project.
 
 Each finding keeps the words it was written in on Dec 6, 2026. Where the work
 has since been done, the heading says so and the Applied table above is the
-record: as of Dec 11, 2026, **H1 is fixed; H2 and H3 are partly fixed; H4 and M7
-are open; M8 is a standing rule; M4 is applied apart from the optional lint rule
-it suggests**; M1, M2, M3, M5 and M6 are applied.
+record: as of Dec 11, 2026, **H1 and H4 are fixed; H2 and H3 are partly fixed;
+M7 is open; M8 is a standing rule; M4 is applied apart from the optional lint
+rule it suggests**; M1, M2, M3, M5 and M6 are applied.
 
 ### Critical
 
@@ -140,6 +140,7 @@ policy-sensitive loader as a standing rule.
 clean, so this stays CI-safe).
 
 **H4. Security headers end at three, with no Content-Security-Policy.**
+*(Fixed Dec 11, 2026 — the header is enforced.)*
 *What:* `vercel.json` sets `nosniff`, `X-Frame-Options: DENY` and a referrer
 policy; there is no CSP, and no `Permissions-Policy`.
 *Why it matters:* a CSP is the last line of defence if any user-supplied text
@@ -186,10 +187,20 @@ so that one step is the owner's. The public pages that could run
 fonts, bundled assets and style attributes are clean in the production build
 with no inline script.
 
-Still to confirm before enforcement: the signed-in pages (Supabase REST and
-Realtime WSS, Flipp's images, Kroger's product images, and what the receipt and
-barcode workers load), plus a real report endpoint (`report-uri`/`report-to`
-needs somewhere to receive it). Nothing is collected from real visitors yet.
+*Enforced, Dec 11, 2026.* The plan changed once it was measured: a recipe photo
+failed to render under report-only because Storage's host was not in `img-src`,
+so `https://*.supabase.co` was added, and the same probe across twelve pages
+then reported no violations and showed the photo loading at 1600 px. With that,
+the header became `Content-Security-Policy` proper. Production was checked after
+the deploy: the enforcing header is present, no report-only header remains, and
+`img-src` names `*.supabase.co`.
+
+The proxy's page checks cover the signed-in pages, and `npm run probe` covers
+the functions' calls, which is the path `connect-src` governs. Still unproven:
+message attachments, plant photos and flyer uploads load from the same Storage
+host, but the household this was checked against holds none of the three, so
+those paths were never seen on screen. There is also still no report collector:
+a violation now fails closed rather than being counted.
 
 ### Medium
 
@@ -254,7 +265,7 @@ added there in the same commit.
 | 3 | Date helpers consolidated (M1, M5) | Small, mechanical, retires a known bug class | `npm test`, page checks |
 | 4 | Three data-layer hook tests (H3) | Locks in the cache-key and permission behaviour the handoff keeps patching | `npm test` |
 | 5 | `HealthJournal` split (H1) | Largest maintainability liability; no behaviour change intended | focused page check, smoke, print |
-| 6 | CSP in report-only, then enforce (H4) | Needs deployment approval and an observation window | production build + manual pass |
+| 6 | ~~CSP in report-only, then enforce (H4)~~ Done Dec 11, 2026 | It needed deployment approval and an observation window | the probe across twelve pages, then production read back after the deploy |
 
 Not recommended: a stylesheet rewrite, a state-management replacement, or a
 test-coverage percentage target. None of the three has a measured problem behind

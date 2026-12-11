@@ -96,9 +96,11 @@ dropped both on Dec 11, 2026 rather than keep knocking. A look answers
 the page turns to Kroger's own branch list and stores added by hand. A
 whitelist entry would be the free way back, but none is planned: the record
 and what would restore the map are in `docs/overpass-whitelist-request.md`. The
-register row is `approved = false` since that day, which is what lets the app
-leave it alone; a licensed dataset is the paid alternative, and stays off until
-the app makes money (the owner's rule of Dec 2, 2026).
+register row is `approved = false` since that day — the matching record of the
+decision, not the switch that stops the calls, which is the empty endpoint list
+— so turning an instance back on takes both the code change and a migration. A
+licensed dataset is the paid alternative, and stays off until the app makes
+money (the owner's rule of Dec 2, 2026).
 
 ## Overpass: what happened, and what the app does now
 

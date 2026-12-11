@@ -34,16 +34,23 @@ rather than to keep knocking.
   nothing) and **Add a store yourself**.
 - A refusal is still rested for six hours in `store_source_blocks`, so the day
   an instance is allowed again nothing has to be rewired.
+- The source register's `osm` row says the same thing: `approved = false` with
+  no approval date (`overpass_not_approved_phase87h`), so the record and the
+  code agree, and the admin page cannot read it as a source in use.
 
 ## What would turn it back on
 
 In order of cost:
 
-1. **An operator says yes.** Then it is one line in `OVERPASS_ENDPOINTS`; the
-   provider object carries its credit and the function needs no change. That
-   operator would have to agree that a free household app asking once a month
-   per place is within their terms, and the request has to come from the owner,
-   since it is their identity.
+1. **An operator says yes.** The code side is one line in
+   `OVERPASS_ENDPOINTS`; the provider object carries its credit and the
+   function needs no change. The record side is a migration: the register's
+   `osm` row is `approved = false` since Dec 11, 2026
+   (`overpass_not_approved_phase87h`), and the register's own rule is that an
+   unapproved source must not run, so the flag goes back on in the same change.
+   That operator would have to agree that a free household app asking once a
+   month per place is within their terms, and the request has to come from the
+   owner, since it is their identity.
 2. **A self-hosted Overpass instance.** Free software, but it needs a server
    with the OSM extract for the area, which is a paid host.
 3. **A Geofabrik extract** read directly. Free data, but it needs storage and
@@ -93,4 +100,5 @@ and right now it asks none. `store-directory` records a refusal in
 (`store_source_blocks_phase87e`), and a resting source serves the answer it
 kept, marked `stale`, instead of calling again. The decisions are recorded in
 the source register (`source_decisions_phase87f`, superseded for Overpass by
-`overpass_off_phase87g`) and in `docs/data-sources.md`.
+`overpass_off_phase87g` and `overpass_not_approved_phase87h`) and in
+`docs/data-sources.md`.

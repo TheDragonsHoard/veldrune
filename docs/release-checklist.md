@@ -94,19 +94,19 @@ The whole probe ran again afterwards, all eight calls answering 200: that
 `store-directory` from the 30-day cache (2.4 s, the household's own place,
 credited to OpenStreetMap), `location-lookup` from the year cache (832 ms),
 `find-deals` `kroger: true` with `krogerPrices: false` — prices off under its
-terms until `KROGER_PRICE_TERMS=allowed` (458 ms) — and 15 Kroger branches from
-its locations answer (1.2 s), flyers on (1.4 s), 10 USDA matches (1.3 s), 25
-foods (1.9 s) and 20 exercises (1.5 s). Nothing failed.
+terms until `KROGER_PRICE_TERMS=allowed` (458 ms) — and 15 Kroger branches
+from its locations answer (1.2 s), flyers on (1.4 s), 10 USDA matches
+(1.3 s), 25 foods (1.9 s) and 20 exercises (1.5 s). Nothing failed.
 
 Once the source was out of the code, version 22 was deployed and the answer
 checked from a signed-in browser: `-- --only=store-directory --near=83201`, a
 place never looked up, answered 200 in 1.3 s with no map instance asked. Our
 stores showed **Store lookups are off**, the sentence naming Kroger's branch
 list and **Add a store yourself**, and that branch list beneath it (one branch
-for the ZIP), with nothing logged to the console. Kroger's own branch list, which
-Our stores shows while the map is blocked, answered 200 with 15 branches
-(`-- --only="find-deals (locations)"`, ZIP 37203, 1.0 s); it reads Kroger's
-locations endpoint and stores nothing.
+for the ZIP), with nothing logged to the console. Those branches come from
+Kroger's own locations endpoint, which stores nothing, and
+`-- --only="find-deals (locations)"` answered 200 with 15 branches for ZIP
+37203 in 1.0 s.
 
 ### What the probe does not call, and why
 

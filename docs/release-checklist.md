@@ -120,6 +120,9 @@ Kroger's own locations endpoint, which stores nothing, and
 | `health-workouts` (`suggest`) by default | spends the person's one suggested week a day and up to 7 GymFit requests, so it waits for `-- --suggest`; the plain run uses `search` instead |
 | `send-push`, `garden-check` | database-only secrets; not callable from the app |
 | `delete-account`, `admin-actions` | destructive or platform-only |
+| `offer-sources` | writes the household's offers; its purge action answers only to a secret from Vault, not to a session |
+| `resend-webhook` | takes Resend's signed delivery reports; a call without `svix-id`, `svix-timestamp` and `svix-signature` is refused |
+| `support-digest` | checks `x-support-secret` from Vault and is called only by the daily support job |
 
 The probe found two live failures on its first run (Dec 8, 2026): functions
 passing the sign-in id where `rate_limits` needs a `people.id`, and Nominatim
@@ -131,7 +134,9 @@ CLAUDE.md for the rules.
 
 Run `npm run probe` and, if it names a service (an `error`/`detail` pair), check
 that service from this PC and from the function — they can disagree, as Nominatim
-does. The store list's fallbacks are documented in CLAUDE.md (Zippopotam first,
-each Overpass instance asked once, a refusal rested for six hours
-(`store_source_blocks`), and a kept answer marked `stale` when the map is busy or
-resting).
+does. The store list's behaviour is documented in CLAUDE.md and
+`docs/data-sources.md`: Zippopotam names the place, no Overpass instance is
+asked since Dec 11, 2026, so a place never looked up answers `reason: 'no_source'` at
+once and one kept in the last 30 days is served marked `cached`. A refusal is
+still rested six hours (`store_source_blocks`) and a resting source serves its
+kept answer marked `stale`, both of which wait on an instance coming back.

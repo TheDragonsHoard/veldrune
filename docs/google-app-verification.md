@@ -4,15 +4,30 @@ Status: **not started.** The owner's decision of Dec 1, 2026 stands — the app
 stays in Testing and no money is spent. This is the checklist for the day that
 decision changes.
 
+**Dec 12, 2026:** the owner moved the consent screen back to Testing, so the
+seven-day expiry below applies again and the weekly reconnect is the settled
+state, not a stopgap. Nothing here is scheduled.
+
 ## What it changes
 
 In Testing, Google expires every refresh token after **seven days**, which is
-why a Host has to press Reconnect weekly. Moving to **In production** ends that
-expiry. It does not require verification, and it is free: Google shows an
-"unverified app" consent screen instead, and the app is capped at 100 users (the
-figure Google publishes as of December 2026).
+why a Host has to press Reconnect weekly. That is now a permanent cost of the
+current decision: the connection this household made on Dec 1, 2026 stopped on
+Dec 8, 2026, seven days later to the hour, which is what Testing does. Moving
+to **In production** ends that expiry. It does not require verification, and it
+is free: Google shows an "unverified app" consent screen instead, and the app is
+capped at 100 users (the figure Google publishes as of December 2026).
 
 Full verification removes the warning and the cap.
+
+### What the app does about it today
+
+The Calendar tab's Host bar says "Google sign-ins in testing expire about every
+seven days. If syncing stops, use Reconnect", and the pull records each failure
+in `calendar_sync_runs` (shown on the admin dashboard). What it cannot do yet is
+tell a Host that syncing *has* stopped: `my_calendar_status()` returns
+`last_synced_at`, but the bar prints only the address and the standing warning.
+A staleness line there is the one change this decision makes worth doing.
 
 ## Before starting
 
@@ -76,7 +91,8 @@ Full verification removes the warning and the cap.
       either into the repo or a chat.
 - [ ] Tell Hosts they can reconnect once and stop reconnecting weekly.
 - [ ] Update the open item in `CLAUDE.md` and the calendar rows in
-      `docs/release-checklist.md`.
+      `docs/release-checklist.md`, and delete the "back to Testing" note at the
+      top of this file.
 
 ## What does not change
 

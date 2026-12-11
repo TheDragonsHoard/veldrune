@@ -95,7 +95,17 @@ serve('google-calendar-pull', async (req) => {
         try {
             accessToken = await getAccessToken(conn.refresh_token);
         } catch (err) {
-            return json({ error: err instanceof Error ? err.message : 'Google access failed.' }, 502);
+            const message = err instanceof Error ? err.message : 'Google access failed.';
+            await admin.rpc('log_calendar_sync', {
+                p_household: conn.household_id,
+                p_person: person.id,
+                p_kind: 'pull',
+                p_ok: false,
+                p_error: message,
+                p_fn: 'google-calendar-pull',
+            });
+            // The person has to reconnect, so this is their move, not a broken server
+            return json({ error: message }, 409);
         }
 
         const now = Date.now();
@@ -255,6 +265,21 @@ serve('google-calendar-pull', async (req) => {
             .from('calendar_connections')
             .update({ last_synced_at: new Date().toISOString() })
             .eq('person_id', person.id);
+
+        await admin.rpc('log_calendar_sync', {
+            p_household: conn.household_id,
+            p_person: person.id,
+            p_kind: 'pull',
+            p_ok: true,
+            p_fn: 'google-calendar-pull',
+        });
+
+        // A resync an admin asked for is done the moment a pull succeeds
+        await admin
+            .from('calendar_resync_requests')
+            .update({ done_at: new Date().toISOString() })
+            .eq('household_id', conn.household_id)
+            .is('done_at', null);
 
         return json(result);
     } catch (err) {

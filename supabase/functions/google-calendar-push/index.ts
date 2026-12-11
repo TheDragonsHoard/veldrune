@@ -165,6 +165,9 @@ serve('google-calendar-push', async (req) => {
         auth: { persistSession: false },
     });
 
+    // Remembered so a failure below can say which household and person
+    let runContext: { household: string; person: string } | null = null;
+
     try {
         const { data: userData, error: userError } = await admin.auth.getUser(jwt);
         if (userError || !userData.user) return json({ error: 'Please sign in first.' }, 401);
@@ -191,6 +194,7 @@ serve('google-calendar-push', async (req) => {
         if (!event) return json({ error: 'Event not found, or you do not have access to it.' }, 404);
 
         const isCreator = event.created_by === me.id;
+        runContext = { household: event.household_id as string, person: me.id as string };
 
         if (action === 'remove') {
             const { data: canContent } = await asUser.rpc('has_permission', {
@@ -204,6 +208,13 @@ serve('google-calendar-push', async (req) => {
                 );
             }
             const results = await removeEverywhere(admin, event.id as string);
+            await admin.rpc('log_calendar_sync', {
+                p_household: runContext.household,
+                p_person: runContext.person,
+                p_kind: 'push',
+                p_ok: true,
+                p_fn: 'google-calendar-push',
+            });
             return json({ results });
         }
 
@@ -219,9 +230,26 @@ serve('google-calendar-push', async (req) => {
         }
 
         const result = await pushToHousehold(admin, event as EventRow);
+        await admin.rpc('log_calendar_sync', {
+            p_household: runContext.household,
+            p_person: runContext.person,
+            p_kind: 'push',
+            p_ok: true,
+            p_fn: 'google-calendar-push',
+        });
         return json({ result });
     } catch (err) {
         console.error(err);
+        if (runContext) {
+            await admin.rpc('log_calendar_sync', {
+                p_household: runContext.household,
+                p_person: runContext.person,
+                p_kind: 'push',
+                p_ok: false,
+                p_error: err instanceof Error ? err.message : String(err),
+                p_fn: 'google-calendar-push',
+            });
+        }
         return json({ error: 'Something went wrong syncing this event.' }, 500);
     }
 });

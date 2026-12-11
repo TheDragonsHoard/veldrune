@@ -15,8 +15,8 @@
 export interface ReceiptReader {
     id: 'device' | 'ai';
     label: string;
-    /** Reads the photo. onProgress gets 0 to 1 while it works. */
-    read(photo: File, onProgress: (share: number, stage: string) => void): Promise<string>;
+    /** Reads the photo. onProgress gets 0 to 1 while it works; what names it in the stages. */
+    read(photo: File, onProgress: (share: number, stage: string) => void, what?: string): Promise<string>;
 }
 
 /** Photos this wide or more are scaled down first: faster, and no less accurate. */
@@ -52,7 +52,7 @@ async function prepare(photo: File): Promise<HTMLCanvasElement> {
 const deviceReader: ReceiptReader = {
     id: 'device',
     label: 'On this phone (free)',
-    async read(photo, onProgress) {
+    async read(photo, onProgress, what = 'the receipt') {
         onProgress(0, 'Preparing the photo');
         const canvas = await prepare(photo);
         const { createWorker } = await import('tesseract.js');
@@ -62,7 +62,7 @@ const deviceReader: ReceiptReader = {
             corePath: `${origin}/ocr`,
             langPath: `${origin}/ocr`,
             logger: (m: { status: string; progress: number }) => {
-                if (m.status === 'recognizing text') onProgress(0.2 + m.progress * 0.8, 'Reading the receipt');
+                if (m.status === 'recognizing text') onProgress(0.2 + m.progress * 0.8, `Reading ${what}`);
                 else if (m.status.startsWith('loading')) onProgress(Math.min(0.2, m.progress * 0.2), 'Getting the reader ready');
             },
         });

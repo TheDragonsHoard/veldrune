@@ -137,9 +137,20 @@ const tables: Record<string, Row[]> = {
         { household_id: H, location_id: '02600845', item_key: 'everything bagel seasoning', item_name: 'Everything bagel seasoning', product_name: 'Everything Bagel Seasoning', stock_level: 'high', checked_at: iso(-4) },
         { household_id: H, location_id: '02600845', item_key: 'dog pad', item_name: 'Dog pads', product_name: null, stock_level: 'out', checked_at: iso(-4) },
     ],
+    // Offers (offers build, part 3): typed deals and a flyer's prices, one already on the list
+    offers: [
+        { id: 'of1', household_id: H, source: 'manual', retail_store_id: 'rs-kroger', store_label: 'Kroger', product_name: 'Strawberries', item_key: 'strawberry', price_cents: 199, unit: 'lb', starts_on: day(-2), ends_on: day(4), upload_id: null, created_by: 'p1' },
+        { id: 'of2', household_id: H, source: 'flyer_upload', retail_store_id: 'rs-aldi', store_label: 'ALDI', product_name: 'Greek yogurt', item_key: 'greek yogurt', price_cents: 250, unit: 'each', starts_on: day(-1), ends_on: day(5), upload_id: 'fu1', created_by: 'p2' },
+        { id: 'of3', household_id: H, source: 'flyer_upload', retail_store_id: 'rs-aldi', store_label: 'ALDI', product_name: 'Bananas', item_key: 'banana', price_cents: 49, unit: 'lb', starts_on: day(-1), ends_on: day(5), upload_id: 'fu1', created_by: 'p2' },
+        { id: 'of4', household_id: H, source: 'manual', retail_store_id: 'rs-kroger', store_label: 'Kroger', product_name: 'Olive oil', item_key: 'olive oil', price_cents: 999, unit: 'each', starts_on: day(0), ends_on: day(0), upload_id: null, created_by: 'p1' },
+    ],
+    flyer_uploads: [
+        { id: 'fu1', household_id: H, store_label: 'ALDI', valid_from: day(-1), valid_to: day(5), offers_saved: 2, uploaded_by: 'p2', created_at: iso(-1) },
+    ],
+    offer_settings: [{ household_id: H, trend_days: 90, flyer_retention_days: 30, count_in_totals: true }],
     shopping_items: [
         { id: 'i1', household_id: H, store_id: 's1', name: 'Paper towels', quantity: '2 packs', notes: null, added_by: 'p1', checked_at: null, created_at: '1', price_cents: 1899, price_is_estimate: false, coupon_cents: 300, coupon_note: 'Digital coupon', coupon_expires_on: day(3) },
-        { id: 'i2', household_id: H, store_id: 's1', name: 'Olive oil', quantity: '1 L', notes: null, added_by: 'p2', checked_at: null, created_at: '2', price_cents: 1249, price_is_estimate: true, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
+        { id: 'i2', household_id: H, store_id: 's1', name: 'Olive oil', quantity: '1 L', notes: null, added_by: 'p2', checked_at: null, created_at: '2', price_cents: 999, price_is_estimate: true, coupon_cents: null, coupon_note: null, coupon_expires_on: null, offer_id: 'of4', offer_ends_on: day(0) },
         { id: 'i3', household_id: H, store_id: 's2', name: 'Everything bagel seasoning', quantity: null, notes: null, added_by: 'p2', checked_at: null, created_at: '3', price_cents: null, price_is_estimate: false, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
         { id: 'i4', household_id: H, store_id: null, name: 'Dog pads', quantity: '1 box', notes: null, added_by: 'p1', checked_at: null, created_at: '4', price_cents: 2499, price_is_estimate: false, coupon_cents: 500, coupon_note: 'Mailer, buy 2', coupon_expires_on: day(-2) },
         { id: 'i5', household_id: H, store_id: null, name: 'Milk', quantity: null, notes: null, added_by: 'p1', checked_at: iso(-1), restocked_at: null, created_at: '5', price_cents: 389, price_is_estimate: false, coupon_cents: null, coupon_note: null, coupon_expires_on: null },
@@ -909,6 +920,32 @@ const tables: Record<string, Row[]> = {
 };
 
 const rpcs: Record<string, (args: Row) => unknown> = {
+    // Offers and price history (offers build, parts 2 and 3)
+    add_offer_to_list: () => 'i2',
+    delete_household_offer: () => null,
+    delete_flyer_upload: () => 2,
+    set_offer_settings: () => null,
+    set_count_in_totals: (args) => {
+        tables.offer_settings[0].count_in_totals = Boolean(args.count_input);
+        return null;
+    },
+    review_household_price: () => null,
+    price_changes: () => [
+        { observation_id: 31, item_key: 'strawberry', product_name: 'Strawberries', store_name: 'Kroger', unit: 'lb', kind: 'offer', source: 'manual', previous_cents: 299, price_cents: 199, change_cents: -100, change_percent: -33.4, previous_on: day(-9), observed_on: day(-2), real_drop: true },
+        { observation_id: 32, item_key: 'olive oil', product_name: 'Olive oil', store_name: 'Costco', unit: '1 l', kind: 'purchase', source: 'list', previous_cents: 1149, price_cents: 1249, change_cents: 100, change_percent: 8.7, previous_on: day(-40), observed_on: day(-12), real_drop: false },
+    ],
+    purchase_trends: () => [
+        { item_key: 'milk', item_name: 'Milk', times_bought: 6, first_bought: day(-45), last_bought: day(-7), average_gap_days: 7.6, next_likely: day(1), usual_store_id: 's3', window_days: 90 },
+        { item_key: 'paper towel', item_name: 'Paper towels', times_bought: 3, first_bought: day(-80), last_bought: day(-30), average_gap_days: 25, next_likely: day(-5), usual_store_id: 's1', window_days: 90 },
+    ],
+    item_price_history: () => [
+        { observation_id: 21, observed_on: day(-60), kind: 'offer', source: 'manual', store_name: 'Kroger', unit: 'each', price_cents: 1099, previous_cents: null, change_cents: null, change_percent: null, real_drop: false, quality: 'ok', quality_reason: null },
+        { observation_id: 22, observed_on: day(-40), kind: 'purchase', source: 'list', store_name: 'Costco', unit: 'each', price_cents: 1149, previous_cents: null, change_cents: null, change_percent: null, real_drop: false, quality: 'ok', quality_reason: null },
+        { observation_id: 23, observed_on: day(-25), kind: 'offer', source: 'manual', store_name: 'Kroger', unit: 'each', price_cents: 1249, previous_cents: 1099, change_cents: 150, change_percent: 13.6, real_drop: false, quality: 'ok', quality_reason: null },
+        { observation_id: 24, observed_on: day(-12), kind: 'purchase', source: 'list', store_name: 'Costco', unit: 'each', price_cents: 1249, previous_cents: 1149, change_cents: 100, change_percent: 8.7, real_drop: false, quality: 'ok', quality_reason: null },
+        { observation_id: 25, observed_on: day(0), kind: 'offer', source: 'manual', store_name: 'Kroger', unit: 'each', price_cents: 999, previous_cents: 1249, change_cents: -250, change_percent: -20, real_drop: true, quality: 'ok', quality_reason: null },
+        { observation_id: 26, observed_on: day(-3), kind: 'purchase', source: 'list', store_name: 'Costco', unit: 'each', price_cents: 3999, previous_cents: null, change_cents: null, change_percent: null, real_drop: false, quality: 'held', quality_reason: '220% from 1249 cents within 30 days' },
+    ],
     // The first-run welcome (?newuser=1): creating a household puts the sample
     // household back, so the smoke walk lands on a real one instead of /h/null
     create_household: (args) => {
@@ -941,6 +978,69 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // The platform admin dashboard (admin_dashboard_phase9): the sample account is an
     // admin so the pages can be checked; metadata only, as in the real functions.
     is_platform_admin: () => !NOT_ADMIN,
+    // The admin Prices page (price_observations_phase83, store_usage_phase85): totals
+    // only, every household group already 10 or more, as the real functions answer.
+    admin_analytics_status: () => ({
+        min_households: 10,
+        hold_change_percent: 60,
+        hold_window_days: 30,
+        drop_percent: 10,
+        drop_window_days: 30,
+        observation_months: 24,
+        observations: 18240,
+        history_rows: 17950,
+        waiting: 4,
+        rebuilds_waiting: 0,
+        held_for_admin: 1,
+        oldest_observation: day(-200),
+    }),
+    admin_offer_sources: () => [
+        { source: 'flyer_upload', suppressed: false, last_run_at: `${day(-1)}T14:02:00Z`, last_finished_at: `${day(-1)}T14:02:03Z`, last_offers_found: 12, last_error: null, runs_7d: 31, failed_7d: 1, households_7d: 14, offers_current: 208 },
+        { source: 'licensed', suppressed: false, last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null, runs_7d: 0, failed_7d: 0, households_7d: null, offers_current: 0 },
+        { source: 'manual', suppressed: true, last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null, runs_7d: 0, failed_7d: 0, households_7d: null, offers_current: 0 },
+    ],
+    admin_held_prices: () => [
+        { observation_id: 91, observed_on: day(-1), source: 'flyer_upload', store_name: 'Food Lion', product_name: 'Large eggs', unit: 'dozen', price_cents: 873, previous_cents: 349, quality_reason: '150% from 349 cents within 30 days' },
+    ],
+    admin_review_price: () => null,
+    admin_analyst_export: (args) => ({
+        capped: false,
+        rows:
+            args.dataset_input === 'store_usage_weekly'
+                ? [{ week_start: day(-10), store_name: 'Aldi', department: 'Produce', households: 19, purchases: 42 }]
+                : [{ observed_on: day(-1), seen_on: day(-1), source: 'flyer_upload', store_name: 'Food Lion', branch_city: 'Nashville', branch_state: 'TN', branch_postal_code: '37203', item_key: 'large egg', product_name: 'Large eggs, 12 ct', unit: 'dozen', price_cents: 299, quality: 'ok' }],
+    }),
+    admin_analytics_runs: () => [
+        { id: 3, job: 'store-usage', started_at: `${day(-3)}T05:00:00Z`, finished_at: `${day(-3)}T05:00:02Z`, rows_read: 1840, rows_written: 46, rows_held: 0, error: null, detail: { groups_hidden: 9, min_households: 10 } },
+        { id: 2, job: 'price-history', started_at: `${day(0)}T13:25:00Z`, finished_at: `${day(0)}T13:25:00.4Z`, rows_read: 120, rows_written: 118, rows_held: 2, error: null, detail: null },
+        { id: 1, job: 'offers-retention', started_at: `${day(0)}T03:50:00Z`, finished_at: `${day(0)}T03:50:01Z`, rows_read: 0, rows_written: 7, rows_held: 0, error: null, detail: { offers_removed: 6, flyers_removed: 1 } },
+    ],
+    admin_price_trends: () => [
+        { store_name: 'Kroger', item_key: 'large egg', unit: 'dozen', observations: 64, households: 0, first_cents: 349, last_cents: 299, low_cents: 279, high_cents: 349, change_percent: -14.3, real_drops: 2, first_seen: day(-80), last_seen: day(-2) },
+        { store_name: 'Aldi', item_key: 'milk', unit: 'gal', observations: 41, households: 13, first_cents: 329, last_cents: 359, low_cents: 319, high_cents: 359, change_percent: 9.1, real_drops: 0, first_seen: day(-85), last_seen: day(-4) },
+    ],
+    admin_store_usage: () => {
+        const monday = (weeksBack: number) => {
+            const d = new Date();
+            d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7 * weeksBack);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+        const rows: Row[] = [];
+        [
+            ['Aldi', [22, 19, 24]],
+            ['Kroger', [18, 21, 17]],
+            ['Food Lion', [null, 11, 12]],
+        ].forEach(([store, counts]) => {
+            (counts as (number | null)[]).forEach((households, i) => {
+                if (households === null) return;
+                const week_start = monday(3 - i);
+                rows.push({ week_start, store_name: store, department: 'All kinds', households, purchases: households * 6 });
+                rows.push({ week_start, store_name: store, department: 'Produce', households: Math.max(10, households - 3), purchases: households * 2 });
+                if (households >= 15) rows.push({ week_start, store_name: store, department: 'Dairy & Eggs', households: households - 5, purchases: households });
+            });
+        });
+        return rows;
+    },
     // The health build's totals (health_sharing_export_phase81): counts only.
     // Counted from the sample rows, so both people's health data shows here
     // exactly as admin_health_counts() counts it; the sample is one household.
@@ -1706,6 +1806,8 @@ function functionAnswer(name: string, body: Row): unknown {
     if (name === 'admin-actions' && (body.action === 'delete_user' || body.action === 'send_password_reset')) {
         return { ok: true };
     }
+    if (name === 'offer-sources' && body.action === 'status') return { visionReader: false, licensedFeed: false };
+    if (name === 'offer-sources') return { saved: Array.isArray(body.offers) ? body.offers.length : Array.isArray(body.lines) ? body.lines.length : 0, skipped: 0, uploadId: null };
     if (name === 'flipp-flyers') return { enabled: true, flyers: 4, items: 10, error: null };
     if (name === 'nutrition-lookup') return { matches: [], failed: [], match: null };
     // The food journal's USDA reader (health-food), as a search and a detail would answer

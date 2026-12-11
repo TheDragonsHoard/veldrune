@@ -46,7 +46,7 @@ Options: `-- --near=37172` (the store lookup for one place) and
 | --- | --- | --- | --- |
 | `store-directory` | `{ householdId }` / `{ householdId, near }` | 200 | `reason: 'no_source'` for a place never looked up, since no map instance is asked; a place kept from the last 30 days still answers its stored list, marked `cached` (166 stores within 25 miles of 37172, kept Dec 9, 2026) |
 | `location-lookup` | `{ householdId, zip: '37172' }` | 200 | kept for a year in `zip_lookups` |
-| `find-deals` | `{ action: 'status' }` | 200 | `kroger: true` (the Kroger keys are set) |
+| `find-deals` | `{ action: 'status' }` | 200 | `kroger: true` and `krogerPrices: false`: the keys are set, but no Kroger price is fetched or kept until `KROGER_PRICE_TERMS=allowed` is set after Kroger agrees in writing, since its terms forbid what the Deals tab does (`source_decisions_phase87f`); the status line reads "prices off (its terms)" when the secret is unset |
 | `flipp-flyers` | `{ action: 'status', householdId }` | 200 | flyers are on for this household |
 | `nutrition-lookup` | `{ action: 'search', query: 'milk' }` | 200 | 10 USDA matches |
 | `health-food` | `{ action: 'search', query: 'milk' }` | 200 | 25 USDA foods with 15 values each; the second run came from the 1-hour cache |
@@ -93,9 +93,10 @@ rather than a shop list dated months back.
 The whole probe ran again afterwards, all eight calls answering 200: that
 `store-directory` from the 30-day cache (2.4 s, the household's own place,
 credited to OpenStreetMap), `location-lookup` from the year cache (832 ms),
-`find-deals` `kroger: true` with prices off under its terms (458 ms) and 15
-Kroger branches from its locations answer (1.2 s), flyers on (1.4 s), 10 USDA
-matches (1.3 s), 25 foods (1.9 s) and 20 exercises (1.5 s). Nothing failed.
+`find-deals` `kroger: true` with `krogerPrices: false` — prices off under its
+terms until `KROGER_PRICE_TERMS=allowed` (458 ms) — and 15 Kroger branches from
+its locations answer (1.2 s), flyers on (1.4 s), 10 USDA matches (1.3 s), 25
+foods (1.9 s) and 20 exercises (1.5 s). Nothing failed.
 
 Once the source was out of the code, version 22 was deployed and the answer
 checked from a signed-in browser: `-- --only=store-directory --near=83201`, a

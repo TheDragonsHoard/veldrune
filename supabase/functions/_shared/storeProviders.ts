@@ -32,9 +32,9 @@ export interface StoreProvider {
     label: string;
     attribution: Attribution;
     /**
-     * Links the source's terms require beside the credit — FOSSGIS, which runs
-     * overpass-api.de, asks for a way to report map errors — shown wherever the
-     * data appears, cached answers included.
+     * Links a source's terms require beside the credit — OpenStreetMap's own
+     * copyright guidelines ask for a way to report map errors — shown wherever
+     * the data appears, cached answers included.
      */
     alsoShow?: Attribution[];
     /** The places within `radiusMetres` of a point, nearest first. */
@@ -42,22 +42,24 @@ export interface StoreProvider {
 }
 
 /*
-  The public Overpass instances, each asked once, keyless. Kumi, private.coffee
+  The one Overpass instance the app still asks, keyless. Kumi, private.coffee
   and osm.jp were measured on Dec 11, 2026 and either serve an error page or do
   not answer at all, so they are not in the list.
 
-  Each is tried once on purpose. On Dec 11, 2026 overpass-api.de answered
-  "Your queries are permanently banned from overpass-api.de" and the French
-  instance "This service is only available to white-listed usages"; retrying a
-  refusal (three attempts a look, from the probe and the picker) is what earns
-  one, and asking a fifth time does not turn it into shops. The function rests
-  a source that refuses it (store_source_blocks, store_source_blocks_phase87e)
-  and answers from what it kept, instead of calling again.
+  overpass-api.de is not in it either. On Dec 11, 2026 it answered "Your
+  queries are permanently banned from overpass-api.de"; the owner decided the
+  same day that a permanent ban is not argued with, so the app stops asking
+  FOSSGIS's server and no whitelist letter goes to them. That leaves the French
+  instance, which answers "This service is only available to white-listed
+  usages" and whose maintainers are being asked once, by hand.
+
+  The endpoint is tried once on purpose. Retrying a refusal (three attempts a
+  look, from the probe and the picker) is what earned the ban, and asking again
+  does not turn a refusal into shops. The function rests a source that refuses
+  it (store_source_blocks, store_source_blocks_phase87e) and answers from what
+  it kept, instead of calling again.
 */
-const OVERPASS_ENDPOINTS = [
-    'https://overpass-api.de/api/interpreter',
-    'https://overpass.openstreetmap.fr/api/interpreter',
-];
+const OVERPASS_ENDPOINTS = ['https://overpass.openstreetmap.fr/api/interpreter'];
 /** A 25-mile query normally answers in a few seconds; a refusal answers at once. */
 const OVERPASS_TIMEOUT_MS = 12_000;
 
@@ -123,7 +125,8 @@ export const osmProvider: StoreProvider = {
     key: 'osm',
     label: 'OpenStreetMap',
     attribution: { text: '© OpenStreetMap contributors', url: 'https://www.openstreetmap.org/copyright' },
-    // The FOSSGIS terms ask for this beside the credit, so users can report errors
+    // OpenStreetMap's copyright guidelines ask for this beside the credit, so
+    // users can report errors (openstreetmap.org/copyright)
     alsoShow: [{ text: 'Report a map error', url: 'https://www.openstreetmap.org/fixthemap' }],
     find: overpass,
 };

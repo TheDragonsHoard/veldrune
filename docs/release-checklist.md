@@ -78,7 +78,8 @@ answered 403` — and wrote a six-hour block in `store_source_blocks`;
 expected answer until the owner chooses a source that allows this use (see
 `docs/data-sources.md`): `overpass-api.de` says *Your queries are permanently
 banned*, and the French instance *only available to white-listed usages*. The
-other functions still answer 200, and a place looked up before the ban still
+German instance was dropped the same day on the owner's decision, so a look
+from here on names only the French one. The other functions still answer 200, and a place looked up before the ban still
 answers 200 from its kept copy, marked `stale`. Kroger's own branch list, which
 Our stores shows while the map is blocked, answered 200 with 15 branches
 (`-- --only="find-deals (locations)"`, ZIP 37203, 1.0 s); it reads Kroger's

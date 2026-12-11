@@ -35,7 +35,7 @@ describe('the provider registry', () => {
         }
     });
 
-    it("carries the map's report-an-error link, which FOSSGIS's terms require", () => {
+    it("carries the map's report-an-error link, which the copyright guidelines ask for", () => {
         const report = osmProvider.alsoShow?.find((link) => /report/i.test(link.text));
         expect(report?.url).toBe('https://www.openstreetmap.org/fixthemap');
     });
@@ -75,14 +75,14 @@ describe('shopsFromOverpassAnswer', () => {
 
 describe('isSourceRefusal', () => {
     it('knows a closed door from a bad day', () => {
-        expect(isSourceRefusal('overpass-api.de answered 403')).toBe(true);
+        expect(isSourceRefusal('overpass.openstreetmap.fr answered 403')).toBe(true);
         expect(isSourceRefusal('Your queries are permanently banned from overpass-api.de')).toBe(true);
         expect(isSourceRefusal('This service is only available to white-listed usages')).toBe(true);
     });
 
     it('does not rest a source that was merely busy', () => {
-        expect(isSourceRefusal('overpass-api.de answered 504')).toBe(false);
-        expect(isSourceRefusal('overpass-api.de refused the query')).toBe(false);
+        expect(isSourceRefusal('overpass.openstreetmap.fr answered 504')).toBe(false);
+        expect(isSourceRefusal('overpass.openstreetmap.fr refused the query')).toBe(false);
         expect(isSourceRefusal('The operation timed out')).toBe(false);
     });
 });

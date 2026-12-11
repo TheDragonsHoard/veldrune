@@ -60,7 +60,7 @@ who agreed to what stays in the repository.
 
 | Source | Verdict | Why |
 | --- | --- | --- |
-| OpenStreetMap / Overpass | **Not usable as it stands** | The app is not on the allowed-use list, and `overpass-api.de` answered "Your queries are permanently banned from overpass-api.de"; the French instance answers "only available to white-listed usages". |
+| OpenStreetMap / Overpass | **Not usable as it stands** | The app is not on the allowed-use list, and `overpass-api.de` answered "Your queries are permanently banned from overpass-api.de"; the French instance answers "only available to white-listed usages". The German instance is not asked again (owner, Dec 11, 2026). |
 | Zippopotam.us (GeoNames) | OK, credit required | ODbL 1.0 + DbCL 1.0. The store list now prints "© Zippopotam.us Project, from GeoNames (ODbL)". |
 | Nominatim, Photon | **Fallback only** | Both answer 403 from Supabase's network (Dec 8, 2026). Zippopotam answers every ZIP, and the store list carries its ODbL credit. |
 | Kroger Products API | **Not approved** | The Acceptable Use policy prohibits comparing prices across retailers, keeping copies beyond the cache header, and gathering responses into a database — all three of which `find-deals` does. |
@@ -89,28 +89,31 @@ for, so Our stores still lists Kroger branches. Deals keep working from the
 flyers, Open Prices and the household's own prices, which already cover every
 other chain.
 
-**Overpass: not usable as it stands.** The locator asks each instance once,
-rests a refusing source for six hours, and serves what it kept, marked stale.
-Kroger's branch list and stores added by hand cover the gap. The free way back
-to every chain is a whitelist request to Overpass — a short email describing the
-app, the query volume (a handful of 25-mile lookups a day, each kept 30 days)
-and a contact — which the owner has to send, since it is their identity and
-their address. The letters are written and ready, one to FOSSGIS and one to
-OpenStreetMap France: `docs/overpass-whitelist-request.md`. A licensed dataset
-is the paid alternative, and stays off until the app makes money (the owner's
-rule of Dec 2, 2026).
+**Overpass: not usable as it stands.** The locator asks the French instance
+once, rests a refusing source for six hours, and serves what it kept, marked
+stale. The German instance was dropped on Dec 11, 2026: it banned the app
+permanently and the owner will not write to FOSSGIS about it, so no request
+reaches that server at all. Kroger's branch list and stores added by hand cover
+the gap. The free way back to every chain is a whitelist entry — a short issue
+describing the app, the query volume (a handful of 25-mile lookups a day, each
+kept 30 days) and a contact — which the owner has to post, since it is their
+identity and their account. The letter to OpenStreetMap France is written and
+ready: `docs/overpass-whitelist-request.md`. A licensed dataset is the paid
+alternative, and stays off until the app makes money (the owner's rule of
+Dec 2, 2026).
 
 ## Overpass: what happened, and what the app does now
 
 `overpass-api.de` bans automated clients that query it repeatedly, and the
 store locator was retrying every look three times over. Once banned, the
-function kept asking — which is what makes a ban permanent. The French mirror
-refuses data-center addresses outright, and kumi, private.coffee and osm.jp do
-not answer for us either.
+function kept asking — which is what makes a ban permanent. That server is no
+longer asked at all (owner, Dec 11, 2026). The French instance refuses
+data-center addresses outright, and kumi, private.coffee and osm.jp do not
+answer for us either.
 
 So the function now:
 
-- asks each instance **once**, not three times;
+- asks its one instance **once**, not three times;
 - remembers a refusal in `store_source_blocks` for six hours, and does not call
   that source again until it lapses;
 - answers from what it already kept, marked stale, so a household that looked a

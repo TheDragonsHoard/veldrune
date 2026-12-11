@@ -14,7 +14,7 @@ request; the three that need this PC are marked.
 | 6 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI on Deno 2.9.6, and on this PC since Dec 9, 2026 (Deno 2.9.9, installed with `npm install -g deno`): all 19 functions check clean |
 | 7 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | CI runs it on the built app on every push and pull request: every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white (112 pages on Dec 11, 2026; 213 requests a session on Dec 11, 2026) |
 | 8 | Security header | `node tools/csp-probe.mjs` (add `--live` against `npm run preview` to see the real origins) | the browser reports no `securitypolicyviolation` beyond the dev server's own inline preamble (Dec 11, 2026: one `script-src-elem · inline`, the same on every page), so a newly added outside origin (an image host, an API) shows up here before the report-only header is enforced |
-| 9 | Smoke test | `npm run check:smoke` (add `-- --build`) | CI runs it on every push and pull request: the main paths work and nothing logs an error (35 steps on Dec 10, 2026, including logging a food, then a meal planned for the day, and a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, and a household started from the New household page) |
+| 9 | Smoke test | `npm run check:smoke` (add `-- --build`) | CI runs it on every push and pull request: the main paths work and nothing logs an error (36 steps on Dec 11, 2026, including logging a food, then a meal planned for the day, and a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, a household started from the New household page, and Our stores saying lookups are off with Kroger's branch list beneath it) |
 | 10 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (432 on Dec 11, 2026, the source register's included) |
 | 11 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers 200 for a real session; `store-directory` answers `reason: 'no_source'` for any place not already kept, since no map instance is asked (both public ones refused the app and were dropped, see `docs/data-sources.md`) |
 | 12 | Migrations | `npx supabase migration list --remote`, and `npx supabase db push --remote --dry-run --yes` before applying a new one **(this PC, linked project)** | local and remote agree (145 each on Dec 11, 2026); the dry run names only the migration about to be applied, and that migration's own check queries are run once it is |
@@ -89,6 +89,13 @@ here on answers `reason: 'no_source'` and names no one. The other functions
 still answer 200, and a place looked up in the last 30 days still answers 200
 from its kept copy, marked `cached`; an older one now answers `no_source`
 rather than a shop list dated months back.
+
+The whole probe ran again afterwards, all eight calls answering 200: that
+`store-directory` from the 30-day cache (2.4 s, the household's own place,
+credited to OpenStreetMap), `location-lookup` from the year cache (832 ms),
+`find-deals` `kroger: true` with prices off under its terms (458 ms) and 15
+Kroger branches from its locations answer (1.2 s), flyers on (1.4 s), 10 USDA
+matches (1.3 s), 25 foods (1.9 s) and 20 exercises (1.5 s). Nothing failed.
 
 Once the source was out of the code, version 22 was deployed and the answer
 checked from a signed-in browser: `-- --only=store-directory --near=83201`, a

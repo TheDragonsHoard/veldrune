@@ -7,8 +7,9 @@
 
   It starts the sample server, then walks the paths that a broken route, cache
   key or form would take down: the overview, the Kitchen tab's overview (its book
-  and pantry one click in), the shopping list (adding an item and opening Lists inside it),
-  the Kitchen sections and their old links, the budget and its Trends tab, the long dialogs
+  and pantry one click in), the shopping list (adding an item and opening Lists
+  inside it), Our stores' off state under Kroger's own branch list, the Kitchen
+  sections and their old links, the budget and its Trends tab, the long dialogs
   (and the keyboard: the skip link, a dialog taking focus and Escape giving it back),
   a recipe edit and variation, a pet routine, a chore, a home job, a reward and
   one of a crop's own varieties, a conversation, and the old /lists and /trends
@@ -168,6 +169,23 @@ async function main() {
             const foodLion = page.locator('.store-result').filter({ hasText: 'Food Lion' }).first();
             await foodLion.getByRole('button', { name: 'Follow', exact: true }).click();
             await page.waitForFunction(() => /Food Lion added to your stores/.test(document.querySelector('.stores-saved')?.textContent ?? ''));
+            await noErrorAlert();
+        });
+
+        await step("Our stores says lookups are off, and still lists Kroger's own branches", async () => {
+            // ?nosource=1 answers as store-directory does since Dec 11, 2026: no map
+            // instance is asked, so the page says so and Kroger's list stands alone
+            // Drop the queries saved for offline use first: a restored copy of
+            // the store list would paint over the off state this step is for
+            const cdp = await context.newCDPSession(page);
+            await cdp.send('Storage.clearDataForOrigin', { origin: new URL(base).origin, storageTypes: 'indexeddb' });
+            await cdp.detach();
+            await page.goto(`${base}/h/h1/shopping?tab=stores&nosource=1`);
+            await shown('.stores-empty__title');
+            const title = (await page.locator('.stores-empty__title').innerText()).trim();
+            if (title !== 'Store lookups are off') throw new Error(`The stores page says "${title}" instead`);
+            const branches = page.locator('.store-results .store-result').filter({ hasText: 'Kroger' });
+            if ((await branches.count()) === 0) throw new Error("The off state lists no Kroger branch");
             await noErrorAlert();
         });
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, useConfirm } from '../../components/ui';
+import { Alert, Button, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     approveProposal,
@@ -177,9 +177,9 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
                                 </select>
 
                                 <div className="schedule-row__day">
-                                    <input
+                                    <Input
                                         type="date"
-                                        className="input input--compact"
+                                        className="input--compact"
                                         aria-label={`Day for ${titles.get(a.definition_id) ?? 'chore'}`}
                                         value={a.due_on ?? ''}
                                         disabled={busy !== null}

@@ -20,11 +20,11 @@ body {
     font-family: var(--font-body);
     font-size: var(--text-md);
     line-height: var(--leading-body);
-    color: var(--color-text);
-    background: var(--color-bg);
+    color: var(--color-ink);
+    background: var(--color-ground);
     background-image: radial-gradient(
             ellipse at top,
-            color-mix(in srgb, var(--color-gold) 8%, transparent),
+            color-mix(in srgb, var(--color-accent) 8%, transparent),
             transparent 60%
     );
     background-attachment: fixed;
@@ -84,7 +84,7 @@ textarea {
 
 /* Shared text helpers */
 .muted {
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .center {
@@ -96,7 +96,7 @@ textarea {
     font-size: var(--text-sm);
     letter-spacing: 0.3em;
     text-transform: uppercase;
-    color: var(--color-gold-text);
+    color: var(--color-index);
 }
 
 .sr-only {

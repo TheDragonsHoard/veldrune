@@ -23,6 +23,26 @@ Measured rather than assumed:
 Scale: 388 TypeScript files / ~58,700 lines, 11,055 lines of CSS, 93 migrations,
 100 tables, 192 RLS policies, 273 `security definer` functions, 10 Edge Functions.
 
+### The same measurements, Dec 11, 2026
+
+Five days of work later, measured again the same way, so a reader can see which
+figures still describe the app:
+
+| Check | Result |
+| --- | --- |
+| Types | 0 errors |
+| Lint | 0 problems |
+| Unit tests | 964 tests, 72 files |
+| Build | passes (1.1 s); react, supabase and ui-kit still in their own chunks |
+| Pages | 111 pages × 3 widths, no console errors, no sideways scroll |
+| Accessibility | axe at desktop **and phone** width, light and dark: 0 problems |
+| Scale | 505 TypeScript files / ~83,600 lines, 13,015 lines of CSS, 143 migration files, 18 Edge Functions |
+| Not re-run in this pass | `check:smoke`, `npm audit`, the security tests; the last full session counted 213 requests |
+
+The Dec 6 figures above are kept as the baseline the findings were written
+against. The database counts (tables, policies, functions, security rules) are
+not repeated here: they need the linked CLI project.
+
 ## Applied since the assessment (Dec 6, 2026)
 
 | Finding | What changed | Verified by |
@@ -59,6 +79,12 @@ Scale: 388 TypeScript files / ~58,700 lines, 11,055 lines of CSS, 93 migrations,
 
 ## Findings
 
+Each finding keeps the words it was written in on Dec 6, 2026. Where the work
+has since been done, the heading says so and the Applied table above is the
+record: as of Dec 11, 2026, **H1 is fixed; H2 and H3 are partly fixed; H4 and M7
+are open; M8 is a standing rule; M4 is applied apart from the optional lint rule
+it suggests**; M1, M2, M3, M5 and M6 are applied.
+
 ### Critical
 
 None found. There is no evidence of an exploitable vulnerability, data-loss path
@@ -68,7 +94,7 @@ a penetration test.
 
 ### High
 
-**H1. `HealthJournal.tsx` is 1,300 lines in one component.**
+**H1. `HealthJournal.tsx` is 1,300 lines in one component.** *(Fixed — see Applied.)*
 *What:* journal entries, appointments, the visit summary, printing and the
 morning-nudge settings live in one file with one large render tree (next largest
 file is 517 lines).
@@ -85,6 +111,7 @@ smoke step, and the printed summary in light and dark (the checker already print
 the emergency cards; add the summary the same way).
 
 **H2. Accessibility evidence stops at desktop width and at automated checks.**
+*(Partly fixed — see Applied.)*
 *What:* axe runs at 1280 px only (light and dark); phone and tablet widths are
 checked for layout, not contrast; there is no automated keyboard or focus test;
 no screen-reader pass is recorded.
@@ -98,7 +125,7 @@ arrow keys.
 *Verify:* the extended `check:pages` run itself; a failing palette then shows up
 before deploy.
 
-**H3. Tests cover the maths, not the data layer.**
+**H3. Tests cover the maths, not the data layer.** *(Partly fixed — see Applied.)*
 *What:* 645 tests, but zero in `auth`, `calendar`, `households`, `lists`,
 `members`, `notifications`, `dashboard` and `legal`; every `*Api.ts` is untested
 because it imports `lib/supabase.ts` at module scope.
@@ -120,16 +147,56 @@ ever reaches an HTML sink; frame and referrer policy alone do not bound where
 scripts may load from.
 *Change (needs approval — it changes deployment):* ship `Content-Security-Policy`
 in report-only first, collecting violations, then enforce. It must allow
-Supabase HTTPS/WSS, Google Fonts, `blob:` workers (OCR, barcode writer), and the
-inline style variables `ThemeProvider` writes onto `<html>`.
+Supabase HTTPS/WSS, the app's own fonts and bundled assets (nothing is fetched
+from Google), `blob:` workers (OCR, barcode writer), the inline style variables
+`ThemeProvider` writes onto `<html>`, the ad images the browser loads (Flipp's
+thumbnails and item cutouts, Kroger's product images), and the keyless APIs the
+browser calls directly (TheMealDB, the National Weather Service, iNaturalist,
+GBIF).
 *Verify:* production build, every page check, sign-in, a receipt OCR read, a
 barcode scan, push registration.
+
+*Status, Dec 11, 2026:* the policy is in `vercel.json` as
+`Content-Security-Policy-Report-Only`, and the allow-list in it was measured
+rather than guessed, with `node tools/csp-probe.mjs`. That script serves the
+sample app with the same header on every document and reads the browser's own
+`securitypolicyviolation` events across twelve pages. **One violation fired:**
+`script-src-elem · inline`, on every page, from the dev server's React refresh
+preamble; the production `index.html` has no inline script, so
+`script-src 'self'` holds there. Style attributes, fonts, workers and
+same-origin calls raised nothing, so `'unsafe-inline'` in `style-src` is the
+one concession the app needs.
+
+What that run cannot prove: the external origins (Supabase HTTPS and WSS,
+Flipp's thumbnails and cutouts, Kroger's product images, Open Food Facts', the
+Weather Service, iNaturalist, GBIF, TheMealDB, Clinical Tables, Wikidata) are
+never contacted, because the sample stand-in answers inside the page.
+
+*The real-project pass, same day.* `npm run probe` with `APP_BASE` on the
+production preview passed all eight read-only functions (store-directory,
+location-lookup, find-deals and its locations action, flipp-flyers,
+nutrition-lookup, health-food, health-workouts), each 200 from inside the page,
+which is the call path `connect-src` governs. The report-only pass over the
+*signed-in* pages did not complete: `node tools/csp-probe.mjs --live` needs a
+signed-in saved profile, and the profile had been signed out by then (its
+localStorage held no session; Supabase rotates a refresh token on every use, and
+the repeated opens most likely burned it). Google refuses an automated sign-in,
+so that one step is the owner's. The public pages that could run
+(`/sign-in`, `/welcome`, `/privacy`, `/terms`) raised **no violations**, so
+fonts, bundled assets and style attributes are clean in the production build
+with no inline script.
+
+Still to confirm before enforcement: the signed-in pages (Supabase REST and
+Realtime WSS, Flipp's images, Kroger's product images, and what the receipt and
+barcode workers load), plus a real report endpoint (`report-uri`/`report-to`
+needs somewhere to receive it). Nothing is collected from real visitors yet.
 
 ### Medium
 
 **M1. Local date formatting is hand-rolled in five places beside `lib/dates.ts`.**
-`calendarUtils.ts`, `choreUtils.ts`, `HealthJournal.tsx:63`, `budgetApi.ts:130`
-and `homeMath.ts` each build `YYYY-MM-DD` themselves. The values are correct
+*(Applied Dec 6, 2026.)* `calendarUtils.ts`, `choreUtils.ts`, the journal's date
+line (now in `health/journal/`, formerly `HealthJournal.tsx`), `budgetApi.ts`
+and `homeMath.ts` each built `YYYY-MM-DD` themselves. The values are correct
 today (`utcDayKey` is deliberately UTC), but this is precisely the class of bug
 the handoff records fixing once already (evening → tomorrow in UTC). Route them
 through `lib/dates.ts`.
@@ -143,19 +210,23 @@ in all three places, and this PC switched to it — see the table below.)*
 currently clean; adding `npm audit --omit=dev --audit-level=high` to the `app`
 job costs seconds and makes the clean state enforceable.
 
-**M4. 257 type assertions, with no stated rule.** They are concentrated in the
-`sql.ts` helpers and typed-row reads, which is defensible, but "when is `as`
-allowed" is tribal knowledge. Write it in `CLAUDE.md`; consider
-`@typescript-eslint/consistent-type-assertions` to keep new ones deliberate.
+**M4. 257 type assertions, with no stated rule.** *(Rule written Dec 11, 2026 —
+now in `CLAUDE.md` under Conventions.)* They are concentrated in the `sql.ts`
+helpers and typed-row reads, which is defensible, but "when is `as` allowed" was
+tribal knowledge. The rule names the three places a cast belongs; a lint rule to
+keep new ones deliberate is still worth considering.
 
-**M5. Duplicated small helpers.** `formatTime` is re-declared per feature
+**M5. Duplicated small helpers.** *(Applied Dec 6, 2026.)* `formatTime` was
+re-declared per feature
 (`PetsBoard`, journal, meds). One `formatTime` in `lib/dates.ts` would remove the
 drift risk.
 
-**M6. Colour literals outside the theme.** 13 hex values in stylesheets: most are
-print rules (`#000` on white for the emergency card and the visit summary), which
-is correct; `components.css` using `#fff` on a primary button is not — that
-letter's contrast depends on the palette's `primaryText`.
+**M6. Colour literals outside the theme.** *(Applied Dec 11, 2026.)* Every colour
+value now lives in `tokens.css` (the Deep Forest first-paint palette, and the
+`--print-*` values the printed sheets need), and the `#fff` on a primary button
+is gone: its contrast comes from the palette's `primaryText`. The only hex left
+outside `tokens.css` is `#000` inside the tab bar's mask gradients in
+`responsive.css`, where it means "opaque", not "black".
 
 **M7. Dead CSS accumulates between passes.** This session removed `.my-chore*`,
 `.chore-def*`, `.routine-row` boxes and others. There is no unused-rule check; a
@@ -195,6 +266,6 @@ it, and each would cost more than it returns at this size.
   (they need the linked CLI project, not available in CI).
 - Axe cannot judge reading order, focus behaviour or screen-reader output; those
   remain manual (H2).
-- Performance is reported from build output and request counts (200 requests in a
-  typical session), not from field Core Web Vitals, which need production traffic.
+- Performance is reported from build output and request counts (213 in the last
+  full session), not from field Core Web Vitals, which need production traffic.
 - Deno-side functions were type-checked by CI's `deno check`, not executed here.

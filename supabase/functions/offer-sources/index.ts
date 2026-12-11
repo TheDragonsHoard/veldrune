@@ -14,8 +14,10 @@
         -> { visionReader, licensedFeed }   which paid sources are switched on
     { action: 'save', householdId, source: 'manual', storeId?, storeName?, offers: [...] }
     { action: 'save', householdId, source: 'flyer_upload', storeId?, storeName?,
-      validFrom?, validTo?, linesRead, lines: [...] }
+      validFrom?, validTo?, linesRead, storagePath?, lines: [...] }
         -> { saved, skipped, uploadId? }
+    { action: 'purge' }        the daily tidy's step: remove photos past retention
+        -> { purged }          called by the database with x-offer-secret, never by a person
 
   Secrets (none needed for the free adapters):
     OFFER_VISION_KEY      the paid flyer reader, when it is chosen (owner decision 4)
@@ -77,6 +79,11 @@ async function handle(req: Request): Promise<Response> {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    // The tidy is the database talking to its own function, with the secret it
+    // generated into Vault: there is no session to check, and nobody signed in
+    // can reach it (offer_purge_secret() is the service role's alone).
+    if (body.action === 'purge') return purge(req, supabaseUrl);
+
     const authorization = req.headers.get('Authorization') ?? '';
     if (!authorization) return json({ error: 'Not signed in' }, 401);
     const caller = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -156,6 +163,11 @@ async function handle(req: Request): Promise<Response> {
     };
 
     let uploadId: string | null = null;
+    const storagePath =
+        typeof body.storagePath === 'string' && body.storagePath ? body.storagePath.trim() : null;
+    if (storagePath && !storagePath.startsWith(`${householdId}/`)) {
+        return json({ error: 'That photo isn’t in this household’s folder.' }, 403);
+    }
     if (adapter.source === 'flyer_upload') {
         const linesRead = typeof body.linesRead === 'number' && Number.isInteger(body.linesRead) ? body.linesRead : 0;
         const first = prepared.lines[0];
@@ -170,6 +182,7 @@ async function handle(req: Request): Promise<Response> {
                 valid_from: first.startsOn,
                 valid_to: first.endsOn,
                 reader: 'device',
+                storage_path: storagePath,
                 lines_read: Math.max(0, Math.min(1000, linesRead || prepared.lines.length + prepared.skipped)),
                 offers_saved: prepared.lines.length,
             })
@@ -199,11 +212,66 @@ async function handle(req: Request): Promise<Response> {
     }));
     const { error: insertError } = await admin.from('offers').insert(rows);
     if (insertError) {
-        // An upload with no offers is no use to anyone
+        // An upload with no offers is no use to anyone, and neither is its photo
         if (uploadId) await admin.from('flyer_uploads').delete().eq('id', uploadId);
+        if (storagePath) await admin.storage.from('flyer-uploads').remove([storagePath]);
         await finish(0, insertError.message);
         return json({ error: 'The deals couldn’t be saved. Nothing was changed.', detail: insertError.message }, 500);
     }
     await finish(rows.length, null);
     return json({ saved: rows.length, skipped: prepared.skipped, uploadId });
+}
+
+/** A constant-time compare, so the header can't be guessed a character at a time. */
+function sameSecret(expected: string, offered: string): boolean {
+    if (offered.length !== expected.length) return false;
+    let difference = 0;
+    for (let i = 0; i < expected.length; i += 1) {
+        difference |= expected.charCodeAt(i) ^ offered.charCodeAt(i);
+    }
+    return difference === 0;
+}
+
+/**
+ * The tidy's second half (flyer_storage_phase84b): a flyer photo whose
+ * household retention has run out leaves Storage, and only then does its row
+ * leave the database. A file that won't go keeps its row, so tomorrow's run
+ * still knows where it is instead of leaving an orphan nothing points at.
+ *
+ * The database calls this through pg_net with the secret it generated into
+ * Vault; no session is involved and nobody signed in can reach it.
+ */
+async function purge(req: Request, supabaseUrl: string): Promise<Response> {
+    const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+        auth: { persistSession: false },
+    });
+    const { data: expected } = await admin.rpc('offer_purge_secret');
+    const offered = req.headers.get('x-offer-secret') ?? '';
+    if (typeof expected !== 'string' || !expected || !sameSecret(expected, offered)) {
+        return json({ error: 'Not allowed' }, 403);
+    }
+
+    const { data: due, error: dueError } = await admin.rpc('flyer_uploads_to_purge', { limit_input: 200 });
+    if (dueError) {
+        return json({ error: 'The tidying list couldn’t be read.', detail: dueError.message }, 500);
+    }
+    const rows = (due ?? []) as { id: string; storage_path: string }[];
+    if (rows.length === 0) return json({ purged: 0 });
+
+    const { error: removeError } = await admin.storage
+        .from('flyer-uploads')
+        .remove(rows.map((row) => row.storage_path));
+    if (removeError) {
+        // Keep every row: the photos are still there, so the pointers must be too
+        return json({ purged: 0, error: removeError.message }, 500);
+    }
+
+    const { error: deleteError } = await admin
+        .from('flyer_uploads')
+        .delete()
+        .in('id', rows.map((row) => row.id));
+    if (deleteError) return json({ purged: 0, error: deleteError.message }, 500);
+
+    console.log(`offer-sources purged ${rows.length} flyer photo${rows.length === 1 ? '' : 's'}`);
+    return json({ purged: rows.length });
 }

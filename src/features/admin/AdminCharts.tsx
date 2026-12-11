@@ -21,7 +21,7 @@ import { formatCount, formatBytes, type GrowthRow, type IssueBucket } from './ad
   offers the same numbers as a table, since an SVG is not readable to everyone.
 */
 
-const axisTick = { fill: 'var(--color-text-muted)', fontSize: 12 } as const;
+const axisTick = { fill: 'var(--color-ink-3)', fontSize: 12 } as const;
 
 /*
   A phone cannot give a chart four hundred pixels, and squeezing one into what
@@ -44,17 +44,17 @@ function useNarrowChart() {
         () => false,
     );
 }
-const axisLine = { stroke: 'var(--color-line)' } as const;
+const axisLine = { stroke: 'var(--color-rule)' } as const;
 
 const tooltipStyle = {
-    background: 'var(--color-surface)',
-    border: '1px solid var(--color-line)',
+    background: 'var(--color-panel)',
+    border: '1px solid var(--color-rule)',
     borderRadius: 'var(--radius-md)',
-    color: 'var(--color-text)',
+    color: 'var(--color-ink)',
     fontSize: 12,
 } as const;
 
-const legendStyle = { fontSize: 12, color: 'var(--color-text)' } as const;
+const legendStyle = { fontSize: 12, color: 'var(--color-ink)' } as const;
 
 interface ChartCardProps {
     title: string;
@@ -107,7 +107,7 @@ export function GrowthChart({ rows }: { rows: GrowthRow[] }) {
     return (
         <ResponsiveContainer width="100%" height={narrow ? 230 : 290}>
             <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: narrow ? -6 : -12 }} accessibilityLayer>
-                <CartesianGrid stroke="var(--color-line)" vertical={false} />
+                <CartesianGrid stroke="var(--color-rule)" vertical={false} />
                 <XAxis
                     dataKey="label"
                     tick={axisTick}
@@ -134,7 +134,7 @@ export function GrowthChart({ rows }: { rows: GrowthRow[] }) {
                     domain={[0, 'auto']}
                     width={narrow ? 26 : 36}
                 />
-                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-ink)' }} />
                 {/* Above the plot on a phone, where the legend would otherwise take a third of the height */}
                 <Legend
                     wrapperStyle={legendStyle}
@@ -204,7 +204,7 @@ export function FeatureChart({
                 margin={{ top: 4, right: 12, bottom: 0, left: 4 }}
                 accessibilityLayer
             >
-                <CartesianGrid stroke="var(--color-line)" horizontal={false} />
+                <CartesianGrid stroke="var(--color-rule)" horizontal={false} />
                 <XAxis type="number" tick={axisTick} tickLine={false} axisLine={axisLine} allowDecimals={false} />
                 <YAxis
                     type="category"
@@ -214,7 +214,7 @@ export function FeatureChart({
                     axisLine={false}
                     width={narrow ? 104 : 132}
                 />
-                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-ink)' }} />
                 <Bar
                     dataKey={metric}
                     name={metric === 'records' ? 'Records' : 'Households'}
@@ -234,7 +234,7 @@ export function IssueStatusChart({ buckets }: { buckets: IssueBucket[] }) {
     return (
         <ResponsiveContainer width="100%" height={narrow ? 220 : 260}>
             <BarChart data={buckets} margin={{ top: 8, right: 4, bottom: 0, left: narrow ? -10 : -16 }} accessibilityLayer>
-                <CartesianGrid stroke="var(--color-line)" vertical={false} />
+                <CartesianGrid stroke="var(--color-rule)" vertical={false} />
                 <XAxis
                     dataKey="label"
                     tick={axisTick}
@@ -243,7 +243,7 @@ export function IssueStatusChart({ buckets }: { buckets: IssueBucket[] }) {
                     minTickGap={narrow ? 24 : 12}
                 />
                 <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={36} />
-                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-ink)' }} />
                 <Legend wrapperStyle={legendStyle} />
                 <Bar dataKey="open" stackId="issues" name="Open" fill="var(--chart-1)" />
                 <Bar dataKey="in_progress" stackId="issues" name="In progress" fill="var(--chart-2)" />
@@ -260,7 +260,7 @@ export function IssueCategoryChart({ rows }: { rows: { label: string; issues: nu
     return (
         <ResponsiveContainer width="100%" height={Math.max(200, rows.length * (narrow ? 38 : 44))}>
             <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }} accessibilityLayer>
-                <CartesianGrid stroke="var(--color-line)" horizontal={false} />
+                <CartesianGrid stroke="var(--color-rule)" horizontal={false} />
                 <XAxis type="number" tick={axisTick} tickLine={false} axisLine={axisLine} allowDecimals={false} />
                 <YAxis
                     type="category"
@@ -270,7 +270,7 @@ export function IssueCategoryChart({ rows }: { rows: { label: string; issues: nu
                     axisLine={false}
                     width={narrow ? 108 : 150}
                 />
-                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-ink)' }} />
                 <Bar dataKey="issues" name="Reports" fill="var(--chart-1)" barSize={12} radius={[0, 3, 3, 0]} />
             </BarChart>
         </ResponsiveContainer>
@@ -284,7 +284,7 @@ export function LabelledBars({ rows, name }: { rows: { label: string; value: num
     return (
         <ResponsiveContainer width="100%" height={Math.max(160, rows.length * (narrow ? 38 : 44))}>
             <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }} accessibilityLayer>
-                <CartesianGrid stroke="var(--color-line)" horizontal={false} />
+                <CartesianGrid stroke="var(--color-rule)" horizontal={false} />
                 <XAxis type="number" tick={axisTick} tickLine={false} axisLine={axisLine} allowDecimals={false} />
                 <YAxis
                     type="category"
@@ -294,7 +294,7 @@ export function LabelledBars({ rows, name }: { rows: { label: string; value: num
                     axisLine={false}
                     width={narrow ? 108 : 150}
                 />
-                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-ink)' }} />
                 <Bar dataKey="value" name={name} fill="var(--chart-1)" barSize={12} radius={[0, 3, 3, 0]} />
             </BarChart>
         </ResponsiveContainer>

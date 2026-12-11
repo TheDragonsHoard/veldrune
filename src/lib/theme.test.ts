@@ -59,21 +59,21 @@ describe('theme contrast', () => {
                 it(`${palette.name}, ${mode}, ${level.name}: text meets AA`, () => {
                     const tokens = tokensFor(palette.id, mode, level.id);
                     const backgrounds = [
-                        tokens['--color-bg'],
-                        tokens['--color-surface'],
-                        tokens['--color-surface-muted'],
+                        tokens['--color-ground'],
+                        tokens['--color-panel'],
+                        tokens['--color-well'],
                     ];
 
                     for (const background of backgrounds) {
-                        expect(contrastRatio(tokens['--color-text'], background)).toBeGreaterThanOrEqual(4.5);
-                        expect(contrastRatio(tokens['--color-text-muted'], background)).toBeGreaterThanOrEqual(4.5);
-                        expect(contrastRatio(tokens['--color-gold-text'], background)).toBeGreaterThanOrEqual(4.5);
+                        expect(contrastRatio(tokens['--color-ink'], background)).toBeGreaterThanOrEqual(4.5);
+                        expect(contrastRatio(tokens['--color-ink-3'], background)).toBeGreaterThanOrEqual(4.5);
+                        expect(contrastRatio(tokens['--color-index'], background)).toBeGreaterThanOrEqual(4.5);
                     }
 
                     expect(contrastRatio(tokens['--color-on-primary'], tokens['--color-primary'])).toBeGreaterThanOrEqual(4.5);
                     expect(contrastRatio(tokens['--color-on-accent'], tokens['--color-accent'])).toBeGreaterThanOrEqual(4.5);
-                    expect(contrastRatio(tokens['--color-focus'], tokens['--color-bg'])).toBeGreaterThanOrEqual(3);
-                    expect(contrastRatio(tokens['--color-focus'], tokens['--color-surface'])).toBeGreaterThanOrEqual(3);
+                    expect(contrastRatio(tokens['--color-focus'], tokens['--color-ground'])).toBeGreaterThanOrEqual(3);
+                    expect(contrastRatio(tokens['--color-focus'], tokens['--color-panel'])).toBeGreaterThanOrEqual(3);
 
                     expect(contrastRatio(tokens['--color-danger'], tokens['--color-danger-bg'])).toBeGreaterThanOrEqual(4.5);
                     expect(contrastRatio(tokens['--color-success'], tokens['--color-success-bg'])).toBeGreaterThanOrEqual(4.5);
@@ -83,7 +83,7 @@ describe('theme contrast', () => {
                 if (level.id === 'high') {
                     it(`${palette.name}, ${mode}, high contrast: body text is AAA`, () => {
                         const tokens = tokensFor(palette.id, mode, level.id);
-                        expect(contrastRatio(tokens['--color-text'], tokens['--color-bg'])).toBeGreaterThanOrEqual(7);
+                        expect(contrastRatio(tokens['--color-ink'], tokens['--color-ground'])).toBeGreaterThanOrEqual(7);
                     });
                 }
             }
@@ -100,6 +100,7 @@ describe('the design system roles', () => {
             'well',
             'rule',
             'rule-strong',
+            'index-rule',
             'index',
             'ink',
             'ink-2',
@@ -141,11 +142,11 @@ describe('contrast level changes', () => {
         const soft = tokensFor('lavender', 'light', 'soft');
         const high = tokensFor('lavender', 'light', 'high');
         expect(soft['--color-primary']).toBe(high['--color-primary']);
-        expect(soft['--color-text']).not.toBe(high['--color-text']);
+        expect(soft['--color-ink']).not.toBe(high['--color-ink']);
     });
 
     it('gives high contrast a pure white or black ground', () => {
-        expect(tokensFor('ocean', 'light', 'high')['--color-bg']).toBe('#ffffff');
-        expect(tokensFor('ocean', 'dark', 'high')['--color-bg']).toBe('#000000');
+        expect(tokensFor('ocean', 'light', 'high')['--color-ground']).toBe('#ffffff');
+        expect(tokensFor('ocean', 'dark', 'high')['--color-ground']).toBe('#000000');
     });
 });

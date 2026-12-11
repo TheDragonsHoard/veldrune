@@ -37,16 +37,6 @@ export interface HealthSettings {
     targetsSource: 'manual' | 'suggested';
 }
 
-const NO_TARGETS: HealthTargets = {
-    calories: null,
-    proteinG: null,
-    carbsG: null,
-    fatG: null,
-    fiberG: null,
-    sodiumMg: null,
-    waterMl: null,
-};
-
 function num(value: unknown): number | null {
     return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
@@ -140,6 +130,3 @@ export async function acknowledgeHealthNotice(): Promise<void> {
     if (error) throw error;
     await queryClient.invalidateQueries({ queryKey: ['health-settings'] });
 }
-
-/** The offer the food log makes when a target has not been set. */
-export const NO_TARGETS_YET = NO_TARGETS;

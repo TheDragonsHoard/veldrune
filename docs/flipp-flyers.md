@@ -7,10 +7,12 @@ built, and what it costs to keep true.
 
 Built and working (Dec 7, 2026): the tables and functions
 (`20261207120000_flipp_flyers_phase68.sql`,
-`20261207130000_flipp_settings_revoke.sql` and
-`20261207140000_flipp_stores_phase69.sql`), the `flipp-flyers` Edge Function
-(deployed), and Shopping > Weekly ad > **Flyers near you**. Off until a Host
-turns it on.
+`20261207130000_flipp_settings_revoke.sql`,
+`20261207140000_flipp_stores_phase69.sql`,
+`20261207150000_flipp_stores_anyone_phase70.sql` and
+`20261208032635_flipp_deals_phase76.sql`, which turns the flyer prices into the
+deals the Deals tab shows), the `flipp-flyers` Edge Function (deployed), and
+Shopping > Weekly ad > **Flyers near you**. Off until a Host turns it on.
 
 The daily refresh runs: `FLIPP_HOOK_SECRET` is set on the project, and
 `find-deals` — which pg_cron already runs every day at 12:00 UTC — calls
@@ -28,15 +30,35 @@ two URLs, a 16-digit session id and a postal-code prompt. It also has **no
 licence file** (`license: null` on GitHub), so its code can't be copied into
 this repository. What it documents — the endpoints, and the shape of what they
 return — is all that is reused here, reimplemented in TypeScript
-(`supabase/functions/_shared/flippRead.ts`, re-exported for the app by
-`src/features/shopping/deals/flippRead.ts`).
+(`supabase/functions/_shared/flippRead.ts`).
 
 **This is an undocumented endpoint, and the data belongs to Flipp and the
 stores.** The script's own README says it is for educational use and to respect
 Flipp's terms. So the feature stays a switch that is off until the owner turns
-it on, sends nothing but a ZIP code, keeps its requests to one hand refresh an
-hour, and shows the merchant's own name and flyer thumbnail rather than storing
-or rehosting the artwork.
+it on, sends nothing but a ZIP code, keeps its requests to two hand refreshes an
+hour per person, and shows the merchant's own name and flyer thumbnail rather
+than storing or rehosting the artwork.
+
+## What the terms say (read Dec 11, 2026)
+
+The limits above lower the exposure; they do not make the feature permitted.
+Flipp's Licensed Application End-User License Agreement (last updated June 13,
+2023) defines "Licensed Application" to include the website — "this
+application, affiliated website, and the service performed or provided by this
+application" — so it reaches `flipp-flyers`, not only the phone app. Section
+2.1 licenses personal, non-commercial use only, and §2.2 prohibits four things
+Veldrune does: republishing the content on any site or application, including
+it in any database or other storage, using it in a commercial product, and
+obtaining it by scraping. Section 6.1 adds that on termination every copy must
+be destroyed.
+
+The owner decided on Dec 11, 2026 to keep the feature knowingly: it stays
+flagged and unapproved (`data_sources.approved = false` for `flipp`), and **no
+new feature is built on it**. The two alternatives remain: stop `flipp-flyers`,
+its daily job, and destroy the stored rows, or ask Flipp for FlyerKit partner
+access — the only route its terms contemplate, issued per merchant under a
+partner agreement. The wording is recorded in `docs/data-sources.md` and in the
+register's own row.
 
 ## What was checked, live (Dec 7, 2026)
 
@@ -138,21 +160,26 @@ sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
 
 ## Still to do
 
-1. **The owner email is off until its key is set.** `flipp_store_requests`
+1. **The terms decision.** Keep it flagged, stop and purge it, or ask Flipp for
+   FlyerKit. Only the owner can choose; see "What the terms say" above.
+2. **The owner email is off until its key is set.** `flipp_store_requests`
    records every ask. The email goes through Resend (`RESEND_API_KEY`,
    `OWNER_EMAIL`, optional `RESEND_FROM`), the same provider the auth email
    plans for (see `docs/auth-email.md`); without those secrets the request is
    recorded and shown on the tab and nothing is sent, which is how it runs
    today. `onboarding@resend.dev` only reaches the Resend account's own address,
-   so a verified domain is needed before it reaches anything else.
-2. **A store's page art** would need Flipp's own viewer; its page images answer
+   so a verified domain is needed before it reaches anything else:
+   `veldruneapp.com` is that domain, already the one support mail is addressed
+   from, and verifying it in Resend (its SPF and DKIM records at the DNS host)
+   is the step left.
+3. **A store's page art** would need Flipp's own viewer; its page images answer
    403, so the tab shows thumbnails and item cutouts only, as now.
-3. **Adding to the list under the household's store** goes through
+4. **Adding to the list under the household's store** goes through
    `storeMatch.ts`, which pairs Flipp's merchant names with the household's
    ("Walmart Supercenter" with "Walmart", "Sprouts Farmers Market" with
    "Sprouts"). A chain the household names very differently will go on the list
    without a store; the rules are one small file, easy to extend with an alias.
-4. **The daily call's budget**: `find-deals` waits up to two minutes for
+5. **The daily call's budget**: `find-deals` waits up to two minutes for
    `flipp-flyers`, which fetches each household's flyers in turn. At a few
    households that is quick; if it ever grows past the function's wall clock,
    the flyer refresh should move to its own cron entry.

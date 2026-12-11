@@ -5,6 +5,7 @@ import { queryClient } from '../../../lib/queryClient';
 import { asRows } from '../../../lib/sql';
 import { supabase } from '../../../lib/supabase';
 import { useAsyncData } from '../../../lib/useAsyncData';
+import { removeFlyerPhoto } from './flyerUpload';
 import type { FlyerLine } from './parseFlyer';
 import type { Offer, PriceChange, PricePoint, PurchaseTrend } from './offerMath';
 
@@ -23,6 +24,8 @@ export interface FlyerUpload {
     offers_saved: number;
     uploaded_by: string | null;
     created_at: string;
+    /** The photo in the private flyer-uploads bucket; null when the prices were typed in. */
+    storage_path: string | null;
 }
 
 export interface OfferSettings {
@@ -56,7 +59,7 @@ export async function fetchOffers(householdId: string): Promise<OffersData> {
             .order('product_name'),
         supabase
             .from('flyer_uploads')
-            .select('id, store_label, valid_from, valid_to, offers_saved, uploaded_by, created_at')
+            .select('id, store_label, valid_from, valid_to, offers_saved, uploaded_by, created_at, storage_path')
             .eq('household_id', householdId)
             .order('created_at', { ascending: false })
             .limit(20),
@@ -145,6 +148,8 @@ export function saveFlyerOffers(input: {
     validFrom: string | null;
     validTo: string | null;
     linesRead: number;
+    /** Where the flyer's photo sits in the household's folder, or null when typed in. */
+    storagePath: string | null;
     lines: FlyerLine[];
 }) {
     return callOfferSources({ action: 'save', source: 'flyer_upload', ...input });
@@ -158,7 +163,10 @@ export async function deleteOffer(householdId: string, offerId: string): Promise
     if (error) throw error;
 }
 
-export async function deleteFlyerUpload(householdId: string, uploadId: string): Promise<number> {
+export async function deleteFlyerUpload(householdId: string, uploadId: string, storagePath: string | null): Promise<number> {
+    // The photo first: if it won't go, the row stays, so nothing points at a
+    // file no one can delete any more
+    if (storagePath) await removeFlyerPhoto(storagePath);
     const { data, error } = await supabase.rpc('delete_flyer_upload', {
         household_id_input: householdId,
         upload_id_input: uploadId,

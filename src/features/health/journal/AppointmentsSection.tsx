@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ChevronDownIcon } from '../../../components/icons';
 import { Alert, Button, FormField, Input, Row, RowList, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { localDay } from '../../../lib/dates';
@@ -299,6 +300,7 @@ export function AppointmentsSection({
                                 <li key={appointment.id} className="ledger-row ledger-row--stack">
                                     <details className="health-journal__appointment">
                                         <summary>
+                                            <ChevronDownIcon className="health-journal__caret" />
                                             <span className="health-journal__appointment-head">
                                                 <span className="ledger-row__title">
                                                     {appointment.title}
@@ -311,28 +313,31 @@ export function AppointmentsSection({
                                                 </span>
                                             </span>
                                         </summary>
-                                        <fieldset className="health-journal__pick">
-                                            <legend>Journal entries for this appointment</legend>
-                                            {entries.slice(0, 40).map((entry) => (
-                                                <label key={entry.id} className="share-option">
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={entry.event_id === appointment.id}
-                                                        disabled={saving === entry.id}
-                                                        onChange={(e) =>
-                                                            void setLink(
-                                                                entry,
-                                                                e.target.checked ? appointment.id : null,
-                                                            )
-                                                        }
-                                                    />
-                                                    <span>
-                                                        {entry.title}
-                                                        <span className="muted"> · {dayLabel(entry.occurred_on)}</span>
-                                                    </span>
-                                                </label>
-                                            ))}
-                                        </fieldset>
+                                        {/* Nothing to attach yet: no empty fieldset with only its legend */}
+                                        {entries.length > 0 && (
+                                            <fieldset className="health-journal__pick">
+                                                <legend>Journal entries for this appointment</legend>
+                                                {entries.slice(0, 40).map((entry) => (
+                                                    <label key={entry.id} className="share-option">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={entry.event_id === appointment.id}
+                                                            disabled={saving === entry.id}
+                                                            onChange={(e) =>
+                                                                void setLink(
+                                                                    entry,
+                                                                    e.target.checked ? appointment.id : null,
+                                                                )
+                                                            }
+                                                        />
+                                                        <span>
+                                                            {entry.title}
+                                                            <span className="muted"> · {dayLabel(entry.occurred_on)}</span>
+                                                        </span>
+                                                    </label>
+                                                ))}
+                                            </fieldset>
+                                        )}
                                         {editingId === appointment.id ? (
                                             <div className="health-journal__form">
                                                 <div className="chore-form__grid">

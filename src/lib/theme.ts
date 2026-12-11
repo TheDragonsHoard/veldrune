@@ -473,6 +473,7 @@ export const SEMANTIC_ROLES = [
     'well',
     'rule',
     'rule-strong',
+    'index-rule',
     'index',
     'ink',
     'ink-2',
@@ -493,14 +494,6 @@ export function themeTokens(
             : mix(scheme.surface, scheme.ink, contrast === 'high' ? 0.1 : 0.06);
 
     return {
-        '--color-bg': scheme.background,
-        '--color-surface': scheme.surface,
-        '--color-surface-muted': surfaceMuted,
-        '--color-text': scheme.ink,
-        '--color-text-muted': scheme.muted,
-        '--color-border': scheme.line,
-        '--color-border-strong': scheme.accent,
-
         /*
           The Estate Ledger's roles (Dec 6, 2026): ground, panel and well are
           layers; raised is for overlays only; rule and rule-strong are the
@@ -518,6 +511,8 @@ export function themeTokens(
         '--color-well': surfaceMuted,
         '--color-rule': scheme.line,
         '--color-rule-strong': mix(scheme.line, scheme.ink, 0.35),
+        // The index accent as a hairline: the recipe folio's gold frame
+        '--color-index-rule': mix(scheme.accent, scheme.background, 0.3),
         '--color-index': scheme.accentText,
         '--color-ink': scheme.ink,
         '--color-ink-2': mix(scheme.ink, scheme.background, 0.15),
@@ -536,17 +531,6 @@ export function themeTokens(
                 : '#ffffff',
         '--color-focus': scheme.accentText,
         '--color-scrim': rgba(scheme.ink, mode === 'light' ? 0.82 : 0.85),
-
-        // Older names kept for the stylesheets that still use them
-        '--color-parchment': scheme.background,
-        '--color-parchment-deep': surfaceMuted,
-        '--color-forest': scheme.primary,
-        '--color-forest-deep': mix(scheme.primary, '#000000', 0.22),
-        '--color-forest-ink': scheme.ink,
-        '--color-gold': scheme.accent,
-        '--color-gold-bright': mode === 'light' ? scheme.accent : scheme.accentText,
-        '--color-gold-muted': mix(scheme.accent, scheme.background, 0.3),
-        '--color-gold-text': scheme.accentText,
 
         '--chart-1': mode === 'light' ? '#2e8a57' : '#43a86d',
         '--chart-2': mode === 'light' ? '#3f7fc4' : '#5f97da',

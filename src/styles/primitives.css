@@ -247,7 +247,7 @@
 /* Done rows go quiet, they never fade (opacity cannot hold AA) */
 .ledger-row--done .ledger-row__title,
 .ledger-row--done .ledger-row__figure {
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 /* Touch: a row is at least as tall as a tap target */

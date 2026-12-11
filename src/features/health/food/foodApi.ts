@@ -312,12 +312,6 @@ export async function saveCustomFood(input: Omit<CustomFood, 'id'> & { id?: stri
     await refreshFood();
 }
 
-export async function deleteCustomFood(id: string): Promise<void> {
-    const { error } = await supabase.from('custom_foods').delete().eq('id', id);
-    if (error) throw error;
-    await refreshFood();
-}
-
 // ---------- My recipes ----------
 
 export interface RecipeIngredient {
@@ -416,12 +410,6 @@ export async function saveCustomRecipe(input: {
     await refreshFood();
 }
 
-export async function deleteCustomRecipe(id: string): Promise<void> {
-    const { error } = await supabase.from('custom_recipes').delete().eq('id', id);
-    if (error) throw error;
-    await refreshFood();
-}
-
 // ---------- Favourites ----------
 
 export interface FoodFavorite {
@@ -473,12 +461,6 @@ export async function addFavorite(input: Omit<FoodFavorite, 'id'>): Promise<void
         default_unit: input.defaultUnit.slice(0, 40) || 'serving',
     });
     if (error && error.code !== '23505') throw error;
-    await refreshFood();
-}
-
-export async function removeFavorite(id: string): Promise<void> {
-    const { error } = await supabase.from('food_favorites').delete().eq('id', id);
-    if (error) throw error;
     await refreshFood();
 }
 

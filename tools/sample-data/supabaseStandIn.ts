@@ -68,6 +68,11 @@ const NOT_ADMIN = new URLSearchParams(window.location.search).get('notadmin') ==
  */
 const NO_LOCATION = new URLSearchParams(window.location.search).get('nohome') === '1';
 /**
+ * ?nomap=1 answers as store-directory does when every map instance is resting:
+ * a refusal, so Our stores shows its error and Kroger's own branch list alone.
+ */
+const NO_MAP = new URLSearchParams(window.location.search).get('nomap') === '1';
+/**
  * ?as=member answers as Ana, a plain Member of the household: her own Health
  * rows, no manager controls, and a goal of her own plus the household's. It is
  * how the member's side of the Health page is walked without a second sign-in.
@@ -90,7 +95,25 @@ const MEMBER_USER = {
     user_metadata: { full_name: 'Ana' },
     email_confirmed_at: '2026-01-01T00:00:00Z',
 };
-const person = UNCONFIRMED ? { ...USER, email_confirmed_at: null } : AS_MEMBER ? MEMBER_USER : USER;
+/**
+ * ?newuser=1 is a different signed-in person, not the sample one: the app keeps
+ * a person's cached households and clears them when someone else signs in, so a
+ * new id is what makes the first-run welcome show even in a browser that has
+ * been in the sample household.
+ */
+const NEW_USER_ACCOUNT = {
+    id: 'unew',
+    email: 'new@example.com',
+    user_metadata: { full_name: 'New Neighbour' },
+    email_confirmed_at: '2026-01-01T00:00:00Z',
+};
+const person = UNCONFIRMED
+    ? { ...USER, email_confirmed_at: null }
+    : AS_MEMBER
+      ? MEMBER_USER
+      : NEW_USER
+        ? NEW_USER_ACCOUNT
+        : USER;
 const H = 'h1';
 // Columns from messaging_plus_phase42 that most sample messages leave empty
 const NO_EXTRAS = { reply_to_id: null, pinned_at: null, pinned_by: null, reactions: {}, shared_kind: null, shared_id: null, shared_household_id: null, shared_title: null, shared_detail: null };
@@ -145,7 +168,7 @@ const tables: Record<string, Row[]> = {
         { id: 'of4', household_id: H, source: 'manual', retail_store_id: 'rs-kroger', store_label: 'Kroger', product_name: 'Olive oil', item_key: 'olive oil', price_cents: 999, unit: 'each', starts_on: day(0), ends_on: day(0), upload_id: null, created_by: 'p1' },
     ],
     flyer_uploads: [
-        { id: 'fu1', household_id: H, store_label: 'ALDI', valid_from: day(-1), valid_to: day(5), offers_saved: 2, uploaded_by: 'p2', created_at: iso(-1) },
+        { id: 'fu1', household_id: H, store_label: 'ALDI', valid_from: day(-1), valid_to: day(5), offers_saved: 2, uploaded_by: 'p2', created_at: iso(-1), storage_path: `${H}/fu1.jpg` },
     ],
     offer_settings: [{ household_id: H, trend_days: 90, flyer_retention_days: 30, count_in_totals: true }],
     shopping_items: [
@@ -999,6 +1022,71 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { source: 'licensed', suppressed: false, last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null, runs_7d: 0, failed_7d: 0, households_7d: null, offers_current: 0 },
         { source: 'manual', suppressed: true, last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null, runs_7d: 0, failed_7d: 0, households_7d: null, offers_current: 0 },
     ],
+    // The admin Sources page (data_sources_phase87): the register, as the function
+    // answers it. Two rows are unapproved, so the check sees that state too.
+    admin_data_sources: () => [
+        {
+            key: 'osm', kind: 'store_locator', label: 'Stores near you', provider: 'OpenStreetMap (Overpass API)',
+            used_for: 'Shopping > Our stores: the stores within the household\u2019s radius.',
+            license: 'ODbL 1.0 (OpenStreetMap contributors)', license_url: 'https://www.openstreetmap.org/copyright',
+            attribution_text: '© OpenStreetMap contributors', attribution_url: 'https://www.openstreetmap.org/copyright',
+            caching_max_days: null,
+            display_rules: 'Attribution is printed under every store result.',
+            leaves_veldrune: 'The household\u2019s ZIP or a typed place, and the search radius.',
+            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: '2026-12-07', notes: null,
+            last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null,
+            runs_7d: 0, failed_7d: 0, households_7d: null, households_suppressed: false, offers_current: 0,
+            areas_kept: 3, last_fetched_at: `${day(-2)}T14:02:00Z`,
+        },
+        {
+            key: 'nominatim', kind: 'geocode', label: 'ZIP and place lookup', provider: 'OpenStreetMap (Nominatim)',
+            used_for: 'Turning the household\u2019s ZIP into a point.',
+            license: 'ODbL 1.0 (OpenStreetMap contributors)', license_url: 'https://www.openstreetmap.org/copyright',
+            attribution_text: '© OpenStreetMap contributors', attribution_url: 'https://www.openstreetmap.org/copyright',
+            caching_max_days: null, display_rules: 'The credit sits with the store list that uses the point.',
+            leaves_veldrune: 'A ZIP code, or a city and state.',
+            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: '2026-12-07', notes: null,
+            last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null,
+            runs_7d: 0, failed_7d: 0, households_7d: null, households_suppressed: false, offers_current: 0,
+            areas_kept: null, last_fetched_at: null,
+        },
+        {
+            key: 'flyer_upload', kind: 'offers', label: 'From a flyer', provider: 'Veldrune (read on the member\u2019s phone)',
+            used_for: 'Shopping > Offers: the prices a member ticks after their phone reads a flyer.',
+            license: 'Veldrune\u2019s own data', license_url: null, attribution_text: null, attribution_url: null,
+            caching_max_days: null, display_rules: 'Shown to the household that read the flyer, and to nobody else.',
+            leaves_veldrune: 'Nothing: the photo is read on the phone.',
+            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: '2026-12-10', notes: null,
+            last_run_at: `${day(-1)}T14:02:00Z`, last_finished_at: `${day(-1)}T14:02:03Z`, last_offers_found: 12, last_error: null,
+            runs_7d: 31, failed_7d: 1, households_7d: 14, households_suppressed: false, offers_current: 208,
+            areas_kept: null, last_fetched_at: null,
+        },
+        {
+            key: 'licensed', kind: 'offers', label: 'Store feed', provider: 'A licensed store feed (not chosen yet)',
+            used_for: 'Shopping > Offers: prices from a partner feed, once one is approved.',
+            license: 'Not chosen yet', license_url: null, attribution_text: null, attribution_url: null,
+            caching_max_days: null, display_rules: 'Whatever the chosen feed\u2019s terms require.',
+            leaves_veldrune: 'Not known until a feed is chosen.',
+            requires_key: true, secret_names: ['LICENSED_OFFERS_KEY'], paid: true, approved: false, approved_on: null,
+            notes: 'A stub: stays off until a feed is approved and its key is set.',
+            last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null,
+            runs_7d: 0, failed_7d: 0, households_7d: null, households_suppressed: false, offers_current: 0,
+            areas_kept: null, last_fetched_at: null,
+        },
+        {
+            key: 'flipp', kind: 'deals', label: 'Store flyers', provider: 'Flipp',
+            used_for: 'Shopping > Weekly ad and Deals: the flyers of the chains near the household.',
+            license: 'Not confirmed in writing', license_url: 'https://flipp.com/',
+            attribution_text: null, attribution_url: null, caching_max_days: null,
+            display_rules: 'Thumbnails and item cutouts are Flipp\u2019s own URLs and are not rehosted.',
+            leaves_veldrune: 'The household\u2019s ZIP.',
+            requires_key: false, secret_names: [], paid: false, approved: false, approved_on: null,
+            notes: 'Flagged: Flipp\u2019s terms have not been confirmed, so nothing new is built on it.',
+            last_run_at: `${day(-1)}T12:05:00Z`, last_finished_at: `${day(-1)}T12:05:04Z`, last_offers_found: 0, last_error: null,
+            runs_7d: 7, failed_7d: 0, households_7d: null, households_suppressed: true, offers_current: 0,
+            areas_kept: null, last_fetched_at: null,
+        },
+    ],
     admin_held_prices: () => [
         { observation_id: 91, observed_on: day(-1), source: 'flyer_upload', store_name: 'Food Lion', product_name: 'Large eggs', unit: 'dozen', price_cents: 873, previous_cents: 349, quality_reason: '150% from 349 cents within 30 days' },
     ],
@@ -1775,7 +1863,8 @@ const STANDIN_KROGER_BRANCHES = [
 
 /** What the stand-in's edge functions answer; the rest answer nothing. */
 function functionAnswer(name: string, body: Row): unknown {
-    if (name === 'find-deals' && body.action === 'status') return { kroger: true };
+    // Prices are off under Kroger's terms (source_decisions_phase87f), as deployed
+    if (name === 'find-deals' && body.action === 'status') return { kroger: true, krogerPrices: false };
     if (name === 'find-deals' && body.action === 'locations') return { stores: STANDIN_KROGER_BRANCHES };
     if (name === 'store-directory') {
         if (body.near === '00000') {
@@ -1785,7 +1874,20 @@ function functionAnswer(name: string, body: Row): unknown {
         if (body.near === '00001') {
             return { origin: STANDIN_ORIGIN, from: 'typed', places: [], radius: 25, fetchedAt: iso(-3), cached: true };
         }
-        return { origin: STANDIN_ORIGIN, from: body.near ? 'typed' : 'garden', places: STANDIN_PLACES, radius: 25, fetchedAt: iso(-3), cached: true };
+        // The credits the sources require, as the real function computes them
+        return {
+            origin: STANDIN_ORIGIN,
+            from: body.near ? 'typed' : 'garden',
+            places: STANDIN_PLACES,
+            radius: 25,
+            source: 'osm',
+            credits: [
+                { text: '© OpenStreetMap contributors', url: 'https://www.openstreetmap.org/copyright' },
+                { text: '© Zippopotam.us Project, from GeoNames (ODbL)', url: 'https://zippopotam.us/' },
+            ],
+            fetchedAt: iso(-3),
+            cached: true,
+        };
     }
     if (name === 'location-lookup') {
         const zip = String(body.zip ?? '37203');
@@ -1902,7 +2004,20 @@ export const supabase = {
     removeChannel: () => Promise.resolve('ok'),
     storage: { from: storageBucket },
     // find-deals answers its status check; other functions do nothing
-    functions: { invoke: (name: string, opts: { body?: Row } = {}) => (count(`fn:${name}`), Promise.resolve({ data: functionAnswer(name, opts.body ?? {}), error: null })) },
+    functions: {
+        invoke: (name: string, opts: { body?: Row } = {}) => {
+            count(`fn:${name}`);
+            // ?nomap=1: the map is resting, as store-directory answers when every
+            // instance refuses. Kroger's own list still answers.
+            if (NO_MAP && name === 'store-directory') {
+                return Promise.resolve({
+                    data: null,
+                    error: new Error('The map is resting right now. Try again in a little while.'),
+                });
+            }
+            return Promise.resolve({ data: functionAnswer(name, opts.body ?? {}), error: null });
+        },
+    },
     auth: {
         getSession: () => Promise.resolve({ data: { session: SIGNED_OUT ? null : session }, error: null }),
         getUser: () => Promise.resolve({ data: { user: SIGNED_OUT ? null : person }, error: null }),

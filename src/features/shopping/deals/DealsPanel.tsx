@@ -36,6 +36,7 @@ import { placesWithSales } from './adPlaces';
 import { checkDealsNow, pinItem, refreshDeals, unpinItem, useDealSources, useDeals } from './dealsApi';
 import { FlyerSaleGroups } from './FlyerSaleGroups';
 import { groupFlyerSales, matchesWords, searchWords } from './flyerGroups';
+import { KrogerPricesPaused } from './KrogerPricesPaused';
 import { useFlipp } from './flippApi';
 
 const REASON_TEXT: Record<DealReason, string> = {
@@ -215,6 +216,8 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
     if (error || !data) return <Alert tone="error">{error ?? "Deals couldn't be loaded."}</Alert>;
 
     const krogerOn = sources.data?.kroger ?? false;
+    // An older function doesn't send this; prices were on then
+    const krogerPrices = sources.data?.krogerPrices !== false;
     const usualCount = data.watched.filter((w) => w.reason === 'usual').length;
     const listCount = data.watched.filter((w) => w.reason === 'list').length;
     const watchedWithHistory = data.watched.filter((w) => cheapest.has(w.item_key));
@@ -254,7 +257,13 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
                 />
             </StatStrip>
 
-            <SourcesSetup isHost={isHost} krogerOn={krogerOn} stores={stores} branchesByStore={branchesByStore} />
+            <SourcesSetup
+                isHost={isHost}
+                krogerOn={krogerOn}
+                krogerPrices={krogerPrices}
+                stores={stores}
+                branchesByStore={branchesByStore}
+            />
 
             <section className="section" aria-labelledby="deals-on-sale">
                 <div className="section-head">
@@ -292,8 +301,10 @@ export function DealsPanel({ householdId, stores, branchesByStore }: DealsPanelP
                     </p>
                     {!data.run?.sources?.includes('flipp') && (
                         <p className="section__note">
-                            Kroger shares its prices through an API; other stores share their sales only in their own
-                            flyers. <Link className="link" to="?tab=ad">
+                            {krogerPrices
+                                ? 'Kroger shares its prices through an API; other stores share their sales only in their own flyers.'
+                                : 'Other stores share their sales only in their own flyers.'}{' '}
+                            <Link className="link" to="?tab=ad">
                                 Turn on Flyers near you
                             </Link>{' '}
                             (a Host adds the ZIP) and the chains Flipp carries show their deals here too.
@@ -443,6 +454,8 @@ function DealRow({ householdId, itemName, deal, storeId }: DealRowProps) {
 interface SourcesSetupProps {
     isHost: boolean;
     krogerOn: boolean;
+    /** False while Kroger's terms keep its prices out of Veldrune. */
+    krogerPrices: boolean;
     stores: Store[];
     branchesByStore: Map<string, BranchRow[]>;
 }
@@ -452,7 +465,7 @@ interface SourcesSetupProps {
  * Kroger branches (up to three, chosen by anyone on Our stores), and reported
  * prices everywhere. Kroger is off until its free keys are added.
  */
-function SourcesSetup({ isHost, krogerOn, stores, branchesByStore }: SourcesSetupProps) {
+function SourcesSetup({ isHost, krogerOn, krogerPrices, stores, branchesByStore }: SourcesSetupProps) {
     const following = stores.filter((s) => s.following);
     const krogerBranches = following.flatMap((s) => (branchesByStore.get(s.id) ?? []).filter((b) => b.source === 'kroger'));
 
@@ -466,7 +479,9 @@ function SourcesSetup({ isHost, krogerOn, stores, branchesByStore }: SourcesSetu
                     {following.length === 0 ? 'Choose stores' : 'Change stores'}
                 </Link>
             </div>
-            {!krogerOn ? (
+            {krogerOn && !krogerPrices ? (
+                <KrogerPricesPaused />
+            ) : !krogerOn ? (
                 <Alert tone="info">
                     Kroger sales are off until Kroger's free developer keys are added.
                     {isHost

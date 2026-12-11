@@ -1,6 +1,5 @@
 import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
-import { fetchMyPersonId } from '../calendar/calendarApi';
 
 export type Frequency = 'daily' | 'weekly' | 'monthly';
 
@@ -181,4 +180,3 @@ export async function setChoreDone(assignmentId: string, done: boolean): Promise
     if (error) throw error;
 }
 
-export { fetchMyPersonId };

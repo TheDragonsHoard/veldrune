@@ -4,6 +4,7 @@ import { Alert, Button, FormField, Input, Spinner } from '../../../components/ui
 import { radiusText } from '../../location/locationMath';
 import { formatMonthDay } from '../../../lib/dates';
 import { useAsyncData } from '../../../lib/useAsyncData';
+import { useHouseholdLocation } from '../../location/locationApi';
 import type { StoreActions } from './StoresPanel';
 import {
     addressLine,
@@ -18,6 +19,7 @@ import {
     type BranchRow,
     type ChainNear,
     type DirectoryOrigin,
+    type KrogerBranch,
     type StoreRow,
 } from './storeMath';
 import {
@@ -76,8 +78,17 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
         staleTime: 60 * 60_000,
     });
 
+    const { location } = useHouseholdLocation(householdId);
+
     const chains = useMemo(() => chainsNear(data?.places ?? []), [data]);
-    const shown = useMemo(() => searchChains(chains, storeQuery), [chains, storeQuery]);
+    // Kroger's own branch list is a source of its own, so it still works when
+    // the map can't answer: it gets a chain of its own then. When the map did
+    // answer and found nothing in the radius, that answer stands.
+    const allChains = useMemo<ChainNear[]>(() => {
+        if (!krogerOn || !error || chains.some((c) => isKroger(c.chain))) return chains;
+        return [...chains, { chain: 'Kroger', key: 'kroger', places: [], nearestKm: Number.POSITIVE_INFINITY }];
+    }, [chains, krogerOn, error]);
+    const shown = useMemo(() => searchChains(allChains, storeQuery), [allChains, storeQuery]);
 
     const krogerCount = useMemo(() => {
         let count = 0;
@@ -88,8 +99,22 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
         return count;
     }, [stores, branchesByStore]);
 
-    const origin = data?.origin ?? null;
-    const where = origin?.label || near;
+    // The household's own point stands in when the map can't answer, so
+    // distances and Kroger's list still work from its ZIP.
+    const origin: DirectoryOrigin | null = useMemo(() => {
+        if (data?.origin) return data.origin;
+        if (location && location.lat !== null && location.lon !== null) {
+            return {
+                label: location.label ?? `ZIP ${location.zip}`,
+                zip: location.zip,
+                lat: location.lat,
+                lon: location.lon,
+            };
+        }
+        return null;
+    }, [data, location]);
+    const where = data?.origin?.label || near || origin?.label || '';
+    const krogerZip = data?.origin?.zip ?? (/^\d{5}$/.test(near) ? near : (location?.zip ?? null));
 
     return (
         <section className="section" aria-labelledby="find-stores-title">
@@ -145,26 +170,6 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                     <Spinner />
                     <span>Looking for stores{near ? ` near ${near}` : ' near home'}&hellip;</span>
                 </div>
-            ) : error ? (
-                <Alert tone="error">
-                    <div className="stores-error">
-                        <div className="stores-error__body">
-                            <p className="stores-error__title">
-                                We couldn&rsquo;t look up stores{near ? ` near ${near}` : ''}.
-                            </p>
-                            {/* The function's own words (and, in development, what broke behind them) */}
-                            <p className="stores-error__message">{error}</p>
-                        </div>
-                        <span className="stores-error__actions">
-                            <Button size="sm" variant="secondary" onClick={() => void refresh()}>
-                                Try again
-                            </Button>
-                            <Link className="btn btn--ghost btn--sm" to={`/h/${householdId}/manage`}>
-                                Household location
-                            </Link>
-                        </span>
-                    </div>
-                </Alert>
             ) : data?.reason === 'no_zip' ? (
                 <div className="stores-empty">
                     <p className="stores-empty__title">Where should we look?</p>
@@ -181,58 +186,125 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                     <p className="stores-empty__title">That place wasn&rsquo;t found</p>
                     <p className="stores-empty__text">{data.error ?? 'Check the ZIP, or try a nearby one.'}</p>
                 </div>
-            ) : chains.length === 0 && data ? (
-                <div className="stores-empty">
-                    <p className="stores-empty__title">No stores found near {where}</p>
-                    <p className="stores-empty__text">
-                        The map lists no grocery stores within {radiusText(data.radius ?? 25)}. A larger radius in
-                        Manage searches further; you can always add a store yourself below.
-                    </p>
-                    <Link className="btn btn--secondary btn--sm" to={`/h/${householdId}/manage`}>
-                        Change the radius
-                    </Link>
-                </div>
-            ) : shown.length === 0 && data ? (
-                <div className="stores-empty">
-                    <p className="stores-empty__title">No store near {where} matches &ldquo;{storeQuery}&rdquo;</p>
-                    <p className="stores-empty__text">Try another spelling, or add the store yourself below.</p>
-                </div>
-            ) : data ? (
+            ) : (
                 <>
-                    <p className="section__note">
-                        {shown.length} {shown.length === 1 ? 'store' : 'stores'} near {where}, within{' '}
-                        {radiusText(data.radius ?? 25)}, nearest first.
-                    </p>
-                    {data.stale && data.fetchedAt && (
-                        <p className="section__note">
-                            The map is busy, so these are the stores from {formatMonthDay(new Date(data.fetchedAt))}.
-                            They&rsquo;re right for the radius; a new search will try again.
-                        </p>
+                    {/* The map can be resting while Kroger's own list still answers */}
+                    {error && (
+                        <Alert tone="error">
+                            <div className="stores-error">
+                                <div className="stores-error__body">
+                                    <p className="stores-error__title">
+                                        We couldn&rsquo;t look up stores{near ? ` near ${near}` : ''}.
+                                    </p>
+                                    {/* The function's own words (and, in development, what broke behind them) */}
+                                    <p className="stores-error__message">{error}</p>
+                                </div>
+                                <span className="stores-error__actions">
+                                    <Button size="sm" variant="secondary" onClick={() => void refresh()}>
+                                        Try again
+                                    </Button>
+                                    <Link className="btn btn--ghost btn--sm" to={`/h/${householdId}/manage`}>
+                                        Household location
+                                    </Link>
+                                </span>
+                            </div>
+                        </Alert>
                     )}
-                    <ul className="list-reset store-results">
-                        {shown.map((chain) => (
-                            <ChainResult
-                                key={chain.key}
-                                householdId={householdId}
-                                chain={chain}
-                                origin={origin}
-                                store={storeForChain(stores, chain.chain)}
-                                branchesByStore={branchesByStore}
-                                kroger={krogerOn && isKroger(chain.chain)}
-                                krogerFull={krogerCount >= MAX_KROGER_BRANCHES}
-                                actions={actions}
-                            />
-                        ))}
-                    </ul>
-                    <p className="stores-credit">
-                        Store map data &copy;{' '}
-                        <a className="link" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-                            OpenStreetMap contributors
-                        </a>
-                        {data.fetchedAt ? `, looked up ${formatMonthDay(new Date(data.fetchedAt))}` : ''}.
-                    </p>
+                    {shown.length > 0 ? (
+                        <>
+                            <p className="section__note">
+                                {shown.length} {shown.length === 1 ? 'store' : 'stores'}{' '}
+                                {data
+                                    ? `near ${where}, within ${radiusText(data.radius ?? 25)}, nearest first.`
+                                    : `from Kroger's own store list${where ? ` near ${where}` : ''}.`}
+                            </p>
+                            {data?.stale && data.fetchedAt && (
+                                <p className="section__note">
+                                    The map is busy, so these are the stores from{' '}
+                                    {formatMonthDay(new Date(data.fetchedAt))}. They&rsquo;re right for the radius; a new
+                                    search will try again.
+                                </p>
+                            )}
+                            <ul className="list-reset store-results">
+                                {shown.map((chain) => (
+                                    <ChainResult
+                                        key={chain.key}
+                                        householdId={householdId}
+                                        chain={chain}
+                                        origin={origin}
+                                        zip={krogerZip}
+                                        store={storeForChain(stores, chain.chain)}
+                                        branchesByStore={branchesByStore}
+                                        kroger={krogerOn && isKroger(chain.chain)}
+                                        krogerFull={krogerCount >= MAX_KROGER_BRANCHES}
+                                        actions={actions}
+                                    />
+                                ))}
+                            </ul>
+                            {data && (
+                                <p className="stores-credit">
+                                    {data.credits && data.credits.length > 0 ? (
+                                        <>
+                                            Store data{' '}
+                                            {data.credits.map((credit, index) => (
+                                                <span key={credit.text}>
+                                                    {index > 0 ? ' · ' : ''}
+                                                    <a className="link" href={credit.url} target="_blank" rel="noreferrer">
+                                                        {credit.text}
+                                                    </a>
+                                                </span>
+                                            ))}
+                                            {data.fetchedAt
+                                                ? ` · looked up ${formatMonthDay(new Date(data.fetchedAt))}`
+                                                : ''}
+                                            .
+                                        </>
+                                    ) : (
+                                        <>
+                                            {/* An app cached from before the credits arrived */}
+                                            Store map data &copy;{' '}
+                                            <a
+                                                className="link"
+                                                href="https://www.openstreetmap.org/copyright"
+                                                target="_blank"
+                                                rel="noreferrer"
+                                            >
+                                                OpenStreetMap contributors
+                                            </a>
+                                            {data.fetchedAt
+                                                ? `, looked up ${formatMonthDay(new Date(data.fetchedAt))}`
+                                                : ''}
+                                            .
+                                        </>
+                                    )}
+                                </p>
+                            )}
+                        </>
+                    ) : data ? (
+                        allChains.length === 0 ? (
+                            <div className="stores-empty">
+                                <p className="stores-empty__title">No stores found near {where}</p>
+                                <p className="stores-empty__text">
+                                    The map lists no grocery stores within {radiusText(data.radius ?? 25)}. A larger
+                                    radius in Manage searches further; you can always add a store yourself below.
+                                </p>
+                                <Link className="btn btn--secondary btn--sm" to={`/h/${householdId}/manage`}>
+                                    Change the radius
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="stores-empty">
+                                <p className="stores-empty__title">
+                                    No store near {where} matches &ldquo;{storeQuery}&rdquo;
+                                </p>
+                                <p className="stores-empty__text">
+                                    Try another spelling, or add the store yourself below.
+                                </p>
+                            </div>
+                        )
+                    ) : null}
                 </>
-            ) : null}
+            )}
         </section>
     );
 }
@@ -254,6 +326,8 @@ interface ChainResultProps {
     householdId: string;
     chain: ChainNear;
     origin: DirectoryOrigin | null;
+    /** The household's ZIP, for Kroger's list when the map gave no point. */
+    zip: string | null;
     /** The household's store for this chain, if it has one. */
     store: StoreRow | undefined;
     branchesByStore: Map<string, BranchRow[]>;
@@ -263,7 +337,7 @@ interface ChainResultProps {
     actions: StoreActions;
 }
 
-function ChainResult({ householdId, chain, origin, store, branchesByStore, kroger, krogerFull, actions }: ChainResultProps) {
+function ChainResult({ householdId, chain, origin, zip, store, branchesByStore, kroger, krogerFull, actions }: ChainResultProps) {
     const headingId = useId();
     const [showAll, setShowAll] = useState(false);
     const following = store?.following === true;
@@ -288,17 +362,18 @@ function ChainResult({ householdId, chain, origin, store, branchesByStore, kroge
         km: place.km,
     }));
 
-    const krogerLoad = useCallback(
-        // Only runs once there is an origin (enabled below)
-        () => fetchKrogerBranches({ lat: origin?.lat ?? 0, lon: origin?.lon ?? 0 }),
-        [origin],
-    );
-    const krogerList = useAsyncData(
-        ['kroger-branches', origin ? origin.lat.toFixed(3) : '', origin ? origin.lon.toFixed(3) : ''],
-        krogerLoad,
-        undefined,
-        { enabled: kroger && origin !== null, staleTime: DAY_MS },
-    );
+    // Kroger's list needs a point or a ZIP; the household's own point stands in
+    // when the map is resting, so the branches still load.
+    const krogerLoad = useCallback(async (): Promise<KrogerBranch[]> => {
+        if (origin) return fetchKrogerBranches({ lat: origin.lat, lon: origin.lon });
+        if (zip) return fetchKrogerBranches({ zip });
+        return [];
+    }, [origin, zip]);
+    const krogerKey = origin ? `${origin.lat.toFixed(3)},${origin.lon.toFixed(3)}` : (zip ?? '');
+    const krogerList = useAsyncData(['kroger-branches', krogerKey], krogerLoad, undefined, {
+        enabled: kroger && krogerKey !== '',
+        staleTime: DAY_MS,
+    });
     const krogerChoices: BranchChoice[] = (krogerList.data ?? []).map((b) => ({
         key: `kroger:${b.id}`,
         input: {
@@ -319,6 +394,11 @@ function ChainResult({ householdId, chain, origin, store, branchesByStore, kroge
     // Kroger's own list when it's there, since only its ids can be priced
     const choices = kroger && krogerChoices.length > 0 ? krogerChoices : mapChoices;
     const visible = showAll ? choices : choices.slice(0, BRANCHES_SHOWN);
+    // From the branches themselves, so a chain with no map point still says how far
+    const nearestKm = choices.reduce<number | null>(
+        (min, choice) => (choice.km === null ? min : min === null ? choice.km : Math.min(min, choice.km)),
+        null,
+    );
 
     function isChosen(choice: BranchChoice) {
         return chosen.find((b) => b.source === choice.input.source && b.source_id === choice.input.sourceId);
@@ -351,7 +431,9 @@ function ChainResult({ householdId, chain, origin, store, branchesByStore, kroge
                 <h3 className="store-result__name" id={headingId}>
                     {storeName}
                 </h3>
-                <span className="store-result__near">Nearest {formatMiles(chain.nearestKm)}</span>
+                {nearestKm !== null && (
+                    <span className="store-result__near">Nearest {formatMiles(nearestKm)}</span>
+                )}
                 {following ? (
                     <span className="store-result__following">Following</span>
                 ) : (
@@ -366,8 +448,13 @@ function ChainResult({ householdId, chain, origin, store, branchesByStore, kroge
             )}
             {kroger && krogerList.error && (
                 <p className="section__note">
-                    Kroger&rsquo;s own branch list didn&rsquo;t load, so these come from the map and can&rsquo;t be priced.
+                    {chain.places.length > 0
+                        ? "Kroger's own branch list didn't load, so these come from the map and can't be priced."
+                        : "Kroger's own branch list didn't load. Try again in a moment, or add the store yourself below."}
                 </p>
+            )}
+            {kroger && !krogerList.loading && !krogerList.error && krogerChoices.length === 0 && chain.places.length === 0 && (
+                <p className="section__note">Kroger lists no branches near this place.</p>
             )}
             {kroger && krogerFull && (
                 <p className="section__note">

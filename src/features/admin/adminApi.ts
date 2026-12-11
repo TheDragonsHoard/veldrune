@@ -473,15 +473,6 @@ export async function notifyAdminsOfReporterReply(eventId: string): Promise<numb
     return Number(answer.emailed ?? 0);
 }
 
-export async function fetchAdminAudit(search: string): Promise<AdminAuditRow[]> {
-    const { data, error } = await supabase.rpc('admin_audit', {
-        p_search: search.trim() ? search.trim() : sqlNull(undefined),
-        p_limit: 200,
-    });
-    if (error) throw error;
-    return (data ?? []) as AdminAuditRow[];
-}
-
 export async function fetchMyIssues(): Promise<MyIssue[]> {
     const { data, error } = await supabase.rpc('my_issues');
     if (error) throw error;

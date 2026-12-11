@@ -19,18 +19,18 @@
     gap: var(--space-3);
     flex-wrap: wrap;
     padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-rule);
+    background: var(--color-panel);
 }
 
 .admin-header__kind {
     padding: var(--space-hair) var(--space-2);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-header__back {
@@ -43,14 +43,14 @@
     gap: var(--space-1);
     overflow-x: auto;
     padding: 0 var(--space-4);
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-rule);
+    background: var(--color-panel);
 }
 
 .admin-nav__link {
     padding: var(--space-2) var(--space-3);
     border-bottom: 2px solid transparent;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     text-decoration: none;
     white-space: nowrap;
     min-height: var(--tap-min);
@@ -59,7 +59,7 @@
 }
 
 .admin-nav__link--active {
-    color: var(--color-accent-text);
+    color: var(--color-index);
     border-bottom-color: var(--color-accent);
 }
 
@@ -81,12 +81,12 @@
 .admin-figure__value {
     font-family: var(--font-display);
     font-size: var(--text-2xl);
-    color: var(--color-accent-text);
+    color: var(--color-index);
 }
 
 .admin-figure__label {
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-range {
@@ -110,9 +110,9 @@
 .admin-chart {
     margin: 0;
     padding: var(--space-4);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
-    background: var(--color-surface);
+    background: var(--color-panel);
     min-width: 0;
 }
 
@@ -133,7 +133,7 @@
     margin: var(--space-1) 0 var(--space-3);
     max-width: 68ch;
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-chart__body {
@@ -151,7 +151,7 @@
     margin: 0;
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 @media (min-width: 900px) {
@@ -163,13 +163,13 @@
 .admin-chart__figures {
     margin: 0 0 var(--space-3);
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-data-table caption {
     padding-bottom: var(--space-2);
     text-align: left;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-error__message {
@@ -180,21 +180,21 @@
 }
 
 .admin-chart__figures strong {
-    color: var(--color-text);
+    color: var(--color-ink);
     font-variant-numeric: tabular-nums;
 }
 
 /* Recharts writes SVG text in its own fill; point it at the theme */
 .admin-chart .recharts-text {
-    fill: var(--color-text-muted);
+    fill: var(--color-ink-3);
 }
 
 .admin-chart .recharts-legend-item-text {
-    color: var(--color-text) !important;
+    color: var(--color-ink) !important;
 }
 
 .admin-chart .recharts-default-tooltip {
-    color: var(--color-text) !important;
+    color: var(--color-ink) !important;
 }
 
 @media (min-width: 1100px) {
@@ -241,7 +241,7 @@
     .admin-data-table tr {
         margin-bottom: var(--space-2);
         padding: var(--space-2) var(--space-3);
-        border: 1px solid var(--color-line);
+        border: 1px solid var(--color-rule);
         border-radius: var(--radius-md);
     }
 
@@ -255,14 +255,14 @@
         display: flex;
         justify-content: space-between;
         gap: var(--space-3);
-        padding: 2px 0;
+        padding: var(--space-hair) 0;
         border: 0;
         text-align: left;
     }
 
     .admin-data-table td::before {
         content: attr(data-label);
-        color: var(--color-text-muted);
+        color: var(--color-ink-3);
     }
 }
 
@@ -286,7 +286,7 @@
     padding: 0;
     display: grid;
     gap: var(--space-2);
-    border-left: 2px solid var(--color-line);
+    border-left: 2px solid var(--color-rule);
     padding-left: var(--space-3);
 }
 
@@ -310,7 +310,7 @@
 }
 
 .admin-subsection {
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-rule);
     padding-top: var(--space-3);
     margin-top: var(--space-3);
 }
@@ -329,10 +329,10 @@
 
 .admin-chip {
     padding: var(--space-1) var(--space-3);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
-    color: var(--color-text);
+    background: var(--color-panel);
+    color: var(--color-ink);
     font-size: var(--text-sm);
     min-height: var(--tap-min);
     cursor: pointer;
@@ -340,7 +340,7 @@
 
 .admin-chip[aria-pressed='true'] {
     border-color: var(--color-accent);
-    color: var(--color-accent-text);
+    color: var(--color-index);
     font-weight: var(--weight-semibold);
 }
 
@@ -359,9 +359,9 @@
 }
 
 .admin-card {
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
-    background: var(--color-surface);
+    background: var(--color-panel);
     padding: var(--space-4);
 }
 
@@ -385,7 +385,7 @@
 .admin-card__sub {
     margin: var(--space-1) 0 0;
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-badges {
@@ -396,10 +396,10 @@
 
 .admin-badge {
     padding: var(--space-hair) var(--space-2);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-pill);
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     white-space: nowrap;
 }
 
@@ -411,7 +411,7 @@
 
 .admin-badge--in_progress {
     border-color: var(--color-accent);
-    color: var(--color-accent-text);
+    color: var(--color-index);
 }
 
 .admin-badge--resolved {
@@ -421,22 +421,60 @@
 
 /* The words a support summary would send (support_weekly_day_phase23) */
 .admin-preview {
-    border: 1px dashed var(--color-line);
+    border: 1px dashed var(--color-rule);
     border-radius: var(--radius-md);
     padding: var(--space-2) var(--space-3);
-    background: var(--color-surface-2);
+    background: var(--color-well);
 }
 
 /* A report its reporter sent back to the queue (support_digest_phase18) */
 .admin-badge--reopened {
     border-color: var(--color-accent);
-    color: var(--color-accent-text);
+    color: var(--color-index);
+}
+
+/* A source's terms, one label-and-value row each (data_sources_phase87) */
+.admin-facts {
+    display: grid;
+    grid-template-columns: minmax(9rem, 13rem) 1fr;
+    gap: var(--space-1) var(--space-3);
+    margin: var(--space-3) 0 0;
+    font-size: var(--text-sm);
+}
+
+.admin-facts dt {
+    color: var(--color-ink-3);
+}
+
+.admin-facts dd {
+    margin: 0;
+}
+
+.admin-meta-inline {
+    font-size: var(--text-xs);
+    color: var(--color-ink-3);
+}
+
+@media (max-width: 600px) {
+    /* One column: a 9rem label beside a long rule leaves no room for the rule */
+    .admin-facts {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .admin-facts dt {
+        margin-top: var(--space-2);
+    }
+
+    .admin-facts dd {
+        margin-bottom: var(--space-1);
+    }
 }
 
 .admin-meta {
     margin: var(--space-2) 0 0;
     font-size: var(--text-sm);
-    color: var(--color-text-soft);
+    color: var(--color-ink-3);
 }
 
 .admin-actions {
@@ -449,10 +487,10 @@
 
 .admin-action {
     flex-basis: 100%;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
     padding: var(--space-3);
-    background: var(--color-surface-2);
+    background: var(--color-well);
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -461,7 +499,7 @@
 .admin-action__note {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-action__field {
@@ -510,9 +548,9 @@
     align-items: baseline;
     justify-content: space-between;
     padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
     flex-wrap: wrap;
 }
 
@@ -530,7 +568,7 @@
 
 .admin-members {
     margin-top: var(--space-3);
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-rule);
     padding-top: var(--space-3);
 }
 
@@ -549,7 +587,7 @@
 
 .admin-hidden {
     margin-top: var(--space-6);
-    border: 1px dashed var(--color-line);
+    border: 1px dashed var(--color-rule);
     border-radius: var(--radius-md);
     padding: var(--space-3) var(--space-4);
     max-width: 70ch;
@@ -563,7 +601,7 @@
 .admin-hidden p {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .admin-footnote {

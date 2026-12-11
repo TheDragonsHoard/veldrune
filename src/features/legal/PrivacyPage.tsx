@@ -53,9 +53,11 @@ export function PrivacyPage() {
             </ul>
             <p>
                 Receipt photos are read on your own phone and aren't uploaded or kept. Barcode scans use your camera on
-                your device; only the number is used. Flyer photos on the Offers tab are read the same way, on your
-                phone: only the prices you check and save are kept, for as long after the deal ends as your Host chooses
-                (not at all, a week, a month or three months).
+                your device; only the number is used. A flyer photo on the Offers tab is read on your phone too, and is
+                then kept in your household's own private folder, so you can look again at what the prices came from:
+                only people in your household can open it, and it is removed when you remove the flyer or when your
+                Host's retention runs out (not at all, a week, a month or three months). The prices you check and save
+                are kept for the same time.
             </p>
 
             <h2>Who can see it</h2>
@@ -145,6 +147,32 @@ export function PrivacyPage() {
                 <li>A recipe website, when you ask Veldrune to import a recipe from its link.</li>
                 <li>Your phone's push service (Apple, Google or Mozilla), to deliver notifications you turned on. The message is encrypted.</li>
                 <li>Resend, the email service, when you ask for email copies of Veldrune Support's replies: your sign-in address and the words of the reply. Only then, and only those.</li>
+            </ul>
+
+            <h2>If you connect Google Calendar</h2>
+            <p>
+                Veldrune uses Google Calendar for one job: keeping your household's calendar in step. It reads the
+                calendar you connect, and adds, changes or removes the events Veldrune created there. The key it keeps
+                to do that sits on the server and never reaches your browser.
+            </p>
+            <p>
+                Google's API Services User Data Policy, including its Limited Use requirements, applies to that data.
+                Veldrune's use of it is limited to that one job:
+            </p>
+            <ul>
+                <li>Calendar data is not sold, and is never used for advertising or to build a profile of you.</li>
+                <li>
+                    It is not used to train or improve generalised AI or machine-learning models, and nobody at Veldrune
+                    reads it.
+                </li>
+                <li>
+                    It goes to nobody else. The only people who see an event are the people in your own household,
+                    whose roles allow it, inside Veldrune itself.
+                </li>
+                <li>
+                    Disconnecting on the calendar deletes the key Veldrune holds; removing Veldrune's access from your
+                    Google account's security settings stops it at Google's end as well.
+                </li>
             </ul>
 
             <h2>Where it's kept</h2>

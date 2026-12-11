@@ -1319,6 +1319,76 @@ export type Database = {
           },
         ]
       }
+      data_sources: {
+        Row: {
+          approved: boolean
+          approved_on: string | null
+          attribution_text: string | null
+          attribution_url: string | null
+          caching_max_days: number | null
+          created_at: string
+          display_rules: string
+          key: string
+          kind: string
+          label: string
+          leaves_veldrune: string
+          license: string
+          license_url: string | null
+          notes: string | null
+          paid: boolean
+          provider: string
+          requires_key: boolean
+          secret_names: string[]
+          updated_at: string
+          used_for: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          approved_on?: string | null
+          attribution_text?: string | null
+          attribution_url?: string | null
+          caching_max_days?: number | null
+          created_at?: string
+          display_rules: string
+          key: string
+          kind: string
+          label: string
+          leaves_veldrune: string
+          license: string
+          license_url?: string | null
+          notes?: string | null
+          paid?: boolean
+          provider: string
+          requires_key?: boolean
+          secret_names?: string[]
+          updated_at?: string
+          used_for: string
+        }
+        Update: {
+          approved?: boolean
+          approved_on?: string | null
+          attribution_text?: string | null
+          attribution_url?: string | null
+          caching_max_days?: number | null
+          created_at?: string
+          display_rules?: string
+          key?: string
+          kind?: string
+          label?: string
+          leaves_veldrune?: string
+          license?: string
+          license_url?: string | null
+          notes?: string | null
+          paid?: boolean
+          provider?: string
+          requires_key?: boolean
+          secret_names?: string[]
+          updated_at?: string
+          used_for?: string
+        }
+        Relationships: []
+      }
       deal_runs: {
         Row: {
           ad_error: string | null
@@ -1908,6 +1978,7 @@ export type Database = {
           offers_saved: number
           reader: string
           retail_store_id: string | null
+          storage_path: string | null
           store_id: string | null
           store_label: string | null
           uploaded_by: string | null
@@ -1923,6 +1994,7 @@ export type Database = {
           offers_saved?: number
           reader?: string
           retail_store_id?: string | null
+          storage_path?: string | null
           store_id?: string | null
           store_label?: string | null
           uploaded_by?: string | null
@@ -1937,6 +2009,7 @@ export type Database = {
           offers_saved?: number
           reader?: string
           retail_store_id?: string | null
+          storage_path?: string | null
           store_id?: string | null
           store_label?: string | null
           uploaded_by?: string | null
@@ -7221,7 +7294,9 @@ export type Database = {
           label: string | null
           lat: number
           lon: number
+          origin_source: string | null
           places: NonNullable<Json>
+          source: string
           zip: string | null
         }
         ComputedFields: never
@@ -7231,7 +7306,9 @@ export type Database = {
           label?: string | null
           lat: number
           lon: number
+          origin_source?: string | null
           places?: NonNullable<Json>
+          source?: string
           zip?: string | null
         }
         Update: {
@@ -7240,8 +7317,32 @@ export type Database = {
           label?: string | null
           lat?: number
           lon?: number
+          origin_source?: string | null
           places?: NonNullable<Json>
+          source?: string
           zip?: string | null
+        }
+        Relationships: []
+      }
+      store_source_blocks: {
+        Row: {
+          blocked_until: string
+          reason: string
+          source: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_until: string
+          reason: string
+          source: string
+          updated_at?: string
+        }
+        Update: {
+          blocked_until?: string
+          reason?: string
+          source?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -8057,6 +8158,40 @@ export type Database = {
         Args: { p_reason: string; p_user: string }
         Returns: Json
       }
+      admin_data_sources: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          approved: boolean
+          approved_on: string
+          areas_kept: number
+          attribution_text: string
+          attribution_url: string
+          caching_max_days: number
+          display_rules: string
+          failed_7d: number
+          households_7d: number
+          households_suppressed: boolean
+          key: string
+          kind: string
+          label: string
+          last_error: string
+          last_fetched_at: string
+          last_finished_at: string
+          last_offers_found: number
+          last_run_at: string
+          leaves_veldrune: string
+          license: string
+          license_url: string
+          notes: string
+          offers_current: number
+          paid: boolean
+          provider: string
+          requires_key: boolean
+          runs_7d: number
+          secret_names: string[]
+          used_for: string
+        }[]
+      }
       admin_data_used: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8715,6 +8850,13 @@ export type Database = {
           person_id: string
         }[]
       }
+      flyer_uploads_to_purge: {
+        Args: { limit_input?: number }
+        Returns: {
+          id: string
+          storage_path: string
+        }[]
+      }
       follow_store: {
         Args: { household_id_input: string; name_input: string }
         Returns: string
@@ -8995,6 +9137,7 @@ export type Database = {
         Args: { keys_input: string[]; values_input: Json }
         Returns: boolean
       }
+      offer_purge_secret: { Args: Record<PropertyKey, never>; Returns: string }
       offers_retention_run: {
         Args: Record<PropertyKey, never>
         Returns: number

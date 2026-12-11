@@ -26,6 +26,7 @@ function place(id: string, chain: string, km: number, extra: Partial<DirectoryPl
         lon: -86,
         km,
         hours: null,
+        source: 'osm',
         ...extra,
     };
 }

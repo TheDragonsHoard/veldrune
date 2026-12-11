@@ -19,8 +19,8 @@
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-primary);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
+    background: var(--color-panel);
+    color: var(--color-ink);
     font-weight: var(--weight-semibold);
     text-decoration: none;
     box-shadow: var(--shadow-md);
@@ -75,7 +75,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     font-size: var(--text-sm);
 }
 
@@ -87,7 +87,7 @@
     background: linear-gradient(
             to right,
             transparent,
-            var(--color-border-strong),
+            var(--color-accent),
             transparent
     );
 }
@@ -137,8 +137,8 @@
     justify-content: space-between;
     gap: var(--space-4);
     padding: 0 var(--space-4);
-    background: var(--color-surface);
-    border-bottom: 1px solid var(--color-border-strong);
+    background: var(--color-panel);
+    border-bottom: 1px solid var(--color-accent);
 }
 
 .app-header__actions {
@@ -177,8 +177,8 @@
     margin-bottom: var(--space-4);
     padding: var(--space-3) var(--space-4);
     font-size: var(--text-sm);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
+    background: var(--color-well);
+    border-left: 3px solid var(--color-accent);
     border-radius: var(--radius-md);
 }
 
@@ -192,7 +192,7 @@
     place-items: center;
     min-height: 100vh;
     padding: var(--space-6) var(--space-4);
-    background: var(--color-bg);
+    background: var(--color-ground);
 }
 
 .crash-screen__card {
@@ -208,7 +208,7 @@
 
 .crash-screen__text {
     margin: 0 0 var(--space-5);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .crash-screen__actions {
@@ -277,7 +277,7 @@
 .profile-choices__hint {
     display: block;
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .profile-setting {

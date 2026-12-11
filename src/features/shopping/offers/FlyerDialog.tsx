@@ -7,6 +7,7 @@ import { centsToInput, parseDollars } from '../money';
 import { READERS } from '../receipts/readers';
 import type { Store } from '../shoppingApi';
 import { storeChoices } from '../stores/storeMath';
+import { removeFlyerPhoto, uploadFlyerPhoto } from './flyerUpload';
 import { refreshOffers, saveFlyerOffers } from './offersApi';
 import { parseFlyer, type FlyerLine } from './parseFlyer';
 
@@ -34,8 +35,8 @@ export function FlyerDialog(props: FlyerDialogProps) {
                     <DialogCloseButton />
                     <Dialog.Title className="dialog__title">Read a flyer</Dialog.Title>
                     <Dialog.Description className="dialog__description">
-                        Take a photo of a page and check the prices read from it. The photo stays on your phone; only the
-                        prices you tick are saved.
+                        Take a photo of a page and check the prices read from it. It is read on this device; the photo
+                        is kept in your household's own private folder, and only the prices you tick are saved as deals.
                     </Dialog.Description>
                     {open && (
                         <FlyerFlow
@@ -64,7 +65,7 @@ interface EditableLine {
 type Step =
     | { kind: 'choose'; error: string | null }
     | { kind: 'reading'; share: number; stage: string }
-    | { kind: 'review'; lines: EditableLine[]; linesRead: number };
+    | { kind: 'review'; lines: EditableLine[]; linesRead: number; file: File | null };
 
 let nextKey = 1;
 
@@ -91,7 +92,9 @@ function FlyerFlow({ householdId, stores, onCancel, onSaved }: FlyerDialogProps 
                 'the flyer',
             );
             const parsed = parseFlyer(text);
-            setStep({ kind: 'review', lines: parsed.lines.map(editable), linesRead: parsed.linesRead });
+            // The photo stays in hand until the prices are saved, when it is put
+            // in the household's own folder (nothing outside Veldrune reads it)
+            setStep({ kind: 'review', lines: parsed.lines.map(editable), linesRead: parsed.linesRead, file });
         } catch (err) {
             setStep({ kind: 'choose', error: getErrorMessage(err) });
         }
@@ -113,6 +116,7 @@ function FlyerFlow({ householdId, stores, onCancel, onSaved }: FlyerDialogProps 
                 stores={stores}
                 initial={step.lines}
                 linesRead={step.linesRead}
+                file={step.file}
                 onCancel={onCancel}
                 onSaved={onSaved}
             />
@@ -136,7 +140,7 @@ function FlyerFlow({ householdId, stores, onCancel, onSaved }: FlyerDialogProps 
                 <Button variant="secondary" onClick={() => libraryRef.current?.click()}>
                     Choose a photo
                 </Button>
-                <Button variant="ghost" onClick={() => setStep({ kind: 'review', lines: [], linesRead: 0 })}>
+                <Button variant="ghost" onClick={() => setStep({ kind: 'review', lines: [], linesRead: 0, file: null })}>
                     Type them in
                 </Button>
             </div>
@@ -150,6 +154,7 @@ function FlyerReview({
     stores,
     initial,
     linesRead,
+    file,
     onCancel,
     onSaved,
 }: {
@@ -157,6 +162,8 @@ function FlyerReview({
     stores: Store[];
     initial: EditableLine[];
     linesRead: number;
+    /** The photo being read, kept so the household can look at what it came from. */
+    file: File | null;
     onCancel: () => void;
     onSaved: (message: string) => void;
 }) {
@@ -195,7 +202,12 @@ function FlyerReview({
         }
         setBusy(true);
         setError(null);
+        let storagePath: string | null = null;
+        let saved: number;
         try {
+            // The photo goes in first, so the flyer is saved with the picture it
+            // came from; if the save fails, the photo goes again with it
+            if (file) storagePath = await uploadFlyerPhoto(householdId, file);
             const answer = await saveFlyerOffers({
                 householdId,
                 storeId: storeId || null,
@@ -203,14 +215,18 @@ function FlyerReview({
                 validFrom: validFrom || null,
                 validTo: validTo || null,
                 linesRead: Math.max(linesRead, lines.length),
+                storagePath,
                 lines: ready,
             });
-            await refreshOffers(householdId);
-            onSaved(answer.saved === 1 ? '1 price saved from the flyer.' : `${answer.saved} prices saved from the flyer.`);
+            saved = answer.saved;
         } catch (err) {
+            if (storagePath) await removeFlyerPhoto(storagePath).catch(() => undefined);
             setError(getErrorMessage(err));
             setBusy(false);
+            return;
         }
+        await refreshOffers(householdId);
+        onSaved(saved === 1 ? '1 price saved from the flyer.' : `${saved} prices saved from the flyer.`);
     }
 
     return (

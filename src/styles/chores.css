@@ -22,7 +22,7 @@
     font-size: var(--text-sm);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--color-gold-text);
+    color: var(--color-index);
 }
 
 /* ---------- Schedule ---------- */
@@ -66,7 +66,7 @@
 
 .chore-form {
     padding: var(--space-4);
-    border: 1px dashed var(--color-border-strong);
+    border: 1px dashed var(--color-accent);
     border-radius: var(--radius-md);
 }
 
@@ -87,7 +87,7 @@
     align-items: center;
     gap: var(--space-1);
     padding: 0.25rem 0.6rem;
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-accent);
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
     cursor: pointer;
@@ -147,9 +147,9 @@
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    background: var(--color-surface);
+    background: var(--color-panel);
     color: var(--color-primary);
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-accent);
     border-radius: var(--radius-pill);
     cursor: pointer;
 }
@@ -163,8 +163,8 @@
     min-width: 1.1rem;
     height: 1.1rem;
     padding: 0 0.3rem;
-    background: var(--color-gold);
-    color: var(--color-forest-ink);
+    background: var(--color-accent);
+    color: var(--color-ink);
     border-radius: var(--radius-pill);
     font-size: var(--text-badge);
     font-weight: var(--weight-bold);
@@ -178,16 +178,16 @@
     max-height: 24rem;
     padding: var(--space-3);
     overflow: auto;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
+    background: var(--color-panel);
+    border: 1px solid var(--color-accent);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-md);
 }
 
 .bell__item {
     padding: var(--space-2);
-    background: var(--color-surface-muted);
-    border-left: 3px solid var(--color-gold);
+    background: var(--color-well);
+    border-left: 3px solid var(--color-accent);
     border-radius: var(--radius-sm);
     font-size: var(--text-sm);
 }
@@ -203,13 +203,13 @@
     align-items: center;
     gap: var(--space-2);
     padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .push-setting__text {
     flex: 1 1 12rem;
     margin: 0;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     font-size: var(--text-sm);
 }
 
@@ -245,12 +245,12 @@
 /* Message notifications are links that open the conversation */
 .bell__item--link {
     display: block;
-    color: var(--color-text);
+    color: var(--color-ink);
     text-decoration: none;
 }
 
 .bell__item--link:hover {
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .bell__item--link:focus-visible {
@@ -261,7 +261,7 @@
 .bell__body {
     margin-top: var(--space-1);
     white-space: pre-line;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 /* ---------- Overview: your chores (ChoresTile.tsx) ---------- */
@@ -297,13 +297,13 @@
     justify-content: space-between;
     gap: var(--space-2) var(--space-4);
     padding: var(--space-2) var(--space-3);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
 }
 
 .allowance-row__main { display: grid; gap: var(--space-1); min-width: 0; }
-.allowance-row__meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+.allowance-row__meta { font-size: var(--text-sm); color: var(--color-ink-3); }
 .allowance-row__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* The Host's settings: ruled blocks under the page, not cards */
@@ -384,10 +384,10 @@
     border-bottom: 0;
 }
 
-.home-job--paused .chore-row__title { color: var(--color-text-muted); }
+.home-job--paused .chore-row__title { color: var(--color-ink-3); }
 
 .home-job__main { display: grid; gap: var(--space-1); flex: 1 1 18rem; min-width: 0; }
-.home-job__meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+.home-job__meta { font-size: var(--text-sm); color: var(--color-ink-3); }
 .home-job__notes { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .home-job__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
@@ -398,7 +398,7 @@
     margin: 0;
     padding: var(--space-2) 0 0;
     list-style: none;
-    border-top: 1px solid var(--color-border);
+    border-top: 1px solid var(--color-rule);
 }
 
 .home-history__row {

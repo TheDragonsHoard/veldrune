@@ -123,6 +123,14 @@ export interface StoresNear {
     origin: DirectoryOrigin | null;
     from?: NearFrom;
     places: DirectoryPlace[];
+    /** Which store provider answered (data_sources.key), e.g. 'osm'. */
+    source?: string;
+    /**
+     * The credits this answer must show, from the sources that produced it: the
+     * store provider's and the geocoder's. Computed by the function, so a new
+     * provider needs no change here or on the page.
+     */
+    credits?: { text: string; url: string }[];
     /** The household's search radius, in miles. */
     radius?: number;
     /** Why there is no answer: no ZIP saved, or the place wasn't found. */

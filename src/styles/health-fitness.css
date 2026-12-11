@@ -14,7 +14,7 @@
     border: 1px solid var(--color-rule);
     border-left: 3px solid var(--color-accent);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .health-notice__title {
@@ -48,7 +48,7 @@
 }
 
 .health-support__note {
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 /* The same links at the foot of every Health section */
@@ -270,7 +270,7 @@
     padding: var(--space-3);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .food-tools {
@@ -297,7 +297,7 @@
 
 .food-result {
     display: grid;
-    gap: 2px;
+    gap: var(--space-hair);
     width: 100%;
     padding: var(--space-3);
     text-align: left;
@@ -349,7 +349,7 @@
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
+    background: var(--color-panel);
     color: var(--color-ink);
     cursor: pointer;
 }
@@ -377,7 +377,7 @@
 
 .food-figures dt {
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .food-figures dd {
@@ -487,7 +487,7 @@
     .measurements-table tr {
         margin-bottom: var(--space-2);
         padding: var(--space-2) var(--space-3);
-        border: 1px solid var(--color-line);
+        border: 1px solid var(--color-rule);
         border-radius: var(--radius-md);
     }
 
@@ -500,7 +500,7 @@
         display: flex;
         justify-content: space-between;
         gap: var(--space-3);
-        padding: 2px 0;
+        padding: var(--space-hair) 0;
         border: 0;
         text-align: left;
     }
@@ -644,7 +644,7 @@
 }
 
 .goal-row--done .goal-row__title {
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .goal-row__head {
@@ -715,7 +715,7 @@
     padding: var(--space-4);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .household-goal__title {
@@ -864,7 +864,7 @@
     gap: var(--space-1);
     padding: var(--space-3);
     border-left: 3px solid var(--color-accent);
-    background: var(--color-surface);
+    background: var(--color-panel);
     font-size: var(--text-sm);
 }
 
@@ -891,7 +891,7 @@
     padding: var(--space-1) var(--space-3);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-pill);
-    background: var(--color-surface);
+    background: var(--color-panel);
     color: var(--color-ink);
     cursor: pointer;
 }
@@ -1001,7 +1001,7 @@
     gap: var(--space-1);
     padding: var(--space-3);
     border-left: 3px solid var(--color-accent);
-    background: var(--color-surface);
+    background: var(--color-panel);
     font-size: var(--text-sm);
 }
 

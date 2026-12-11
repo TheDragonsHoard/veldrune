@@ -7,56 +7,32 @@
 */
 
 :root {
-    /* Palette: parchment and forest */
-    --color-parchment: #f5f0e1;
-    --color-parchment-deep: #ebe3cc;
-    --color-forest: #1f4a33;
-    --color-forest-deep: #15331f;
-    --color-forest-ink: #0f2216;
-    --color-gold: #b8914f;
-    --color-gold-bright: #d4ae6b;
-    --color-gold-muted: #8a6d3b;
-    /* Gold that carries text (eyebrows, labels, badges): dark enough to read on any light surface */
-    --color-gold-text: #785c30;
-
-    /* Semantic: light theme */
-    --color-bg: var(--color-parchment);
-    --color-surface: #fbf8ef;
-    --color-surface-muted: var(--color-parchment-deep);
-    --color-text: var(--color-forest-ink);
-    --color-text-muted: #556459;
-    --color-border: #d6cba9;
-    --color-border-strong: var(--color-gold);
-
-    --color-primary: var(--color-forest);
-    --color-primary-strong: var(--color-forest-deep);
-    --color-on-primary: var(--color-parchment);
-    --color-accent: var(--color-gold);
-    --color-focus: var(--color-gold);
-    /* Dims the page behind a full-size photo */
-    --color-scrim: rgb(15 34 22 / 0.82);
-
-    /*
-      The Estate Ledger's colour roles (Dec 6, 2026). These are first-paint
-      values for Deep Forest only: lib/theme.ts derives every one of them for
-      each palette, mode and contrast level, and theme.test.ts proves the text
-      ones meet AA. Use these names in new work, not the older ones.
-    */
+    /* Deep Forest: the default palette, and every colour role in one place */
     --color-ground: #f5f0e1;
     --color-panel: #fbf8ef;
     --color-raised: #fdfcf9;
     --color-well: #e3e0d1;
     --color-rule: #d6cba9;
     --color-rule-strong: #909076;
+    /* The index accent as a hairline: the recipe folio's gold frame */
+    --color-index-rule: #8a6d3b;
     /* A text-safe accent: section rules, active markers, figures */
     --color-index: #785c30;
     --color-ink: #0f2216;
     --color-ink-2: #324134;
     --color-ink-3: #556459;
 
-    /* Chart series (Trends). Checked with the dataviz validator against --color-surface:
+    --color-primary: #1f4a33;
+    --color-primary-strong: #15331f;
+    --color-on-primary: #f5f0e1;
+    --color-accent: #b8914f;
+    --color-focus: #b8914f;
+    /* Dims the page behind a full-size photo */
+    --color-scrim: rgb(15 34 22 / 0.82);
+
+    /* Chart series (Trends). Checked with the dataviz validator against --color-panel:
        lightness, chroma, colour-blind separation and contrast. Use them in this order.
-       Series 3 is under 3:1 on parchment, so its values are always written out too. */
+       Series 3 is under 3:1 on the ground, so its values are always written out too. */
     --chart-1: #2e8a57;
     --chart-2: #3f7fc4;
     --chart-3: #d9822b;
@@ -64,7 +40,7 @@
     --tracking-code: 0.08em;
     --barcode-ink: #000000;
     --barcode-paper: #ffffff;
-    --chart-grid: var(--color-border);
+    --chart-grid: var(--color-rule);
 
     /* Status */
     --color-danger: #9a3a2b;
@@ -195,7 +171,7 @@
     --book-plate-min: 15rem;
     --book-contents-width: 15rem;
     --book-photo-ratio: 4 / 3;
-    --book-rule: 1px solid var(--color-border-strong);
+    --book-rule: 1px solid var(--color-accent);
 
     /* Motion timing (mirrors src/lib/motion.ts) */
     --duration-fast: 150ms;
@@ -216,20 +192,11 @@
         --chart-1: #43a86d;
         --chart-2: #5f97da;
         --chart-3: #d4853a;
-        --color-bg: var(--color-forest-ink);
-        --color-surface: #163121;
-        --color-surface-muted: #1d3d29;
-        --color-text: #efe8d2;
-        --color-text-muted: #a7b5a6;
-        --color-border: #2c4d37;
-        --color-border-strong: var(--color-gold-muted);
-
-        --color-primary: var(--color-gold-bright);
+        --color-primary: #d4ae6b;
         --color-primary-strong: #e3c28a;
-        --color-on-primary: var(--color-forest-ink);
-        --color-accent: var(--color-gold-bright);
-        --color-focus: var(--color-gold-bright);
-        --color-gold-text: var(--color-gold-bright);
+        --color-on-primary: #0f2216;
+        --color-accent: #d4ae6b;
+        --color-focus: #d4ae6b;
         --color-scrim: rgb(0 0 0 / 0.85);
 
         /* The Estate Ledger roles, dark (see the light block above) */
@@ -239,6 +206,7 @@
         --color-well: #233c2c;
         --color-rule: #2c4d37;
         --color-rule-strong: #70836d;
+        --color-index-rule: #998451;
         --color-index: #e3c28a;
         --color-ink: #efe8d2;
         --color-ink-2: #cdcab6;

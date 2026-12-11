@@ -38,7 +38,7 @@
     font-size: var(--text-sm);
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--color-gold-text);
+    color: var(--color-index);
 }
 
 .pet-group {
@@ -94,7 +94,7 @@
 
 /* Done is muted, never faded: opacity cannot hold AA */
 .routine-row--done {
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .routine-row__body {
@@ -123,8 +123,8 @@
 
 .pill--kind {
     margin-left: var(--space-2);
-    border: 1px solid var(--color-border-strong);
-    color: var(--color-text-muted);
+    border: 1px solid var(--color-accent);
+    color: var(--color-ink-3);
 }
 
 /* ---------- Routine manager ---------- */

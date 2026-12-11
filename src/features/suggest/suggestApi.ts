@@ -4,7 +4,7 @@ import { useAsyncData } from '../../lib/useAsyncData';
 import { useIngredientsOf, useProfiles } from '../health/healthApi';
 import type { Profile } from '../health/rules';
 import { fetchRecipes, type Recipe, type RecipeIngredient } from '../kitchen/kitchenApi';
-import { draftFromLibrary, fetchLibraryMeal } from '../kitchen/mealDbApi';
+import { MEALDB_API, draftFromLibrary, fetchLibraryMeal } from '../kitchen/mealDbApi';
 import { usePantry } from '../kitchen/usePantry';
 import { useNutritionData } from '../nutrition/nutritionApi';
 import { matchFood, nameKey } from '../nutrition/nutritionMath';
@@ -21,7 +21,6 @@ import { addDays, localDay } from '../../lib/dates';
   for recipes, by ingredient name.
 */
 
-const LIBRARY = 'https://www.themealdb.com/api/json/v1/1';
 const HALF_DAY = 12 * 60 * 60_000;
 const NO_RECENT = new Set<string>();
 
@@ -141,7 +140,7 @@ export function useBookCandidates(householdId: string, enabled = true): Candidat
 // ---------- Ideas from the recipe library ----------
 
 async function libraryJson(path: string): Promise<{ meals: Record<string, string | null>[] | null | string }> {
-    const res = await fetch(`${LIBRARY}/${path}`);
+    const res = await fetch(`${MEALDB_API}/${path}`);
     if (!res.ok) throw new Error(`The recipe library answered ${res.status}.`);
     return res.json();
 }

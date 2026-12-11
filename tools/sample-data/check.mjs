@@ -6,6 +6,8 @@
     npm run check:pages -- --shots --dark   saves the same pages in the dark scheme
     npm run check:pages -- --headed   shows the browser while it runs
     npm run check:pages -- --build    checks a production build, split into files as deployed
+    npm run check:pages -- --only="A,B" --extras   a chunk of pages, plus the print checks and request count
+                                                     (a whole run is over 20 minutes: four chunks cover every page)
 
   1. Pages: every page at phone, tablet and desktop width shows its main content,
      logs no errors, and doesn't scroll sideways.
@@ -53,6 +55,8 @@ const ALL_PAGES = [
     ['Our stores none nearby', '/h/h1/shopping?tab=stores&near=00001', '.stores-empty'],
     ['Spending', '/h/h1/shopping?tab=spending', '.ledger-row'],
     ['Our stores', '/h/h1/shopping?tab=stores', '.store-result'],
+    // The map resting: Kroger's own branch list still shows, with the map's error above it
+    ['Our stores without the map', '/h/h1/shopping?tab=stores&nomap=1', '.store-result'],
     ['Offers', '/h/h1/shopping?tab=offers', '.offer-row'],
     ['Deals', '/h/h1/shopping?tab=deals', '.ledger-row'],
     ['Weekly ad', '/h/h1/shopping?tab=ad', '.ad-card'],
@@ -63,7 +67,7 @@ const ALL_PAGES = [
     ['Lists (old link)', '/h/h1/lists', '.list-tab'],
     ['Kitchen overview', '/h/h1/kitchen', '.kitchen-overview'],
     ['Recipe book', '/h/h1/kitchen?tab=book', '.plate'],
-    ['Recipe book, one book', '/h/h1/kitchen?tab=book&book=bk1', '.plate'],
+    ['Recipe book one book', '/h/h1/kitchen?tab=book&book=bk1', '.plate'],
     ['Recipe', '/h/h1/kitchen/r1', '.folio__title'],
     ['Find recipes', '/h/h1/kitchen/find', '.find-tabs'],
     ['What can I make', '/h/h1/kitchen/now', '.cook-now__filters'],
@@ -143,6 +147,7 @@ const ALL_PAGES = [
     ['Admin issues', '/admin/issues', '.admin-card'],
     ['Admin prices', '/admin/prices', '.admin-chart'],
     ['Admin prices over a year', '/admin/prices?weeks=52&pdays=365&ustore=Kroger', '.admin-chart'],
+    ['Admin sources', '/admin/sources', '.admin-facts'],
     ['Admin integrations', '/admin/integrations', '.admin-card'],
     ['Admin audit', '/admin/audit', '.admin-card'],
     ['Welcome', '/welcome', '.welcome'],
@@ -156,6 +161,9 @@ const ALL_PAGES = [
 
 // --only=Rewards,Meds checks just those pages (by name, any case), and skips the request count
 const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).toLowerCase().split(',');
+// --extras keeps the print checks and the request count with --only, so a suite run
+// split into chunks still covers them (a full run is over 20 minutes on this PC)
+const EXTRAS = args.has('--extras');
 const PAGES = ONLY ? ALL_PAGES.filter(([name]) => ONLY.includes(name.toLowerCase())) : ALL_PAGES;
 
 const WIDTHS = [
@@ -591,7 +599,7 @@ async function main() {
             if (v.where.length > 8) console.log(`      and ${v.where.length - 8} more`);
         }
 
-        if (!ONLY) {
+        if (!ONLY || EXTRAS) {
             console.log('\nPrinted emergency card (light and dark, print media)');
             printProblems = await checkEmergencyPrint(browser, base);
             if (printProblems.length === 0) console.log('  black on white, cards whole, chrome left off');
@@ -610,7 +618,7 @@ async function main() {
             for (const p of deletionProblems) console.log(`  ✗ ${p}`);
         }
 
-        if (!ONLY) {
+        if (!ONLY || EXTRAS) {
             // A fresh context, so the count starts from an empty cache like a new visit
             const counting = await browser.newContext();
             await standInLibrary(counting);

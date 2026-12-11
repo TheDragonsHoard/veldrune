@@ -47,7 +47,7 @@
     margin: 0;
     padding-left: var(--space-4);
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 /* ---------- Empty, loading and error states ---------- */
@@ -68,7 +68,7 @@
 .stores-empty__text {
     margin: 0;
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .stores-loading {
@@ -76,7 +76,7 @@
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-4) 0;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .stores-error {
@@ -155,7 +155,7 @@
 .store-result__near {
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .store-result__following {
@@ -198,14 +198,14 @@
 .store-branch__where {
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     overflow-wrap: anywhere;
 }
 
 .stores-credit {
     margin: var(--space-3) 0 0;
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 /* ---------- Adding a store by hand ---------- */
@@ -232,7 +232,7 @@
 
 .store-summary__count {
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 /* Touch: every control on this tab is a full-size target */
@@ -280,7 +280,7 @@
     row-gap: var(--space-1);
     width: 100%;
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
-    background: var(--color-surface);
+    background: var(--color-panel);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
 }

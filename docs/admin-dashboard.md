@@ -36,9 +36,10 @@ people's accounts and households are untouched.
 
 ## The link
 
-The Admin link appears in the top bar on wide screens and in the phone menu, and only when
-`is_platform_admin()` says yes. No household page links to `/admin`, and there is no second copy of the check in
-the browser: `/admin`, every `admin_*` function and the `platform_admins` select policy all ask the database.
+The Admin link appears in the top bar beside the email on wide screens and on tablets, and in the phone menu on
+phones, and only when `is_platform_admin()` says yes. No household page links to `/admin`, and there is no second
+copy of the check in the browser: `/admin`, every `admin_*` function and the `platform_admins` select policy all ask
+the database.
 
 ## What is where
 
@@ -49,6 +50,8 @@ the browser: `/admin`, every `admin_*` function and the `platform_admins` select
 | Households | `/admin/households` | `admin_households`, `admin_household_members`, `admin_household_roles` | `admin_member_remove`, `admin_member_role`, `admin_household_rename`, `admin_household_archive` |
 | Issues | `/admin/issues` | `admin_issues`, `admin_issue_events` | `admin_issue_set_status`, `admin_issue_note`, `admin_issue_reply` |
 | Integrations | `/admin/integrations` | `admin_calendar()` | `admin_calendar_resync`, `admin_calendar_disconnect` |
+| Prices | `/admin/prices` | `admin_store_usage`, `admin_price_trends`, `admin_held_prices`, `admin_analytics_runs`, `admin_analytics_status`, `admin_offer_sources` | `admin_review_price`, `admin_analyst_export` (a download, logged) |
+| Sources | `/admin/sources` | `admin_data_sources` | — |
 | Audit log | `/admin/audit` | `admin_audit(search)` | — (append-only) |
 
 ## The overview and its charts
@@ -74,6 +77,9 @@ light and dark, and every contrast level work.
 - Report categories (`issues.category`): `bug`, `account`, `calendar`, `billing`, `data`, `other`. Reports filed
   before the category existed are `other`.
 - Storage and egress are measured in Supabase, so the page links to the usage dashboard instead of copying them.
+- The **Health** card (`admin_health_counts()`) is counts only — people tracking, active goals, households with health
+  data, seven days of workouts, food entries and measurements — and it answers an empty object to anyone who isn't a
+  platform admin.
 
 ## Errors
 
@@ -222,8 +228,9 @@ optionally, `SUPPORT_EMAIL_FROM`. Until `veldruneapp.com` is verified in Resend,
 
 ## Known limits
 
-- The dashboard's pages are in `npm run check:pages` (`Admin overview`, `Admin users`, `Admin households`, `Admin
-  households archived`, `Admin issues`, `Admin integrations`, `Admin audit`, and `Report a problem`). The sample
+- The dashboard's pages are in `npm run check:pages` (`Admin overview`, `Admin overview (all time)`, `Admin as a
+  non-admin`, `Admin users`, `Admin households`, `Admin households archived`, `Admin issues`, `Admin prices`, `Admin
+  prices over a year`, `Admin sources`, `Admin integrations`, `Admin audit`, and `Report a problem`). The sample
   stand-in answers `is_platform_admin` with `true` and returns metadata rows for every `admin_*` function, so the three
   widths and the axe scan cover them. That is a development convenience only: the real gate is the database's.
 - `people` has no disabled flag: disabling a login sets `auth.users.banned_until` through the Auth admin API and

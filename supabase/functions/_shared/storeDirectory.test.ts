@@ -93,6 +93,10 @@ describe('placesFromOverpass', () => {
         expect(places.find((p) => p.id === 'node/400')!.postal).toBeNull();
     });
 
+    it('says which provider every place came from, so the app can credit it', () => {
+        expect(places.every((p) => p.source === 'osm')).toBe(true);
+    });
+
     it('answers nothing for an answer without elements', () => {
         expect(placesFromOverpass(null, ORIGIN)).toEqual([]);
         expect(placesFromOverpass({ remark: 'timeout' }, ORIGIN)).toEqual([]);

@@ -13,18 +13,6 @@ export const NUTRIENTS = ['kcal', 'protein', 'carbs', 'fiber', 'sugar', 'fat', '
 export type Nutrient = (typeof NUTRIENTS)[number];
 export type Nutrition = Record<Nutrient, number>;
 
-export const NUTRIENT_LABELS: Record<Nutrient, string> = {
-    kcal: 'Calories',
-    protein: 'Protein',
-    carbs: 'Carbohydrates',
-    fiber: 'Fiber',
-    sugar: 'Sugars',
-    fat: 'Fat',
-    satFat: 'Saturated fat',
-    sodium: 'Sodium',
-    potassium: 'Potassium',
-};
-
 export const NUTRIENT_UNITS: Record<Nutrient, string> = {
     kcal: '',
     protein: 'g',
@@ -375,11 +363,6 @@ export function fdcGrams(f: FdcFood): Grams {
         else if (/\bmedium\b|\beach\b|whole|large|fruit|piece|\bitem\b/.test(label)) grams.each ??= per;
     }
     return grams;
-}
-
-/** An FDC food as one of ours. */
-export function fdcToFood(f: FdcFood): Food {
-    return { key: `fdc:${f.fdcId}`, label: f.description, per100: fdcNutrition(f), grams: fdcGrams(f) };
 }
 
 /**

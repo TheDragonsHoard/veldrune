@@ -302,7 +302,7 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                                         title={upload.store_label ?? 'A store'}
                                         meta={`${upload.offers_saved} ${upload.offers_saved === 1 ? 'price' : 'prices'}${
                                             upload.valid_to ? ` · until ${formatMonthDay(upload.valid_to)}` : ''
-                                        }`}
+                                        }${upload.storage_path ? ' · photo kept' : ''}`}
                                         actions={
                                             upload.uploaded_by === me || canManage ? (
                                                 <Button
@@ -312,7 +312,11 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                                                     onClick={async () => {
                                                         if (!(await confirm('Remove this flyer and its deals?'))) return;
                                                         await run(async () => {
-                                                            const n = await deleteFlyerUpload(householdId, upload.id);
+                                                            const n = await deleteFlyerUpload(
+                                                                householdId,
+                                                                upload.id,
+                                                                upload.storage_path,
+                                                            );
                                                             return `The flyer and its ${n} ${n === 1 ? 'deal were' : 'deals were'} removed.`;
                                                         });
                                                     }}

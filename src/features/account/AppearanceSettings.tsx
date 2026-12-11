@@ -31,8 +31,8 @@ function levelName(ratio: number): string {
 export function AppearanceSettings() {
     const { choice, mode, tokens, choose } = useTheme();
     const current = paletteById(choice.palette);
-    const textRatio = contrastRatio(tokens['--color-text'], tokens['--color-bg']);
-    const mutedRatio = contrastRatio(tokens['--color-text-muted'], tokens['--color-bg']);
+    const textRatio = contrastRatio(tokens['--color-ink'], tokens['--color-ground']);
+    const mutedRatio = contrastRatio(tokens['--color-ink-3'], tokens['--color-ground']);
 
     return (
         <section className="section appearance">

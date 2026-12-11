@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
 import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
-import { MEALS, MEAL_LABELS, readTarget, type MealKey } from './foodMath';
+import { readTarget } from './foodMath';
 import { saveHealthSettings, useHealthSettings, type HealthSettings } from '../healthSettingsApi';
 import { SUPPORT_RESOURCES } from '../safety';
 
@@ -146,25 +146,5 @@ export function HiddenTargetsNote() {
             </p>
             <TargetsDialog trigger={<Button variant="ghost" size="sm">Show them again</Button>} />
         </div>
-    );
-}
-
-/** A select of the meals, for the entry editor and the log dialog. */export function MealSelect({
-    id,
-    value,
-    onChange,
-}: {
-    id: string;
-    value: MealKey;
-    onChange: (meal: MealKey) => void;
-}) {
-    return (
-        <select id={id} className="input" value={value} onChange={(event) => onChange(event.target.value as MealKey)}>
-            {MEALS.map((key) => (
-                <option key={key} value={key}>
-                    {MEAL_LABELS[key]}
-                </option>
-            ))}
-        </select>
     );
 }

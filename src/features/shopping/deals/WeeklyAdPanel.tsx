@@ -14,6 +14,8 @@ import { groupFlyerSales } from './flyerGroups';
 import { flyerDates } from './flyerText';
 import { FlyersSection } from './FlyersSection';
 import { useFlipp } from './flippApi';
+import { useDealSources } from './dealsApi';
+import { KrogerPricesPaused } from './KrogerPricesPaused';
 import { AD_DEPARTMENTS, refreshWeeklyAd, useWeeklyAd, type AdItem } from './weeklyAdApi';
 
 /** Rows shown at first, and how many more each "Show more" adds. */
@@ -46,6 +48,9 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
     const { data, loading, error } = useWeeklyAd(householdId);
     // The same cached copy Flyers near you reads: one request, shown twice
     const flipp = useFlipp(householdId);
+    // Kroger's own ad is off while its terms keep its prices out (the flyers are not)
+    const sources = useDealSources();
+    const krogerPricesOn = sources.data?.kroger === true && sources.data.krogerPrices !== false;
     const [params, setParams] = useSearchParams();
     const department = params.get('dept');
     const query = params.get('adq') ?? '';
@@ -249,9 +254,11 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                         Weekly ad
                     </h2>
                     <p className="muted">
-                        {data.locationId
-                            ? `Everything on sale at ${label} this week. Kroger's printed ad may have a few more.`
-                            : 'Choose a Kroger branch under Our stores, and everything on sale there shows up here.'}
+                        {sources.data?.kroger === true && !krogerPricesOn
+                            ? "Kroger's own ad is paused under its terms. The flyers below are unaffected."
+                            : data.locationId
+                              ? `Everything on sale at ${label} this week. Kroger's printed ad may have a few more.`
+                              : 'Choose a Kroger branch under Our stores, and everything on sale there shows up here.'}
                     </p>
                 </div>
                 {data.locationId ? (
@@ -262,6 +269,7 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
             </div>
             {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
             {run?.ad_error && !notice && <Alert tone="info">Last time some searches failed: {run.ad_error}</Alert>}
+            {sources.data?.kroger === true && !krogerPricesOn && <KrogerPricesPaused />}
 
             <StatStrip>
                 <Stat

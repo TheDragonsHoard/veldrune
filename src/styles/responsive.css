@@ -33,8 +33,8 @@
     height: var(--tap-min);
     font-size: var(--text-xl);
     color: var(--color-primary);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
+    background: var(--color-panel);
+    border: 1px solid var(--color-accent);
     border-radius: var(--radius-pill);
     cursor: pointer;
 }
@@ -50,8 +50,8 @@
     flex-direction: column;
     gap: var(--space-3);
     padding: var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
+    background: var(--color-panel);
+    border: 1px solid var(--color-accent);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-md);
 }
@@ -62,7 +62,7 @@
     font-size: var(--text-xs);
     letter-spacing: var(--tracking-display);
     text-transform: uppercase;
-    color: var(--color-gold-text);
+    color: var(--color-index);
 }
 
 .header-menu__email {
@@ -193,14 +193,14 @@
         min-height: var(--tap-min);
         padding: 0;
         color: var(--color-primary);
-        background: var(--color-surface);
-        border: 1px solid var(--color-border-strong);
+        background: var(--color-panel);
+        border: 1px solid var(--color-accent);
         border-radius: var(--radius-pill);
     }
 
     .app-header__link--active {
-        border-color: var(--color-gold);
-        box-shadow: inset 0 0 0 1px var(--color-gold);
+        border-color: var(--color-accent);
+        box-shadow: inset 0 0 0 1px var(--color-accent);
     }
 
     .app-header__icon {
@@ -437,31 +437,23 @@
       background is left off the sheet. Ink goes black, rules grey, panels white.
     */
     html {
-        --color-bg: var(--print-paper) !important;
         --color-ground: var(--print-paper) !important;
-        --color-surface: var(--print-paper) !important;
         --color-panel: var(--print-paper) !important;
         --color-raised: var(--print-paper) !important;
         --color-well: var(--print-paper) !important;
-        --color-surface-muted: var(--print-paper) !important;
-        --color-parchment: var(--print-paper) !important;
-        --color-parchment-deep: var(--print-paper) !important;
-        --color-text: var(--print-ink) !important;
         --color-ink: var(--print-ink) !important;
         --color-ink-2: var(--print-ink-2) !important;
-        --color-text-muted: var(--print-ink-3) !important;
         --color-ink-3: var(--print-ink-3) !important;
         --color-index: var(--print-ink) !important;
-        --color-gold-text: var(--print-ink) !important;
+        --color-index-rule: var(--print-rule) !important;
         --color-primary: var(--print-ink) !important;
         --color-primary-strong: var(--print-ink) !important;
         /* A badge whose fill the browser leaves off the sheet keeps readable text */
         --color-on-accent: var(--print-ink) !important;
         --color-on-primary: var(--print-ink) !important;
-        --color-border: var(--print-rule) !important;
         --color-rule: var(--print-rule) !important;
         --color-rule-strong: var(--print-ink) !important;
-        --color-border-strong: var(--print-ink) !important;
+        --color-accent: var(--print-ink) !important;
         --color-focus: var(--print-ink) !important;
         --color-scrim: var(--print-ink) !important;
     }

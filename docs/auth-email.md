@@ -7,9 +7,11 @@ link has to arrive. This is the setup that makes that dependable, on a free
 tier.
 
 Provider: **Resend** — free plan is 3,000 emails a month, 100 a day, no card,
-with up to 3 verified domains. It is used only as Supabase Auth's SMTP relay;
-the app itself never calls it, so there is no API key, package or edge
-function to look after.
+with up to 3 verified domains. It is used here only as Supabase Auth's SMTP
+relay; the app never calls it for auth, so this path needs no API key, package
+or edge function. Support replies are a different path: `admin-actions` reads
+`RESEND_API_KEY` and `resend-webhook` reads `RESEND_WEBHOOK_SECRET` (see
+`docs/admin-dashboard.md`).
 
 ## 1. A domain that can send
 
@@ -18,7 +20,7 @@ address must sit on that domain. Without one, `onboarding@resend.dev` only
 delivers to the address on your own Resend account — useful for one test, not
 for real households.
 
-Use a subdomain for auth mail (`mail.veldrune.app`, `auth.veldrune.app`)
+Use a subdomain for auth mail (`mail.veldruneapp.com`, `auth.veldruneapp.com`)
 rather than the root: it keeps the sending reputation apart from ordinary
 mail, which is Supabase's own advice. Add it in Resend → Domains and paste the
 SPF and DKIM records into the DNS host. Verification usually clears in 5–10
@@ -37,7 +39,7 @@ Supabase dashboard → **Authentication → Emails → SMTP Settings**, turn on
 
 | Field | Value |
 | --- | --- |
-| Sender email | `no-reply@mail.veldrune.app` (on the verified domain) |
+| Sender email | `no-reply@mail.veldruneapp.com` (on the verified domain) |
 | Sender name | `Veldrune` |
 | Host | `smtp.resend.com` |
 | Port | `465` (implicit TLS; `587` STARTTLS if a network blocks 465) |
@@ -85,17 +87,17 @@ Confirm email**, which must be on (the app also holds an unconfirmed session at
    Supabase → Logs → Auth says whether it was attempted. A rejected sender is
    almost always an address off the verified domain.
 
-## If there is no domain yet
+## Until the domain is verified
 
 A Gmail (or any free mailbox) address is a **recipient**, never a sender: no one
 can verify `gmail.com`, and Gmail publishes a DMARC policy that rejects mail
 forged as `@gmail.com` sent through anyone else's relay (`p=quarantine`), so a
-Relay that tries it lands in spam or is refused. The owner's own address
+relay that tries it lands in spam or is refused. The owner's own address
 (`philiprmcdavid@gmail.com`) is therefore the address confirmations are sent
 **to**. It is already the value of `VITE_CONTACT_EMAIL` (set in Vercel and
 `.env.local`), which is what the Privacy and Terms pages show.
 
-Two honest options until a domain is bought, both free:
+Two honest options while `veldruneapp.com` waits for **Verified**, both free:
 
 1. **Resend's test sender**, `onboarding@resend.dev`. Keep it as the sender and
    mail reaches only the address on the Resend account — enough to prove the
@@ -103,9 +105,13 @@ Two honest options until a domain is bought, both free:
 2. **Supabase's built-in mail**, which is still on and still works: about two
    messages an hour, best-effort delivery, no domain needed. For one household
    with a handful of sign-ups that is genuinely enough, so it is the sane
-   default until there is a domain.
+   default until the domain is verified.
 
-Buying a domain is the step that makes auth email real (and is what Google app
-verification needs later); per the owner's rule, no paid service until the app
-earns. When a domain exists: verify it in Resend, then set the sender on it
-(`no-reply@mail.<domain>`) and switch to Resend's SMTP above.
+The project's mail domain is already chosen: `veldruneapp.com`, the domain
+behind the support sender (`admin@veldruneapp.com`). What is left is proving it
+in Resend — add its SPF and DKIM records at the DNS host and wait for
+**Verified** (section 1) — then set the sender on it
+(`no-reply@mail.veldruneapp.com`) and switch to Resend's SMTP above. That also
+gives Google app verification the owned domain it needs later, and verifying a
+domain costs nothing, so it does not touch the owner's rule of no paid service
+until the app earns.

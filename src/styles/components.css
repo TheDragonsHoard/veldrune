@@ -47,28 +47,28 @@
 .btn--primary {
     background: var(--color-primary);
     color: var(--color-on-primary);
-    border-color: var(--color-gold-muted);
+    border-color: var(--color-index-rule);
 }
 .btn--primary:hover:not(:disabled) {
     background: var(--color-primary-strong);
 }
 
 .btn--secondary {
-    background: var(--color-surface);
-    border-color: var(--color-border-strong);
-    color: var(--color-text);
+    background: var(--color-panel);
+    border-color: var(--color-accent);
+    color: var(--color-ink);
 }
 .btn--secondary:hover:not(:disabled) {
-    background: var(--color-surface-muted);
+    background: var(--color-well);
 }
 
 .btn--ghost {
     background: transparent;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 .btn--ghost:hover:not(:disabled) {
-    background: var(--color-surface-muted);
-    color: var(--color-text);
+    background: var(--color-well);
+    color: var(--color-ink);
 }
 
 /* Tinted rather than solid: in the dark schemes --color-danger is a light red
@@ -89,9 +89,9 @@
 .input {
     width: 100%;
     padding: 0.65rem var(--space-3);
-    background: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
+    background: var(--color-panel);
+    color: var(--color-ink);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
     transition:
             border-color var(--duration-fast) var(--ease-out),
@@ -100,8 +100,8 @@
 
 .input:focus {
     outline: none;
-    border-color: var(--color-gold);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-gold) 25%, transparent);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
 .input[aria-invalid="true"] {
@@ -111,7 +111,7 @@
 /* Chrome's grey placeholder is a fixed colour, so it dimmed to about 3:1 on the
    dark schemes' wells; every placeholder reads like a field hint instead */
 ::placeholder {
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     opacity: 1;
 }
 
@@ -136,7 +136,7 @@ input[type='radio'] {
 
 .field__hint {
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .field__error {
@@ -148,8 +148,8 @@ input[type='radio'] {
 
 .card {
     position: relative;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-lg);
     padding: var(--space-5);
 }
@@ -157,14 +157,14 @@ input[type='radio'] {
 /* Thin gold inner border, like a framed plate on the crest */
 .card--elevated {
     box-shadow: var(--shadow-md);
-    border-color: var(--color-border-strong);
+    border-color: var(--color-accent);
 }
 
 .card--elevated::before {
     content: "";
     position: absolute;
     inset: 5px;
-    border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent);
     border-radius: calc(var(--radius-lg) - 4px);
     pointer-events: none;
 }
@@ -211,7 +211,7 @@ input[type='radio'] {
     width: 2rem;
     height: 2rem;
     border-width: 3px;
-    color: var(--color-gold);
+    color: var(--color-accent);
 }
 
 @keyframes spin {
@@ -270,7 +270,7 @@ input[type='radio'] {
     border: none;
     font: inherit;
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;

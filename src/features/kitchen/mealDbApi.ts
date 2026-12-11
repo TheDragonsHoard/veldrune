@@ -9,7 +9,7 @@ import type { Cuisine, Diet } from './categories';
 import type { Course } from './courses';
 import type { RecipeDraft } from './kitchenApi';
 
-const API = 'https://www.themealdb.com/api/json/v1/1';
+export const MEALDB_API = 'https://www.themealdb.com/api/json/v1/1';
 
 export type LibrarySearchBy = 'name' | 'ingredient';
 
@@ -26,7 +26,7 @@ export interface LibraryMeal {
 type MealRecord = Record<string, string | null>;
 
 async function getJson(path: string): Promise<{ meals: MealRecord[] | null | string }> {
-    const res = await fetch(`${API}/${path}`);
+    const res = await fetch(`${MEALDB_API}/${path}`);
     if (!res.ok) throw new Error(`The recipe library returned an error (${res.status}). Try again shortly.`);
     return res.json();
 }

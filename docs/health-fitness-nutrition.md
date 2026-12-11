@@ -1,6 +1,11 @@
-# Fitness and nutrition on the Health page — plan for approval
+# Fitness and nutrition on the Health page — plan and build record
 
-Dec 8, 2026. Nothing here is built yet. This is the plan to approve before part 1.
+Dec 8, 2026, and built the same day. This began as the plan to approve before
+part 1 and is kept as the record: what the APIs and their terms actually allow,
+what was agreed, and how each part went green. All five parts shipped on Dec 8,
+2026, in migrations 123 to 127, and every part's own verification is printed
+where it was run. Where the build departed from the plan, the departure says so
+in place.
 
 ## What I read first
 
@@ -189,8 +194,8 @@ Note: the database never records *which* symptom was noticed — only that targe
 | Table | Notes |
 | --- | --- |
 | `health_goals` | `person_id`, `household_id`, `kind` (lose_weight/build_strength/improve_endurance/stay_active/custom), `title`, `target_value/unit`, `target_date`, `start_day`, `notes`, `status`. Select: owner, **or** Host **and** that person's `share_goals` is true |
-| `household_health_goals` | `household_id`, `title`, `kind`, `description`, `target`, `created_by`, `archived_at`. Members read, Host writes |
-| `health_goal_optins` | `(goal_id, person_id)` PK; own row only |
+| `household_goals` | `household_id`, `title`, `kind`, `description`, `target`, `created_by`, `archived_at`. Members read, Host writes (the plan's `household_health_goals`) |
+| `household_goal_members` | `(goal_id, person_id)` PK; own row only (the plan's `health_goal_optins`) |
 | `workout_routines` | `person_id`, `name`, `goal_id`, `experience`, `days_per_week`, `minutes`, `equipment[]`, `focus`, `source`, `archived_at` |
 | `workout_routine_items` | `routine_id`, `position`, **`exercise_id`, `exercise_slug`, `exercise_name`** (GymFit's permitted subset), `sets`, `reps`, `duration_seconds`, `rest_seconds`, `notes` |
 | `workout_sessions` | `person_id`, `routine_id`, `day`, `minutes`, `felt` 1–5, `notes` |
@@ -200,7 +205,7 @@ Helpers (security definer, `revoke from public, anon`, keep `authenticated`): `o
 
 **Part 5 — sharing, export, counts**
 
-- `household_health_totals(hid)` → `{ people_who_logged_meals, meals_logged, workouts_logged, goals_active, goal_optins }` — **integers only**, Host (`is_active_admin`) only.
+- `health_household_summary(hid)` → the Host's counts: people, people with goals, sessions this week, household goals — **integers only**, and it refuses a Manager. `household_health_totals()` was the plan's own name and was not built: one counts function per audience is enough, which Part 5 records under its deviations.
 - `admin_health_counts()` → the same shape across the platform, last 7 days, `is_platform_admin()` only.
 - `export_my_data()` wrapped again (the `_base` pattern used by `plant_weather_profile_phase54`) to add settings, goals, measurements, entries, customs, favourites, routines, sessions, sets.
 - `close_my_account()` wrapped to **delete** these rows. This matters: a person row survives a closed account (they become a Former member in other households), so `on delete cascade` will not run — the health data must be deleted explicitly, or a closed account leaves its food log behind.
@@ -323,29 +328,6 @@ Built Dec 8, 2026 (migration 124, applied). Shipped as written below, with four 
 
 **Part 3 verification.** tsc clean, lint 0, 854 tests in 63 files, production build clean, `npm run test:security` all rules hold, `npm run check:pages -- --only=Health,"Health food","Health workouts","Health goals"` clean at three widths in light and dark with no axe problems, `npm run check:smoke` 25 of 25 steps.
 
-### Part 3 — goals and workouts (original plan)
-
-| File | Why |
-| --- | --- |
-| `supabase/migrations/<ts>_health_fitness_phase80.sql` | goals, household goals, opt-ins, routines, routine items, sessions, sets, and the three ownership helpers |
-| `src/features/health/fitness/workoutMath.ts` + `workoutMath.test.ts` | volume, weekly grouping, streaks, progress deltas, unit conversion — pure |
-| `src/features/health/fitness/fitnessApi.ts` | `useGoals`, `useHouseholdGoals`, `useRoutines`, `useSessions`, suggestions, save routine, log session, measurements |
-| `src/features/health/fitness/GoalsSection.tsx` | own goals, progress, edit, complete |
-| `src/features/health/fitness/GoalDialog.tsx` | kind, target, date, notes; no rate |
-| `src/features/health/fitness/HouseholdGoalCard.tsx` | the household goal, Join/Leave, Host's create/edit |
-| `src/features/health/fitness/SharingToggle.tsx` | *Share my goals with the household*, with what the Host then sees spelled out |
-| `src/features/health/fitness/WorkoutsSection.tsx` | suggested routine, saved routines, sessions, progress chart |
-
-| `src/features/health/fitness/SuggestDialog.tsx` | goal, experience, equipment, minutes, days → reasons → Save or Start |
-| `src/features/health/fitness/RoutineCard.tsx` | a routine in place: items, sets × reps, rest, expand for form and heatmap |
-| `src/features/health/fitness/ExerciseDetail.tsx` | GymFit instructions, muscles and heatmap, loaded on open, with the unavailable state |
-| `src/features/health/fitness/SessionDialog.tsx` | log a workout: exercises, sets, reps, weight or duration, notes, felt |
-| `src/features/health/fitness/MeasurementsPanel.tsx` | weight, waist, and the trend line |
-| `src/features/health/fitness/ProgressChart.tsx` | sessions and volume per week |
-| `src/features/health/TrendsSection.tsx` | the range picker and the four charts |
-| `src/features/trends/charts.tsx` | one change: `StackedColumns` gains `format?: (v: number) => string`, defaulting to `formatCents`, so Health can show kcal and grams with the same rules. Trends is unchanged |
-| `tools/sample-data/supabaseStandIn.ts` | rows and answers for `health-workouts` |
-
 ### Part 4 — diet-aware suggestions (no migration) — **built Dec 8, 2026**
 
 | File | Why |
@@ -382,6 +364,8 @@ Built Dec 8, 2026 (migration 124, applied). Shipped as written below, with four 
 | `src/features/legal/WelcomePage.tsx` | the journal, goals and workouts named among the things that are yours alone |
 | `supabase/tests/security_rules.sql` | six new checks: no totals for a signed-in non-admin or for a Host, the download carries the build and only the person's rows, closing an account removes it, no signed-out call to totals, download or close. Also amended the older download check to the `health_data` shape |
 | `tools/sample-data/supabaseStandIn.ts` | an `admin_health_counts` answer, so the card is scanned and screenshotted |
+| `docs/admin-dashboard.md` | the counts-only card and its limits |
+| `CLAUDE.md` | the new feature folder, tables, functions and privacy rules, in the existing style |
 
 **Deviations, and why.**
 
@@ -391,8 +375,6 @@ Built Dec 8, 2026 (migration 124, applied). Shipped as written below, with four 
 - **A follow-up migration rather than an edit.** Never edit an applied migration: the key collision with `account_phase46` was fixed in `health_export_key_phase81b`.
 
 **Part 5 verification.** `npx supabase db push --remote --yes` applied 126 and 127 (types regenerated), **354 security checks hold**, tsc clean, lint 0, 879 tests in 65 files, production build clean, `check:pages -- --only=Admin overview,Health goals,Profile health,Privacy,Welcome` clean at three widths in light and dark with no axe problems, and the admin card and profile note reviewed in the screenshots.
-| `docs/admin-dashboard.md` | the counts-only card and its limits |
-| `CLAUDE.md` | the new feature folder, tables, functions and privacy rules, in the existing style |
 
 ---
 

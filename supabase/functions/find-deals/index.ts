@@ -76,6 +76,27 @@ const krogerKeys = () => {
     return id && secret ? { id, secret } : null;
 };
 
+/*
+  Kroger's prices are off unless the owner has written permission for them
+  (data_sources_terms_phase87b, Dec 11, 2026).
+
+  Kroger's Acceptable Use prohibits comparing products or prices among other
+  retailers, keeping copies of responses longer than the cache header permits,
+  and gathering response data into a database. Veldrune's Deals tab does all
+  three: it stores sale and regular prices in `deals` and `weekly_ad_items`, and
+  it shows "Where it's cheapest for you" across stores. So the price side is
+  off, and the store locator — which is what Kroger's `locations` endpoint is
+  for, and stores nothing — stays on.
+
+  Set KROGER_PRICE_TERMS=allowed only after Kroger has agreed in writing; the
+  register row records the same decision.
+*/
+const krogerPricesAllowed = () => Deno.env.get('KROGER_PRICE_TERMS') === 'allowed';
+
+/** Said wherever a Kroger price is asked for while the terms don't allow it. */
+const KROGER_TERMS =
+    "Kroger's terms don't allow Veldrune to keep its prices, so they are off. Its store list still works under Our stores.";
+
 let krogerToken: { value: string; expires: number } | null = null;
 
 async function getKrogerToken(): Promise<string> {
@@ -357,7 +378,8 @@ async function flyerItems(admin: SupabaseClient, householdId: string): Promise<F
 }
 
 async function checkHousehold(admin: SupabaseClient, householdId: string, watched: Watched[]) {
-    const branches = krogerKeys() ? await krogerBranches(admin, householdId) : [];
+    // No Kroger prices are fetched or kept without written permission for them
+    const branches = krogerKeys() && krogerPricesAllowed() ? await krogerBranches(admin, householdId) : [];
     const useKroger = branches.length > 0;
     const flyers = await flyerItems(admin, householdId);
     const sources = [...(useKroger ? ['kroger'] : []), 'open_prices', ...(flyers.length ? ['flipp'] : [])];
@@ -513,7 +535,7 @@ serve('find-deals', async (req) => {
     if (!userData?.user) return json({ error: 'Sign in first.' }, 401);
 
     if (body.action === 'status') {
-        return json({ kroger: !!krogerKeys() });
+        return json({ kroger: !!krogerKeys(), krogerPrices: krogerPricesAllowed() });
     }
 
     if (body.action === 'locations') {
@@ -541,6 +563,7 @@ serve('find-deals', async (req) => {
 
     if (body.action === 'check') {
         if (typeof body.householdId !== 'string' || !/^[0-9a-f-]{36}$/i.test(body.householdId)) return json({ error: 'Bad request' }, 400);
+        if (krogerKeys() && !krogerPricesAllowed()) return json({ error: KROGER_TERMS }, 403);
         // watched_items() refuses anyone who isn't a member, so this also checks the caller
         const { data: watched, error } = await asCaller.rpc('watched_items', { household_id_input: body.householdId });
         if (error) return json({ error: error.message }, 403);
@@ -561,6 +584,7 @@ serve('find-deals', async (req) => {
         const { error } = await asCaller.rpc('watched_items', { household_id_input: body.householdId });
         if (error) return json({ error: error.message }, 403);
         if (!krogerKeys()) return json({ error: 'Kroger deals are not set up yet.' }, 400);
+        if (!krogerPricesAllowed()) return json({ error: KROGER_TERMS }, 403);
         const [{ data: run }, { data: settings }] = await Promise.all([
             admin.from('deal_runs').select('ad_run_at, ad_location_id').eq('household_id', body.householdId).maybeSingle(),
             admin.from('deal_settings').select('kroger_location_id').eq('household_id', body.householdId).maybeSingle(),

@@ -2493,6 +2493,46 @@ begin
            not (select rolcanlogin from pg_roles where rolname = 'veldrune_analyst')
        and not has_function_privilege('anon', 'admin_analyst_export(text, integer)', 'execute');
 
+  -- ---------- The source register (data_sources_phase87, Dec 11, 2026) ----------
+  -- A source's terms are the platform's business, not a household's: the table is
+  -- closed to the app, only a platform admin reads it through its function, the
+  -- function names the secret a source needs and never a value, and a kept store
+  -- answer belongs to one provider (store_directory is keyed by source).
+  reset role;
+  insert into store_directory (area_key, source, lat, lon, places)
+  values ('zip:99999:r1', 'osm', 36.0, -86.0, '[]'::jsonb),
+         ('zip:99999:r1', 'test_provider', 36.0, -86.0, '[]'::jsonb);
+  insert into results (test, passed)
+    select 'A kept store answer belongs to one provider', count(*) = 2
+      from store_directory where area_key = 'zip:99999:r1';
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  begin
+    perform count(*) from data_sources;
+    insert into results (test, passed) values ('Nobody in the app reads the source register', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app reads the source register', true);
+  end;
+  insert into results (test, passed)
+    select 'A Host gets no source register from its function', count(*) = 0 from admin_data_sources();
+
+  -- Mia is this test's platform admin
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin reads the register, and it names no household',
+           (select count(*) from admin_data_sources()) > 0
+       and not exists (select 1 from admin_data_sources() d where to_jsonb(d) ? 'household_id');
+  insert into results (test, passed)
+    select 'The register names the secret a source needs, never its value',
+           exists (select 1 from admin_data_sources() r where r.requires_key and cardinality(r.secret_names) > 0)
+       and not exists (select 1 from admin_data_sources() r where r.requires_key and cardinality(r.secret_names) = 0);
+  reset role;
+  insert into results (test, passed)
+    select 'Nobody signed out reads the register or its function',
+           not has_table_privilege('anon', 'data_sources', 'select')
+       and not has_function_privilege('anon', 'admin_data_sources()', 'execute');
+
   -- ---------- The health build leaves with the account, and names nobody (phase 81) ----------
   set local role authenticated;
   -- Mia (000d) is the test's platform admin on purpose, so the negative check

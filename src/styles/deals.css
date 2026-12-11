@@ -14,7 +14,7 @@
     padding: var(--space-3) var(--space-4);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .flyer-picker__title {
@@ -67,7 +67,7 @@
     font-family: var(--font-body);
     font-size: var(--text-sm);
     font-weight: var(--weight-regular);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 /* The share off leads a deal's meta line */
@@ -216,7 +216,7 @@
     padding: var(--space-3);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .ad-card--open {
@@ -267,14 +267,14 @@
 
 .ad-card__meta {
     margin: 0;
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     font-size: var(--text-sm);
 }
 
 /* The three prices a card shows before anyone opens it */
 .ad-card__prices {
     display: grid;
-    gap: 2px;
+    gap: var(--space-hair);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -330,7 +330,7 @@
     padding: var(--space-3);
     border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .ad-item__art {
@@ -361,7 +361,7 @@
 .ad-item__brand {
     margin: 0;
     font-size: var(--text-meta);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .ad-item__price {

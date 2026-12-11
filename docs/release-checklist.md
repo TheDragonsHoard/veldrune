@@ -8,14 +8,16 @@ request; the three that need this PC are marked.
 | --- | --- | --- | --- |
 | 1 | Types | `npx tsc -b` | no errors |
 | 2 | Lint | `npm run lint` | zero problems |
-| 3 | Unit tests | `npm test` | every file passes (888 in 66 files on Dec 10, 2026) |
-| 4 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
-| 5 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI, and here since Dec 9, 2026 (Deno 2.9.9 installed with `npm install -g deno`): all 18 functions check clean |
-| 6 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white (106 pages, 211 requests a session on Dec 10, 2026) |
-| 7 | Smoke test | `npm run check:smoke` (add `-- --build`) | the main paths work and nothing logs an error (33 steps on Dec 10, 2026, including logging a food, then a meal planned for the day, and a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, and a household started from the New household page) |
-| 8 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (355 on Dec 10, 2026, the health build's included) |
-| 9 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers a real session (below) |
-| 10 | Migrations | `npx supabase migration list --remote` | local and remote agree (127 each on Dec 10, 2026, no drift) |
+| 3 | Unit tests | `npm test` | every file passes (964 in 72 files on Dec 11, 2026) |
+| 4 | Dependency audit | `npm audit --omit=dev --audit-level=high` | CI runs it on every push and pull request: no high or critical advisory in a runtime dependency (a build tool's own advisories never reach a browser, so they are out of scope) |
+| 5 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
+| 6 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI on Deno 2.9.6, and on this PC since Dec 9, 2026 (Deno 2.9.9, installed with `npm install -g deno`): all 19 functions check clean |
+| 7 | Pages and accessibility | `npm run check:pages` (add `-- --build` to scan the built app) | CI runs it on the built app on every push and pull request: every page shows at phone, tablet and desktop width, axe finds no WCAG 2.1 A/AA problem in light or dark, prints are black on white (111 pages on Dec 11, 2026; 213 requests a session on Dec 11, 2026) |
+| 8 | Security header | `node tools/csp-probe.mjs` (add `--live` against `npm run preview` to see the real origins) | the browser reports no `securitypolicyviolation` beyond the dev server's own inline preamble (Dec 11, 2026: one `script-src-elem · inline`, the same on every page), so a newly added outside origin (an image host, an API) shows up here before the report-only header is enforced |
+| 9 | Smoke test | `npm run check:smoke` (add `-- --build`) | CI runs it on every push and pull request: the main paths work and nothing logs an error (35 steps on Dec 10, 2026, including logging a food, then a meal planned for the day, and a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, and a household started from the New household page) |
+| 10 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (432 on Dec 11, 2026, the source register's included) |
+| 11 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers 200 for a real session, except `store-directory` for a place never looked up before: the map source bans this use, so only kept copies answer until the owner picks one that allows it (see `docs/data-sources.md`) |
+| 12 | Migrations | `npx supabase migration list --remote`, and `npx supabase db push --remote --dry-run --yes` before applying a new one **(this PC, linked project)** | local and remote agree (143 each on Dec 11, 2026); the dry run names only the migration about to be applied, and that migration's own check queries are run once it is |
 
 If a migration changed the schema, regenerate the types before step 1:
 
@@ -62,6 +64,26 @@ true`, flyers on, 10 USDA matches, 25 foods, 20 exercises. A fresh place,
 false` for both: 200 in 1.3 s and 200 in 1.0 s. No function was redeployed
 between the two runs, so this is the same code answering.
 
+### Results, Dec 11, 2026 (household 487d7871, app at localhost:5173)
+
+`store-directory` was redeployed twice (the provider seam, then the source block).
+A place never looked up before, `--near=83702`, answered `cached: false` in 2.0 s
+and wrote its row with `source: 'osm'` and `origin_source: 'zippopotam'`, so the
+seam and the geocoder's credit work on a live look.
+
+Then Overpass refused. `--near=10001` answered **503** in 2.7 s —
+`overpass-api.de: answered an error instead of shops; overpass.openstreetmap.fr:
+answered 403` — and wrote a six-hour block in `store_source_blocks`;
+`--near=10002` answered **503** in 0.65 s without calling anyone. That is the
+expected answer until the owner chooses a source that allows this use (see
+`docs/data-sources.md`): `overpass-api.de` says *Your queries are permanently
+banned*, and the French instance *only available to white-listed usages*. The
+other functions still answer 200, and a place looked up before the ban still
+answers 200 from its kept copy, marked `stale`. Kroger's own branch list, which
+Our stores shows while the map is blocked, answered 200 with 15 branches
+(`-- --only="find-deals (locations)"`, ZIP 37203, 1.0 s); it reads Kroger's
+locations endpoint and stores nothing.
+
 ### What the probe does not call, and why
 
 | Function | Why not |
@@ -86,5 +108,6 @@ CLAUDE.md for the rules.
 Run `npm run probe` and, if it names a service (an `error`/`detail` pair), check
 that service from this PC and from the function — they can disagree, as Nominatim
 does. The store list's fallbacks are documented in CLAUDE.md (Zippopotam first,
-Overpass retried, the French instance as the keyless second source, and a kept
-answer marked `stale` when both are busy).
+each Overpass instance asked once, a refusal rested for six hours
+(`store_source_blocks`), and a kept answer marked `stale` when the map is busy or
+resting).

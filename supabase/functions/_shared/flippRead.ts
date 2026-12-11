@@ -6,8 +6,7 @@
  * US ZIPs (37203, 90210) and a Canadian postal code, so every reader here is
  * defensive about what it is handed. Kept free of fetch and the database so it
  * can be tested; the calls belong in supabase/functions/flipp-flyers, the way
- * find-deals talks to Kroger. The app reads the same rules through
- * src/features/shopping/deals/flippRead.ts.
+ * find-deals talks to Kroger.
  *
  * What a flyer answer looks like (the parts used here):
  *   { flyers: [{ id, merchant, categories: ['All Flyers','Groceries'], … }], coupons: […] }

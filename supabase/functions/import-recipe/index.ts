@@ -64,7 +64,9 @@ async function readLimited(res: Response): Promise<string> {
         chunks.push(piece);
         total += piece.byteLength;
     }
-    await reader.cancel().catch(() => {});
+    await reader.cancel().catch(() => {
+        // Only freeing the connection; the answer is already decided
+    });
 
     const merged = new Uint8Array(total);
     let offset = 0;
@@ -109,7 +111,9 @@ async function fetchPage(start: URL): Promise<{ url: URL; html: string }> {
 
         if (res.status >= 300 && res.status < 400) {
             const location = res.headers.get('location');
-            await res.body?.cancel().catch(() => {});
+            await res.body?.cancel().catch(() => {
+                // Only freeing the connection; the answer is already decided
+            });
             if (!location) throw new PageError("That page redirected without a destination.");
 
             const next = parseTarget(new URL(location, current).toString());
@@ -119,7 +123,9 @@ async function fetchPage(start: URL): Promise<{ url: URL; html: string }> {
         }
 
         if (!res.ok) {
-            await res.body?.cancel().catch(() => {});
+            await res.body?.cancel().catch(() => {
+                // Only freeing the connection; the answer is already decided
+            });
 
             if (res.status === 401 || res.status === 403 || res.status === 429) {
                 throw new PageError(
@@ -131,7 +137,9 @@ async function fetchPage(start: URL): Promise<{ url: URL; html: string }> {
 
         const type = res.headers.get('content-type') ?? '';
         if (!type.includes('text/html') && !type.includes('application/xhtml')) {
-            await res.body?.cancel().catch(() => {});
+            await res.body?.cancel().catch(() => {
+                // Only freeing the connection; the answer is already decided
+            });
             throw new PageError("That link isn't a web page.");
         }
 
@@ -283,7 +291,9 @@ async function fetchImage(raw: string): Promise<string | null> {
 
             if (res.status >= 300 && res.status < 400) {
                 const location = res.headers.get('location');
-                await res.body?.cancel().catch(() => {});
+                await res.body?.cancel().catch(() => {
+                    // Only freeing the connection; the answer is already decided
+                });
                 const next: URL | null = location ? parseTarget(new URL(location, current).toString()) : null;
                 if (!next) return null;
                 current = next;
@@ -293,7 +303,9 @@ async function fetchImage(raw: string): Promise<string | null> {
             const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
             const declared = Number(res.headers.get('content-length') ?? 0);
             if (!res.ok || !IMAGE_TYPES.includes(type) || declared > IMAGE_MAX_BYTES) {
-                await res.body?.cancel().catch(() => {});
+                await res.body?.cancel().catch(() => {
+                    // Only freeing the connection; the answer is already decided
+                });
                 return null;
             }
 

@@ -6,6 +6,8 @@ import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarU
 import { useEvents } from '../calendar/useEvents';
 import { doseState, doseSummaryText, formatMoment, tallyDoses } from '../meds/medMath';
 import { useMedDay } from '../meds/medsApi';
+import { MEAL_LABELS, MEALS, plannedFor, weekDays, weekStart } from '../meals/mealMath';
+import { useMeals } from '../meals/mealsApi';
 import { useAccess } from '../members/useAccess';
 import { useForecast, usePersonalWeatherSpot } from '../weather/weatherApi';
 import { WeatherIcon } from '../weather/WeatherIcon';
@@ -85,6 +87,8 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
                 )}
             </section>
 
+            <TodayMeals householdId={householdId} today={today} />
+
             <TodayMedicines householdId={householdId} myPersonId={myPersonId} />
 
             {nextAppointment && (
@@ -107,6 +111,49 @@ export function TodayCard({ householdId, children }: { householdId: string; chil
             )}
 
             {children}
+        </section>
+    );
+}
+
+/**
+ * What the household planned to eat today, in the order of the day (Kitchen >
+ * Suggested meals). Reads the same week as the Kitchen tab's meals section, so
+ * the two share one cached copy; nothing planned means no block at all.
+ */
+function TodayMeals({ householdId, today }: { householdId: string; today: string }) {
+    const week = weekDays(weekStart(today));
+    const { meals, loading } = useMeals(householdId, week[0], week[6]);
+    const planned = MEALS.flatMap((meal) => plannedFor(meals, today, meal).map((item) => ({ meal, item })));
+
+    if (loading || planned.length === 0) return null;
+
+    return (
+        <section className="dash-block" aria-labelledby="today-meals">
+            <div className="dash-head">
+                <h3 id="today-meals" className="dash-head__title">
+                    Meals today
+                </h3>
+                <Link to={`/h/${householdId}/kitchen?tab=meals`} className="link dash-head__more">
+                    Plan the week
+                </Link>
+            </div>
+            <RowList>
+                {planned.map(({ meal, item }) => (
+                    <Row
+                        key={item.id}
+                        title={
+                            item.recipe_id ? (
+                                <Link to={`/h/${householdId}/kitchen/${item.recipe_id}`} className="link">
+                                    {item.title}
+                                </Link>
+                            ) : (
+                                item.title
+                            )
+                        }
+                        figure={<span>{MEAL_LABELS[meal]}</span>}
+                    />
+                ))}
+            </RowList>
         </section>
     );
 }

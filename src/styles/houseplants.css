@@ -12,12 +12,12 @@
     gap: var(--space-2);
     align-items: baseline;
     padding-inline-start: calc(var(--depth, 0) * var(--space-2));
-    border-inline-start: 1px solid var(--color-border);
+    border-inline-start: 1px solid var(--color-rule);
 }
 
 .taxon-ladder__row dt {
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     padding-inline-start: var(--space-2);
 }
 
@@ -25,7 +25,7 @@
 
 .taxon-ladder__row:last-child dd { font-weight: var(--weight-semibold); }
 
-.taxon-ladder__author { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.taxon-ladder__author { margin: 0; font-size: var(--text-sm); color: var(--color-ink-3); }
 
 .taxon-ladder__links {
     margin: 0;
@@ -49,9 +49,9 @@
     gap: var(--space-3);
     align-items: center;
     padding: var(--space-2);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
+    background: var(--color-panel);
 }
 
 .taxon-result__photo {
@@ -59,7 +59,7 @@
     height: 3rem;
     border-radius: var(--radius-sm);
     object-fit: cover;
-    background: var(--color-surface-muted);
+    background: var(--color-well);
 }
 
 .taxon-result__photo--empty { display: block; }
@@ -68,7 +68,7 @@
 
 .taxon-result__name { overflow-wrap: anywhere; }
 
-.taxon-result__meta { font-size: var(--text-xs); color: var(--color-text-muted); }
+.taxon-result__meta { font-size: var(--text-xs); color: var(--color-ink-3); }
 
 .taxon-result__action { justify-self: end; }
 
@@ -99,15 +99,15 @@
     align-items: start;
     height: 100%;
     padding: var(--space-3);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-md);
-    background: var(--color-surface);
-    color: var(--color-text);
+    background: var(--color-panel);
+    color: var(--color-ink);
     text-decoration: none;
     transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
 }
 
-.plant-card:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-sm); }
+.plant-card:hover { border-color: var(--color-accent); box-shadow: var(--shadow-sm); }
 
 .plant-card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
@@ -116,7 +116,7 @@
     height: 4.5rem;
     border-radius: var(--radius-sm);
     object-fit: cover;
-    background: var(--color-surface-muted);
+    background: var(--color-well);
 }
 
 .plant-card__photo--empty { display: block; }
@@ -127,7 +127,7 @@
 
 .plant-card__botanical { font-size: var(--text-sm); overflow-wrap: anywhere; }
 
-.plant-card__meta { font-size: var(--text-xs); color: var(--color-text-muted); }
+.plant-card__meta { font-size: var(--text-xs); color: var(--color-ink-3); }
 
 /* ---------- Care due and routines ---------- */
 
@@ -140,7 +140,7 @@
     justify-content: space-between;
     gap: var(--space-2);
     padding: var(--space-2) 0;
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .care-item:last-child { border-bottom: 0; }
@@ -150,7 +150,7 @@
 .care-item__meta {
     display: block;
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 .care-item__meta:empty { display: none; }
@@ -177,7 +177,7 @@
     display: grid;
     gap: var(--space-hair);
     padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-rule);
 }
 
 .guide-item:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -205,13 +205,13 @@
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: var(--radius-md);
-    background: var(--color-surface-muted);
+    background: var(--color-well);
 }
 
 .plant-head__photo figcaption,
 .plant-picked__photo figcaption {
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
     overflow-wrap: anywhere;
 }
 
@@ -222,7 +222,7 @@
     gap: var(--space-2) var(--space-5);
 }
 
-.plant-facts dt { font-size: var(--text-xs); color: var(--color-text-muted); }
+.plant-facts dt { font-size: var(--text-xs); color: var(--color-ink-3); }
 
 .plant-facts dd { margin: 0; }
 
@@ -267,7 +267,7 @@
     height: 7rem;
     object-fit: cover;
     border-radius: var(--radius-md);
-    background: var(--color-surface-muted);
+    background: var(--color-well);
 }
 
 .plant-picked__name { margin: 0; font-size: var(--text-lg); overflow-wrap: anywhere; }
@@ -311,8 +311,8 @@
     display: grid;
     gap: var(--space-hair);
     padding: var(--space-2) var(--space-3);
-    border-left: 3px solid var(--color-border-strong);
-    background: var(--color-surface-muted);
+    border-left: 3px solid var(--color-accent);
+    background: var(--color-well);
     border-radius: var(--radius-sm);
     font-size: var(--text-sm);
     overflow-wrap: anywhere;
@@ -334,7 +334,7 @@
 .plant-weather__plants,
 .plant-weather__place {
     font-size: var(--text-xs);
-    color: var(--color-text-muted);
+    color: var(--color-ink-3);
 }
 
 @media (max-width: 960px) {
@@ -354,7 +354,7 @@
     width: 100%;
     aspect-ratio: 1;
     border-radius: var(--radius-md);
-    background: var(--color-surface-muted);
+    background: var(--color-well);
 }
 
 .plant-photo-edit {

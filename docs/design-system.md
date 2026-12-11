@@ -1,6 +1,6 @@
 # Veldrune design system — The Estate Ledger
 
-Dec 6, 2026. This is the reference for every visual decision in the app. If a
+Dec 6, 2026, updated Dec 11, 2026. This is the reference for every visual decision in the app. If a
 page needs something this document does not cover, add it here first and build
 it as a shared thing in `src/styles/` — not in a page's own stylesheet.
 
@@ -25,9 +25,10 @@ a token already names.
 
 ## Colour roles
 
-Use these names in new work. The older ones (`--color-surface`,
-`--color-text-muted`, `--color-gold-text`) still work and are being retired
-page by page.
+These are the only names. The older ones (`--color-surface`, `--color-text-muted`,
+`--color-gold-text`, and the parchment, forest and gold palette names) were
+removed on Dec 11, 2026: every stylesheet and inline style uses the roles
+below, and `theme.ts` defines no alias for them.
 
 | Token | Job |
 | --- | --- |
@@ -38,6 +39,7 @@ page by page.
 | `--color-rule` | The hairline between rows and sections |
 | `--color-rule-strong` | A section's top rule, a table's heading rule |
 | `--color-index` | The accent when it means something: markers, labels, figures |
+| `--color-index-rule` | A hairline in the accent: the recipe folio's gold frame |
 | `--color-ink` | Primary text |
 | `--color-ink-2` | Secondary text (the page's purpose line) |
 | `--color-ink-3` | Metadata: times, counts, units |
@@ -54,7 +56,10 @@ that test in the same commit.**
 
 ## Type
 
-Two self-hosted faces, with fixed roles:
+Two self-hosted faces, both under the SIL Open Font License 1.1 (which allows
+commercial use and needs the licence to travel with the files — `public/fonts/`
+holds `cinzel-OFL.txt` and `lora-OFL.txt` beside the woff2 files), with fixed
+roles:
 
 - **Cinzel** (engraved caps): the page's one title (`h1`), small labels
   (`.eyebrow`, `.stat__label`, table headings) — nothing else.
@@ -162,7 +167,7 @@ Everywhere:
   carry one, because `.btn` alone has no padding or height (a bare
   `class="btn"` renders as a squashed pill — the welcome page had two).
 - **Fields**: 40px tall (44px on touch, 16px text so iPhones do not zoom),
-  1px rule, focus ring 3px in `--color-index` at 25%.
+  1px rule, focus ring 3px of `--color-accent` at 25%.
 - **Badges**: pill, tint, 13px — `--text-badge` is for count badges only.
 - **Alerts**: 3px left rule plus a tint, not a rounded card.
 - **Empty states**: a rule, one sentence saying what would appear, one action.
@@ -174,6 +179,11 @@ Everywhere:
   the recipe book's own outlined toggle.
 - **Icons**: from `components/icons` (Phosphor, through react-icons), sized by `.app-icon`, always
   labelled on the button around them.
+- **Overlays and messages**: Radix dialog and popover styled in `dialogs.css`;
+  every question through `useConfirm()`, never `window.confirm`; a long
+  dialog's top Close through `DialogCloseButton` (its `dialog--with-close`
+  leaves the room); `NoticeBar` for a page's standing message; `Spinner` and
+  `Stack` for a wait and a simple vertical rhythm.
 
 ## Motion
 
@@ -192,7 +202,8 @@ Not negotiable, and already enforced:
 - One `h1` per page, owned by the page (never by the shell).
 - Rows are muted when done, never faded.
 - Status is never colour alone: pair it with words.
-- Focus is visible: `:focus-visible` at 3px in `--color-focus`.
+- Focus is visible: a 2px outline in `--color-focus` on every
+  `:focus-visible`, and a 3px ring of `--color-accent` at 25% on a field.
 - Touch targets at least `--tap-min`.
 
 ## Status
@@ -202,7 +213,7 @@ Not negotiable, and already enforced:
 - [x] Stage 3 — tokens, roles, type roles, `Page` / `Row` / `Ledger` / `Stat`,
       this document.
 - [x] Stage 4 — the Overview as the reference page.
-- [ ] Stage 5 — **in progress.** Done: the shell (household name as chrome, the
+- [x] Stage 5 — done. The shell (household name as chrome, the
       page owning its `h1`, the phone bottom bar and More panel), the Overview's
       setup guide as a ruled block, **all of Shopping** (list, lists, deals,
       weekly ad, spending, rewards) on `Page`, `StatStrip` and ruled `Row`s, and
@@ -251,8 +262,13 @@ Not negotiable, and already enforced:
       Privacy, Terms and Contact at the read measure inside their article, and
       the Welcome page's hero on `Page` with its features and questions as ruled
       lists rather than a card each.
-- [ ] Stage 6 — QA at 390 / 768 / 1280 in light and dark, plus print. Passed
-      so far: **Budget and Trends** (axe clean in high contrast in both modes;
+- [x] Stage 6 — QA at 390 / 768 / 1280 in light and dark, plus print. This pass
+      is now a standing check rather than a one-off: `npm run check:pages` scans
+      every page at the three widths for axe, one `h1` and sideways scroll, at
+      desktop and phone in light and dark (high contrast is proved by
+      `theme.test.ts`, which axe cannot emulate), and prints the emergency card
+      and the visit summary to fail the run if they are not black on white.
+      Passed: **Budget and Trends** (axe clean in high contrast in both modes;
       a printed sheet drops the tab bar, the month's arrows, the chart's table
       toggle and its pointing hint, with room kept for the top axis label), and
       **Chores, Pets and Health** (axe clean at all three contrast levels,
@@ -266,7 +282,7 @@ Not negotiable, and already enforced:
       the print block now sets a fixed paper palette (see Printing), and one
       `h1` a page is now checked rather than assumed. Passed: all eleven
       groups.
-- [ ] Stage 7 — **in progress.** A read-through of the eleven restyled groups
+- [x] Stage 7 — done: a read-through of the eleven restyled groups
       (every page at 1280, plus an in-page audit: table headings against their
       columns, cards sharing a grid row, and any block reaching past the page's
       content box) turned up two real alignment faults. A recipe card's fit

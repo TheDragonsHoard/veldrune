@@ -3,7 +3,7 @@
   with a real signed-in session — and fails on anything the app couldn't read:
 
     npm run probe                      # every read-only function
-    npm run probe -- --near=37172      # the store lookup for one place
+    npm run probe -- --near=37172      # the store lookups for one place
     npm run probe -- --only=store-directory,location-lookup
     npm run probe -- --suggest         # also asks GymFit for a composed week
 
@@ -45,8 +45,14 @@ const PROBES = [
     {
         name: 'store-directory',
         body: (householdId) => (near ? { householdId, near } : { householdId }),
-        check: (b) => (Array.isArray(b.places) ? null : 'no places in the answer'),
-        note: (b) => (b.cached ? 'answer kept from the 30-day cache' : 'fresh look'),
+        check: (b) =>
+            !Array.isArray(b.places)
+                ? 'no places in the answer'
+                : !Array.isArray(b.credits) || b.credits.length === 0
+                  ? 'no source credit in the answer'
+                  : null,
+        note: (b) =>
+            `${b.cached ? 'answer kept from the 30-day cache' : 'fresh look'} · ${b.credits.map((c) => c.text).join(', ')}`,
     },
     {
         name: 'location-lookup',
@@ -58,7 +64,22 @@ const PROBES = [
         name: 'find-deals',
         body: () => ({ action: 'status' }),
         check: (b) => (typeof b.kroger === 'boolean' ? null : 'no Kroger status in the answer'),
-        note: (b) => (b.kroger ? 'Kroger keys are set' : 'Kroger keys are missing'),
+        // Prices are off unless Kroger has agreed in writing (source_decisions_phase87f)
+        note: (b) =>
+            !b.kroger
+                ? 'Kroger keys are missing'
+                : b.krogerPrices === false
+                  ? 'Kroger keys are set, prices off (its terms)'
+                  : 'Kroger keys are set, prices on',
+    },
+    {
+        // Kroger's own branch list, which Our stores shows even when the map is
+        // resting. It reads Kroger's locations endpoint and stores nothing.
+        name: 'find-deals (locations)',
+        fn: 'find-deals',
+        body: () => ({ action: 'locations', zip: /^\d{5}$/.test(near) ? near : '37203' }),
+        check: (b) => (Array.isArray(b.stores) ? null : 'no stores in the answer'),
+        note: (b) => `${b.stores.length} Kroger branch${b.stores.length === 1 ? '' : 'es'}`,
     },
     {
         name: 'flipp-flyers',
@@ -128,7 +149,9 @@ try {
 
     await page.goto(`${APP_BASE}/app`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     // The app forwards a signed-in person to their household
-    await page.waitForURL(/\/h\/[0-9a-f-]{36}/i, { timeout: 60_000 }).catch(() => {});
+    await page.waitForURL(/\/h\/[0-9a-f-]{36}/i, { timeout: 60_000 }).catch(() => {
+        // Not forwarded: findHouseholdId below says the profile isn't signed in
+    });
     const householdId = await findHouseholdId(context, page);
     if (!householdId) {
         stop(
@@ -230,7 +253,9 @@ try {
 } catch (err) {
     if (process.exitCode !== 1) stop(err instanceof Error ? err.message : String(err));
 } finally {
-    await context.close().catch(() => {});
+    await context.close().catch(() => {
+        // The browser already closed; the run's result is decided above
+    });
 }
 
 if (failed > 0) {

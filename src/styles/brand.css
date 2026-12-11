@@ -19,7 +19,7 @@
     object-position: 50% 40%;
     border-radius: 50%;
     background: none;
-    border: 1px solid var(--color-gold);
+    border: 1px solid var(--color-accent);
     box-shadow: var(--shadow-sm);
 }
 

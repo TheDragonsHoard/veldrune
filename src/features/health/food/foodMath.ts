@@ -29,9 +29,6 @@ export const MEAL_LABELS: Record<MealKey, string> = {
     other: 'Other',
 };
 
-/** The meals a day always offers a way to add to. */
-export const MAIN_MEALS: MealKey[] = ['breakfast', 'lunch', 'dinner', 'snack'];
-
 /**
  * FDA Daily Values for adults and children 4 and over (the 2,000-calorie
  * reference on a food label). Total sugars have none; only added sugars do.

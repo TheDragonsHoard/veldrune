@@ -122,9 +122,16 @@ async function callFindDeals<T>(body: Record<string, unknown>): Promise<T> {
     return data as T;
 }
 
-/** Whether Kroger's free API has been set up (its keys are in the function's secrets). */
+/**
+ * Whether Kroger's free API has been set up (its keys are in the function's
+ * secrets), and whether its prices may be kept: its terms don't allow that
+ * until Kroger agrees in writing (source_decisions_phase87f).
+ */
 export function useDealSources() {
-    const load = useCallback(() => callFindDeals<{ kroger: boolean }>({ action: 'status' }), []);
+    const load = useCallback(
+        () => callFindDeals<{ kroger: boolean; krogerPrices?: boolean }>({ action: 'status' }),
+        [],
+    );
     return useAsyncData(['deal-sources'], load, undefined, { staleTime: 60 * 60_000 });
 }
 

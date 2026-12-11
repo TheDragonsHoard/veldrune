@@ -28,6 +28,8 @@ export interface DirectoryPlace {
     km: number;
     /** The map's opening hours ("Mo-Su 07:00-22:00"), when it lists them. */
     hours: string | null;
+    /** Which provider answered (storeProviders.ts), so the app can credit it. */
+    source: string;
 }
 
 /** Where a search starts. */
@@ -36,6 +38,12 @@ export interface DirectoryOrigin {
     zip: string | null;
     lat: number;
     lon: number;
+    /**
+     * The geocoder that produced the point (zippopotam, nominatim, photon), so
+     * its credit can be returned with the answer. Null or absent: not recorded,
+     * which a row kept before the column existed will be.
+     */
+    source?: string | null;
 }
 
 /** The kinds of shop a household buys food and household goods at. */
@@ -148,6 +156,8 @@ export function placesFromOverpass(answer: unknown, origin: { lat: number; lon: 
             lon,
             km: Math.round(distanceKm(origin.lat, origin.lon, lat, lon) * 100) / 100,
             hours: clean(tags.opening_hours, 160),
+            // This parser reads Overpass, so its places are OpenStreetMap's
+            source: 'osm',
         });
     }
 

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
-import { Alert, Button, DialogCloseButton, Spinner } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, Input, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -203,9 +203,9 @@ function RestockForm({ householdId, suggestions, onCancel, onDone }: RestockForm
                                     <div className="restock-row__fields">
                                         <label className="restock-field" htmlFor={id('amount')}>
                                             <span className="sr-only">Amount of {s.item_name}</span>
-                                            <input
+                                            <Input
                                                 id={id('amount')}
-                                                className="input input--compact"
+                                                className="input--compact"
                                                 inputMode="decimal"
                                                 value={c.amount}
                                                 placeholder="1"
@@ -218,9 +218,9 @@ function RestockForm({ householdId, suggestions, onCancel, onDone }: RestockForm
                                             <>
                                                 <label className="restock-field" htmlFor={id('unit')}>
                                                     <span className="sr-only">Unit for {s.item_name}</span>
-                                                    <input
+                                                    <Input
                                                         id={id('unit')}
-                                                        className="input input--compact"
+                                                        className="input--compact"
                                                         maxLength={20}
                                                         value={c.unit}
                                                         onChange={(e) => change(index, { unit: e.target.value })}

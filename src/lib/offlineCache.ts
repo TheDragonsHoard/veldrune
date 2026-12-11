@@ -180,7 +180,9 @@ export function startSavingCache(userId: string): () => void {
                     if (!database) return;
                     database.transaction(STORE, 'readwrite').objectStore(STORE).delete(hash);
                 })
-                .catch(() => {});
+                .catch(() => {
+                    // Storage unavailable: there is no saved copy to forget
+                });
             return;
         }
         if (event.type !== 'updated') return;

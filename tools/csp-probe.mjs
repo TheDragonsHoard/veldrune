@@ -157,6 +157,50 @@ for (const [name, path] of pages) {
     record(name, await page.evaluate(() => window.__csp ?? []));
 }
 
+// The recipe's photograph is a signed Supabase Storage link, which is the one
+// image host this policy was changed for; the book is followed to whichever
+// recipe is first, so the run always sees it.
+if (live && household) {
+    await page.goto(`${BASE}${base}/kitchen?tab=book`, { waitUntil: 'networkidle' });
+    // A recipe's own address is /kitchen/<id>; "find" and "now" are sections.
+    const href = await page
+        .evaluate((prefix) => {
+            const links = [...document.querySelectorAll('a[href]')].filter(
+                (a) =>
+                    a.getAttribute('href')?.startsWith(`${prefix}/kitchen/`) &&
+                    !/\/kitchen\/(find|now)(\?|$)/.test(a.getAttribute('href')),
+            );
+            // A card showing a photo is the one worth opening: that photo is the
+            // Storage image this policy was changed for.
+            const withPhoto = links.find((a) => a.querySelector('img'));
+            return (withPhoto ?? links[0])?.getAttribute('href') ?? null;
+        }, base)
+        .catch(() => null);
+    if (href) {
+        await page.goto(`${BASE}${href}`, { waitUntil: 'networkidle' });
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await sleep(1500);
+        record('recipe', await page.evaluate(() => window.__csp ?? []));
+        const shown = await page
+            .locator('img')
+            .evaluateAll((images) =>
+                images
+                    .filter((image) => image.naturalWidth > 0)
+                    .map((image) => `${image.naturalWidth}px ${image.currentSrc.slice(0, 60)}`),
+            );
+        console.log(`\nRecipe page images that rendered: ${shown.length}`);
+        for (const line of shown.slice(0, 6)) console.log(`  ${line}`);
+        const photo = shown.find((line) => !line.includes('veldrune-logo'));
+        console.log(
+            photo
+                ? `Recipe photo rendered: ${photo}`
+                : 'That recipe has no photo, so this step did not exercise the Storage host.',
+        );
+    } else {
+        console.log('\nThe recipe book showed no recipe link to follow.');
+    }
+}
+
 if (live) {
     await page.goto(`${BASE}/privacy`, { waitUntil: 'networkidle' });
     await sleep(600);

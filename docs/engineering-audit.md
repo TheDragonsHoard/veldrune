@@ -199,7 +199,10 @@ The proxy's page checks cover the signed-in pages, and `npm run probe` covers
 the functions' calls, which is the path `connect-src` governs. Still unproven:
 message attachments, plant photos and flyer uploads load from the same Storage
 host, but the household this was checked against holds none of the three, so
-those paths were never seen on screen. There is also still no report collector:
+those paths were never seen on screen. The storage host itself is proven: a
+signed-in run against production on Dec 11, 2026 (11 pages, then a recipe's own
+page) reported no violations, and the recipe photo rendered at 1600 px from it.
+There is also still no report collector:
 a violation now fails closed rather than being counted.
 
 ### Medium

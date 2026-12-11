@@ -66,14 +66,16 @@ in `storeProviders.ts` is changed (see below).
    cached answer carries the credits too, so nothing needs deploying.
 3. Check the User-Agent in `storeProviders.ts` still reads
    `Veldrune/1.0 (household app; store picker)`; both letters quote it.
-4. **For the FOSSGIS letter only: set the contact address first.** Their terms
-   require the operator's email to be easy to find on the app's website, and on
-   Dec 11, 2026 the live `/contact` page showed none — it prints its "you can
-   download or delete everything yourself on the Account page" line, which is
-   what `contact.tsx` falls back to when `VITE_CONTACT_EMAIL` is unset. Set it
-   in the Vercel project (it is already in `.env.local`, so the local build
-   looks right), redeploy, and confirm the rendered page carries a `mailto:`
-   link before sending.
+4. **For the FOSSGIS letter only: the contact address must be live.** Their
+   terms require the operator's email to be easy to find on the app's website.
+   On Dec 11, 2026 it was not: the deployed `/contact` page printed
+   `contact.tsx`'s fallback line about the Account page, because
+   `VITE_CONTACT_EMAIL` had not reached the production build. It is set in
+   Vercel now, and the 17:44 deployment shows it — the page reads
+   "Questions or requests: write to ..." with a `mailto:` link. Vite inlines
+   the value at build time, so look at the live page once more before sending:
+   a deploy without the variable brings the old fallback line back without any
+   error.
 5. A reply from FOSSGIS arrives by email; OSM-FR answers in the GitHub thread,
    which notifies the account rather than a mailbox, so watch both.
 

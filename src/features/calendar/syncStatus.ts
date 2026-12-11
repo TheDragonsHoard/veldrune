@@ -18,6 +18,8 @@ const DAY_MS = 86_400_000;
 export interface SyncAge {
     /** The last successful sync in words: "Last synced Dec 8, 3:45 PM." */
     text: string;
+    /** The same age short enough for a list: "today", "yesterday", "9 days ago", "never". */
+    ago: string;
     /** Whole days since it, or null when it has never synced. */
     days: number | null;
     /** True once it is old enough that Google has signed the connection out. */
@@ -26,16 +28,17 @@ export interface SyncAge {
 
 export function syncAge(lastSyncedAt: string | null, now: Date = new Date()): SyncAge {
     if (!lastSyncedAt) {
-        return { text: 'It has not synced yet.', days: null, stale: false };
+        return { text: 'It has not synced yet.', ago: 'never', days: null, stale: false };
     }
     const at = new Date(lastSyncedAt);
     if (Number.isNaN(at.getTime())) {
-        return { text: 'It has not synced yet.', days: null, stale: false };
+        return { text: 'It has not synced yet.', ago: 'never', days: null, stale: false };
     }
     // A device clock running behind would otherwise report a negative age.
     const days = Math.max(0, Math.floor((now.getTime() - at.getTime()) / DAY_MS));
     return {
         text: `Last synced ${formatMomentDateTime(lastSyncedAt)}.`,
+        ago: days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`,
         days,
         stale: days >= RECONNECT_AFTER_DAYS,
     };

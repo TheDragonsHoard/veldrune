@@ -1371,7 +1371,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             member_name: 'Philip',
             google_email: 'philip@gmail.com',
             connected_at: iso(-30),
-            last_synced_at: iso(0, 1),
+            last_synced_at: OLD_SYNC ? iso(-9, 12) : iso(0, 1),
             last_error: 'Google answered 401 while refreshing the token.',
             last_error_at: iso(0, 2),
             last_error_function: 'google-calendar-pull',

@@ -154,6 +154,8 @@ const ALL_PAGES = [
     ['Admin prices over a year', '/admin/prices?weeks=52&pdays=365&ustore=Kroger', '.admin-chart'],
     ['Admin sources', '/admin/sources', '.admin-facts'],
     ['Admin integrations', '/admin/integrations', '.admin-card'],
+    // A household past the seven-day Testing expiry: the card says sync stopped
+    ['Admin calendar stopped', '/admin/integrations?oldsync=1', '.admin-sync-stopped'],
     ['Admin audit', '/admin/audit', '.admin-card'],
     ['Welcome', '/welcome', '.welcome'],
     ['Sign in', '/sign-in?signedout=1', '#email'],

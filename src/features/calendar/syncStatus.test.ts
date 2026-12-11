@@ -8,6 +8,7 @@ describe('syncAge', () => {
     it('says so when the connection has never synced', () => {
         expect(syncAge(null, now)).toEqual({
             text: 'It has not synced yet.',
+            ago: 'never',
             days: null,
             stale: false,
         });
@@ -16,6 +17,7 @@ describe('syncAge', () => {
     it('ignores a date it cannot read', () => {
         expect(syncAge('not a moment', now)).toEqual({
             text: 'It has not synced yet.',
+            ago: 'never',
             days: null,
             stale: false,
         });
@@ -24,12 +26,21 @@ describe('syncAge', () => {
     it("names the last sync in the reader's clock", () => {
         const age = syncAge('2026-12-11T14:00:00Z', now);
         expect(age.text).toBe('Last synced Dec 11, 8:00 AM.');
+        expect(age.ago).toBe('today');
         expect(age.days).toBe(0);
         expect(age.stale).toBe(false);
     });
 
     it('counts whole days', () => {
-        expect(syncAge('2026-12-06T15:00:00Z', now)).toMatchObject({ days: 5, stale: false });
+        expect(syncAge('2026-12-06T15:00:00Z', now)).toMatchObject({
+            ago: '5 days ago',
+            days: 5,
+            stale: false,
+        });
+    });
+
+    it('says yesterday for one day', () => {
+        expect(syncAge('2026-12-10T15:00:00Z', now).ago).toBe('yesterday');
     });
 
     it('stays quiet the day before the testing expiry', () => {

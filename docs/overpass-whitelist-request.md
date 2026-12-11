@@ -28,7 +28,9 @@ rather than to keep knocking.
   the household's own place once when no name is saved for it.
 - `store-directory` answers `reason: 'no_source'`. An answer kept from the last
   30 days still comes back marked `cached`; an older one is not passed off as
-  today's.
+  today's. So a place looked up in the last 30 days goes on listing the stores
+  it found, and the notice appears for every other place: the map is off
+  without a household's own list vanishing.
 - Our stores says **Store lookups are off** and points at the two routes that
   still work: Kroger's own branch list (from its free API, which stores
   nothing) and **Add a store yourself**.
@@ -37,6 +39,12 @@ rather than to keep knocking.
 - The source register's `osm` row says the same thing: `approved = false` with
   no approval date (`overpass_not_approved_phase87h`), so the record and the
   code agree, and the admin page cannot read it as a source in use.
+
+This is live, not planned. `store-directory` version 22 was deployed and
+checked on Dec 11, 2026: a signed-in call for a place never looked up
+(`-- --only=store-directory --near=83201`) answered 200 in 1.3 s with no map
+instance asked, and Our stores showed **Store lookups are off** with Kroger's
+branch list beneath it and no console error.
 
 ## What would turn it back on
 

@@ -8,7 +8,7 @@ request; the three that need this PC are marked.
 | --- | --- | --- | --- |
 | 1 | Types | `npx tsc -b` | no errors |
 | 2 | Lint | `npm run lint` | zero problems |
-| 3 | Unit tests | `npm test` | every file passes (964 in 72 files on Dec 11, 2026) |
+| 3 | Unit tests | `npm test` | every file passes (965 in 72 files on Dec 11, 2026) |
 | 4 | Dependency audit | `npm audit --omit=dev --audit-level=high` | CI runs it on every push and pull request: no high or critical advisory in a runtime dependency (a build tool's own advisories never reach a browser, so they are out of scope) |
 | 5 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
 | 6 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI on Deno 2.9.6, and on this PC since Dec 9, 2026 (Deno 2.9.9, installed with `npm install -g deno`): all 19 functions check clean |
@@ -44,7 +44,7 @@ Options: `-- --near=37172` (the store lookup for one place) and
 
 | Function | Call used | Answer | Note |
 | --- | --- | --- | --- |
-| `store-directory` | `{ householdId }` / `{ householdId, near }` | 200 | 166 stores within 25 miles of 37172; served from the 30-day cache after the first look |
+| `store-directory` | `{ householdId }` / `{ householdId, near }` | 200 | `reason: 'no_source'` for a place never looked up, since no map instance is asked; a place kept from the last 30 days still answers its stored list, marked `cached` (166 stores within 25 miles of 37172, kept Dec 9, 2026) |
 | `location-lookup` | `{ householdId, zip: '37172' }` | 200 | kept for a year in `zip_lookups` |
 | `find-deals` | `{ action: 'status' }` | 200 | `kroger: true` (the Kroger keys are set) |
 | `flipp-flyers` | `{ action: 'status', householdId }` | 200 | flyers are on for this household |
@@ -53,7 +53,13 @@ Options: `-- --near=37172` (the store lookup for one place) and
 | `health-workouts` | `{ action: 'search', query: 'squat' }` | 200 | 20 exercises; the second run came from the 1-hour cache. Before Dec 8, 2026 this answered **502** *GymFit is not set up yet* while `GYMFIT_API_KEY` was unset, which replaced an earlier misleading *GymFit isn't answering right now* (the key check threw inside the `fetch` catch) |
 | `health-workouts (suggest)` | `{ action: 'suggest', daysPerWeek: 2, minutes: 30 }`, only with `-- --suggest` | 200 | 2 days, 10 exercises, credited to GymFit (Dec 8, 2026, once the key was set) |
 
-The fresh path was exercised on Dec 9, 2026 with `-- --only=store-directory,location-lookup --near=43055`, a place never looked up before, so both answered `cached: false`: `store-directory` 200 in 2.8 s (a live Overpass look) and `location-lookup` 200 in 1.5 s (Zippopotam and the zone map). The 37172 answers above stay cached, as designed.
+Superseded on Dec 11, 2026, when the last map source was dropped and a fresh
+place started answering `reason: 'no_source'`: the fresh path was exercised on
+Dec 9, 2026 with `-- --only=store-directory,location-lookup --near=43055`, a
+place never looked up before, so both answered `cached: false`:
+`store-directory` 200 in 2.8 s (a live Overpass look) and `location-lookup` 200
+in 1.5 s (Zippopotam and the zone map). The 37172 answers above stay cached, as
+designed.
 
 ### Results, Dec 10, 2026 (household 487d7871, app at localhost:5173)
 
@@ -80,8 +86,16 @@ expected answer until the owner chooses a source that allows this use (see
 banned*, and the French instance *only available to white-listed usages*. Both
 instances were dropped the same day on the owner's decision, so a look from
 here on answers `reason: 'no_source'` and names no one. The other functions
-still answer 200, and a place looked up before the ban still
-answers 200 from its kept copy, marked `stale`. Kroger's own branch list, which
+still answer 200, and a place looked up in the last 30 days still answers 200
+from its kept copy, marked `cached`; an older one now answers `no_source`
+rather than a shop list dated months back.
+
+Once the source was out of the code, version 22 was deployed and the answer
+checked from a signed-in browser: `-- --only=store-directory --near=83201`, a
+place never looked up, answered 200 in 1.3 s with no map instance asked. Our
+stores showed **Store lookups are off**, the sentence naming Kroger's branch
+list and **Add a store yourself**, and that branch list beneath it (one branch
+for the ZIP), with nothing logged to the console. Kroger's own branch list, which
 Our stores shows while the map is blocked, answered 200 with 15 branches
 (`-- --only="find-deals (locations)"`, ZIP 37203, 1.0 s); it reads Kroger's
 locations endpoint and stores nothing.

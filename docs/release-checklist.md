@@ -70,6 +70,12 @@ true`, flyers on, 10 USDA matches, 25 foods, 20 exercises. A fresh place,
 false` for both: 200 in 1.3 s and 200 in 1.0 s. No function was redeployed
 between the two runs, so this is the same code answering.
 
+Superseded for the store lookup on Dec 11, 2026, when no map instance was left
+to ask: a place never looked up now answers `reason: 'no_source'`, so
+`cached: false` with shops is no longer a possible answer. The `location-lookup`
+half still holds, since a ZIP's coordinates are still looked up fresh at
+Zippopotam and kept for a year.
+
 ### Results, Dec 11, 2026 (household 487d7871, app at localhost:5173)
 
 `store-directory` was redeployed twice (the provider seam, then the source block).

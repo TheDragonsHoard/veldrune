@@ -58,7 +58,8 @@ new feature is built on it**. The two alternatives remain: stop `flipp-flyers`,
 its daily job, and destroy the stored rows, or ask Flipp for FlyerKit partner
 access — the only route its terms contemplate, issued per merchant under a
 partner agreement. The wording is recorded in `docs/data-sources.md` and in the
-register's own row.
+register's own row. How to ask Flipp, and what to say, is
+`docs/flyerkit-application.md`.
 
 ## What was checked, live (Dec 7, 2026)
 
@@ -161,7 +162,8 @@ sometimes a multi-buy (`2/$5`) — one number to show, or nothing.
 ## Still to do
 
 1. **The terms decision.** Keep it flagged, stop and purge it, or ask Flipp for
-   FlyerKit. Only the owner can choose; see "What the terms say" above.
+   FlyerKit (see `docs/flyerkit-application.md` for the enquiry). Only the
+   owner can choose; see "What the terms say" above.
 2. **The owner email is off until its key is set.** `flipp_store_requests`
    records every ask. The email goes through Resend (`RESEND_API_KEY`,
    `OWNER_EMAIL`, optional `RESEND_FROM`), the same provider the auth email

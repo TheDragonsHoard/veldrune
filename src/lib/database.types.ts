@@ -81,6 +81,80 @@ export type Database = {
           },
         ]
       }
+      analytics_runs: {
+        Row: {
+          detail: Json | null
+          error: string | null
+          finished_at: string | null
+          id: number
+          job: string
+          rows_held: number
+          rows_read: number
+          rows_written: number
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: Json | null
+          error?: string | null
+          finished_at?: string | null
+          id?: never
+          job: string
+          rows_held?: number
+          rows_read?: number
+          rows_written?: number
+          started_at?: string
+        }
+        Update: {
+          detail?: Json | null
+          error?: string | null
+          finished_at?: string | null
+          id?: never
+          job?: string
+          rows_held?: number
+          rows_read?: number
+          rows_written?: number
+          started_at?: string
+        }
+        Relationships: []
+      }
+      analytics_settings: {
+        Row: {
+          drop_percent: number
+          drop_window_days: number
+          hold_change_percent: number
+          hold_window_days: number
+          id: boolean
+          min_households: number
+          observation_months: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          drop_percent?: number
+          drop_window_days?: number
+          hold_change_percent?: number
+          hold_window_days?: number
+          id?: boolean
+          min_households?: number
+          observation_months?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          drop_percent?: number
+          drop_window_days?: number
+          hold_change_percent?: number
+          hold_window_days?: number
+          id?: boolean
+          min_households?: number
+          observation_months?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       app_errors: {
         Row: {
           browser: string | null
@@ -1825,6 +1899,81 @@ export type Database = {
           },
         ]
       }
+      flyer_uploads: {
+        Row: {
+          created_at: string
+          household_id: string
+          id: string
+          lines_read: number
+          offers_saved: number
+          reader: string
+          retail_store_id: string | null
+          store_id: string | null
+          store_label: string | null
+          uploaded_by: string | null
+          valid_from: string | null
+          valid_to: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          household_id: string
+          id?: string
+          lines_read?: number
+          offers_saved?: number
+          reader?: string
+          retail_store_id?: string | null
+          store_id?: string | null
+          store_label?: string | null
+          uploaded_by?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          created_at?: string
+          household_id?: string
+          id?: string
+          lines_read?: number
+          offers_saved?: number
+          reader?: string
+          retail_store_id?: string | null
+          store_id?: string | null
+          store_label?: string | null
+          uploaded_by?: string | null
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flyer_uploads_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flyer_uploads_retail_store_id_fkey"
+            columns: ["retail_store_id"]
+            isOneToOne: false
+            referencedRelation: "retail_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flyer_uploads_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flyer_uploads_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       food_favorites: {
         Row: {
           created_at: string
@@ -3449,6 +3598,22 @@ export type Database = {
           },
         ]
       }
+      item_categories: {
+        Row: {
+          department: string
+          word: string
+        }
+        ComputedFields: never
+        Insert: {
+          department: string
+          word: string
+        }
+        Update: {
+          department?: string
+          word?: string
+        }
+        Relationships: []
+      }
       list_items: {
         Row: {
           checked_at: string | null
@@ -4222,6 +4387,185 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_settings: {
+        Row: {
+          count_in_totals: boolean
+          flyer_retention_days: number
+          household_id: string
+          trend_days: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          count_in_totals?: boolean
+          flyer_retention_days?: number
+          household_id: string
+          trend_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          count_in_totals?: boolean
+          flyer_retention_days?: number
+          household_id?: string
+          trend_days?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_settings_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: true
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offer_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offer_source_runs: {
+        Row: {
+          error: string | null
+          finished_at: string | null
+          household_id: string | null
+          id: number
+          offers_found: number
+          source: string
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          error?: string | null
+          finished_at?: string | null
+          household_id?: string | null
+          id?: never
+          offers_found?: number
+          source: string
+          started_at?: string
+        }
+        Update: {
+          error?: string | null
+          finished_at?: string | null
+          household_id?: string | null
+          id?: never
+          offers_found?: number
+          source?: string
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offer_source_runs_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offers: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_on: string | null
+          fetched_at: string
+          household_id: string | null
+          id: string
+          item_key: string | null
+          price_cents: number
+          product_name: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          source: string
+          source_ref: string | null
+          starts_on: string | null
+          store_label: string | null
+          unit: string
+          upload_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string | null
+          fetched_at?: string
+          household_id?: string | null
+          id?: string
+          item_key?: never
+          price_cents: number
+          product_name: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          source: string
+          source_ref?: string | null
+          starts_on?: string | null
+          store_label?: string | null
+          unit?: string
+          upload_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_on?: string | null
+          fetched_at?: string
+          household_id?: string | null
+          id?: string
+          item_key?: never
+          price_cents?: number
+          product_name?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          source?: string
+          source_ref?: string | null
+          starts_on?: string | null
+          store_label?: string | null
+          unit?: string
+          upload_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_retail_location_id_fkey"
+            columns: ["retail_location_id"]
+            isOneToOne: false
+            referencedRelation: "retail_locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_retail_store_id_fkey"
+            columns: ["retail_store_id"]
+            isOneToOne: false
+            referencedRelation: "retail_stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_upload_id_fkey"
+            columns: ["upload_id"]
+            isOneToOne: false
+            referencedRelation: "flyer_uploads"
             referencedColumns: ["id"]
           },
         ]
@@ -5173,6 +5517,629 @@ export type Database = {
           },
         ]
       }
+      price_current: {
+        Row: {
+          household_id: string | null
+          item_key: string
+          kind: string
+          observation_id: number
+          observed_at: string
+          observed_on: string
+          price_cents: number
+          product_name: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          series_key: string
+          source: string
+          store_label: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id?: string | null
+          item_key: string
+          kind: string
+          observation_id: number
+          observed_at: string
+          observed_on: string
+          price_cents: number
+          product_name: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          series_key: string
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          household_id?: string | null
+          item_key?: string
+          kind?: string
+          observation_id?: number
+          observed_at?: string
+          observed_on?: string
+          price_cents?: number
+          product_name?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          series_key?: string
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_current_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_history: {
+        Row: {
+          change_cents: number | null
+          change_percent: number | null
+          household_id: string | null
+          item_key: string
+          kind: string
+          median_cents: number | null
+          observation_id: number
+          observed_at: string
+          observed_on: string
+          previous_cents: number | null
+          previous_on: string | null
+          price_cents: number
+          product_name: string
+          real_drop: boolean
+          retail_location_id: string | null
+          retail_store_id: string | null
+          series_key: string
+          source: string
+          store_label: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_cents?: number | null
+          change_percent?: number | null
+          household_id?: string | null
+          item_key: string
+          kind: string
+          median_cents?: number | null
+          observation_id: number
+          observed_at: string
+          observed_on: string
+          previous_cents?: number | null
+          previous_on?: string | null
+          price_cents: number
+          product_name: string
+          real_drop?: boolean
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          series_key: string
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          change_cents?: number | null
+          change_percent?: number | null
+          household_id?: string | null
+          item_key?: string
+          kind?: string
+          median_cents?: number | null
+          observation_id?: number
+          observed_at?: string
+          observed_on?: string
+          previous_cents?: number | null
+          previous_on?: string | null
+          price_cents?: number
+          product_name?: string
+          real_drop?: boolean
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          series_key?: string
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_history_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_history_dirty: {
+        Row: {
+          from_on: string
+          queued_at: string
+          series_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          from_on: string
+          queued_at?: string
+          series_key: string
+        }
+        Update: {
+          from_on?: string
+          queued_at?: string
+          series_key?: string
+        }
+        Relationships: []
+      }
+      price_history_queue: {
+        Row: {
+          observation_id: number
+          observed_on: string
+          queued_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          observation_id: number
+          observed_on: string
+          queued_at?: string
+        }
+        Update: {
+          observation_id?: number
+          observed_on?: string
+          queued_at?: string
+        }
+        Relationships: []
+      }
+      price_observations: {
+        Row: {
+          household_id: string | null
+          id: number
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id: string | null
+          price_cents: number | null
+          product_name: string
+          purchase_id: string | null
+          quality: string
+          quality_reason: string | null
+          recorded_at: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          series_key: string | null
+          source: string
+          store_label: string | null
+          unit: string
+          price_history_add: boolean | null
+        }
+        ComputedFields: "price_history_add"
+        Insert: {
+          household_id?: string | null
+          id?: never
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          household_id?: string | null
+          id?: never
+          item_key?: string
+          kind?: string
+          observed_at?: string
+          observed_on?: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name?: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_observations_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_observations_2026_12: {
+        Row: {
+          household_id: string | null
+          id: number
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id: string | null
+          price_cents: number | null
+          product_name: string
+          purchase_id: string | null
+          quality: string
+          quality_reason: string | null
+          recorded_at: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          series_key: string | null
+          source: string
+          store_label: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id?: string | null
+          id?: never
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          household_id?: string | null
+          id?: never
+          item_key?: string
+          kind?: string
+          observed_at?: string
+          observed_on?: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name?: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: []
+      }
+      price_observations_2027_01: {
+        Row: {
+          household_id: string | null
+          id: number
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id: string | null
+          price_cents: number | null
+          product_name: string
+          purchase_id: string | null
+          quality: string
+          quality_reason: string | null
+          recorded_at: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          series_key: string | null
+          source: string
+          store_label: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id?: string | null
+          id?: never
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          household_id?: string | null
+          id?: never
+          item_key?: string
+          kind?: string
+          observed_at?: string
+          observed_on?: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name?: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: []
+      }
+      price_observations_2027_02: {
+        Row: {
+          household_id: string | null
+          id: number
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id: string | null
+          price_cents: number | null
+          product_name: string
+          purchase_id: string | null
+          quality: string
+          quality_reason: string | null
+          recorded_at: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          series_key: string | null
+          source: string
+          store_label: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id?: string | null
+          id?: never
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          household_id?: string | null
+          id?: never
+          item_key?: string
+          kind?: string
+          observed_at?: string
+          observed_on?: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name?: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: []
+      }
+      price_observations_2027_03: {
+        Row: {
+          household_id: string | null
+          id: number
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id: string | null
+          price_cents: number | null
+          product_name: string
+          purchase_id: string | null
+          quality: string
+          quality_reason: string | null
+          recorded_at: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          series_key: string | null
+          source: string
+          store_label: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id?: string | null
+          id?: never
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          household_id?: string | null
+          id?: never
+          item_key?: string
+          kind?: string
+          observed_at?: string
+          observed_on?: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name?: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: []
+      }
+      price_observations_default: {
+        Row: {
+          household_id: string | null
+          id: number
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id: string | null
+          price_cents: number | null
+          product_name: string
+          purchase_id: string | null
+          quality: string
+          quality_reason: string | null
+          recorded_at: string
+          retail_location_id: string | null
+          retail_store_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          series_key: string | null
+          source: string
+          store_label: string | null
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id?: string | null
+          id?: never
+          item_key: string
+          kind: string
+          observed_at: string
+          observed_on: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source: string
+          store_label?: string | null
+          unit: string
+        }
+        Update: {
+          household_id?: string | null
+          id?: never
+          item_key?: string
+          kind?: string
+          observed_at?: string
+          observed_on?: string
+          offer_id?: string | null
+          price_cents?: number | null
+          product_name?: string
+          purchase_id?: string | null
+          quality?: string
+          quality_reason?: string | null
+          recorded_at?: string
+          retail_location_id?: string | null
+          retail_store_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          series_key?: never
+          source?: string
+          store_label?: string | null
+          unit?: string
+        }
+        Relationships: []
+      }
       push_preferences: {
         Row: {
           muted: string[]
@@ -5658,6 +6625,79 @@ export type Database = {
           },
         ]
       }
+      retail_locations: {
+        Row: {
+          address: string | null
+          city: string | null
+          created_at: string
+          id: string
+          lat: number | null
+          lon: number | null
+          postal_code: string | null
+          retail_store_id: string
+          source: string
+          source_id: string | null
+          state: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lon?: number | null
+          postal_code?: string | null
+          retail_store_id: string
+          source: string
+          source_id?: string | null
+          state?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lon?: number | null
+          postal_code?: string | null
+          retail_store_id?: string
+          source?: string
+          source_id?: string | null
+          state?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retail_locations_retail_store_id_fkey"
+            columns: ["retail_store_id"]
+            isOneToOne: false
+            referencedRelation: "retail_stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      retail_stores: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          name_key: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          name_key?: never
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          name_key?: never
+        }
+        Relationships: []
+      }
       reward_requests: {
         Row: {
           cost: number
@@ -5910,6 +6950,8 @@ export type Database = {
           id: string
           name: string
           notes: string | null
+          offer_ends_on: string | null
+          offer_id: string | null
           price_cents: number | null
           price_is_estimate: boolean
           quantity: string | null
@@ -5929,6 +6971,8 @@ export type Database = {
           id?: string
           name: string
           notes?: string | null
+          offer_ends_on?: string | null
+          offer_id?: string | null
           price_cents?: number | null
           price_is_estimate?: boolean
           quantity?: string | null
@@ -5947,6 +6991,8 @@ export type Database = {
           id?: string
           name?: string
           notes?: string | null
+          offer_ends_on?: string | null
+          offer_id?: string | null
           price_cents?: number | null
           price_is_estimate?: boolean
           quantity?: string | null
@@ -5976,6 +7022,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "shopping_items_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "offers"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "shopping_items_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
@@ -5999,8 +7052,9 @@ export type Database = {
           replaced_by_receipt: string | null
           shopping_item_id: string | null
           store_id: string | null
+          price_observe_purchase: undefined | null
         }
-        ComputedFields: never
+        ComputedFields: "price_observe_purchase"
         Insert: {
           coupon_cents?: number | null
           household_id: string
@@ -6083,12 +7137,14 @@ export type Database = {
           name: string
           opening_hours: string | null
           postal_code: string | null
+          retail_location_id: string | null
           source: string
           source_id: string | null
           state: string | null
           store_id: string
+          retail_location_for: string | null
         }
-        ComputedFields: never
+        ComputedFields: "retail_location_for"
         Insert: {
           added_by?: string | null
           address?: string | null
@@ -6102,6 +7158,7 @@ export type Database = {
           name: string
           opening_hours?: string | null
           postal_code?: string | null
+          retail_location_id?: string | null
           source: string
           source_id?: string | null
           state?: string | null
@@ -6120,6 +7177,7 @@ export type Database = {
           name?: string
           opening_hours?: string | null
           postal_code?: string | null
+          retail_location_id?: string | null
           source?: string
           source_id?: string | null
           state?: string | null
@@ -6138,6 +7196,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_branches_retail_location_id_fkey"
+            columns: ["retail_location_id"]
+            isOneToOne: false
+            referencedRelation: "retail_locations"
             referencedColumns: ["id"]
           },
           {
@@ -6219,6 +7284,37 @@ export type Database = {
           },
         ]
       }
+      store_usage_weekly: {
+        Row: {
+          counted_at: string
+          department: string
+          households: number
+          purchases: number
+          store_key: string
+          store_name: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          counted_at?: string
+          department: string
+          households: number
+          purchases: number
+          store_key: string
+          store_name: string
+          week_start: string
+        }
+        Update: {
+          counted_at?: string
+          department?: string
+          households?: number
+          purchases?: number
+          store_key?: string
+          store_name?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       stores: {
         Row: {
           created_at: string
@@ -6227,6 +7323,7 @@ export type Database = {
           household_id: string
           id: string
           name: string
+          retail_store_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -6236,6 +7333,7 @@ export type Database = {
           household_id: string
           id?: string
           name: string
+          retail_store_id?: string | null
         }
         Update: {
           created_at?: string
@@ -6244,6 +7342,7 @@ export type Database = {
           household_id?: string
           id?: string
           name?: string
+          retail_store_id?: string | null
         }
         Relationships: [
           {
@@ -6258,6 +7357,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stores_retail_store_id_fkey"
+            columns: ["retail_store_id"]
+            isOneToOne: false
+            referencedRelation: "retail_stores"
             referencedColumns: ["id"]
           },
         ]
@@ -6789,6 +7895,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      add_offer_to_list: {
+        Args: {
+          household_id_input: string
+          offer_id_input: string
+          store_id_input?: string
+        }
+        Returns: string
+      }
       add_points: {
         Args: {
           amount_input: number
@@ -6841,6 +7955,28 @@ export type Database = {
           store_id_input: string
         }
         Returns: string
+      }
+      admin_analyst_export: {
+        Args: { dataset_input: string; days_input?: number }
+        Returns: Json
+      }
+      admin_analytics_runs: {
+        Args: { limit_input?: number }
+        Returns: {
+          detail: Json
+          error: string
+          finished_at: string
+          id: number
+          job: string
+          rows_held: number
+          rows_read: number
+          rows_written: number
+          started_at: string
+        }[]
+      }
+      admin_analytics_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       admin_audit: {
         Args: { p_limit?: number; p_search?: string }
@@ -6958,6 +8094,20 @@ export type Database = {
         }[]
       }
       admin_health_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_held_prices: {
+        Args: { limit_input?: number }
+        Returns: {
+          observation_id: number
+          observed_on: string
+          previous_cents: number
+          price_cents: number
+          product_name: string
+          quality_reason: string
+          source: string
+          store_name: string
+          unit: string
+        }[]
+      }
       admin_household_archive: {
         Args: { p_archived: boolean; p_household: string; p_reason: string }
         Returns: undefined
@@ -7096,6 +8246,21 @@ export type Database = {
         Args: { p_membership: string; p_reason: string; p_role: string }
         Returns: undefined
       }
+      admin_offer_sources: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          failed_7d: number
+          households_7d: number
+          last_error: string
+          last_finished_at: string
+          last_offers_found: number
+          last_run_at: string
+          offers_current: number
+          runs_7d: number
+          source: string
+          suppressed: boolean
+        }[]
+      }
       admin_overview: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7104,6 +8269,24 @@ export type Database = {
           households: number
           open_issues: number
           recent_signups: Json
+        }[]
+      }
+      admin_price_trends: {
+        Args: { days_input?: number }
+        Returns: {
+          change_percent: number
+          first_cents: number
+          first_seen: string
+          high_cents: number
+          households: number
+          item_key: string
+          last_cents: number
+          last_seen: string
+          low_cents: number
+          observations: number
+          real_drops: number
+          store_name: string
+          unit: string
         }[]
       }
       admin_recent_errors: {
@@ -7128,6 +8311,15 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_review_price: {
+        Args: {
+          decision_input: string
+          observation_input: number
+          observed_on_input: string
+          reason_input: string
+        }
+        Returns: undefined
+      }
       admin_role_permissions: { Args: { p_role: string }; Returns: string[] }
       admin_save_support_template: {
         Args: { p_body: string; p_id: string; p_name: string; p_reason: string }
@@ -7142,6 +8334,18 @@ export type Database = {
         Args: { p_reason: string }
         Returns: number
       }
+      admin_set_analytics_settings: {
+        Args: {
+          drop_percent_input: number
+          drop_window_days_input: number
+          hold_change_percent_input: number
+          hold_window_days_input: number
+          min_households_input: number
+          observation_months_input: number
+          reason_input: string
+        }
+        Returns: undefined
+      }
       admin_set_role_permissions: {
         Args: { p_permissions: string[]; p_reason: string; p_role: string }
         Returns: string[]
@@ -7149,6 +8353,16 @@ export type Database = {
       admin_set_support_weekly_day: {
         Args: { p_day: number; p_reason: string }
         Returns: number
+      }
+      admin_store_usage: {
+        Args: { weeks_input?: number }
+        Returns: {
+          department: string
+          households: number
+          purchases: number
+          store_name: string
+          week_start: string
+        }[]
       }
       admin_support_digest_preview: {
         Args: Record<PropertyKey, never>
@@ -7211,6 +8425,18 @@ export type Database = {
         }[]
       }
       allowance_is_on: { Args: { hid: string }; Returns: boolean }
+      analytics_min_households: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      analytics_price_history_run: {
+        Args: { batch_input?: number }
+        Returns: number
+      }
+      analytics_retention_run: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       approve_schedule: { Args: { sched_id: string }; Returns: number }
       are_connected: { Args: { a: string; b: string }; Returns: boolean }
       attachment_conversation_id: {
@@ -7242,6 +8468,10 @@ export type Database = {
       can_edit_recipe: { Args: { rid: string }; Returns: boolean }
       can_manage_person: { Args: { pid: string }; Returns: boolean }
       can_read_conversation: { Args: { cid: string }; Returns: boolean }
+      can_remove_offer: {
+        Args: { added_by: string; hid: string }
+        Returns: boolean
+      }
       can_see_health_goals: { Args: { pid: string }; Returns: boolean }
       can_see_health_journal: {
         Args: { person_id_input: string }
@@ -7344,11 +8574,19 @@ export type Database = {
         Returns: undefined
       }
       delete_chore_definition: { Args: { def_id: string }; Returns: undefined }
+      delete_flyer_upload: {
+        Args: { household_id_input: string; upload_id_input: string }
+        Returns: number
+      }
       delete_health_journal_entry: {
         Args: { entry_id_input: string }
         Returns: undefined
       }
       delete_home_task: { Args: { task_id_input: string }; Returns: undefined }
+      delete_household_offer: {
+        Args: { household_id_input: string; offer_id_input: string }
+        Returns: undefined
+      }
       delete_made_photo: { Args: { photo_id_input: string }; Returns: string }
       delete_medication: {
         Args: { medication_id_input: string }
@@ -7522,7 +8760,9 @@ export type Database = {
       }
       home_task_issue: { Args: { tid: string }; Returns: undefined }
       home_task_unfinish: { Args: { log_id: string }; Returns: undefined }
+      household_in_totals: { Args: { hid: string }; Returns: boolean }
       household_time_zone: { Args: { hid: string }; Returns: string }
+      household_today: { Args: { hid: string }; Returns: string }
       houseplant_interval: {
         Args: {
           c: Omit<
@@ -7547,6 +8787,25 @@ export type Database = {
       is_host: { Args: { hid: string }; Returns: boolean }
       is_in_unit: { Args: { uid: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      item_category: { Args: { item_input: string }; Returns: string }
+      item_price_history: {
+        Args: { days_input?: number; hid: string; item_input: string }
+        Returns: {
+          change_cents: number
+          change_percent: number
+          kind: string
+          observation_id: number
+          observed_on: string
+          previous_cents: number
+          price_cents: number
+          quality: string
+          quality_reason: string
+          real_drop: boolean
+          source: string
+          store_name: string
+          unit: string
+        }[]
+      }
       list_household_members: {
         Args: { hid: string }
         Returns: {
@@ -7736,6 +8995,10 @@ export type Database = {
         Args: { keys_input: string[]; values_input: Json }
         Returns: boolean
       }
+      offers_retention_run: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       owns_custom_recipe: { Args: { recipe: string }; Returns: boolean }
       owns_workout_routine: { Args: { rid: string }; Returns: boolean }
       owns_workout_session: { Args: { sid: string }; Returns: boolean }
@@ -7798,6 +9061,90 @@ export type Database = {
       prepare_budget_month_internal: {
         Args: { hid: string; month_input: string; tz_input: string }
         Returns: undefined
+      }
+      price_changes: {
+        Args: { days_input?: number; hid: string }
+        Returns: {
+          change_cents: number
+          change_percent: number
+          item_key: string
+          kind: string
+          observation_id: number
+          observed_on: string
+          previous_cents: number
+          previous_on: string
+          price_cents: number
+          product_name: string
+          real_drop: boolean
+          source: string
+          store_name: string
+          unit: string
+        }[]
+      }
+      price_history_add: {
+        Args: {
+          obs: Omit<
+            Database["public"]["Tables"]["price_observations"]["Row"],
+            Database["public"]["Tables"]["price_observations"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
+      price_history_rebuild: {
+        Args: { from_input: string; series_input: string }
+        Returns: number
+      }
+      price_observations_ensure_partitions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      price_observations_month: {
+        Args: { month_input: string }
+        Returns: boolean
+      }
+      price_observe_purchase: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["shopping_prices"]["Row"],
+            Database["public"]["Tables"]["shopping_prices"]["ComputedFields"]
+          >
+        }
+        Returns: undefined
+      }
+      price_series_key: {
+        Args: {
+          household: string
+          item: string
+          kind: string
+          label: string
+          location: string
+          source: string
+          store: string
+          unit: string
+        }
+        Returns: string
+      }
+      price_withdraw_offer: {
+        Args: { offer_input: string; reason_input: string }
+        Returns: undefined
+      }
+      price_withdraw_purchase: {
+        Args: { purchase_input: string; reason_input: string }
+        Returns: undefined
+      }
+      purchase_trends: {
+        Args: { days_input?: number; hid: string }
+        Returns: {
+          average_gap_days: number
+          first_bought: string
+          item_key: string
+          item_name: string
+          last_bought: string
+          next_likely: string
+          times_bought: number
+          usual_store_id: string
+          window_days: number
+        }[]
       }
       push_category: {
         Args: {
@@ -7930,6 +9277,25 @@ export type Database = {
       restock_from_shopping: {
         Args: { entries: Json; hid: string }
         Returns: number
+      }
+      retail_location_for: {
+        Args: {
+          branch: Omit<
+            Database["public"]["Tables"]["store_branches"]["Row"],
+            Database["public"]["Tables"]["store_branches"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      retail_store_for: { Args: { name_input: string }; Returns: string }
+      review_household_price: {
+        Args: {
+          decision_input: string
+          household_id_input: string
+          observation_input: number
+          observed_on_input: string
+        }
+        Returns: undefined
       }
       revoke_invitation: { Args: { inv_id: string }; Returns: undefined }
       run_deal_check: { Args: Record<PropertyKey, never>; Returns: undefined }
@@ -8262,6 +9628,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_count_in_totals: {
+        Args: { count_input: boolean; household_id_input: string }
+        Returns: undefined
+      }
       set_current_branch: {
         Args: { branch_id_input: string }
         Returns: undefined
@@ -8353,6 +9723,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_offer_settings: {
+        Args: {
+          household_id_input: string
+          retention_days_input: number
+          trend_days_input: number
+        }
+        Returns: undefined
+      }
       set_one_off_done: {
         Args: { assign_id: string; done_input: boolean }
         Returns: undefined
@@ -8404,6 +9782,23 @@ export type Database = {
       setup_progress: { Args: { hid: string }; Returns: Json }
       share_household: { Args: { a: string; b: string }; Returns: boolean }
       shares_household_with: { Args: { pid: string }; Returns: boolean }
+      shopping_offer_matches: {
+        Args: { hid: string }
+        Returns: {
+          ends_on: string
+          fetched_at: string
+          item_id: string
+          item_name: string
+          offer_id: string
+          price_cents: number
+          product_name: string
+          retail_store_id: string
+          source: string
+          starts_on: string
+          store_name: string
+          unit: string
+        }[]
+      }
       stock_pantry_from_scan: {
         Args: {
           amount_input: number
@@ -8423,6 +9818,7 @@ export type Database = {
           pantry_item_id: string
         }[]
       }
+      store_usage_run: { Args: { weeks_back?: number }; Returns: number }
       support_digest_secret: {
         Args: Record<PropertyKey, never>
         Returns: string

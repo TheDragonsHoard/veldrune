@@ -1,9 +1,13 @@
 // Development only: what would the report-only CSP report?
 //
-// Serves the sample app (npm run dev:sample), adds the same
-// Content-Security-Policy-Report-Only header vercel.json sends to every
-// document, and records every violation the browser fires while visiting the
-// main pages. Nothing is enforced; this only reads.
+// Serves the sample app (npm run dev:sample), adds the same Content-Security-
+// Policy header vercel.json sends to every document, and records every
+// violation the browser fires while visiting the main pages. It sends whichever
+// header the site sends: while that is Content-Security-Policy-Report-Only this
+// only reads, and once it is enforced the same run tells you what the browser
+// would have blocked (a blocked image simply never appears, which is why the
+// image origins below are checked against img-src rather than trusted to the
+// violation stream).
 //
 //   node tools/csp-probe.mjs           # the sample app, started here
 //   node tools/csp-probe.mjs --live    # the saved profile against the real
@@ -31,15 +35,17 @@ function policyFromVercel() {
     const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
     for (const rule of config.headers ?? []) {
         for (const header of rule.headers ?? []) {
-            if (header.key === 'Content-Security-Policy-Report-Only') return header.value;
+            if (header.key === 'Content-Security-Policy' || header.key === 'Content-Security-Policy-Report-Only') {
+                return { name: header.key, value: header.value };
+            }
         }
     }
-    throw new Error('vercel.json carries no Content-Security-Policy-Report-Only header');
+    throw new Error('vercel.json carries no Content-Security-Policy header');
 }
 
 const live = process.argv.includes('--live');
 const BASE = live ? APP_BASE : 'http://localhost:5199';
-const CSP = policyFromVercel();
+const { name: CSP_HEADER, value: CSP } = policyFromVercel();
 
 /** Every violation the page saw, as "directive · blockedURI". */
 const COLLECT = () => {
@@ -86,7 +92,7 @@ await page.route('**/*', async (route) => {
     const response = await route.fetch();
     return route.fulfill({
         response,
-        headers: { ...response.headers(), 'content-security-policy-report-only': CSP },
+        headers: { ...response.headers(), [CSP_HEADER.toLowerCase()]: CSP },
     });
 });
 

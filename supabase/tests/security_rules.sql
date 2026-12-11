@@ -2105,6 +2105,21 @@ begin
     select 'A typed branch shares its ZIP and no address',
            exists (select 1 from store_branches b join retail_locations l on l.id = b.retail_location_id
                     where b.id = offer_branch and l.postal_code = '37203' and l.address is null and l.city is null);
+  -- A branch claiming a source id is still the caller's word: the catalogue takes its town, never its street
+  offer_branch := add_store_branch(offer_store, 'osm', 'made-up-' || gen_random_uuid()::text, 'Offer Test Grocer Home',
+                                   '34 Private Lane', 'Nashville', 'TN', '37203', 36.1, -86.7);
+  insert into results (test, passed)
+    select 'A branch with a source id shares its town and no address or point',
+           exists (select 1 from store_branches b join retail_locations l on l.id = b.retail_location_id
+                    where b.id = offer_branch and l.city = 'Nashville' and l.address is null
+                      and l.lat is null and l.lon is null)
+       and exists (select 1 from store_branches where id = offer_branch and address = '34 Private Lane');
+  begin
+    update retail_locations set address = 'Written directly' where id = (select retail_location_id from store_branches where id = offer_branch);
+    insert into results (test, passed) values ('Nobody in the app writes an address into the store catalogue', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app writes an address into the store catalogue', true);
+  end;
   begin
     insert into retail_stores (name) values ('Written directly');
     insert into results (test, passed) values ('Nobody in the app writes the store catalogue', false);

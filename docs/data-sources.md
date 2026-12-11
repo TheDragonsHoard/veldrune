@@ -113,20 +113,24 @@ not answer for us either.
 
 So the function now:
 
-- asks **no instance** at all, and answers `no_source` instead of waiting on
-  one, so no Overpass request leaves Veldrune for a store search (Zippopotam
-  may still name the household's place once);
-- remembers a refusal in `store_source_blocks` for six hours, and does not call
-  that source again until it lapses;
-- answers from what it already kept, marked stale, so a household that looked a
-  place up before still sees its stores and the day they were read;
-- answers 503 with a plain sentence — and `Our stores` keeps its "Add a store
-  yourself" form right there — rather than hanging for 40 seconds.
+- asks **no instance** at all, and answers 200 with `reason: 'no_source'`
+  instead of waiting on one, so no Overpass request leaves Veldrune for a store
+  search (Zippopotam may still name the household's place once);
+- serves an answer kept in the last 30 days, marked `cached`, so a household
+  that looked a place up recently still sees its stores and the day they were
+  read; an older one is not passed off as today's;
+- keeps the refusal bookkeeping for a source that comes back — a refusal is
+  remembered in `store_source_blocks` for six hours, and a resting source's
+  kept answer is marked `stale` — neither of which can happen while the
+  endpoint list is empty;
+- gives `Our stores` a "Store lookups are off" notice, with "Add a store
+  yourself" right there, rather than an error about a service nobody asked.
 
-The ban is not something the app can fix by trying harder. The options, for the
-owner, are: use Kroger's own branch list for Kroger and add other stores by
-hand; ask Overpass for a whitelist entry as a small application; or license a
-store dataset.
+The ban is not something the app can fix by trying harder, and the owner
+decided (Dec 11, 2026) to stop knocking, so no whitelist request is planned.
+The routes back are a source that says yes (one line in `OVERPASS_ENDPOINTS`
+and a register migration), a self-hosted instance, a Geofabrik extract, or a
+licensed dataset, which stays off until the app makes money.
 
 ## The admin page
 

@@ -32,12 +32,12 @@ figures still describe the app:
 | --- | --- |
 | Types | 0 errors |
 | Lint | 0 problems |
-| Unit tests | 964 tests, 72 files |
+| Unit tests | 965 tests, 72 files |
 | Build | passes (1.1 s); react, supabase and ui-kit still in their own chunks |
 | Pages | 112 pages × 3 widths, no console errors, no sideways scroll |
 | Accessibility | axe at desktop **and phone** width, light and dark: 0 problems |
-| Scale | 505 TypeScript files / ~83,600 lines, 13,015 lines of CSS, 143 migration files, 18 Edge Functions |
-| Not re-run in this pass | `check:smoke`, `npm audit`, the security tests; the last full session counted 213 requests |
+| Scale | 505 TypeScript files / ~83,600 lines, 13,015 lines of CSS, 145 migration files, 19 Edge Functions |
+| Run later the same day | `check:smoke` 36 steps, `npm audit --omit=dev` 0 vulnerabilities, the security tests 432 checks holding; a full session counted 213 requests |
 
 The Dec 6 figures above are kept as the baseline the findings were written
 against. The database counts (tables, policies, functions, security rules) are

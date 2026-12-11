@@ -10,6 +10,7 @@ import {
     formatCents,
     parseDollars,
 } from './money';
+import { priceButtonId } from './offers/offerMath';
 import { setItemPricing, type ShoppingItem, type Store } from './shoppingApi';
 import { storeChoices } from './stores/storeMath';
 
@@ -21,10 +22,12 @@ interface PriceButtonProps {
     stores: Store[];
     /** Called after a save, to reload the list. */
     onSaved: () => Promise<void>;
+    /** Opens the item's price history; the editor offers it when given. */
+    onHistory?: () => void;
 }
 
 /** Shows the item's price ("$3.49", or "≈ $3.49" for an estimate) and opens the editor. */
-export function PriceButton({ item, stores, onSaved }: PriceButtonProps) {
+export function PriceButton({ item, stores, onSaved, onHistory }: PriceButtonProps) {
     const [open, setOpen] = useState(false);
     const estimate = item.price_cents !== null && item.price_is_estimate;
 
@@ -34,6 +37,7 @@ export function PriceButton({ item, stores, onSaved }: PriceButtonProps) {
     return (
         <Popover.Root open={open} onOpenChange={setOpen}>
             <Popover.Trigger
+                id={priceButtonId(item.id)}
                 className={cn(
                     'price-button',
                     item.price_cents === null && 'price-button--empty',
@@ -62,6 +66,14 @@ export function PriceButton({ item, stores, onSaved }: PriceButtonProps) {
                             setOpen(false);
                             if (saved) await onSaved();
                         }}
+                        onHistory={
+                            onHistory
+                                ? () => {
+                                      setOpen(false);
+                                      onHistory();
+                                  }
+                                : undefined
+                        }
                     />
                 </Popover.Content>
             </Popover.Portal>
@@ -73,9 +85,10 @@ interface PriceEditorProps {
     item: ShoppingItem;
     stores: Store[];
     onDone: (saved: boolean) => Promise<void>;
+    onHistory?: () => void;
 }
 
-function PriceEditor({ item, stores, onDone }: PriceEditorProps) {
+function PriceEditor({ item, stores, onDone, onHistory }: PriceEditorProps) {
     const [storeId, setStoreId] = useState(item.store_id ?? '');
     const [price, setPrice] = useState(centsToInput(item.price_cents));
     const [couponAmount, setCouponAmount] = useState(centsToInput(item.coupon_cents));
@@ -188,6 +201,11 @@ function PriceEditor({ item, stores, onDone }: PriceEditorProps) {
                 <Button type="button" variant="ghost" size="sm" onClick={() => void onDone(false)}>
                     Cancel
                 </Button>
+                {onHistory && (
+                    <Button type="button" variant="ghost" size="sm" onClick={onHistory}>
+                        Price history
+                    </Button>
+                )}
             </div>
         </form>
     );

@@ -53,6 +53,7 @@ const ALL_PAGES = [
     ['Our stores none nearby', '/h/h1/shopping?tab=stores&near=00001', '.stores-empty'],
     ['Spending', '/h/h1/shopping?tab=spending', '.ledger-row'],
     ['Our stores', '/h/h1/shopping?tab=stores', '.store-result'],
+    ['Offers', '/h/h1/shopping?tab=offers', '.offer-row'],
     ['Deals', '/h/h1/shopping?tab=deals', '.ledger-row'],
     ['Weekly ad', '/h/h1/shopping?tab=ad', '.ad-card'],
     // One ad opened from its card: its flyer's prices as picture cards
@@ -140,6 +141,8 @@ const ALL_PAGES = [
     ['Admin households', '/admin/households', '.admin-card'],
     ['Admin households archived', '/admin/households?archived=1', '.admin-card'],
     ['Admin issues', '/admin/issues', '.admin-card'],
+    ['Admin prices', '/admin/prices', '.admin-chart'],
+    ['Admin prices over a year', '/admin/prices?weeks=52&pdays=365&ustore=Kroger', '.admin-chart'],
     ['Admin integrations', '/admin/integrations', '.admin-card'],
     ['Admin audit', '/admin/audit', '.admin-card'],
     ['Welcome', '/welcome', '.welcome'],

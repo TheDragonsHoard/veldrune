@@ -4,6 +4,7 @@ import { staggerContainer, staggerItem } from '../../lib/motion';
 import { DietHealthPanel } from '../health/DietHealthPanel';
 import { LocationSettingsPanel } from '../location/LocationSettingsPanel';
 import { MembersPanel, RolesPanel, useAccess } from '../members';
+import { CountInTotalsPanel } from '../shopping/offers/CountInTotalsPanel';
 import { HouseholdShell } from './HouseholdShell';
 
 export function ManagePage() {
@@ -26,11 +27,11 @@ function Manage({ householdId }: { householdId: string }) {
         <Page
             eyebrow="Household"
             title="Manage"
-            purpose="Where the household is, the people in it, what each role can do, and everyone's diet and health needs."
+            purpose="Where the household is, the people in it, what each role can do, everyone's diet and health needs, and whether the household is counted in Veldrune's totals."
         >
             <m.section
                 className="manage-grid"
-                aria-label="Location, people, roles, diet and health"
+                aria-label="Location, people, roles, diet and health, and totals"
                 variants={staggerContainer}
                 initial="initial"
                 animate="animate"
@@ -49,6 +50,9 @@ function Manage({ householdId }: { householdId: string }) {
                         <RolesPanel householdId={householdId} access={access} />
                     </m.div>
                 )}
+                <m.div variants={staggerItem}>
+                    <CountInTotalsPanel householdId={householdId} />
+                </m.div>
             </m.section>
         </Page>
     );

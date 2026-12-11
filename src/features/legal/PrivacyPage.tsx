@@ -20,7 +20,14 @@ export function PrivacyPage() {
 
             <h2>The short version</h2>
             <ul>
-                <li>No ads, no selling or renting your information, no tracking across other sites, no analytics.</li>
+                <li>
+                    No ads, no selling or renting your information, no tracking across other sites. Veldrune works out a
+                    few totals across households, never about one person or one household (see{' '}
+                    <a className="link" href="#totals">
+                        Totals Veldrune works out
+                    </a>
+                    ).
+                </li>
                 <li>What you add is seen by your household, as your household's roles allow. Some things are yours alone.</li>
                 <li>A few free services are asked questions (an ingredient name, a barcode, a ZIP code). They aren't told who is asking.</li>
                 <li>You can download everything about you, or delete your account, at any time on the Account page.</li>
@@ -46,7 +53,9 @@ export function PrivacyPage() {
             </ul>
             <p>
                 Receipt photos are read on your own phone and aren't uploaded or kept. Barcode scans use your camera on
-                your device; only the number is used.
+                your device; only the number is used. Flyer photos on the Offers tab are read the same way, on your
+                phone: only the prices you check and save are kept, for as long after the deal ends as your Host chooses
+                (not at all, a week, a month or three months).
             </p>
 
             <h2>Who can see it</h2>
@@ -67,6 +76,38 @@ export function PrivacyPage() {
                 <li>
                     These rules are enforced by the database itself, not just hidden in the app, and they're tested
                     automatically.
+                </li>
+            </ul>
+
+            <h2 id="totals">Totals Veldrune works out</h2>
+            <p>
+                Veldrune adds up a few things across households, to show how prices move and how stores are used. Every
+                total covers at least 10 households. A smaller group is left out automatically, before anyone sees it,
+                Veldrune&rsquo;s owner included.
+            </p>
+            <ul>
+                <li>
+                    <strong>Prices.</strong> Sale prices from store feeds and flyers, and the prices households enter or
+                    read from receipts, are kept as a history, so your household can see when an item really got cheaper.
+                    A price that jumps by more than 60% within a month is held until someone checks it. Your household sees
+                    its own prices and the stores&rsquo; prices; across households, prices are only ever shown as totals.
+                    Each price is kept for 24 months; the totals are kept after that.
+                </li>
+                <li>
+                    <strong>Where households shop.</strong> How many households bought from each store each week, and
+                    what kind of item (produce, dairy and so on). Counted once a week, as counts only, never what one
+                    household bought.
+                </li>
+                <li>
+                    <strong>Who sees the totals.</strong> Veldrune&rsquo;s owner, in the admin dashboard. The owner can
+                    also see store and flyer prices with no household or person attached, but never a household&rsquo;s
+                    own records.
+                </li>
+                <li>
+                    <strong>Opting out.</strong> A Host can turn off <em>Count our household in Veldrune&rsquo;s
+                    totals</em> in Manage. Price totals leave the household out at once, and store counts from the next
+                    weekly count; totals already counted stay as they are, since they can&rsquo;t be traced back to
+                    anyone. Your household&rsquo;s own price history keeps working either way.
                 </li>
             </ul>
 
@@ -117,7 +158,8 @@ export function PrivacyPage() {
             <h2>Children</h2>
             <p>
                 Accounts are for people 13 and older. Younger children can be added to a household without a login and
-                are managed by the adults in it. Veldrune doesn't knowingly collect anything from a child directly.
+                are managed by the adults in it. Veldrune doesn't knowingly collect anything from a child directly. The
+                totals above count households, never a person, so nothing about a child is used in them.
             </p>
 
             <h2>Your choices</h2>
@@ -130,6 +172,10 @@ export function PrivacyPage() {
                     in it.
                 </li>
                 <li>Turn phone notifications off, or choose which ones buzz, from the bell.</li>
+                <li>
+                    Leave your household out of Veldrune&rsquo;s totals: a Host turns off <em>Count our household in
+                    Veldrune&rsquo;s totals</em> in Manage.
+                </li>
                 <li>Disconnect Google Calendar on the calendar, or remove Veldrune's access from your Google account's security settings.</li>
             </ul>
 

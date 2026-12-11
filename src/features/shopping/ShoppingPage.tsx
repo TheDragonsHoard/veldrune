@@ -1,5 +1,5 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
     Alert,
     Button,
@@ -16,6 +16,7 @@ import {
     type TabItem,
 } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatMonthDay } from '../../lib/dates';
 import { revealRow } from '../../lib/listReveal';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { ListsPanel } from '../lists/ListsPanel';
@@ -24,6 +25,9 @@ import { CouponLine, PriceButton } from './ItemPricing';
 import { formatCents, totalsFor, totalsText } from './money';
 import { tickItem } from './offlineShopping';
 import { RestockDialog } from './RestockDialog';
+import { priceButtonId } from './offers/offerMath';
+import { OffersPanel } from './offers/OffersPanel';
+import { PriceHistoryDialog } from './offers/PriceHistoryDialog';
 import { RewardsPanel } from './rewards/RewardsPanel';
 import { DealsPanel } from './deals/DealsPanel';
 import { WeeklyAdPanel } from './deals/WeeklyAdPanel';
@@ -45,10 +49,11 @@ import { storeChoices } from './stores/storeMath';
 import { StoresPanel } from './stores/StoresPanel';
 import { StoreSwitch } from './stores/StoreSwitch';
 
-type Tab = 'list' | 'stores' | 'lists' | 'deals' | 'ad' | 'spending' | 'rewards';
+type Tab = 'list' | 'offers' | 'stores' | 'lists' | 'deals' | 'ad' | 'spending' | 'rewards';
 
 const SHOPPING_TABS: TabItem<Tab>[] = [
     { key: 'list', label: 'List' },
+    { key: 'offers', label: 'Offers' },
     { key: 'stores', label: 'Our stores' },
     { key: 'lists', label: 'Lists' },
     { key: 'deals', label: 'Deals' },
@@ -161,7 +166,9 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                     value={tab}
                     onChange={(key) => setParams(key === 'list' ? {} : { tab: key }, { replace: true })}
                 >
-                {tab === 'stores' ? (
+                {tab === 'offers' ? (
+                    <OffersPanel householdId={householdId} stores={stores} />
+                ) : tab === 'stores' ? (
                     <StoresPanel householdId={householdId} />
                 ) : tab === 'lists' ? (
                     <ListsPanel householdId={householdId} />
@@ -266,6 +273,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                                                 stores={stores}
                                                 sale={item.checked_at ? undefined : saleFor(item.name)}
                                                 stock={item.checked_at ? null : stockFor(item.name)}
+                                                householdId={householdId}
                                                 canDelete={item.added_by === myPersonId || canManage}
                                                 onToggle={(checked) => run(() => tickItem(householdId, item.id, checked))}
                                                 onDelete={() => run(() => deleteShoppingItem(item.id))}
@@ -363,6 +371,7 @@ function AddItemForm({ stores, onAdd }: AddItemFormProps) {
 }
 
 interface ShoppingRowProps {
+    householdId: string;
     item: ShoppingItem;
     /** The household's stores, to file the item under one. */
     stores: Store[];
@@ -376,8 +385,9 @@ interface ShoppingRowProps {
     onPriced: () => Promise<void>;
 }
 
-function ShoppingRow({ item, stores, sale, stock, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
+function ShoppingRow({ householdId, item, stores, sale, stock, canDelete, onToggle, onDelete, onPriced }: ShoppingRowProps) {
     const done = Boolean(item.checked_at);
+    const [historyOpen, setHistoryOpen] = useState(false);
     const inputId = `shop-item-${item.id}`;
     const stockClass =
         stock && stockTone(stock.level) === 'alert'
@@ -390,6 +400,14 @@ function ShoppingRow({ item, stores, sale, stock, canDelete, onToggle, onDelete,
     const meta: ReactNode[] = [];
     if (item.quantity) meta.push(item.quantity);
     if (item.coupon_cents) meta.push(<CouponLine item={item} />);
+    if (item.offer_id && !done) {
+        // The deal it came from, one tap back to it on the Offers tab
+        meta.push(
+            <Link className="link" to={`?tab=offers&offer=${item.offer_id}`}>
+                {item.offer_ends_on ? `Deal until ${formatMonthDay(item.offer_ends_on)}` : 'From a deal'}
+            </Link>
+        );
+    }
     if (sale) {
         meta.push(
             <span className="shop-item__sale">
@@ -431,7 +449,20 @@ function ShoppingRow({ item, stores, sale, stock, canDelete, onToggle, onDelete,
                       ))
                     : undefined
             }
-            figure={<PriceButton item={item} stores={stores} onSaved={onPriced} />}
+            figure={
+                <>
+                    <PriceButton item={item} stores={stores} onSaved={onPriced} onHistory={() => setHistoryOpen(true)} />
+                    {historyOpen && (
+                        <PriceHistoryDialog
+                            householdId={householdId}
+                            itemName={item.name}
+                            open
+                            onOpenChange={(open) => !open && setHistoryOpen(false)}
+                            returnFocusTo={priceButtonId(item.id)}
+                        />
+                    )}
+                </>
+            }
             actions={
                 canDelete ? (
                     <Button variant="ghost" size="sm" onClick={() => void onDelete()}>

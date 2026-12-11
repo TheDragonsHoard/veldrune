@@ -233,6 +233,68 @@ async function main() {
             await noErrorAlert();
         });
 
+        await step('Offers put a deal on the list in one tap, and an item shows its price history', async () => {
+            await page.goto(`${base}/h/h1/shopping?tab=offers`);
+            await shown('.offer-row');
+            // Olive oil came from a deal and is already on the list; strawberries are not
+            await page.getByRole('button', { name: 'On the list: Olive oil' }).waitFor();
+            await page.getByRole('button', { name: 'Add to list: Strawberries' }).click();
+            await page.getByText('Strawberries is on the list at $1.99 / lb.').waitFor();
+            await noErrorAlert();
+
+            // From the list, the price editor opens the item's history, and focus comes back
+            await page.goto(`${base}/h/h1/shopping`);
+            await shown('.ledger-row');
+            await page.getByRole('link', { name: /^Deal until/ }).first().waitFor();
+            await page.getByRole('button', { name: /Price for Olive oil|Estimated price for Olive oil/ }).click();
+            await page.getByRole('button', { name: 'Price history' }).click();
+            const dialog = page.getByRole('dialog', { name: 'Price history: Olive oil' });
+            await dialog.waitFor();
+            if ((await dialog.locator('.price-chart__point').count()) !== 5) throw new Error('The chart should show the 5 accepted prices');
+            await dialog.locator('.price-chart__mark', { hasText: 'Drop' }).first().waitFor();
+            await dialog.getByRole('button', { name: 'Drop', exact: true }).waitFor();
+            await dialog.getByText('Waiting for a look').waitFor();
+            await dialog.getByRole('button', { name: '30 days' }).click();
+            if (!page.url().includes('prange=30')) throw new Error('The range is not kept in the address');
+            await page.keyboard.press('Escape');
+            await page.waitForFunction(() => document.activeElement?.id === 'price-button-i2');
+        });
+
+        await step("a Host takes the household out of Veldrune's totals, and an admin reviews a held price with a reason", async () => {
+            await page.goto(`${base}/h/h1/manage`);
+            await shown('.manage-grid');
+            const counted = page.getByRole('checkbox', { name: "Count our household in Veldrune’s totals" });
+            if (!(await counted.isChecked())) throw new Error('A household is counted until the Host says otherwise');
+            await counted.click();
+            await page.getByText('Your household is left out of price totals now').waitFor();
+            if (await counted.isChecked()) throw new Error('The switch did not turn off');
+            await counted.click();
+            await page.getByText('Your household is counted again.').waitFor();
+            await noErrorAlert();
+
+            await page.goto(`${base}/admin/prices`);
+            await shown('.admin-chart');
+            await page.getByText('Groups covering fewer than 10 households are hidden.').first().waitFor();
+            await page.getByRole('button', { name: 'Kroger', exact: true }).click();
+            if (!page.url().includes('ustore=Kroger')) throw new Error('The store is not kept in the address');
+            await page.getByRole('button', { name: 'Keep this price' }).click();
+            const keep = page.getByRole('button', { name: 'Keep it' });
+            if (await keep.isEnabled()) throw new Error('A review must not run without a reason');
+            await page.getByPlaceholder('At least 10 characters').fill('The flyer shows this price');
+            await keep.click();
+            await page.getByText('Done.').waitFor();
+
+            // The analyst views arrive as a CSV file, never as a database login
+            const [file] = await Promise.all([
+                page.waitForEvent('download'),
+                page.getByRole('button', { name: 'Download store and flyer offers' }).click(),
+            ]);
+            if (file.suggestedFilename() !== `veldrune-offer-facts-${new Date().toLocaleDateString('en-CA')}.csv`)
+                throw new Error(`The download is named ${file.suggestedFilename()}`);
+            await page.getByText('Saved 1 row.').waitFor();
+            await noErrorAlert();
+        });
+
         await step('Kitchen holds the recipe book, meals and pantry', async () => {
             await page.goto(`${base}/h/h1/kitchen?tab=book`);
             await shown('.plate');

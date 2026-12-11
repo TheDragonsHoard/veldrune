@@ -277,6 +277,30 @@ export function IssueCategoryChart({ rows }: { rows: { label: string; issues: nu
     );
 }
 
+/** One value per label as horizontal bars: households per store, or per kind of item. */
+export function LabelledBars({ rows, name }: { rows: { label: string; value: number }[]; name: string }) {
+    const narrow = useNarrowChart();
+
+    return (
+        <ResponsiveContainer width="100%" height={Math.max(160, rows.length * (narrow ? 38 : 44))}>
+            <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, bottom: 0, left: 4 }} accessibilityLayer>
+                <CartesianGrid stroke="var(--color-line)" horizontal={false} />
+                <XAxis type="number" tick={axisTick} tickLine={false} axisLine={axisLine} allowDecimals={false} />
+                <YAxis
+                    type="category"
+                    dataKey="label"
+                    tick={axisTick}
+                    tickLine={false}
+                    axisLine={false}
+                    width={narrow ? 108 : 150}
+                />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-text)' }} />
+                <Bar dataKey="value" name={name} fill="var(--chart-1)" barSize={12} radius={[0, 3, 3, 0]} />
+            </BarChart>
+        </ResponsiveContainer>
+    );
+}
+
 /** The same numbers behind each chart, for screen readers, print and small screens. */
 export function GrowthTable({ rows }: { rows: GrowthRow[] }) {
     return (

@@ -22,14 +22,53 @@ Full verification removes the warning and the cap.
 
 ### What the app does about it today
 
-The Calendar tab's Host bar says "Google sign-ins in testing expire about every
-seven days. If syncing stops, use Reconnect", and the pull records each failure
-in `calendar_sync_runs` (shown on the admin dashboard). What it cannot do yet is
-tell a Host that syncing *has* stopped: `my_calendar_status()` returns
-`last_synced_at`, but the bar prints only the address and the standing warning.
-A staleness line there is the one change this decision makes worth doing.
+The Calendar tab's Host bar names the last successful sync ("Last synced Dec 8,
+3:45 PM.") and, once that is seven days old or more, says syncing has stopped
+and asks for Reconnect. The rule is `syncAge()` in
+`src/features/calendar/syncStatus.ts`, tested beside it, and the warning is
+scanned at three widths in light and dark as the page `Calendar sync stopped`
+(`?oldsync=1` in the sample stand-in). The pull records every failure in
+`calendar_sync_runs`, shown on the admin dashboard. The bar still cannot say
+*why* a sync stopped: an expired token and an unreachable network read the same
+until someone presses Reconnect and the message comes back.
 
-## Before starting
+## Moving to In production, without verification
+
+This is the free way out of the weekly reconnect, and it is not verification:
+Google shows an "unverified app" consent screen and caps the app at 100 users,
+but it stops expiring refresh tokens after seven days. Nothing in Veldrune's
+database, Edge Functions or secrets changes — the client id, the client secret
+and the redirect URI all stay as they are, so there is nothing to redeploy.
+
+- [ ] In the Google Cloud console open APIs & Services > OAuth consent screen
+      (labelled **Audience** in the current console) and confirm the scopes are
+      still only `openid`, `email` and `calendar.events`. Its **Publishing
+      status** sits at the top of that page.
+- [ ] Choose **Publish app** and confirm **In production**. The console shows the
+      app's public details on the same page; the URLs already recorded
+      (`/welcome`, `/privacy`, `/terms`) are what it asks for, and they can stay
+      on the Vercel address until the domain moves.
+- [ ] Ship the two changes that keep the app's words true, in one commit:
+      `RECONNECT_AFTER_DAYS` in `src/features/calendar/syncStatus.ts` (there is
+      no seven-day rule in production, so the warning must go, or move to
+      something that is still real such as a revoked grant) and the Host bar's
+      "sign-ins in testing expire about every seven days" sentence. Left as they
+      are, the bar would warn wrongly on the eighth quiet day.
+- [ ] Press Reconnect once as the Host, then confirm an `ok` row in
+      `calendar_sync_runs` and that the last sync moves on the admin dashboard.
+- [ ] Leave it alone for eight days and confirm a pull still succeeds. That
+      sync, not the console's status line, is the proof this was worth doing.
+- [ ] Tell Hosts Reconnect is now only for a revoked grant or a changed Google
+      password.
+- [ ] Update the open item in `CLAUDE.md` (the seven-day note) and the status at
+      the top of this file. `docs/release-checklist.md` needs no change: nothing
+      about the calls moves.
+
+Publishing back to Testing is the reverse switch, and Google applies the
+seven-day expiry to the tokens it issues while the app sits there. A token
+already issued is best treated as suspect rather than assumed safe.
+
+## Before starting (verification)
 
 - [ ] The owned domain, **`veldruneapp.com`**, with Search Console verifying
       it — a public home page and a privacy policy that answer on it. The app

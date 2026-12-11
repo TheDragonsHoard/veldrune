@@ -126,6 +126,8 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
             if (connected) {
                 const result = await syncMyGoogleCalendar();
                 showSyncMessage({ tone: 'success', text: summarizePull(result) });
+                // The Host bar's "Last synced" line is this same pull
+                await loadStatus();
             } else {
                 showSyncMessage({ tone: 'info', text: 'Events are up to date.' });
             }
@@ -142,14 +144,19 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
         if (!connected) return;
         let active = true;
         syncMyGoogleCalendar()
-            .then(() => (active ? refresh() : undefined))
+            .then(async () => {
+                if (!active) return;
+                // Snapshot first, then reload: the bar's "Last synced" line moves with the pull
+                await loadStatus();
+                if (active) await refresh();
+            })
             .catch((err: unknown) => {
                 if (active) showSyncMessage({ tone: 'error', text: getErrorMessage(err) });
             });
         return () => {
             active = false;
         };
-    }, [connected, refresh, showSyncMessage]);
+    }, [connected, loadStatus, refresh, showSyncMessage]);
 
     // Show the Google redirect result, then clear it from the URL
     useEffect(() => {

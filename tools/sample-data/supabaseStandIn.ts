@@ -62,6 +62,12 @@ const UNCONFIRMED = new URLSearchParams(window.location.search).get('unconfirmed
 /** ?notadmin=1 answers as someone who isn't a platform admin: no Admin link, and /admin says no. */
 const NOT_ADMIN = new URLSearchParams(window.location.search).get('notadmin') === '1';
 /**
+ * ?oldsync=1 answers with a Google connection that last synced nine days ago, which
+ * is what a Testing app's seven-day expiry looks like: the Host bar says syncing
+ * has stopped. check:pages scans that warning.
+ */
+const OLD_SYNC = new URLSearchParams(window.location.search).get('oldsync') === '1';
+/**
  * ?nohome=1 answers before a Host has set the household's ZIP: no garden_settings
  * row, so there are no distances, no stock and no weather for the house. The
  * shopping and Manage checks use it for the no-ZIP state.
@@ -1670,7 +1676,9 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { item_key: 'coffee', item_name: 'Coffee', reason: 'pinned', barcode: null },
         { item_key: 'banana', item_name: 'BANANAS', reason: 'usual', barcode: null },
     ],
-    my_calendar_status: () => [{ google_email: 'family.calendar@gmail.com', last_synced_at: iso(0, 8) }],
+    my_calendar_status: () => [
+        { google_email: 'family.calendar@gmail.com', last_synced_at: OLD_SYNC ? iso(-9, 12) : iso(0, 8) },
+    ],
     is_active_admin: () => true,
     search_messages: (a) =>
         tables.messages

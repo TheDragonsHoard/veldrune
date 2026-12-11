@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { startGoogleConnect, type CalendarStatus } from './calendarSyncApi';
+import { syncAge } from './syncStatus';
 
 interface HostCalendarBarProps {
     status: CalendarStatus | null;
@@ -24,15 +25,28 @@ export function HostCalendarBar({ status }: HostCalendarBarProps) {
     }
 
     if (status) {
+        const age = syncAge(status.last_synced_at);
         return (
             <div className="host-bar host-bar--connected">
                 <p className="host-bar__text muted">
-                    Connected as {status.google_email}. Google sign-ins in testing expire about every
-                    seven days. If syncing stops, use Reconnect.
+                    Connected as {status.google_email}. {age.text}{' '}
+                    {!age.stale && (
+                        <>Google sign-ins in testing expire about every seven days, so use Reconnect if
+                        syncing stops.</>
+                    )}
                 </p>
                 <Button variant="secondary" size="sm" loading={busy} onClick={handleConnect}>
                     Reconnect
                 </Button>
+                {age.stale && (
+                    <div className="host-bar__alert">
+                        <Alert tone="error">
+                            Syncing has stopped. Google signs a testing connection out after seven days,
+                            and this one has not synced since then. Reconnect to start it again; what is
+                            already in Veldrune stays.
+                        </Alert>
+                    </div>
+                )}
                 {error && <Alert tone="error">{error}</Alert>}
             </div>
         );

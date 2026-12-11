@@ -1,0 +1,42 @@
+/*
+  How long ago the Google calendar last synced, in words.
+
+  Veldrune's Google app is in Testing, where Google stops honouring a refresh
+  token after seven days, so a connection that has not synced in a week has
+  almost certainly been signed out and needs Reconnect. Short of that, an old
+  date only means nobody has opened the Calendar tab, so it is stated without
+  alarm. Moving the app to In production retires this rule: see
+  docs/google-app-verification.md.
+*/
+import { formatMomentDateTime } from '../../lib/dates';
+
+/** Testing-mode refresh tokens stop working after seven days. */
+export const RECONNECT_AFTER_DAYS = 7;
+
+const DAY_MS = 86_400_000;
+
+export interface SyncAge {
+    /** The last successful sync in words: "Last synced Dec 8, 3:45 PM." */
+    text: string;
+    /** Whole days since it, or null when it has never synced. */
+    days: number | null;
+    /** True once it is old enough that Google has signed the connection out. */
+    stale: boolean;
+}
+
+export function syncAge(lastSyncedAt: string | null, now: Date = new Date()): SyncAge {
+    if (!lastSyncedAt) {
+        return { text: 'It has not synced yet.', days: null, stale: false };
+    }
+    const at = new Date(lastSyncedAt);
+    if (Number.isNaN(at.getTime())) {
+        return { text: 'It has not synced yet.', days: null, stale: false };
+    }
+    // A device clock running behind would otherwise report a negative age.
+    const days = Math.max(0, Math.floor((now.getTime() - at.getTime()) / DAY_MS));
+    return {
+        text: `Last synced ${formatMomentDateTime(lastSyncedAt)}.`,
+        days,
+        stale: days >= RECONNECT_AFTER_DAYS,
+    };
+}

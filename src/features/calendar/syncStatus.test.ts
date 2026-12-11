@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { RECONNECT_AFTER_DAYS, syncAge } from './syncStatus';
+
+// Vitest runs in America/Chicago (vitest.config.ts), so 14:00Z reads as 8:00 AM.
+const now = new Date('2026-12-11T15:00:00Z');
+
+describe('syncAge', () => {
+    it('says so when the connection has never synced', () => {
+        expect(syncAge(null, now)).toEqual({
+            text: 'It has not synced yet.',
+            days: null,
+            stale: false,
+        });
+    });
+
+    it('ignores a date it cannot read', () => {
+        expect(syncAge('not a moment', now)).toEqual({
+            text: 'It has not synced yet.',
+            days: null,
+            stale: false,
+        });
+    });
+
+    it("names the last sync in the reader's clock", () => {
+        const age = syncAge('2026-12-11T14:00:00Z', now);
+        expect(age.text).toBe('Last synced Dec 11, 8:00 AM.');
+        expect(age.days).toBe(0);
+        expect(age.stale).toBe(false);
+    });
+
+    it('counts whole days', () => {
+        expect(syncAge('2026-12-06T15:00:00Z', now)).toMatchObject({ days: 5, stale: false });
+    });
+
+    it('stays quiet the day before the testing expiry', () => {
+        expect(syncAge('2026-12-05T15:00:00Z', now)).toMatchObject({ days: 6, stale: false });
+    });
+
+    it('warns on the seventh day, when a testing token has been signed out', () => {
+        expect(syncAge('2026-12-04T15:00:00Z', now)).toMatchObject({
+            days: RECONNECT_AFTER_DAYS,
+            stale: true,
+        });
+    });
+
+    it('stays stale after that', () => {
+        expect(syncAge('2026-12-01T15:00:00Z', now)).toMatchObject({ days: 10, stale: true });
+    });
+
+    it('treats a device clock running behind as no time at all', () => {
+        expect(syncAge('2026-12-11T16:00:00Z', now)).toMatchObject({ days: 0, stale: false });
+    });
+});

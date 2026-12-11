@@ -42,6 +42,8 @@ const ALL_PAGES = [
     ['Confirm email', '/app?unconfirmed=1', '.auth-page'],
     ['Overview', '/h/h1', '.today-card'],
     ['Calendar', '/h/h1/calendar', '.calendar'],
+    // A Google connection past the seven-day Testing expiry: the Host bar warns
+    ['Calendar sync stopped', '/h/h1/calendar?oldsync=1', '.host-bar__alert'],
     ['Forecast', '/h/h1/calendar/forecast', '.forecast-day'],
     ['Shopping', '/h/h1/shopping', '.ledger-row'],
     ['Shopping location', '/h/h1/shopping', '.shop-location'],

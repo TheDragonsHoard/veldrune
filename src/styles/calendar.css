@@ -154,3 +154,8 @@
     flex: 1 1 16rem;
     font-size: var(--text-sm);
 }
+
+/* A warning under the line, full width rather than squeezed beside the button */
+.host-bar__alert {
+    flex: 1 1 100%;
+}

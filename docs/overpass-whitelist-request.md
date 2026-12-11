@@ -23,7 +23,9 @@ rather than to keep knocking.
 ## What the app does now
 
 - `OVERPASS_ENDPOINTS` in `supabase/functions/_shared/storeProviders.ts` is
-  empty on purpose. A look fails at once, with no request leaving Veldrune.
+  empty on purpose. A look fails at once, and nothing is sent to an Overpass
+  instance. The one outside call left on this path is Zippopotam, which names
+  the household's own place once when no name is saved for it.
 - `store-directory` answers `reason: 'no_source'`. An answer kept from the last
   30 days still comes back marked `cached`; an older one is not passed off as
   today's.
@@ -90,5 +92,5 @@ and right now it asks none. `store-directory` records a refusal in
 `store_source_blocks` and rests that source for six hours
 (`store_source_blocks_phase87e`), and a resting source serves the answer it
 kept, marked `stale`, instead of calling again. The decisions are recorded in
-the source register (`source_decisions_phase87f`) and in
-`docs/data-sources.md`.
+the source register (`source_decisions_phase87f`, superseded for Overpass by
+`overpass_off_phase87g`) and in `docs/data-sources.md`.

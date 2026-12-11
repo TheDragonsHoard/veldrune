@@ -120,6 +120,26 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
     const where = data?.origin?.label || near || origin?.label || '';
     const krogerZip = data?.origin?.zip ?? (/^\d{5}$/.test(near) ? near : (location?.zip ?? null));
 
+    // The results list, so the off state can show Kroger's own branches too
+    const chainList = (
+        <ul className="list-reset store-results">
+            {shown.map((chain) => (
+                <ChainResult
+                    key={chain.key}
+                    householdId={householdId}
+                    chain={chain}
+                    origin={origin}
+                    zip={krogerZip}
+                    store={storeForChain(stores, chain.chain)}
+                    branchesByStore={branchesByStore}
+                    kroger={krogerOn && isKroger(chain.chain)}
+                    krogerFull={krogerCount >= MAX_KROGER_BRANCHES}
+                    actions={actions}
+                />
+            ))}
+        </ul>
+    );
+
     return (
         <section className="section" aria-labelledby="find-stores-title">
             <div className="section-head">
@@ -191,13 +211,16 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                     <p className="stores-empty__text">{data.error ?? 'Check the ZIP, or try a nearby one.'}</p>
                 </div>
             ) : data?.reason === 'no_source' ? (
-                <div className="stores-empty">
-                    <p className="stores-empty__title">Store lookups are off</p>
-                    <p className="stores-empty__text">
-                        Veldrune has no map source it is allowed to use, so no map is asked. Kroger&rsquo;s own
-                        branch list still answers below, and you can add any store yourself.
-                    </p>
-                </div>
+                <>
+                    <div className="stores-empty">
+                        <p className="stores-empty__title">Store lookups are off</p>
+                        <p className="stores-empty__text">
+                            Veldrune has no map source it is allowed to use, so no map is asked. Kroger&rsquo;s own
+                            branch list still answers, and you can add any store yourself.
+                        </p>
+                    </div>
+                    {shown.length > 0 && chainList}
+                </>
             ) : (
                 <>
                     {/* The map can be resting while Kroger's own list still answers */}
@@ -237,22 +260,7 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                                     search will try again.
                                 </p>
                             )}
-                            <ul className="list-reset store-results">
-                                {shown.map((chain) => (
-                                    <ChainResult
-                                        key={chain.key}
-                                        householdId={householdId}
-                                        chain={chain}
-                                        origin={origin}
-                                        zip={krogerZip}
-                                        store={storeForChain(stores, chain.chain)}
-                                        branchesByStore={branchesByStore}
-                                        kroger={krogerOn && isKroger(chain.chain)}
-                                        krogerFull={krogerCount >= MAX_KROGER_BRANCHES}
-                                        actions={actions}
-                                    />
-                                ))}
-                            </ul>
+                            {chainList}
                             {data && (
                                 <p className="stores-credit">
                                     {data.credits && data.credits.length > 0 ? (

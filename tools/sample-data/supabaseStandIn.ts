@@ -72,6 +72,8 @@ const NO_LOCATION = new URLSearchParams(window.location.search).get('nohome') ==
  * a refusal, so Our stores shows its error and Kroger's own branch list alone.
  */
 const NO_MAP = new URLSearchParams(window.location.search).get('nomap') === '1';
+/** ?nosource=1: no map instance is asked at all, as store-directory answers now. */
+const NO_SOURCE = new URLSearchParams(window.location.search).get('nosource') === '1';
 /**
  * ?as=member answers as Ana, a plain Member of the household: her own Health
  * rows, no manager controls, and a goal of her own plus the household's. It is
@@ -2007,8 +2009,27 @@ export const supabase = {
     functions: {
         invoke: (name: string, opts: { body?: Row } = {}) => {
             count(`fn:${name}`);
-            // ?nomap=1: the map is resting, as store-directory answers when every
-            // instance refuses. Kroger's own list still answers.
+            // ?nosource=1: the state the app is in since Dec 11, 2026 — both
+            // public instances were dropped, so no map is asked. Kroger's own
+            // list still answers, and the page says lookups are off.
+            if (NO_SOURCE && name === 'store-directory') {
+                return Promise.resolve({
+                    data: {
+                        origin: null,
+                        from: 'garden',
+                        reason: 'no_source',
+                        places: [],
+                        radius: 25,
+                        source: null,
+                        credits: [],
+                        fetchedAt: null,
+                        cached: false,
+                    },
+                    error: null,
+                });
+            }
+            // ?nomap=1: the map is resting, as store-directory answered while the
+            // instances refused and a six-hour rest stood in the way.
             if (NO_MAP && name === 'store-directory') {
                 return Promise.resolve({
                     data: null,

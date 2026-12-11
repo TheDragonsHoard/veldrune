@@ -95,9 +95,10 @@ dropped both on Dec 11, 2026 rather than keep knocking. A look answers
 `reason: 'no_source'` (a cached answer from the last 30 days still shows), and
 the page turns to Kroger's own branch list and stores added by hand. A
 whitelist entry would be the free way back, but none is planned: the record
-and what would restore the map are in `docs/overpass-whitelist-request.md`. A
-licensed dataset is the paid alternative, and stays off until the app makes
-money (the owner's rule of Dec 2, 2026).
+and what would restore the map are in `docs/overpass-whitelist-request.md`. The
+register row is `approved = false` since that day, which is what lets the app
+leave it alone; a licensed dataset is the paid alternative, and stays off until
+the app makes money (the owner's rule of Dec 2, 2026).
 
 ## Overpass: what happened, and what the app does now
 
@@ -111,7 +112,8 @@ not answer for us either.
 So the function now:
 
 - asks **no instance** at all, and answers `no_source` instead of waiting on
-  one, so nothing leaves Veldrune for a store search;
+  one, so no Overpass request leaves Veldrune for a store search (Zippopotam
+  may still name the household's place once);
 - remembers a refusal in `store_source_blocks` for six hours, and does not call
   that source again until it lapses;
 - answers from what it already kept, marked stale, so a household that looked a

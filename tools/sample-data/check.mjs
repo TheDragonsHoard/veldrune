@@ -57,6 +57,9 @@ const ALL_PAGES = [
     ['Our stores', '/h/h1/shopping?tab=stores', '.store-result'],
     // The map resting: Kroger's own branch list still shows, with the map's error above it
     ['Our stores without the map', '/h/h1/shopping?tab=stores&nomap=1', '.store-result'],
+    // No map instance is asked at all (both public ones were dropped): the page
+    // says so and Kroger's own branch list still shows
+    ['Our stores no map source', '/h/h1/shopping?tab=stores&nosource=1', '.stores-empty'],
     ['Offers', '/h/h1/shopping?tab=offers', '.offer-row'],
     ['Deals', '/h/h1/shopping?tab=deals', '.ledger-row'],
     ['Weekly ad', '/h/h1/shopping?tab=ad', '.ad-card'],

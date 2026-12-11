@@ -48,6 +48,23 @@ declare
   probe_store uuid;
   probe_branch uuid;
   kroger_store uuid;
+  cal_hid uuid;
+  offer_ours uuid;
+  offer_theirs uuid;
+  offer_shared uuid;
+  offer_store uuid;
+  offer_branch uuid;
+  offer_item uuid;
+  offer_item_again uuid;
+  offer_butter uuid;
+  obs_held bigint;
+  obs_held_on date;
+  obs_shared_held bigint;
+  obs_shared_on date;
+  price_purchase uuid;
+  flyer_upload uuid;
+  flyer_offer uuid;
+  old_offer uuid;
   today date := (now() at time zone 'America/Chicago')::date;
   changed integer;
   broadcast_count integer;
@@ -602,7 +619,8 @@ begin
     select 'A platform admin reads the database size', admin_database_size() > 0;
   perform admin_issue_set_status(admin_issue, 'in_progress', 'Looking into the total with the reporter');
   insert into results (test, passed)
-    select 'An admin action is in the audit log', count(*) = 1 from admin_audit_log;
+    -- Only this run's rows: the live log holds real entries, and now() is this transaction's start
+    select 'An admin action is in the audit log', count(*) = 1 from admin_audit_log where created_at = now();
   insert into results (test, passed)
     select 'The audit log keeps the reason', count(*) = 1
       from admin_audit_log where reason like 'Looking into the total%';
@@ -669,7 +687,7 @@ begin
     select 'A saved template is kept', count(*) = 6 from admin_support_templates();
   insert into results (test, passed)
     select 'A template edit is in the audit log', count(*) = 1
-      from admin_audit_log where action = 'support.template.create';
+      from admin_audit_log where action = 'support.template.create' and created_at = now();
   insert into results (test, passed)
     select 'A reply has no delivery until it is emailed', count(*) = 1
       from admin_issue_events(admin_issue) where kind = 'reply' and delivery is null;
@@ -690,7 +708,7 @@ begin
   insert into results (test, passed) values ('A broadcast counts its recipients', broadcast_count > 0);
   insert into results (test, passed)
     select 'A broadcast is in the audit log', count(*) = 1
-      from admin_audit_log where action = 'support.broadcast';
+      from admin_audit_log where action = 'support.broadcast' and created_at = now();
   reset role;
   insert into results (test, passed)
     select 'Everyone with a sign-in hears the notice', count(*) >= 1
@@ -757,7 +775,7 @@ begin
     select 'A cancelled invitation leaves the queue', count(*) = 0 from admin_invitations(hid) where id = probe_invitation;
   insert into results (test, passed)
     select 'An invitation cancellation is in the audit log', count(*) = 1
-      from admin_audit_log where action = 'household.invitation.cancel';
+      from admin_audit_log where action = 'household.invitation.cancel' and created_at = now();
   insert into results (test, passed)
     select 'A platform admin reads a role''s permissions', cardinality(admin_role_permissions(probe_role)) >= 1;
   perform admin_set_role_permissions(probe_role, array['manage_calendar'], 'Narrowing the test role for the run');
@@ -1917,6 +1935,548 @@ begin
                           and tablename in ('health_goals', 'household_goals', 'household_goal_members',
                                             'workout_routines', 'workout_routine_items',
                                             'workout_sessions', 'workout_sets'));
+
+  -- ---------- Weekly offers (offers_phase82, Dec 10, 2026) ----------
+  -- Mia acts as the member here (Ben closed his account above). A household's offers
+  -- are its own, shared ones are everyone's, only functions
+  -- write them, and add_offer_to_list() is the one way an offer reaches a list.
+  -- A household nobody in the test belongs to, for an offer that isn't ours
+  insert into households (name) values ('Offers outsider household') returning id into cal_hid;
+  insert into offers (household_id, source, product_name, price_cents, unit, store_label, ends_on, fetched_at)
+    values (hid, 'manual', 'Test milk', 299, 'gal', 'Test Grocer', today + 3, now() - interval '2 days')
+    returning id into offer_ours;
+  insert into offers (household_id, source, product_name, price_cents, store_label, ends_on)
+    values (cal_hid, 'manual', 'Outsider test bread', 199, 'Test Grocer', today + 3)
+    returning id into offer_theirs;
+  insert into offers (household_id, source, product_name, price_cents, store_label, ends_on)
+    values (null, 'licensed_test', 'Shared test eggs', 349, 'Test Grocer', today + 3)
+    returning id into offer_shared;
+  -- The same shared item seen again a day later at a new price: a change in the history
+  update offers set price_cents = 399, fetched_at = now() + interval '1 day' where id = offer_shared;
+  -- Our milk drops in price on a later day
+  update offers set price_cents = 249, fetched_at = now() where id = offer_ours;
+  insert into offer_source_runs (source, household_id, finished_at, offers_found)
+    values ('manual', hid, now(), 1);
+  insert into offer_source_runs (source, household_id, finished_at, offers_found)
+    values ('licensed_test', null, now(), 1);
+
+  -- ---------- Price observations (price_observations_phase83, Dec 10, 2026) ----------
+  -- Butter jumps 150% overnight: held until the household reviews it
+  insert into offers (household_id, source, product_name, price_cents, store_label, fetched_at)
+    values (hid, 'manual', 'Test butter', 400, 'Test Grocer', now() - interval '1 day')
+    returning id into offer_butter;
+  update offers set price_cents = 1000, fetched_at = now() where id = offer_butter;
+  select id, observed_on into obs_held, obs_held_on
+    from price_observations where offer_id = offer_butter and price_cents = 1000;
+  -- The shared eggs jump too: held for the platform admin
+  update offers set price_cents = 2000, fetched_at = now() + interval '2 days' where id = offer_shared;
+  select id, observed_on into obs_shared_held, obs_shared_on
+    from price_observations where offer_id = offer_shared and price_cents = 2000;
+  -- A price of zero is rejected on the way in
+  update offers set price_cents = 0, fetched_at = now() + interval '1 hour' where id = offer_theirs;
+  perform analytics_price_history_run();
+  insert into results (test, passed)
+    select 'Every price seen is kept, and a jump is held, a zero rejected',
+           (select count(*) from price_observations where offer_id = offer_ours) = 2
+       and (select quality from price_observations where id = obs_held and observed_on = obs_held_on) = 'held'
+       and (select quality from price_observations where id = obs_shared_held and observed_on = obs_shared_on) = 'held'
+       and exists (select 1 from price_observations where offer_id = offer_theirs and quality = 'rejected');
+  insert into results (test, passed)
+    select 'A held or rejected price stays out of the history',
+           not exists (select 1 from price_history where observation_id in (obs_held, obs_shared_held))
+       and not exists (select 1 from price_history h join price_observations o on o.id = h.observation_id
+                        where o.offer_id = offer_theirs and o.price_cents = 0);
+  begin
+    update price_observations set price_cents = 1 where offer_id = offer_ours;
+    insert into results (test, passed) values ('A price observation is never changed, even by the owner', false);
+  exception when others then
+    insert into results (test, passed) values ('A price observation is never changed, even by the owner', true);
+  end;
+  begin
+    update price_observations set quality = 'held' where offer_id = offer_ours and quality = 'ok';
+    insert into results (test, passed) values ('An accepted price can only be withdrawn, never held again', false);
+  exception when others then
+    insert into results (test, passed) values ('An accepted price can only be withdrawn, never held again', true);
+  end;
+  -- A purchase is observed, and unchecking it withdraws the observation
+  insert into shopping_prices (household_id, item_key, item_name, price_cents, quantity)
+    values (hid, 'test oat', 'Test oats', 450, '1 box')
+    returning id into price_purchase;
+  insert into results (test, passed)
+    select 'A purchase becomes a price observation',
+           exists (select 1 from price_observations
+                    where purchase_id = price_purchase and kind = 'purchase' and unit = '1 box' and quality = 'ok');
+  delete from shopping_prices where id = price_purchase;
+  insert into results (test, passed)
+    select 'Unchecking a purchase withdraws its price and keeps the record',
+           exists (select 1 from price_observations where purchase_id = price_purchase and quality = 'withdrawn');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A member sees the household''s offers and shared ones, not another household''s',
+           (select count(*) from offers where id in (offer_ours, offer_shared)) = 2
+       and (select count(*) from offers where id = offer_theirs) = 0;
+  begin
+    insert into offers (household_id, source, product_name, price_cents, store_label)
+      values (hid, 'manual', 'Written directly', 100, 'Test Grocer');
+    insert into results (test, passed) values ('Nobody in the app writes offers directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app writes offers directly', true);
+  end;
+  begin
+    update offers set price_cents = 1 where id = offer_ours;
+    get diagnostics changed = row_count;
+    insert into results (test, passed) values ('Nobody in the app changes an offer', changed = 0);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app changes an offer', true);
+  end;
+  insert into results (test, passed)
+    select 'A list item that a current offer matches is found',
+           exists (select 1 from shopping_offer_matches(hid) where offer_id = offer_ours and item_name = 'Test milk');
+
+  offer_item := add_offer_to_list(hid, offer_ours);
+  offer_item_again := add_offer_to_list(hid, offer_ours);
+  insert into results (test, passed)
+    select 'Adding an offer puts it on the list with its link, once',
+           offer_item = offer_item_again
+       and exists (select 1 from shopping_items
+                    where id = offer_item and offer_id = offer_ours and offer_ends_on = today + 3
+                      and price_cents = 249 and price_is_estimate and added_by = mia);
+  begin
+    update shopping_items set offer_id = offer_theirs where id = offer_item;
+    insert into results (test, passed) values ('A list item cannot point at another household''s offer', false);
+  exception when others then
+    insert into results (test, passed) values ('A list item cannot point at another household''s offer', true);
+  end;
+  begin
+    perform add_offer_to_list(hid, offer_theirs);
+    insert into results (test, passed) values ('A member cannot add another household''s offer', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot add another household''s offer', true);
+  end;
+  begin
+    perform set_offer_settings(hid, 60, 7);
+    insert into results (test, passed) values ('A member cannot change the offer settings', false);
+  exception when others then
+    insert into results (test, passed) values ('A member cannot change the offer settings', true);
+  end;
+  insert into results (test, passed)
+    select 'A member sees the household''s price changes and shared ones',
+           exists (select 1 from price_changes(hid) where product_name = 'Test milk' and previous_cents = 299 and price_cents = 249)
+       and exists (select 1 from price_changes(hid) where product_name = 'Shared test eggs' and change_cents = 50);
+  insert into results (test, passed)
+    select 'A member sees the household''s source runs', count(*) = 1 from offer_source_runs where household_id = hid;
+  begin
+    perform count(*) from price_observations;
+    insert into results (test, passed) values ('Nobody in the app reads price observations directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app reads price observations directly', true);
+  end;
+  begin
+    perform count(*) from price_history;
+    insert into results (test, passed) values ('Nobody in the app reads the price history directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app reads the price history directly', true);
+  end;
+  insert into results (test, passed)
+    select 'A member sees an item''s prices and the household''s held one, waiting',
+           exists (select 1 from item_price_history(hid, 'Test butter') where price_cents = 400 and quality = 'ok')
+       and exists (select 1 from item_price_history(hid, 'Test butter')
+                    where observation_id = obs_held and quality = 'held')
+       and not exists (select 1 from item_price_history(hid, 'Shared test eggs') where quality = 'held');
+  begin
+    perform admin_review_price(obs_held, obs_held_on, 'ok', 'Trying it as a member of the household');
+    insert into results (test, passed) values ('A household''s own held price is never the platform admin''s to review', false);
+  exception when others then
+    insert into results (test, passed) values ('A household''s own held price is never the platform admin''s to review', true);
+  end;
+  perform review_household_price(hid, obs_held, obs_held_on, 'ok');
+
+  -- Following a store links it to the shared catalogue; a typed branch shares its ZIP, never its address
+  offer_store := follow_store(hid, 'Offer  Test   Grocer');
+  offer_branch := add_store_branch(offer_store, 'manual', null, 'Offer Test Grocer Midtown', '12 Private Lane',
+                                   'Nashville', 'TN', '37203', null, null);
+  insert into results (test, passed)
+    select 'A followed store joins the shared catalogue by name',
+           exists (select 1 from stores s join retail_stores r on r.id = s.retail_store_id
+                    where s.id = offer_store and r.name_key = 'offer test grocer');
+  insert into results (test, passed)
+    select 'A typed branch shares its ZIP and no address',
+           exists (select 1 from store_branches b join retail_locations l on l.id = b.retail_location_id
+                    where b.id = offer_branch and l.postal_code = '37203' and l.address is null and l.city is null);
+  begin
+    insert into retail_stores (name) values ('Written directly');
+    insert into results (test, passed) values ('Nobody in the app writes the store catalogue', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app writes the store catalogue', true);
+  end;
+  reset role;
+
+  perform analytics_price_history_run();
+  insert into results (test, passed)
+    select 'A price the household kept joins its history with the change',
+           exists (select 1 from price_history where observation_id = obs_held and previous_cents = 400)
+       and exists (select 1 from price_observations
+                    where id = obs_held and observed_on = obs_held_on and quality = 'ok' and reviewed_by is not null);
+
+  -- The Host may change the settings
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform set_offer_settings(hid, 60, 7);
+  insert into results (test, passed)
+    select 'The Host sets the trend window and flyer retention',
+           exists (select 1 from offer_settings where household_id = hid and trend_days = 60 and flyer_retention_days = 7);
+  insert into results (test, passed)
+    select 'A Host gets no platform offer totals',
+           (select count(*) from admin_offer_sources()) = 0 and (select count(*) from admin_price_trends()) = 0
+       and (select count(*) from admin_held_prices()) = 0 and (select count(*) from admin_analytics_runs()) = 0
+       and admin_analytics_status() = '{}'::jsonb;
+  begin
+    perform admin_set_analytics_settings(60, 30, 10, 30, 24, 10, 'Trying the settings as a Host');
+    insert into results (test, passed) values ('A Host cannot change the analytics settings', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot change the analytics settings', true);
+  end;
+  reset role;
+
+  -- An outsider sees none of it
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  begin
+    perform review_household_price(hid, obs_held, obs_held_on, 'rejected');
+    insert into results (test, passed) values ('An outsider cannot review a household''s prices', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot review a household''s prices', true);
+  end;
+  insert into results (test, passed)
+    select 'An outsider sees no offers, history, runs or settings of the household',
+           (select count(*) from offers where household_id = hid) = 0
+       and (select count(*) from item_price_history(hid, 'Test butter')) = 0
+       and (select count(*) from offer_source_runs where household_id = hid) = 0
+       and (select count(*) from offer_settings where household_id = hid) = 0;
+  insert into results (test, passed)
+    select 'An outsider gets no matches, trends or price changes for the household',
+           (select count(*) from shopping_offer_matches(hid)) = 0
+       and (select count(*) from purchase_trends(hid)) = 0
+       and (select count(*) from price_changes(hid)) = 0;
+  reset role;
+
+  -- The platform admin sees totals: shared prices, never one household's own
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin sees a shared source''s runs and nothing of a source fewer than 10 households use',
+           exists (select 1 from admin_offer_sources() where source = 'licensed_test' and last_offers_found = 1)
+       and exists (select 1 from admin_offer_sources()
+                    where source = 'manual' and last_run_at is null and households_7d is null);
+  insert into results (test, passed)
+    select 'A platform admin reviews held shared prices and never a household''s',
+           exists (select 1 from admin_held_prices() where observation_id = obs_shared_held)
+       and not exists (select 1 from admin_held_prices() where product_name = 'Test butter');
+  begin
+    perform admin_review_price(obs_shared_held, obs_shared_on, 'rejected', 'short');
+    insert into results (test, passed) values ('A price review needs a reason of 10 characters', false);
+  exception when others then
+    insert into results (test, passed) values ('A price review needs a reason of 10 characters', true);
+  end;
+  perform admin_review_price(obs_shared_held, obs_shared_on, 'rejected', 'The feed misread the egg price');
+  insert into results (test, passed)
+    select 'A platform admin''s price review is logged with its reason',
+           exists (select 1 from admin_audit_log
+                    where action = 'prices.review.rejected' and target_kind = 'prices'
+                      and target_id = obs_shared_held::text);
+  begin
+    perform admin_set_analytics_settings(60, 30, 10, 30, 24, 5, 'Trying a smaller group size');
+    insert into results (test, passed) values ('Nobody can show groups under 10 households', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody can show groups under 10 households', true);
+  end;
+  insert into results (test, passed)
+    select 'A platform admin sees the job runs and the queue in counts',
+           exists (select 1 from admin_analytics_runs() r where r.job = 'price-history')
+       and (admin_analytics_status() ->> 'min_households')::integer = 10;
+  insert into results (test, passed)
+    select 'A platform admin sees shared price trends and no single household''s prices',
+           exists (select 1 from admin_price_trends() where item_key = 'shared test egg' and first_cents = 349 and last_cents = 399)
+       and not exists (select 1 from admin_price_trends() where item_key = 'test milk');
+  reset role;
+
+  insert into results (test, passed)
+    select 'Nobody signed out reads offers or runs the offer functions',
+           not has_table_privilege('anon', 'offers', 'select')
+       and not has_table_privilege('anon', 'retail_stores', 'select')
+       and not has_table_privilege('anon', 'price_observations', 'select')
+       and not has_table_privilege('anon', 'price_history', 'select')
+       and not has_table_privilege('authenticated', 'price_observations_default', 'select')
+       and not has_function_privilege('anon', 'item_price_history(uuid, text, integer)', 'execute')
+       and not has_function_privilege('anon', 'review_household_price(uuid, bigint, date, text)', 'execute')
+       and not has_function_privilege('anon', 'admin_held_prices(integer)', 'execute')
+       and not has_function_privilege('authenticated', 'analytics_price_history_run(integer)', 'execute')
+       and not has_function_privilege('authenticated', 'analytics_retention_run()', 'execute')
+       and not has_function_privilege('anon', 'add_offer_to_list(uuid, uuid, uuid)', 'execute')
+       and not has_function_privilege('anon', 'purchase_trends(uuid, integer)', 'execute')
+       and not has_function_privilege('anon', 'price_changes(uuid, integer)', 'execute')
+       and not has_function_privilege('anon', 'admin_price_trends(integer)', 'execute')
+       and not has_function_privilege('authenticated', 'retail_store_for(text)', 'execute');
+  insert into results (test, passed)
+    select 'Offers and their history are never broadcast to a device',
+           not exists (select 1 from pg_publication_tables
+                        where pubname = 'supabase_realtime' and schemaname = 'public'
+                          and tablename in ('offers', 'offer_source_runs', 'price_observations',
+                                            'price_history', 'price_current'));
+
+  -- ---------- Typed deals and flyers (offer_sources_phase84, Dec 10, 2026) ----------
+  insert into flyer_uploads (household_id, uploaded_by, store_label, valid_from, valid_to, offers_saved)
+    values (hid, mia, 'Test Grocer', today, today + 6, 1)
+    returning id into flyer_upload;
+  insert into offers (household_id, source, product_name, price_cents, store_label, ends_on, upload_id, created_by)
+    values (hid, 'flyer_upload', 'Flyer test grapes', 199, 'Test Grocer', today + 6, flyer_upload, mia)
+    returning id into flyer_offer;
+  insert into offers (household_id, source, product_name, price_cents, store_label, ends_on, created_by)
+    values (hid, 'manual', 'Long gone test deal', 150, 'Test Grocer', today - 40, mia)
+    returning id into old_offer;
+
+  -- An outsider sees no flyer and removes nothing
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'An outsider sees none of a household''s flyers', count(*) = 0 from flyer_uploads where household_id = hid;
+  begin
+    perform delete_flyer_upload(hid, flyer_upload);
+    insert into results (test, passed) values ('An outsider cannot remove a household''s flyer', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot remove a household''s flyer', true);
+  end;
+  begin
+    perform delete_household_offer(hid, old_offer);
+    insert into results (test, passed) values ('An outsider cannot remove a household''s deal', false);
+  exception when others then
+    insert into results (test, passed) values ('An outsider cannot remove a household''s deal', true);
+  end;
+  reset role;
+
+  -- Whoever read the flyer sees it, can't write one directly, and removes it with its deals
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A member sees the household''s flyers', count(*) = 1 from flyer_uploads where id = flyer_upload;
+  begin
+    insert into flyer_uploads (household_id, store_label) values (hid, 'Written directly');
+    insert into results (test, passed) values ('Nobody in the app writes a flyer directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app writes a flyer directly', true);
+  end;
+  insert into results (test, passed)
+    select 'Removing a flyer takes its deals with it', delete_flyer_upload(hid, flyer_upload) = 1;
+  reset role;
+  insert into results (test, passed)
+    select 'A removed flyer''s prices leave the history and keep the record',
+           not exists (select 1 from offers where id = flyer_offer)
+       and exists (select 1 from price_observations where offer_id = flyer_offer and quality = 'withdrawn');
+
+  -- The daily tidy removes typed deals past the household's retention, and logs its run
+  perform offers_retention_run();
+  insert into results (test, passed)
+    select 'A typed deal past its retention is removed, its price kept',
+           not exists (select 1 from offers where id = old_offer)
+       and exists (select 1 from price_observations where offer_id = old_offer and quality = 'ok')
+       and exists (select 1 from analytics_runs r where r.job = 'offers-retention' and r.error is null);
+  insert into results (test, passed)
+    select 'Nobody signed out removes deals or flyers, and nobody in the app runs the tidy',
+           not has_function_privilege('anon', 'delete_household_offer(uuid, uuid)', 'execute')
+       and not has_function_privilege('anon', 'delete_flyer_upload(uuid, uuid)', 'execute')
+       and not has_table_privilege('anon', 'flyer_uploads', 'select')
+       and not has_function_privilege('authenticated', 'offers_retention_run()', 'execute');
+
+  -- ---------- Where households shop (store_usage_phase85, Dec 11, 2026) ----------
+  -- Ten households buy chicken at one store last week, and our household alone buys
+  -- milk at another. Only the group of ten is counted; ours never is, on its own.
+  insert into households (name) select 'Store usage test ' || g from generate_series(1, 10) g;
+  insert into price_observations (observed_on, observed_at, kind, source, household_id, store_label,
+                                  item_key, product_name, unit, price_cents)
+    select date_trunc('week', current_date)::date - 3, now() - interval '3 days', 'purchase', 'list', h.id,
+           'Usage Test Mart', 'chicken breast', 'Chicken breasts', 'lb', 499
+      from households h where h.name like 'Store usage test %';
+  insert into price_observations (observed_on, observed_at, kind, source, household_id, store_label,
+                                  item_key, product_name, unit, price_cents)
+    values (date_trunc('week', current_date)::date - 3, now() - interval '3 days', 'purchase', 'list', hid,
+            'Lonely Test Shop', 'milk', 'Milk', 'gal', 359);
+  perform store_usage_run(2);
+  insert into results (test, passed)
+    select 'Store usage counts a group of ten households, by kind of item, and never a smaller one',
+           exists (select 1 from store_usage_weekly
+                    where store_key = 'name:usage test mart' and department = 'Meat & Seafood' and households = 10)
+       and exists (select 1 from store_usage_weekly
+                    where store_key = 'name:usage test mart' and department = 'All kinds' and households = 10)
+       and not exists (select 1 from store_usage_weekly where store_key = 'name:lonely test shop')
+       and exists (select 1 from analytics_runs r
+                    where r.job = 'store-usage' and r.error is null and (r.detail ->> 'groups_hidden')::integer >= 1);
+  insert into results (test, passed)
+    select 'An item is filed by its longest known word, and an unknown one as Other',
+           item_category('Corn tortillas') = 'Bakery' and item_category('Whole milk') = 'Dairy & Eggs'
+       and item_category('Tomatoes') = 'Produce' and item_category('Test widget') = 'Other';
+
+  -- A Manager can't take the household out of the totals; the Host can, and the
+  -- next count leaves the household out, which takes the group under ten
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  begin
+    perform set_count_in_totals(hid, false);
+    insert into results (test, passed) values ('Only the Host takes the household out of the totals', false);
+  exception when others then
+    insert into results (test, passed) values ('Only the Host takes the household out of the totals', true);
+  end;
+  insert into results (test, passed)
+    select 'A platform admin reads store usage in groups of ten or more',
+           exists (select 1 from admin_store_usage(4) where store_name = 'Usage Test Mart' and households = 10)
+       and not exists (select 1 from admin_store_usage(4) where store_name = 'Lonely Test Shop');
+  reset role;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  perform set_count_in_totals(hid, true);
+  insert into results (test, passed)
+    select 'A Host who isn''t a platform admin reads no store usage', count(*) = 0 from admin_store_usage(4);
+  begin
+    select count(*) into changed from store_usage_weekly;
+    insert into results (test, passed) values ('Nobody in the app reads the weekly counts directly', false);
+  exception when others then
+    insert into results (test, passed) values ('Nobody in the app reads the weekly counts directly', true);
+  end;
+  reset role;
+  insert into offer_settings (household_id, count_in_totals)
+    select h.id, false from households h where h.name = 'Store usage test 1'
+  on conflict (household_id) do update set count_in_totals = false;
+  perform store_usage_run(2);
+  insert into results (test, passed)
+    select 'A household taken out of the totals is left out of the next count',
+           not exists (select 1 from store_usage_weekly where store_key = 'name:usage test mart')
+       and (select count_in_totals from offer_settings where household_id = hid);
+  insert into results (test, passed)
+    select 'Nobody signed out reads store usage or changes the switch, and nobody in the app runs the count',
+           not has_function_privilege('anon', 'admin_store_usage(integer)', 'execute')
+       and not has_function_privilege('anon', 'set_count_in_totals(uuid, boolean)', 'execute')
+       and not has_function_privilege('authenticated', 'store_usage_run(integer)', 'execute')
+       and not has_function_privilege('authenticated', 'item_category(text)', 'execute')
+       and not has_table_privilege('authenticated', 'item_categories', 'select')
+       and not has_table_privilege('anon', 'store_usage_weekly', 'select');
+
+  -- ---------- The owner's read-only role (analyst_role_phase86, Dec 11, 2026) ----------
+  -- Store feeds and uploaded flyers, never a typed deal, a household's id or one
+  -- whose Host left the totals; totals only in groups of the minimum.
+  insert into offers (household_id, source, product_name, price_cents, store_label, ends_on)
+    values (null, 'licensed', 'Analyst shared oats', 299, 'Analyst Mart', today + 5);
+  insert into offers (household_id, source, product_name, price_cents, store_label, ends_on, created_by)
+    values (hid, 'manual', 'Analyst typed pears', 199, 'Analyst Mart', today + 5, mia),
+           (hid, 'flyer_upload', 'Analyst flyer plums', 249, 'Analyst Mart', today + 5, mia);
+  insert into offers (household_id, source, product_name, price_cents, store_label, ends_on)
+    select h.id, 'flyer_upload', 'Analyst opted out figs', 399, 'Analyst Mart', today + 5
+      from households h where h.name = 'Store usage test 1';
+  insert into store_usage_weekly (week_start, store_key, store_name, department, households, purchases)
+    values (date_trunc('week', current_date)::date - 14, 'name:analyst mart', 'Analyst Mart', 'Pantry', 10, 12);
+
+  -- The role can't write the results table, so each answer is read into a variable first
+  set local role veldrune_analyst;
+  select case when exists (select 1 from analyst.offer_facts where product_name = 'Analyst shared oats')
+               and exists (select 1 from analyst.offer_facts where product_name = 'Analyst flyer plums')
+               and not exists (select 1 from analyst.offer_facts where product_name = 'Analyst typed pears')
+               and not exists (select 1 from analyst.offer_facts where product_name = 'Analyst opted out figs')
+               and exists (select 1 from analyst.price_observations where product_name = 'Analyst flyer plums')
+               and not exists (select 1 from analyst.price_observations
+                                where product_name in ('Analyst typed pears', 'Analyst opted out figs'))
+              then 1 else 0 end
+    into changed;
+  reset role;
+  insert into results (test, passed)
+    values ('The owner''s role reads store feeds and uploaded flyers, never a typed deal or an opted-out household''s flyer', changed = 1);
+
+  set local role veldrune_analyst;
+  select count(*) into changed from analyst.store_usage_weekly where store_name = 'Analyst Mart' and households = 10;
+  reset role;
+  insert into results (test, passed) values ('The owner''s role reads store usage in groups of the minimum', changed = 1);
+
+  set local role veldrune_analyst;
+  begin
+    perform 1 from public.offers limit 1;
+    changed := 0;
+  exception when others then
+    changed := 1;
+  end;
+  reset role;
+  insert into results (test, passed) values ('The owner''s role reads no household table', changed = 1);
+
+  -- Raising the minimum hides a group of 10 from the views at once
+  update analytics_settings set min_households = 11 where id;
+  set local role veldrune_analyst;
+  select count(*) into changed from analyst.store_usage_weekly where store_name = 'Analyst Mart';
+  reset role;
+  insert into results (test, passed) values ('Raising the minimum hides smaller groups from the owner''s role', changed = 0);
+  update analytics_settings set min_households = 10 where id;
+
+  insert into results (test, passed)
+    select 'No analyst view has a household, person, offer or upload column',
+           not exists (select 1 from information_schema.columns
+                        where table_schema = 'analyst'
+                          and (column_name like '%household_id%' or column_name like '%person%'
+                               or column_name in ('created_by', 'uploaded_by', 'offer_id', 'upload_id', 'purchase_id',
+                                                  'series_key', 'address', 'lat', 'lon')));
+  insert into results (test, passed)
+    select 'The owner''s role reads nothing in public, auth or storage and runs no definer function',
+           not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                        where n.nspname in ('public', 'auth', 'storage', 'vault')
+                          and c.relkind in ('r', 'v', 'm', 'p', 'f')
+                          and has_table_privilege('veldrune_analyst', c.oid, 'select'))
+       and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                        where n.nspname not in ('pg_catalog', 'information_schema') and p.prosecdef
+                          and has_function_privilege('veldrune_analyst', p.oid, 'execute'));
+  insert into results (test, passed)
+    select 'The owner''s role is read-only, time-limited and holds no special powers',
+           exists (select 1 from pg_roles r
+                    where r.rolname = 'veldrune_analyst' and not r.rolsuper and not r.rolbypassrls
+                      and not r.rolcreaterole and not r.rolcreatedb and not r.rolreplication and not r.rolinherit
+                      and r.rolconnlimit = 5
+                      and 'default_transaction_read_only=on' = any (r.rolconfig)
+                      and 'statement_timeout=60s' = any (r.rolconfig));
+  insert into results (test, passed)
+    select 'Nobody in the app, signed out or as the service role reads the analyst views',
+           not has_schema_privilege('anon', 'analyst', 'usage')
+       and not has_schema_privilege('authenticated', 'analyst', 'usage')
+       and not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+                        where n.nspname = 'analyst'
+                          and (has_table_privilege('anon', c.oid, 'select')
+                               or has_table_privilege('authenticated', c.oid, 'select')
+                               or has_table_privilege('service_role', c.oid, 'select')));
+
+  -- ---------- The analyst views as downloads (analyst_downloads_phase86b) ----------
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A Host who isn''t a platform admin downloads nothing',
+           jsonb_array_length(admin_analyst_export('offer_facts', 30) -> 'rows') = 0;
+  reset role;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin downloads store and flyer offers, never a typed deal or a household id',
+           (admin_analyst_export('offer_facts', 30) -> 'rows') @> '[{"product_name": "Analyst shared oats"}]'
+       and not (admin_analyst_export('offer_facts', 30) -> 'rows') @> '[{"product_name": "Analyst typed pears"}]'
+       and not exists (select 1 from jsonb_array_elements(admin_analyst_export('offer_facts', 30) -> 'rows') e
+                        where e ? 'household_id' or e ? 'created_by' or e ? 'upload_id');
+  begin
+    perform admin_analyst_export('households', 30);
+    insert into results (test, passed) values ('Only the four analyst views can be downloaded', false);
+  exception when others then
+    insert into results (test, passed) values ('Only the four analyst views can be downloaded', true);
+  end;
+  reset role;
+  insert into results (test, passed)
+    select 'Every download is in the audit log',
+           exists (select 1 from admin_audit_log
+                    where action = 'prices.export' and target_id = 'offer_facts' and created_at = now());
+  insert into results (test, passed)
+    select 'The analyst role can''t log in, and nobody signed out downloads',
+           not (select rolcanlogin from pg_roles where rolname = 'veldrune_analyst')
+       and not has_function_privilege('anon', 'admin_analyst_export(text, integer)', 'execute');
 
   -- ---------- The health build leaves with the account, and names nobody (phase 81) ----------
   set local role authenticated;

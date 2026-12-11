@@ -49,6 +49,7 @@ const pageLoaders = {
     AdminHouseholdsPage: () => import('./features/admin/AdminHouseholdsPage'),
     AdminIssuesPage: () => import('./features/admin/AdminIssuesPage'),
     AdminIntegrationsPage: () => import('./features/admin/AdminIntegrationsPage'),
+    AdminPricesPage: () => import('./features/admin/AdminPricesPage'),
     AdminAuditPage: () => import('./features/admin/AdminAuditPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
     TermsPage: () => import('./features/legal/TermsPage'),
@@ -160,6 +161,7 @@ const AdminUsersPage = page('AdminUsersPage');
 const AdminHouseholdsPage = page('AdminHouseholdsPage');
 const AdminIssuesPage = page('AdminIssuesPage');
 const AdminIntegrationsPage = page('AdminIntegrationsPage');
+const AdminPricesPage = page('AdminPricesPage');
 const AdminAuditPage = page('AdminAuditPage');
 const PrivacyPage = page('PrivacyPage');
 const TermsPage = page('TermsPage');
@@ -267,6 +269,7 @@ export default function App() {
                     <Route path="households" element={<AdminHouseholdsPage />} />
                     <Route path="issues" element={<AdminIssuesPage />} />
                     <Route path="integrations" element={<AdminIntegrationsPage />} />
+                    <Route path="prices" element={<AdminPricesPage />} />
                     <Route path="audit" element={<AdminAuditPage />} />
                 </Route>
             </Route>

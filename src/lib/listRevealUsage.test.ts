@@ -26,6 +26,7 @@ const REVEALED = [
     'features/shopping/deals/FlyerSaleGroups.tsx',
     'features/shopping/deals/FlyersSection.tsx',
     'features/shopping/deals/WeeklyAdPanel.tsx',
+    'features/shopping/offers/OffersPanel.tsx',
 ];
 
 const SRC = fileURLToPath(new URL('../', import.meta.url));

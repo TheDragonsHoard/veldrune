@@ -17,6 +17,7 @@ const SECTIONS = [
     { to: '/admin/households', label: 'Households' },
     { to: '/admin/issues', label: 'Issues' },
     { to: '/admin/integrations', label: 'Integrations' },
+    { to: '/admin/prices', label: 'Prices' },
     { to: '/admin/audit', label: 'Audit log' },
 ];
 

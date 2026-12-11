@@ -63,32 +63,6 @@
     border-bottom-color: var(--color-accent);
 }
 
-.admin-grid {
-    display: grid;
-    gap: var(--space-3);
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    margin-bottom: var(--space-5);
-}
-
-.admin-figure {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-    text-decoration: none;
-    color: inherit;
-}
-
-.admin-figure__value {
-    font-family: var(--font-display);
-    font-size: var(--text-2xl);
-    color: var(--color-index);
-}
-
-.admin-figure__label {
-    font-size: var(--text-sm);
-    color: var(--color-ink-3);
-}
-
 .admin-range {
     display: flex;
     align-items: center;

@@ -129,10 +129,6 @@
 
 /* ---------- Routine manager ---------- */
 
-.routine-manage {
-    display: grid;
-}
-
 .routine-manage__row {
     display: flex;
     align-items: baseline;

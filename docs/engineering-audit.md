@@ -81,9 +81,9 @@ not repeated here: they need the linked CLI project.
 
 Each finding keeps the words it was written in on Dec 6, 2026. Where the work
 has since been done, the heading says so and the Applied table above is the
-record: as of Dec 11, 2026, **H1 and H4 are fixed; H2 and H3 are partly fixed;
-M7 is open; M8 is a standing rule; M4 is applied apart from the optional lint
-rule it suggests**; M1, M2, M3, M5 and M6 are applied.
+record: as of Dec 11, 2026, **H1, H4 and M7 are fixed; H2 and H3 are partly
+fixed; M8 is a standing rule; M4 is applied apart from the optional lint rule it
+suggests**; M1, M2, M3, M5 and M6 are applied.
 
 ### Critical
 
@@ -239,9 +239,29 @@ is gone: its contrast comes from the palette's `primaryText`. The only hex left
 outside `tokens.css` is `#000` inside the tab bar's mask gradients in
 `responsive.css`, where it means "opaque", not "black".
 
-**M7. Dead CSS accumulates between passes.** This session removed `.my-chore*`,
-`.chore-def*`, `.routine-row` boxes and others. There is no unused-rule check; a
-`stylelint` pass (dev-only, pinned) would catch the next batch cheaply.
+**M7. Dead CSS accumulates between passes.** *(Applied Dec 11, 2026.)* This
+session removed `.my-chore*`, `.chore-def*`, `.routine-row` boxes and others.
+There was no unused-rule check, and the suggested `stylelint` pass would not
+have given one: stylelint lints the rules you have, it cannot know which classes
+the app renders. The check is `tools/dead-css.mjs` (`npm run css:dead`), with no
+new dependency: every class in every stylesheet, looked for as a whole word in
+`src` and `index.html`, with the classes built from a template string reported
+apart from the dead ones.
+
+Its first run found 15 names nothing mentions. Eight were genuinely unused and
+are gone: `.admin-grid`, `.admin-figure`, `.admin-figure__value`,
+`.admin-figure__label`, `.store-summary`, `.store-summary__count`, the bare
+`.calendar-actions` container (its `__end` child stays) and the bare
+`.routine-manage` grid (its rows stay), along with the `.calendar-actions
+.btn--sm` sizing that hung off that container. The other seven were not classes
+or not ours: `budget-pill--paid`, `--part` and `--overdue` are built as
+`budget-pill--${...}`, Recharts writes its own three at runtime, and `.woff2`
+came from inside a `url()`. Both readings are built into the tool now, so the
+next run's list is the next batch to delete.
+
+*Verify:* `npm run build` and `npm run lint` clean, then a focused page check
+(the admin pages, the pets manager and Our stores, three widths, axe at desktop
+and phone width in light and dark): all passed.
 
 **M8. `tools/sample-data/check.mjs` is a 500-line bespoke harness.** It earns its
 keep, but the page list is maintained by hand; keep the rule that a new page is

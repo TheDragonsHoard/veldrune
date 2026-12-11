@@ -19,7 +19,8 @@
     "test:security": "node tools/security-tests.mjs",
     "probe": "node tools/probe-functions.mjs",
     "backup": "node tools/backup.mjs",
-    "errors": "node tools/errors.mjs"
+    "errors": "node tools/errors.mjs",
+    "css:dead": "node tools/dead-css.mjs"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.2.1",

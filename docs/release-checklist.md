@@ -136,7 +136,8 @@ Run `npm run probe` and, if it names a service (an `error`/`detail` pair), check
 that service from this PC and from the function — they can disagree, as Nominatim
 does. The store list's behaviour is documented in CLAUDE.md and
 `docs/data-sources.md`: Zippopotam names the place, no Overpass instance is
-asked since Dec 11, 2026, so a place never looked up answers `reason: 'no_source'` at
-once and one kept in the last 30 days is served marked `cached`. A refusal is
-still rested six hours (`store_source_blocks`) and a resting source serves its
-kept answer marked `stale`, both of which wait on an instance coming back.
+asked since Dec 11, 2026, so a place never looked up answers
+`reason: 'no_source'` at once, and one kept in the last 30 days is served
+marked `cached`. A refusal is still rested six hours (`store_source_blocks`)
+and a resting source serves its kept answer marked `stale`, both of which wait
+on an instance coming back.

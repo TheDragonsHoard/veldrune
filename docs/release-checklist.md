@@ -16,7 +16,7 @@ request; the three that need this PC are marked.
 | 8 | Security header | `node tools/csp-probe.mjs` (add `--live` against `npm run preview` to see the real origins) | the browser reports no `securitypolicyviolation` beyond the dev server's own inline preamble (Dec 11, 2026: one `script-src-elem · inline`, the same on every page), so a newly added outside origin (an image host, an API) shows up here before the report-only header is enforced |
 | 9 | Smoke test | `npm run check:smoke` (add `-- --build`) | CI runs it on every push and pull request: the main paths work and nothing logs an error (35 steps on Dec 10, 2026, including logging a food, then a meal planned for the day, and a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, and a household started from the New household page) |
 | 10 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (432 on Dec 11, 2026, the source register's included) |
-| 11 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers 200 for a real session, except `store-directory` for a place never looked up before: the map source bans this use, so only kept copies answer until the owner picks one that allows it (see `docs/data-sources.md`) |
+| 11 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers 200 for a real session; `store-directory` answers `reason: 'no_source'` for any place not already kept, since no map instance is asked (both public ones refused the app and were dropped, see `docs/data-sources.md`) |
 | 12 | Migrations | `npx supabase migration list --remote`, and `npx supabase db push --remote --dry-run --yes` before applying a new one **(this PC, linked project)** | local and remote agree (143 each on Dec 11, 2026); the dry run names only the migration about to be applied, and that migration's own check queries are run once it is |
 
 If a migration changed the schema, regenerate the types before step 1:
@@ -77,9 +77,10 @@ answered 403` — and wrote a six-hour block in `store_source_blocks`;
 `--near=10002` answered **503** in 0.65 s without calling anyone. That is the
 expected answer until the owner chooses a source that allows this use (see
 `docs/data-sources.md`): `overpass-api.de` says *Your queries are permanently
-banned*, and the French instance *only available to white-listed usages*. The
-German instance was dropped the same day on the owner's decision, so a look
-from here on names only the French one. The other functions still answer 200, and a place looked up before the ban still
+banned*, and the French instance *only available to white-listed usages*. Both
+instances were dropped the same day on the owner's decision, so a look from
+here on answers `reason: 'no_source'` and names no one. The other functions
+still answer 200, and a place looked up before the ban still
 answers 200 from its kept copy, marked `stale`. Kroger's own branch list, which
 Our stores shows while the map is blocked, answered 200 with 15 branches
 (`-- --only="find-deals (locations)"`, ZIP 37203, 1.0 s); it reads Kroger's

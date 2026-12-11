@@ -134,7 +134,7 @@ export interface StoresNear {
     /** The household's search radius, in miles. */
     radius?: number;
     /** Why there is no answer: no ZIP saved, or the place wasn't found. */
-    reason?: 'no_zip' | 'not_found';
+    reason?: 'no_zip' | 'not_found' | 'no_source';
     /** The plain-language reason the place wasn't found. */
     error?: string;
     fetchedAt?: string;

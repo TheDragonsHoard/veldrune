@@ -45,14 +45,19 @@ const PROBES = [
     {
         name: 'store-directory',
         body: (householdId) => (near ? { householdId, near } : { householdId }),
+        // No instance is asked since Dec 11, 2026, so this is the expected answer
         check: (b) =>
-            !Array.isArray(b.places)
-                ? 'no places in the answer'
-                : !Array.isArray(b.credits) || b.credits.length === 0
-                  ? 'no source credit in the answer'
-                  : null,
+            b.reason === 'no_source'
+                ? null
+                : !Array.isArray(b.places)
+                  ? 'no places in the answer'
+                  : !Array.isArray(b.credits) || b.credits.length === 0
+                    ? 'no source credit in the answer'
+                    : null,
         note: (b) =>
-            `${b.cached ? 'answer kept from the 30-day cache' : 'fresh look'} · ${b.credits.map((c) => c.text).join(', ')}`,
+            b.reason === 'no_source'
+                ? 'no map instance is asked (both public ones refused the app)'
+                : `${b.cached ? 'answer kept from the 30-day cache' : 'fresh look'} · ${b.credits.map((c) => c.text).join(', ')}`,
     },
     {
         name: 'location-lookup',

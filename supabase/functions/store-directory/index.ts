@@ -14,9 +14,11 @@
       the household's, whose point Veldrune already has).
     - The provider in _shared/storeProviders.ts lists the food shops within the
       household's radius of it, with their opening hours when the map has them.
-      OpenStreetMap is the only provider today; a second is a new object there,
-      not a change here or on the page. It does not widen the search behind the
-      household's back: a radius is what was asked for.
+      It asks no instance today: both public Overpass servers refused the app
+      and the owner removed them on Dec 11, 2026, so a look answers
+      `reason: 'no_source'` instead of calling anyone. Putting one back is a
+      line in that file, not a change here or on the page. A radius is what was
+      asked for, and it is never widened behind the household's back.
 
   Every answer carries the credits its sources require (the provider's and the
   geocoder's), computed from the keys recorded with it. That is why a cached
@@ -48,7 +50,7 @@ import {
     type DirectoryPlace,
     type NearQuery,
 } from '../_shared/storeDirectory.ts';
-import { creditsFor, isSourceRefusal, osmProvider, type StoreProvider } from '../_shared/storeProviders.ts';
+import { creditsFor, isSourceRefusal, noStoreSource, osmProvider, type StoreProvider } from '../_shared/storeProviders.ts';
 
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const ZIP_API = 'https://api.zippopotam.us';
@@ -377,6 +379,23 @@ async function handle(req: Request): Promise<Response> {
             credits: creditsFor(provider.key, geocoder),
             fetchedAt: kept.fetched_at,
             cached: true,
+        });
+    }
+
+    // No instance may be asked (Dec 11, 2026: both public ones refused and the
+    // owner removed them). A kept answer still fresh went back above; an old
+    // one is not passed off as today's, so the page is told the truth instead.
+    if (noStoreSource()) {
+        return json({
+            origin: null,
+            from,
+            reason: 'no_source',
+            places: [],
+            radius: radiusMiles,
+            source: null,
+            credits: [],
+            fetchedAt: null,
+            cached: false,
         });
     }
 

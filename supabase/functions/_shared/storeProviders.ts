@@ -42,24 +42,29 @@ export interface StoreProvider {
 }
 
 /*
-  The one Overpass instance the app still asks, keyless. Kumi, private.coffee
-  and osm.jp were measured on Dec 11, 2026 and either serve an error page or do
-  not answer at all, so they are not in the list.
+  The instances the app may ask: none, on purpose. FOSSGIS runs
+  overpass-api.de and banned the app permanently on Dec 11, 2026; OpenStreetMap
+  France runs the other public instance, which answers "This service is only
+  available to white-listed usages" and lists the usages it allows, Veldrune's
+  not among them. The owner removed both that day, so the list is empty and a
+  store look says so at once instead of spending a request on a server that has
+  already refused.
 
-  overpass-api.de is not in it either. On Dec 11, 2026 it answered "Your
-  queries are permanently banned from overpass-api.de"; the owner decided the
-  same day that a permanent ban is not argued with, so the app stops asking
-  FOSSGIS's server and no whitelist letter goes to them. That leaves the French
-  instance, which answers "This service is only available to white-listed
-  usages" and whose maintainers are being asked once, by hand.
+  Kumi, private.coffee and osm.jp were measured on Dec 11, 2026 and either
+  serve an error page or do not answer at all, so they were never candidates.
 
-  The endpoint is tried once on purpose. Retrying a refusal (three attempts a
-  look, from the probe and the picker) is what earned the ban, and asking again
-  does not turn a refusal into shops. The function rests a source that refuses
-  it (store_source_blocks, store_source_blocks_phase87e) and answers from what
-  it kept, instead of calling again.
+  Putting an instance back is one line here, once its operator has said yes;
+  docs/overpass-whitelist-request.md keeps the record. It is tried once: retrying
+  a refusal is what earned the first ban, and the function rests a source that
+  refuses it (store_source_blocks, store_source_blocks_phase87e) rather than
+  calling again.
 */
-const OVERPASS_ENDPOINTS = ['https://overpass.openstreetmap.fr/api/interpreter'];
+const OVERPASS_ENDPOINTS: string[] = [];
+
+/** True while no map instance may be asked, so a look answers plainly instead. */
+export function noStoreSource(): boolean {
+    return OVERPASS_ENDPOINTS.length === 0;
+}
 /** A 25-mile query normally answers in a few seconds; a refusal answers at once. */
 const OVERPASS_TIMEOUT_MS = 12_000;
 
@@ -93,6 +98,7 @@ export function shopsFromOverpassAnswer(text: string, origin: { lat: number; lon
 
 /** Every food shop within the radius, from Overpass. */
 async function overpass(lat: number, lon: number, radius: number): Promise<DirectoryPlace[]> {
+    if (noStoreSource()) throw new Error('No store map source is in use.');
     const body = new URLSearchParams({ data: overpassQuery(lat, lon, radius) });
     const failures: string[] = [];
     for (const endpoint of OVERPASS_ENDPOINTS) {

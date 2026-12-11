@@ -60,7 +60,7 @@ who agreed to what stays in the repository.
 
 | Source | Verdict | Why |
 | --- | --- | --- |
-| OpenStreetMap / Overpass | **Not usable as it stands** | The app is not on the allowed-use list, and `overpass-api.de` answered "Your queries are permanently banned from overpass-api.de"; the French instance answers "only available to white-listed usages". The German instance is not asked again (owner, Dec 11, 2026). |
+| OpenStreetMap / Overpass | **Not used** | Both public instances refused: `overpass-api.de` answered "Your queries are permanently banned from overpass-api.de", and the French instance "only available to white-listed usages". The owner dropped both on Dec 11, 2026, so no instance is asked and a store look answers `no_source`. |
 | Zippopotam.us (GeoNames) | OK, credit required | ODbL 1.0 + DbCL 1.0. The store list now prints "© Zippopotam.us Project, from GeoNames (ODbL)". |
 | Nominatim, Photon | **Fallback only** | Both answer 403 from Supabase's network (Dec 8, 2026). Zippopotam answers every ZIP, and the store list carries its ODbL credit. |
 | Kroger Products API | **Not approved** | The Acceptable Use policy prohibits comparing prices across retailers, keeping copies beyond the cache header, and gathering responses into a database — all three of which `find-deals` does. |
@@ -89,31 +89,29 @@ for, so Our stores still lists Kroger branches. Deals keep working from the
 flyers, Open Prices and the household's own prices, which already cover every
 other chain.
 
-**Overpass: not usable as it stands.** The locator asks the French instance
-once, rests a refusing source for six hours, and serves what it kept, marked
-stale. The German instance was dropped on Dec 11, 2026: it banned the app
-permanently and the owner will not write to FOSSGIS about it, so no request
-reaches that server at all. Kroger's branch list and stores added by hand cover
-the gap. The free way back to every chain is a whitelist entry — a short issue
-describing the app, the query volume (a handful of 25-mile lookups a day, each
-kept 30 days) and a contact — which the owner has to post, since it is their
-identity and their account. The letter to OpenStreetMap France is written and
-ready: `docs/overpass-whitelist-request.md`. A licensed dataset is the paid
-alternative, and stays off until the app makes money (the owner's rule of
-Dec 2, 2026).
+**Overpass: off.** No instance is asked. `overpass-api.de` banned the app
+permanently and the French instance allows only listed usages, so the owner
+dropped both on Dec 11, 2026 rather than keep knocking. A look answers
+`reason: 'no_source'` (a cached answer from the last 30 days still shows), and
+the page turns to Kroger's own branch list and stores added by hand. A
+whitelist entry would be the free way back, but none is planned: the record
+and what would restore the map are in `docs/overpass-whitelist-request.md`. A
+licensed dataset is the paid alternative, and stays off until the app makes
+money (the owner's rule of Dec 2, 2026).
 
 ## Overpass: what happened, and what the app does now
 
 `overpass-api.de` bans automated clients that query it repeatedly, and the
 store locator was retrying every look three times over. Once banned, the
-function kept asking — which is what makes a ban permanent. That server is no
-longer asked at all (owner, Dec 11, 2026). The French instance refuses
-data-center addresses outright, and kumi, private.coffee and osm.jp do not
-answer for us either.
+function kept asking — which is what makes a ban permanent. Neither server is
+asked now (owner, Dec 11, 2026): the French instance lists the usages it
+allows and the app's is not among them, and kumi, private.coffee and osm.jp do
+not answer for us either.
 
 So the function now:
 
-- asks its one instance **once**, not three times;
+- asks **no instance** at all, and answers `no_source` instead of waiting on
+  one, so nothing leaves Veldrune for a store search;
 - remembers a refusal in `store_source_blocks` for six hours, and does not call
   that source again until it lapses;
 - answers from what it already kept, marked stale, so a household that looked a

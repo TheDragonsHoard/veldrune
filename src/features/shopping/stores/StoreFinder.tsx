@@ -47,8 +47,10 @@ interface FinderProps {
 /**
  * Find stores near the household (its flyers ZIP, or else the garden's) or
  * near a city or ZIP someone types, nearest first. The store-directory
- * function asks OpenStreetMap; the browser never does. ?near= and ?sq= keep
- * the search across a refresh.
+ * function asks the map; the browser never does. It asks no instance at all
+ * since Dec 11, 2026 (both public Overpass servers refused the app), so the
+ * answer's `no_source` reason is a state of its own rather than "no stores".
+ * ?near= and ?sq= keep the search across a refresh.
  */
 export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, actions }: FinderProps) {
     const [params, setParams] = useSearchParams();
@@ -82,12 +84,14 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
 
     const chains = useMemo(() => chainsNear(data?.places ?? []), [data]);
     // Kroger's own branch list is a source of its own, so it still works when
-    // the map can't answer: it gets a chain of its own then. When the map did
-    // answer and found nothing in the radius, that answer stands.
+    // the map can't answer: it gets a chain of its own then. That is a resting
+    // map, a failed look, or no map instance in use at all (no_source). When
+    // the map did answer and found nothing in the radius, that answer stands.
+    const mapGaveNothing = Boolean(error) || data?.reason === 'no_source';
     const allChains = useMemo<ChainNear[]>(() => {
-        if (!krogerOn || !error || chains.some((c) => isKroger(c.chain))) return chains;
+        if (!krogerOn || !mapGaveNothing || chains.some((c) => isKroger(c.chain))) return chains;
         return [...chains, { chain: 'Kroger', key: 'kroger', places: [], nearestKm: Number.POSITIVE_INFINITY }];
-    }, [chains, krogerOn, error]);
+    }, [chains, krogerOn, mapGaveNothing]);
     const shown = useMemo(() => searchChains(allChains, storeQuery), [allChains, storeQuery]);
 
     const krogerCount = useMemo(() => {
@@ -185,6 +189,14 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                 <div className="stores-empty">
                     <p className="stores-empty__title">That place wasn&rsquo;t found</p>
                     <p className="stores-empty__text">{data.error ?? 'Check the ZIP, or try a nearby one.'}</p>
+                </div>
+            ) : data?.reason === 'no_source' ? (
+                <div className="stores-empty">
+                    <p className="stores-empty__title">Store lookups are off</p>
+                    <p className="stores-empty__text">
+                        Veldrune has no map source it is allowed to use, so no map is asked. Kroger&rsquo;s own
+                        branch list still answers below, and you can add any store yourself.
+                    </p>
                 </div>
             ) : (
                 <>

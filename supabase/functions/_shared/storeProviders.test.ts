@@ -3,6 +3,7 @@ import {
     creditsFor,
     GEOCODER_CREDITS,
     isSourceRefusal,
+    noStoreSource,
     osmProvider,
     shopsFromOverpassAnswer,
     storeProvider,
@@ -38,6 +39,15 @@ describe('the provider registry', () => {
     it("carries the map's report-an-error link, which the copyright guidelines ask for", () => {
         const report = osmProvider.alsoShow?.find((link) => /report/i.test(link.text));
         expect(report?.url).toBe('https://www.openstreetmap.org/fixthemap');
+    });
+});
+
+describe('the store source in use', () => {
+    // Both public instances refused the app and were removed on Dec 11, 2026.
+    // A look must fail at once rather than reach a server that said no.
+    it('asks nobody while no instance is allowed', async () => {
+        expect(noStoreSource()).toBe(true);
+        await expect(osmProvider.find(36.16, -86.78, 40_000)).rejects.toThrow(/No store map source/);
     });
 });
 

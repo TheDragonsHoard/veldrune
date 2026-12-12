@@ -230,6 +230,7 @@ function RewardsEditor({ householdId, money, rewards }: { householdId: string; m
     const [active, setActive] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [titleError, setTitleError] = useState<string | null>(null);
 
     function edit(reward: Reward | null) {
         setEditing(reward);
@@ -243,7 +244,8 @@ function RewardsEditor({ householdId, money, rewards }: { householdId: string; m
     async function submit(event: FormEvent) {
         event.preventDefault();
         const points = parseAmount(cost, money);
-        if (!title.trim()) return setError('Name the reward.');
+        if (!title.trim()) return setTitleError('Name the reward.');
+        setTitleError(null);
         if (!points) return setError(money ? 'Enter what it costs in dollars' : 'Enter what it costs in points');
         setBusy(true);
         setError(null);
@@ -298,8 +300,16 @@ function RewardsEditor({ householdId, money, rewards }: { householdId: string; m
                 <Stack gap="md">
                     <h4 className="allowance-card__sub">{editing ? `Edit ${editing.title}` : 'Add a reward'}</h4>
                     <div className="chore-form__grid">
-                        <FormField label="Reward" htmlFor="rewardTitle">
-                            <Input id="rewardTitle" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+                        <FormField label="Reward" htmlFor="rewardTitle" error={titleError ?? undefined}>
+                            <Input
+                                id="rewardTitle"
+                                value={title}
+                                maxLength={120}
+                                onChange={(e) => {
+                                    setTitle(e.target.value);
+                                    setTitleError(null);
+                                }}
+                            />
                         </FormField>
                         <FormField label={money ? 'Costs ($)' : 'Costs (points)'} htmlFor="rewardCost">
                             <Input id="rewardCost" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />

@@ -169,6 +169,7 @@ function SettlementForm({ householdId, me, isHost, members, prefill, onDone }: S
     const [from, setFrom] = useState(prefill?.from ?? me ?? '');
     const [to, setTo] = useState(prefill?.to ?? others[0]?.person_id ?? '');
     const [amount, setAmount] = useState(prefill ? centsToInput(prefill.amount) : '');
+    const [amountError, setAmountError] = useState<string | null>(null);
     const [note, setNote] = useState('');
     const [day, setDay] = useState(localDay());
     const [busy, setBusy] = useState(false);
@@ -179,7 +180,7 @@ function SettlementForm({ householdId, me, isHost, members, prefill, onDone }: S
         e.preventDefault();
         const cents = parseDollars(amount);
         if (cents === null || Number.isNaN(cents) || cents <= 0) {
-            setError('Enter an amount above zero, like 40.00.');
+            setAmountError('Enter an amount above zero, like 40.00.');
             return;
         }
         if (from === to) {
@@ -236,8 +237,17 @@ function SettlementForm({ householdId, me, isHost, members, prefill, onDone }: S
                                 ))}
                             </Select>
                         </FormField>
-                        <FormField label="Amount" htmlFor="settleAmount">
-                            <Input id="settleAmount" inputMode="decimal" placeholder="40.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                        <FormField label="Amount" htmlFor="settleAmount" error={amountError ?? undefined}>
+                            <Input
+                                id="settleAmount"
+                                inputMode="decimal"
+                                placeholder="40.00"
+                                value={amount}
+                                onChange={(e) => {
+                                    setAmount(e.target.value);
+                                    setAmountError(null);
+                                }}
+                            />
                         </FormField>
                         <FormField label="Date" htmlFor="settleDay">
                             <Input id="settleDay" type="date" value={day} onChange={(e) => setDay(e.target.value)} />

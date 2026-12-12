@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Page, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { Page, SkeletonRows, Stack, Tabs, type TabItem } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { PetsBoard } from './PetsBoard';
@@ -50,11 +50,7 @@ function PetsView({ householdId }: { householdId: string }) {
     }
 
     if (data.loading) {
-        return (
-            <div className="center">
-                <Spinner size="lg" />
-            </div>
-        );
+        return <SkeletonRows rows={5} label="Loading the pets" />;
     }
 
     const board = (

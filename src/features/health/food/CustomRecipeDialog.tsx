@@ -80,7 +80,9 @@ export function CustomRecipeDialog({ item, trigger }: { item?: CustomRecipe; tri
 function CustomRecipeForm({ item, onDone }: { item?: CustomRecipe; onDone: () => void }) {
     const { foods } = useCustomFoods();
     const [name, setName] = useState(item?.name ?? '');
+    const [nameError, setNameError] = useState<string | null>(null);
     const [servings, setServings] = useState(String(item?.servings ?? 1));
+    const [servingsError, setServingsError] = useState<string | null>(null);
     const [notes, setNotes] = useState(item?.notes ?? '');
     const [drafts, setDrafts] = useState<Draft[]>(() => (item?.ingredients ?? []).map(ingredientToDraft));
     const [busy, setBusy] = useState(false);
@@ -110,8 +112,10 @@ function CustomRecipeForm({ item, onDone }: { item?: CustomRecipe; onDone: () =>
     }
 
     async function save() {
-        if (!name.trim()) return setError('What is the recipe called?');
-        if (!(servingCount > 0)) return setError('How many servings does it make?');
+        if (!name.trim()) return setNameError('What is the recipe called?');
+        if (!(servingCount > 0)) return setServingsError('How many servings does it make?');
+        setNameError(null);
+        setServingsError(null);
         if (ingredients.length === 0) return setError('Add at least one ingredient, with its grams.');
         setBusy(true);
         setError(null);
@@ -139,10 +143,19 @@ function CustomRecipeForm({ item, onDone }: { item?: CustomRecipe; onDone: () =>
         >
             <Stack gap="md">
                 <div className="food-manual-grid">
-                    <FormField label="Name" htmlFor="crName">
-                        <Input id="crName" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
+                    <FormField label="Name" htmlFor="crName" error={nameError ?? undefined}>
+                        <Input
+                            id="crName"
+                            value={name}
+                            onChange={(event) => {
+                                setName(event.target.value);
+                                setNameError(null);
+                            }}
+                            maxLength={200}
+                            required
+                        />
                     </FormField>
-                    <FormField label="Servings it makes" htmlFor="crServings">
+                    <FormField label="Servings it makes" htmlFor="crServings" error={servingsError ?? undefined}>
                         <Input
                             id="crServings"
                             type="number"
@@ -150,7 +163,10 @@ function CustomRecipeForm({ item, onDone }: { item?: CustomRecipe; onDone: () =>
                             step="1"
                             inputMode="numeric"
                             value={servings}
-                            onChange={(event) => setServings(event.target.value)}
+                            onChange={(event) => {
+                                setServings(event.target.value);
+                                setServingsError(null);
+                            }}
                         />
                     </FormField>
                 </div>

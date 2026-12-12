@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Page, Spinner, Stack, Tabs } from '../../components/ui';
+import { Alert, Page, SkeletonRows, Stack, Tabs } from '../../components/ui';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { useAccess } from '../members';
 import { AllowanceTab } from './allowance/AllowanceTab';
@@ -56,11 +56,7 @@ function ChoresBoard({ householdId }: { householdId: string }) {
     }
 
     if (board.loading) {
-        return (
-            <div className="center">
-                <Spinner size="lg" />
-            </div>
-        );
+        return <SkeletonRows rows={7} label="Loading the chores" />;
     }
 
     return (

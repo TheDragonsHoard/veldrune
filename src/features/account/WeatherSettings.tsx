@@ -36,14 +36,16 @@ function WeatherForm({ saved }: { saved: MyWeather }) {
     );
     const [busy, setBusy] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [zipError, setZipError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
 
     async function lookUp(e: FormEvent) {
         e.preventDefault();
         if (!/^\d{5}$/.test(zip)) {
-            setError('Enter a 5-digit ZIP code.');
+            setZipError('Enter a 5-digit ZIP code.');
             return;
         }
+        setZipError(null);
         if (!homeId) {
             setError('Join a household first, or use the household\u2019s own location.');
             return;
@@ -119,8 +121,17 @@ function WeatherForm({ saved }: { saved: MyWeather }) {
 
             {mode === 'zip' && (
                 <form className="deals-zip" onSubmit={(e) => void lookUp(e)}>
-                    <FormField label="ZIP code" htmlFor="myWeatherZip">
-                        <Input id="myWeatherZip" inputMode="numeric" maxLength={5} value={zip} onChange={(e) => setZip(e.target.value.replace(/\D/g, ''))} />
+                    <FormField label="ZIP code" htmlFor="myWeatherZip" error={zipError ?? undefined}>
+                        <Input
+                            id="myWeatherZip"
+                            inputMode="numeric"
+                            maxLength={5}
+                            value={zip}
+                            onChange={(e) => {
+                                setZip(e.target.value.replace(/\D/g, ''));
+                                setZipError(null);
+                            }}
+                        />
                     </FormField>
                     <Button type="submit" variant="secondary" loading={busy === 'zip'}>
                         Look up

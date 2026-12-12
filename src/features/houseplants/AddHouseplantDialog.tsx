@@ -121,6 +121,7 @@ function PlantDetails({
     const written = taxon ? botanicalName(taxon.name, taxon.rank) : '';
     const gbif = useGbifName(taxon ? written : null);
     const [manualName, setManualName] = useState('');
+    const [manualError, setManualError] = useState<string | null>(null);
     const guide = guideFor(classification.length ? classification : [{ rank: 'genus', name: manualName.trim().split(/\s+/)[0] ?? '' }]);
     const [nickname, setNickname] = useState('');
     const [cultivar, setCultivar] = useState('');
@@ -147,7 +148,8 @@ function PlantDetails({
     async function submit(event: FormEvent) {
         event.preventDefault();
         const name = taxon ? written : manualName.trim();
-        if (!name) return setError('What is it called? A common name is fine.');
+        if (!name) return setManualError('What is it called? A common name is fine.');
+        setManualError(null);
         setBusy(true);
         setError(null);
         try {
@@ -204,8 +206,22 @@ function PlantDetails({
                         </div>
                     </div>
                 ) : (
-                    <FormField label="What is it called?" htmlFor="plantManual" hint="A botanical or common name; you can identify it exactly later">
-                        <Input id="plantManual" value={manualName} onChange={(e) => setManualName(e.target.value)} maxLength={200} required />
+                    <FormField
+                        label="What is it called?"
+                        htmlFor="plantManual"
+                        hint="A botanical or common name; you can identify it exactly later"
+                        error={manualError ?? undefined}
+                    >
+                        <Input
+                            id="plantManual"
+                            value={manualName}
+                            onChange={(e) => {
+                                setManualName(e.target.value);
+                                setManualError(null);
+                            }}
+                            maxLength={200}
+                            required
+                        />
                     </FormField>
                 )}
 

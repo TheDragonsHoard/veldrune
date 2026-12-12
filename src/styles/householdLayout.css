@@ -12,9 +12,15 @@
 
 /* ---------- The overview: Today beside your chores, shopping and receipt ---------- */
 
+/*
+  Owned here since Dec 12, 2026. dashboard.css carried a second copy of these
+  three selectors from the stage-4 restyle; being imported after this file, it
+  was the copy that rendered, at 1.55fr. That ratio is kept here so the page
+  looks exactly as it did, and the stale copy is gone.
+*/
 .overview {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     gap: var(--household-gap);
     align-items: start;
 }

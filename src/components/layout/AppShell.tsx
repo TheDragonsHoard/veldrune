@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../brand';
 import { MessageIcon } from '../icons';
 import { AnimatedOutlet } from '../motion';
-import { Button } from '../ui';
+import { Alert, Button } from '../ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage, signOut } from '../../lib/auth';
 import { useIsPlatformAdmin } from '../../features/admin/platformAdmin';
@@ -19,6 +19,9 @@ export function AppShell() {
     const { user } = useAuth();
     const navigate = useNavigate();
     const [signingOut, setSigningOut] = useState(false);
+    // Signing out can fail (a blocked request, a device that won't let go of its
+    // push subscription). Say so: silently staying signed in looks like a dead button.
+    const [signOutError, setSignOutError] = useState<string | null>(null);
     const unreadMessages = useUnreadTotal();
     // Only shows the link; /admin and every admin function check again on the server
     const isAdmin = useIsPlatformAdmin().data === true;
@@ -26,13 +29,14 @@ export function AppShell() {
 
     async function handleSignOut() {
         setSigningOut(true);
+        setSignOutError(null);
         try {
             // This device stops getting the person's notifications
             await forgetPushOnSignOut();
             await signOut();
             navigate('/sign-in', { replace: true });
         } catch (err) {
-            console.error(getErrorMessage(err));
+            setSignOutError(`Could not sign out. ${getErrorMessage(err)}`);
         } finally {
             setSigningOut(false);
         }
@@ -90,6 +94,7 @@ export function AppShell() {
                 </div>
             </header>
             <main id="main" tabIndex={-1} className="container">
+                {signOutError && <Alert tone="error">{signOutError}</Alert>}
                 <OfflineBar />
                 <PendingInvitationsCard />
                 <AnimatedOutlet />

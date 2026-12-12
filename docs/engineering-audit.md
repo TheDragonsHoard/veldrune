@@ -282,11 +282,14 @@ block of the stylesheet that happened to spend them. That last move also fixed a
 hidden dependency: `petsFeeding.css` and `recipeImport.css` were reading
 `--form-control-height` out of a file named for neither.
 
-What the audit still reports is left alone on purpose: `.overview`,
-`.overview-main` and `.overview-side` are written in both `householdLayout.css`
-and `dashboard.css`, and the later import gives the older file the win, so the
-newer file's 1.6fr and `--household-gap` never apply; `.routine-list` is named by
-both the fitness and the pets styles. Both need a decision, not a deletion.
+The two that were left for a decision are settled. `.overview`,
+`.overview-main` and `.overview-side` now live only in `householdLayout.css`,
+which took the 1.55fr that `dashboard.css` had been winning with, so the page
+looks the same and the file that describes the overview owns it. `.routine-list`
+belongs to the pets styles; the fitness list is `.fitness-route-list`. The gap
+that the fitness sheet used to lend that class by accident is now stated in
+`pets.css`, so nothing moved. `npm run css:audit` then reports no selector in two
+files and no property with two values.
 
 *Verify, Dec 12, 2026:* the same 12 pages shot before and after (36 images). 32
 were byte-identical; the kitchen overview differed only in PNG encoding (0

@@ -1,34 +1,14 @@
 /*
-  THE OVERVIEW (Stage 4, Dec 6, 2026)
+  THE OVERVIEW'S BLOCKS (Stage 4, Dec 6, 2026)
   The reference page for The Estate Ledger: one panel for the day itself, then
   ruled blocks beside it for the work. No grid of equal cards, no nested boxes;
   the page reads top to bottom like a page of a ledger, and the weather is the
   one place colour is spent.
+
+  The page's own grid (.overview, .overview-main, .overview-side) is in
+  householdLayout.css, where the overview is laid out; this file styles the
+  blocks that sit in it.
 */
-
-.overview {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    gap: var(--block-gap);
-    align-items: start;
-}
-
-.overview-main,
-.overview-side {
-    min-width: 0;
-}
-
-.overview-side {
-    display: grid;
-    gap: var(--block-gap);
-    align-content: start;
-}
-
-@media (max-width: 960px) {
-    .overview {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
 
 /* ---------- The day: the page's one panel ---------- */
 

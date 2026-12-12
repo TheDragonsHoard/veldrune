@@ -121,7 +121,7 @@ export function WorkoutsSection() {
                 {!loading && routines.length === 0 && (
                     <p className="muted">No routine saved yet. Suggest a week, or build one by hand.</p>
                 )}
-                <ul className="list-reset routine-list">
+                <ul className="list-reset fitness-route-list">
                     {routines.map((routine) => (
                         <RoutineCard key={routine.id} routine={routine} />
                     ))}

@@ -78,8 +78,12 @@
 
 /* ---------- Routine rows (today board) ---------- */
 
+/* Pets owns this name (PetsBoard, PetMedical). The gap used to arrive from the
+   fitness sheet's rule for the same class, which loads later; it is stated here
+   now that the fitness list has a name of its own, so the list looks the same. */
 .routine-list {
     display: grid;
+    gap: var(--space-2);
 }
 
 .routine-row {

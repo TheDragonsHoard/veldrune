@@ -699,13 +699,14 @@ async function checkDeletionDialog(browser, base) {
 /**
  * A table wider than the phone scrolls inside its own box, and a keyboard has to
  * be able to reach it and move it (Dec 12, 2026): the wrapper is a named region
- * and a Tab stop only while it overflows, and the arrow keys scroll it. Trends'
- * month table is the widest in the app, so it is the one checked.
+ * and a Tab stop only while it overflows, and the arrow keys scroll it. The
+ * garden's planting calendar has four columns of date ranges, so it is the widest
+ * table on a phone (the nutrition and budget ones stack into cards there).
  */
 async function checkWideTableKeyboard(browser, base) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
-        await page.goto(`${base}/h/h1/budget?tab=trends`, { waitUntil: 'networkidle' });
+        await page.goto(`${base}/h/h1/garden?tab=calendar`, { waitUntil: 'networkidle' });
         await settled(page);
         await page.getByRole('button', { name: 'Show as table' }).first().click();
         const wrap = page.locator('.ledger-wrap').first();
@@ -716,7 +717,7 @@ async function checkWideTableKeyboard(browser, base) {
             role: el.getAttribute('role'),
             label: el.getAttribute('aria-label'),
         }));
-        if (!shape.overflows) return ['the table no longer overflows at 390px, so this check proves nothing'];
+        if (!shape.overflows) return ['the planting calendar table no longer overflows at 390px, so this check proves nothing'];
         if (shape.tabIndex < 0) return ['the scrolling table is not a Tab stop'];
         if (shape.role !== 'region' || !shape.label) return ['the scrolling table is not a named region'];
         await wrap.focus();
@@ -728,7 +729,7 @@ async function checkWideTableKeyboard(browser, base) {
         if (after <= before) return [`the arrow keys left the table at ${after}px, from ${before}px`];
         return [];
     } catch (err) {
-        return [`could not open the trends table: ${String(err).split('\n')[0]}`];
+        return [`could not open the planting calendar's table: ${String(err).split('\n')[0]}`];
     } finally {
         await page.close();
     }

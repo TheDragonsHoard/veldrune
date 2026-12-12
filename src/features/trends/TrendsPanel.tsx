@@ -153,6 +153,7 @@ function StoreTrends({ data, stores }: { data: TrendData; stores: { id: string; 
             <section className="section">
                 <SectionHead title="Trips" />
                 <Ledger
+                    stack
                     caption={`Trips to each store in the last ${TREND_MONTHS} months`}
                     columns={[
                         { key: 'store', label: 'Store' },
@@ -164,9 +165,15 @@ function StoreTrends({ data, stores }: { data: TrendData; stores: { id: string; 
                     {stats.map((s) => (
                         <tr key={s.store_id ?? 'none'}>
                             <th scope="row">{nameOf(s.store_id)}</th>
-                            <td className="ledger__num">{s.trips}</td>
-                            <td className="ledger__num">{formatCents(s.averageTrip)}</td>
-                            <td className="ledger__num">{formatMonthDay(s.lastVisit)}</td>
+                            <td className="ledger__num" data-label="Trips">
+                                {s.trips}
+                            </td>
+                            <td className="ledger__num" data-label="Average">
+                                {formatCents(s.averageTrip)}
+                            </td>
+                            <td className="ledger__num" data-label="Last">
+                                {formatMonthDay(s.lastVisit)}
+                            </td>
                         </tr>
                     ))}
                 </Ledger>

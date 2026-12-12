@@ -76,6 +76,7 @@ export function StackedColumns({ title, series, columns }: StackedColumnsProps) 
             {asTable ? (
                 <Ledger
                     id={tableId}
+                    stack
                     columns={[
                         { key: 'month', label: 'Month' },
                         ...series.map((s) => ({ key: s.key, label: s.label, numeric: true })),
@@ -86,11 +87,13 @@ export function StackedColumns({ title, series, columns }: StackedColumnsProps) 
                         <tr key={c.key}>
                             <th scope="row">{c.longLabel}</th>
                             {series.map((s) => (
-                                <td key={s.key} className="ledger__num">
+                                <td key={s.key} className="ledger__num" data-label={s.label}>
                                     {formatCents(c.values[s.key] ?? 0)}
                                 </td>
                             ))}
-                            <td className="ledger__num">{formatCents(totals[i])}</td>
+                            <td className="ledger__num" data-label="Total">
+                                {formatCents(totals[i])}
+                            </td>
                         </tr>
                     ))}
                 </Ledger>

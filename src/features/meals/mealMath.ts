@@ -1,4 +1,6 @@
-import { addDays, localDay } from '../../lib/dates';
+import { addDays, localDay, weekStart, weekdayOf } from '../../lib/dates';
+
+export { weekStart, weekdayOf };
 
 /**
  * Meal planning rules with no database import, so tests can load them: weeks,
@@ -40,14 +42,7 @@ function parse(iso: string): Date {
 
 export { addDays, localDay as toIso };
 
-export function weekdayOf(iso: string): number {
-    return parse(iso).getDay();
-}
-
-/** The Sunday that starts the week holding this day, like the calendar. */
-export function weekStart(iso: string): string {
-    return addDays(iso, -weekdayOf(iso));
-}
+// Weeks come from lib/dates, one copy for the calendar, meals, journal and workouts
 
 export function weekDays(start: string): string[] {
     return Array.from({ length: 7 }, (_, i) => addDays(start, i));

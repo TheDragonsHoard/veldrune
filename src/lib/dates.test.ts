@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { dayFromIso, formatMonthDay, formatMonthDayYear, localDay, localMonth } from './dates';
+import {
+    addDays,
+    dayFromIso,
+    formatMonthDay,
+    formatMonthDayYear,
+    localDay,
+    localMonth,
+    weekStart,
+    weekdayOf,
+} from './dates';
 
 describe('localDay', () => {
     it('keeps a late evening on the same local day (UTC would roll over)', () => {
@@ -27,6 +36,24 @@ describe('dayFromIso', () => {
     it('returns null for something that is not a day', () => {
         expect(dayFromIso('')).toBeNull();
         expect(dayFromIso('soon')).toBeNull();
+    });
+});
+
+describe('weeks', () => {
+    it('starts a week on Sunday, across a month and a year', () => {
+        expect(weekStart('2026-12-09')).toBe('2026-12-06');
+        expect(weekStart('2026-12-06')).toBe('2026-12-06');
+        expect(weekStart('2027-01-01')).toBe('2026-12-27');
+    });
+
+    it('reads the weekday, Sunday being 0', () => {
+        expect(weekdayOf('2026-12-06')).toBe(0);
+        expect(weekdayOf('2026-12-09')).toBe(3);
+    });
+
+    it('shifts by whole days without drifting on a daylight-saving change', () => {
+        expect(addDays('2026-03-07', 1)).toBe('2026-03-08');
+        expect(addDays('2026-11-01', -1)).toBe('2026-10-31');
     });
 });
 

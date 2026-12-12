@@ -5,7 +5,7 @@
  * no database, no React, no network, so the tests load it. Every day comes from
  * lib/dates, never from toISOString().
  */
-import { dayFromIso, localDay } from '../../../lib/dates';
+import { addDays, dayFromIso, localDay } from '../../../lib/dates';
 import {
     JOURNAL_NUTRIENTS,
     NUTRIENT_LABELS,
@@ -214,12 +214,8 @@ export function recipePerServing(ingredients: RecipeIngredient[], servings: numb
     return out;
 }
 
-/** The Sunday that starts this day's week, matching the calendar and the meal plan. */
-export function weekStart(day: string): string {
-    const date = dayFromIso(day) ?? new Date();
-    date.setDate(date.getDate() - date.getDay());
-    return localDay(date);
-}
+// The week, and the day shift below, come from lib/dates (one rule app-wide)
+export { weekStart } from '../../../lib/dates';
 
 /** The seven days of the week starting at `start`. */
 export function weekDays(start: string): string[] {
@@ -233,9 +229,7 @@ export function weekDays(start: string): string[] {
 
 /** A day's own date, shifted by whole days (for Previous and Next). */
 export function shiftDay(day: string, by: number): string {
-    const date = dayFromIso(day) ?? new Date();
-    date.setDate(date.getDate() + by);
-    return localDay(date);
+    return addDays(day, by);
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric' });

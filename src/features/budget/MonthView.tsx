@@ -4,6 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Alert, Button, IconButton, Input, Ledger, Spinner, Stack, Stat, StatStrip } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
+import { formatMonthDay } from '../../lib/dates';
 import { centsToInput, formatCents, parseDollars } from '../shopping/money';
 import { setChargeShare } from './budgetApi';
 import {
@@ -18,12 +19,8 @@ import {
 } from './budgetMath';
 import { useBudgetMonth } from './useBudget';
 
-const dueFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
-
-function formatDue(iso: string): string {
-    const [y, m, d] = iso.split('-').map(Number);
-    return dueFormat.format(new Date(y, m - 1, d));
-}
+// "Dec 5": lib/dates writes this everywhere a month and day are shown
+const formatDue = formatMonthDay;
 
 interface MonthViewProps {
     householdId: string;

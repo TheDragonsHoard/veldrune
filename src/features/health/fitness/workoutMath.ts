@@ -4,7 +4,9 @@
  * Volume, weekly series, goal progress and units — all pure, so the tests load
  * it and the components stay dumb. Days come from lib/dates, never toISOString.
  */
-import { dayFromIso, localDay } from '../../../lib/dates';
+import { addDays, dayFromIso, weekStart } from '../../../lib/dates';
+
+export { weekStart };
 
 export type GoalKind = 'weight' | 'waist' | 'strength' | 'cardio' | 'nutrition' | 'habit' | 'other';
 
@@ -76,17 +78,9 @@ export function formatWeight(kg: number | null | undefined, units: 'imperial' | 
     return `${Math.round(kgToLb(kg))} lb`;
 }
 
-/** The Sunday that starts a day's week, as the calendar and the journal count it. */
-export function weekStart(day: string): string {
-    const date = dayFromIso(day) ?? new Date();
-    date.setDate(date.getDate() - date.getDay());
-    return localDay(date);
-}
-
+// The week, and the day shift below, come from lib/dates (one rule app-wide)
 export function shiftDay(day: string, by: number): string {
-    const date = dayFromIso(day) ?? new Date();
-    date.setDate(date.getDate() + by);
-    return localDay(date);
+    return addDays(day, by);
 }
 
 const SHORT_DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });

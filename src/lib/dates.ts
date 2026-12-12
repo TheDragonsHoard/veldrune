@@ -95,6 +95,21 @@ export function addDays(day: string, n: number): string {
     return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
 }
 
+/** The weekday of a YYYY-MM-DD day, 0 being Sunday. */
+export function weekdayOf(day: string): number {
+    const [y, m, d] = dayParts(day);
+    return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/**
+ * The Sunday that starts the week holding a day: the calendar, the meal plan,
+ * the food journal and the workout series all count weeks this way. One copy,
+ * here, since three features had written it themselves.
+ */
+export function weekStart(day: string): string {
+    return addDays(day, -weekdayOf(day));
+}
+
 /** Whole days from YYYY-MM-DD day a to day b (b later is positive). */
 export function daysBetween(a: string, b: string): number {
     const [ay, am, ad] = dayParts(a);

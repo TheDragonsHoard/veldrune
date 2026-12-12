@@ -1,4 +1,4 @@
-import { localDay } from '../../lib/dates';
+import { addDays, localDay } from '../../lib/dates';
 import { WEEKDAY_LABELS, type ChoreAssignment, type ChoreDefinition, type ChoreInput } from './choreApi';
 
 /** The local calendar day: one copy of the rule, in lib/dates (M1). */
@@ -9,9 +9,7 @@ export function todayIso(): string {
 }
 
 export function shiftDays(iso: string, days: number): string {
-    const date = new Date(`${iso}T00:00:00`);
-    date.setDate(date.getDate() + days);
-    return isoDate(date);
+    return addDays(iso, days);
 }
 
 export function formatDue(due: string | null): string {

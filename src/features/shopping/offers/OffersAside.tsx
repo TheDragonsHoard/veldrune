@@ -10,16 +10,20 @@ import { dueSoon, dueText } from './offerMath';
 export function CompactList({
     householdId,
     items,
+    checked,
     loading,
     onChanged,
 }: {
     householdId: string;
     items: { id: string; name: string; price: number | null }[];
+    /** What has been ticked, kept so a tick can be taken back, as on the list itself. */
+    checked: { id: string; name: string; price: number | null }[];
     loading: boolean;
     onChanged: () => Promise<void>;
 }) {
     const [name, setName] = useState('');
     const [error, setError] = useState<string | null>(null);
+    const [showChecked, setShowChecked] = useState(false);
 
     async function handleAdd(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -35,10 +39,10 @@ export function CompactList({
         }
     }
 
-    async function tick(id: string) {
+    async function tick(id: string, done: boolean) {
         setError(null);
         try {
-            await tickItem(householdId, id, true);
+            await tickItem(householdId, id, done);
             if (navigator.onLine) await onChanged();
         } catch (err) {
             setError(getErrorMessage(err));
@@ -71,13 +75,47 @@ export function CompactList({
                                 id={`offers-tick-${item.id}`}
                                 type="checkbox"
                                 checked={false}
-                                onChange={() => void tick(item.id)}
+                                onChange={() => void tick(item.id, true)}
                             />
                             <label htmlFor={`offers-tick-${item.id}`}>{item.name}</label>
                             {item.price !== null && <span className="figure">{formatCents(item.price)}</span>}
                         </li>
                     ))}
                 </ul>
+            )}
+            {/*
+                A tick takes the row away, so it needs taking back the way the
+                shopping list offers it: reveal the ticked rows, untick one, and
+                it returns. Nothing here asks the household to confirm.
+            */}
+            {checked.length > 0 && (
+                <div className="offers-list__checked">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={showChecked}
+                        aria-controls="offers-list-checked"
+                        onClick={() => setShowChecked(!showChecked)}
+                    >
+                        {showChecked ? 'Hide ticked' : `Show ticked (${checked.length})`}
+                    </Button>
+                    {showChecked && (
+                        <ul className="list-reset offers-list__items offers-list__items--done" id="offers-list-checked">
+                            {checked.map((item) => (
+                                <li key={item.id}>
+                                    <input
+                                        id={`offers-untick-${item.id}`}
+                                        type="checkbox"
+                                        checked
+                                        onChange={() => void tick(item.id, false)}
+                                    />
+                                    <label htmlFor={`offers-untick-${item.id}`}>{item.name}</label>
+                                    {item.price !== null && <span className="figure">{formatCents(item.price)}</span>}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
             )}
         </section>
     );

@@ -94,6 +94,19 @@
     overflow-wrap: anywhere;
 }
 
+/* Ticked rows, shown to take a tick back: muted text, never faded (AA) */
+.offers-list__checked {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+}
+
+.offers-list__items--done label {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+    text-decoration-color: var(--color-rule-strong);
+}
+
 .offers-due__items li {
     justify-content: space-between;
 }

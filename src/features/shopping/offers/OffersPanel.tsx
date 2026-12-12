@@ -45,6 +45,7 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
     const isHost = access.can('manage_household');
 
     const openItems = shopping.items.filter((i) => !i.checked_at);
+    const tickedItems = shopping.items.filter((i) => i.checked_at);
     const onList = new Set(openItems.map((i) => i.offer_id).filter((id): id is string => Boolean(id)));
     const onListNames = new Set(openItems.map((i) => i.name.trim().toLowerCase()));
 
@@ -281,6 +282,7 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                     <CompactList
                         householdId={householdId}
                         items={openItems.map((i) => ({ id: i.id, name: i.name, price: i.price_cents }))}
+                        checked={tickedItems.map((i) => ({ id: i.id, name: i.name, price: i.price_cents }))}
                         loading={shopping.loading}
                         onChanged={shopping.refresh}
                     />

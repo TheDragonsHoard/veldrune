@@ -97,7 +97,7 @@ export function CompactList({
                         aria-controls="offers-list-checked"
                         onClick={() => setShowChecked(!showChecked)}
                     >
-                        {showChecked ? 'Hide ticked' : `Show ticked (${checked.length})`}
+                        {showChecked ? 'Hide checked' : `Show checked (${checked.length})`}
                     </Button>
                     {showChecked && (
                         <ul className="list-reset offers-list__items offers-list__items--done" id="offers-list-checked">

@@ -92,6 +92,12 @@ const AS_MEMBER = new URLSearchParams(window.location.search).get('as') === 'mem
  */
 const NEW_USER = new URLSearchParams(window.location.search).get('newuser') === '1';
 /**
+ * ?invited=1 answers with one pending invitation, so the dashboard's invited
+ * state (the household named in the page's own words, beside the create form)
+ * can be seen and scanned. Use it with ?newuser=1, which is when that branch runs.
+ */
+const INVITED = new URLSearchParams(window.location.search).get('invited') === '1';
+/**
  * ?signedout=1 answers as nobody signed in, so /sign-in and /sign-up show their
  * forms instead of bouncing into the household. It is how the page checks reach
  * the two public screens, which the signed-in sample otherwise never shows.
@@ -1679,7 +1685,18 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { membership_id: 'mb2', person_id: 'p2', display_name: 'Ana', role_id: AS_MEMBER ? 'ro3' : 'ro2', role_name: AS_MEMBER ? 'Member' : 'Manager', is_self: AS_MEMBER },
         { membership_id: 'mb3', person_id: 'p3', display_name: 'Sam', role_id: 'ro3', role_name: 'Member', is_self: false },
     ],
-    my_pending_invitations: () => [],
+    my_pending_invitations: () =>
+        INVITED
+            ? [
+                  {
+                      invitation_id: 'inv1',
+                      household_id: 'h2',
+                      household_name: 'Lake House',
+                      role_name: 'Member',
+                      invited_by_name: 'Ana',
+                  },
+              ]
+            : [],
     watched_items: () => [
         { item_key: 'paper towel', item_name: 'Paper towels', reason: 'list', barcode: null },
         { item_key: 'olive oil', item_name: 'Olive oil', reason: 'list', barcode: null },

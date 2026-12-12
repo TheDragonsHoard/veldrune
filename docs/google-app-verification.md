@@ -48,12 +48,12 @@ and the redirect URI all stay as they are, so there is nothing to redeploy.
       app's public details on the same page; the URLs already recorded
       (`/welcome`, `/privacy`, `/terms`) are what it asks for, and they can stay
       on the Vercel address until the domain moves.
-- [ ] Ship the two changes that keep the app's words true, in one commit:
-      `RECONNECT_AFTER_DAYS` in `src/features/calendar/syncStatus.ts` (there is
-      no seven-day rule in production, so the warning must go, or move to
-      something that is still real such as a revoked grant) and the Host bar's
-      "sign-ins in testing expire about every seven days" sentence. Left as they
-      are, the bar would warn wrongly on the eighth quiet day.
+- [ ] Set `GOOGLE_TESTING_MODE = false` in `src/features/calendar/syncStatus.ts`
+      and commit (Dec 12, 2026: this is now the only code change). It drops the
+      seven-day rule and the Host bar's "sign-ins in testing expire" sentence in
+      one move; the three-day silence warning stays, since a production
+      connection can still be revoked, and it is tested in both modes. Left as
+      it is, the bar would blame Testing for the eighth quiet day.
 - [ ] Press Reconnect once as the Host, then confirm an `ok` row in
       `calendar_sync_runs` and that the last sync moves on the admin dashboard.
 - [ ] Leave it alone for eight days and confirm a pull still succeeds. That

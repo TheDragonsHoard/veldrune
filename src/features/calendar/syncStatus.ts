@@ -10,8 +10,19 @@
 */
 import { formatMomentDateTime } from '../../lib/dates';
 
+/**
+ * Whether Veldrune's Google app is still in Testing.
+ *
+ * This is the one switch for leaving it. Set it false the day the consent
+ * screen is published to In production (docs/google-app-verification.md):
+ * production tokens do not expire after seven days, so the expiry warning and
+ * its seven-day rule go with it, and the bar only reports a connection that has
+ * stopped on its own.
+ */
+export const GOOGLE_TESTING_MODE = true;
+
 /** Testing-mode refresh tokens stop working after seven days. */
-export const RECONNECT_AFTER_DAYS = 7;
+export const RECONNECT_AFTER_DAYS = GOOGLE_TESTING_MODE ? 7 : null;
 
 /**
  * How long a silence counts as a fault rather than a quiet week. The calendar
@@ -36,7 +47,11 @@ export interface SyncAge {
     behind: boolean;
 }
 
-export function syncAge(lastSyncedAt: string | null, now: Date = new Date()): SyncAge {
+export function syncAge(
+    lastSyncedAt: string | null,
+    now: Date = new Date(),
+    testing: boolean = GOOGLE_TESTING_MODE,
+): SyncAge {
     if (!lastSyncedAt) {
         // A connection that has never synced is not merely old: it has not worked yet
         return { text: 'It has not synced yet.', ago: 'never', days: null, stale: false, behind: true };
@@ -51,7 +66,9 @@ export function syncAge(lastSyncedAt: string | null, now: Date = new Date()): Sy
         text: `Last synced ${formatMomentDateTime(lastSyncedAt)}.`,
         ago: days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`,
         days,
-        stale: days >= RECONNECT_AFTER_DAYS,
+        // Only a testing app signs a connection out on a clock; production ones
+        // fail when they fail, which `behind` still reports.
+        stale: testing && RECONNECT_AFTER_DAYS !== null && days >= RECONNECT_AFTER_DAYS,
         behind: days >= BEHIND_AFTER_DAYS,
     };
 }

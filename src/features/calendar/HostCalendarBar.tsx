@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Button } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { startGoogleConnect, type CalendarStatus } from './calendarSyncApi';
-import { syncAge } from './syncStatus';
+import { GOOGLE_TESTING_MODE, syncAge } from './syncStatus';
 
 interface HostCalendarBarProps {
     status: CalendarStatus | null;
@@ -38,7 +38,7 @@ export function HostCalendarBar({ status }: HostCalendarBarProps) {
             <div className="host-bar host-bar--connected">
                 <p className="host-bar__text muted">
                     Connected as {status.google_email}. {age.text}{' '}
-                    {!age.behind && (
+                    {!age.behind && GOOGLE_TESTING_MODE && (
                         <>Google sign-ins in testing expire about every seven days, so use Reconnect if
                         syncing stops.</>
                     )}

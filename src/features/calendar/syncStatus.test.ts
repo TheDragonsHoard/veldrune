@@ -53,10 +53,22 @@ describe('syncAge', () => {
     });
 
     it('warns on the seventh day, when a testing token has been signed out', () => {
+        expect(RECONNECT_AFTER_DAYS).toBe(7);
         expect(syncAge('2026-12-04T15:00:00Z', now)).toMatchObject({
-            days: RECONNECT_AFTER_DAYS,
+            days: 7,
             stale: true,
         });
+    });
+
+    it('never blames the seven-day rule once the app is in production', () => {
+        // GOOGLE_TESTING_MODE false: production tokens do not expire on a clock, so
+        // a long silence is still a fault, but not the testing expiry.
+        expect(syncAge('2026-12-01T15:00:00Z', now, false)).toMatchObject({
+            days: 10,
+            stale: false,
+            behind: true,
+        });
+        expect(syncAge('2026-12-04T15:00:00Z', now, false)).toMatchObject({ days: 7, stale: false });
     });
 
     it('stays stale after that', () => {

@@ -1010,7 +1010,12 @@ const rpcs: Record<string, (args: Row) => unknown> = {
               ],
     set_health_morning_nudge: () => null,
     // The overview's setup guide: half done, so the checks see it
-    setup_progress: () => ({ dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false }),
+    // A household made a moment ago (?newuser=1) has done none of it, so the
+    // guide opens as a new Host first sees it: every step waiting, 0 of 6.
+    setup_progress: () =>
+        NEW_USER
+            ? { dismissed: false, people: false, diets: false, store: false, garden: false, calendar: false, push: false }
+            : { dismissed: false, people: true, diets: true, store: true, garden: false, calendar: false, push: false },
     dismiss_setup: () => null,
     // The platform admin dashboard (admin_dashboard_phase9): the sample account is an
     // admin so the pages can be checked; metadata only, as in the real functions.

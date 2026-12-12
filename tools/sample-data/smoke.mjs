@@ -687,6 +687,35 @@ async function main() {
             await shown('.bar-list');
         });
 
+        await step('an invitation is named and counted in the header, and the create form waits behind it', async () => {
+            await page.goto(`${base}/app?newuser=1&invited=1`);
+            await shown('.household-switcher__invite');
+            const named = await page.locator('.household-switcher__invite').innerText();
+            if (!named.includes('Lake House')) throw new Error(`the switcher read "${named}"`);
+            const badge = (await page.locator('.app-header__invite .unread-badge').innerText()).trim();
+            if (badge !== '1') throw new Error(`the header counted "${badge}"`);
+            if (await page.locator('#householdName').count()) {
+                throw new Error('the create form was open while an invitation waited');
+            }
+            await page.getByRole('button', { name: 'Start a household of your own' }).click();
+            await shown('#householdName');
+            await page.getByRole('button', { name: 'Hide it for now' }).click();
+            await page
+                .getByRole('button', { name: 'Start a household of your own' })
+                .waitFor({ state: 'visible', timeout: 5000 });
+            if (await page.locator('#householdName').count()) throw new Error('the create form stayed open');
+            // Accepting happens as the usual sample person, who has a household to
+            // open: an account in no household has none for the sample to serve
+            await page.goto(`${base}/app?invited=1`);
+            await shown('.invitations-block');
+            await page.getByRole('button', { name: 'Accept', exact: true }).click();
+            await shown('.today-card');
+            if (await page.locator('.app-header__invite').count()) {
+                throw new Error('the invitation was still counted after accepting');
+            }
+            await noErrorAlert();
+        });
+
         await step('a new account meets the welcome screen and creates its first household', async () => {
             // ?newuser=1 answers as someone in no household yet (see the stand-in)
             await page.goto(`${base}/app?newuser=1`);

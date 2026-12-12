@@ -97,6 +97,8 @@ const NEW_USER = new URLSearchParams(window.location.search).get('newuser') === 
  * can be seen and scanned. Use it with ?newuser=1, which is when that branch runs.
  */
 const INVITED = new URLSearchParams(window.location.search).get('invited') === '1';
+/** Accepting the sample invitation clears it, so the header stops counting it. */
+let invitationAccepted = false;
 /**
  * ?signedout=1 answers as nobody signed in, so /sign-in and /sign-up show their
  * forms instead of bouncing into the household. It is how the page checks reach
@@ -209,11 +211,11 @@ const tables: Record<string, Row[]> = {
     ],
     recipes: [
         { id: 'r1', household_id: H, title: 'Braised Short Ribs', status: 'house', course: 'main_course', servings: 6, instructions: 'Season the ribs generously.\nBrown on all sides in batches.\nSoften the shallots and add the wine.\nBraise covered at 325°F for 3 hours.', source_url: 'https://example.com/ribs', created_by: 'p1', created_at: '2026-10-01', description: 'Low and slow in red wine until the bones slip free.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: 'h1/r1/cover.jpg', based_on_id: null, book_id: 'bk2' },
-        { id: 'r2', household_id: H, title: 'Mushroom Risotto', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Toast the rice.\nAdd stock a ladle at a time.', source_url: null, created_by: 'p2', created_at: '2026-11-01', description: 'Extra parmesan, less stirring.', cuisine: 'italian', diets: ['vegetarian'], prep_minutes: 10, cook_minutes: 35, photo_path: 'h1/r2/cover.jpg', based_on_id: null, book_id: 'bk1' },
-        { id: 'r3', household_id: H, title: 'Weeknight Chicken Fajitas', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Slice.\nSear.', source_url: null, created_by: 'p1', created_at: '2026-11-10', description: 'Smoky, quick, and the kids eat the peppers.', cuisine: 'tex_mex', diets: [], prep_minutes: 15, cook_minutes: 20, photo_path: null, based_on_id: null, book_id: 'bk1' },
+        { id: 'r2', household_id: H, title: 'Mushroom Risotto', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Toast the rice.\nAdd stock a ladle at a time.', source_url: null, created_by: 'p2', created_at: day(-40), description: 'Extra parmesan, less stirring.', cuisine: 'italian', diets: ['vegetarian'], prep_minutes: 10, cook_minutes: 35, photo_path: 'h1/r2/cover.jpg', based_on_id: null, book_id: 'bk1' },
+        { id: 'r3', household_id: H, title: 'Weeknight Chicken Fajitas', status: 'to_try', course: 'main_course', servings: 4, instructions: 'Slice.\nSear.', source_url: null, created_by: 'p1', created_at: day(-31), description: 'Smoky, quick, and the kids eat the peppers.', cuisine: 'tex_mex', diets: [], prep_minutes: 15, cook_minutes: 20, photo_path: null, based_on_id: null, book_id: 'bk1' },
         { id: 'r4', household_id: H, title: 'Brown Butter Pecan Pie', status: 'house', course: 'dessert', servings: 8, instructions: 'Brown the butter.\nBake.', source_url: null, created_by: 'p2', created_at: '2026-09-01', description: "Grandma's, with a little bourbon.", cuisine: 'southern', diets: ['vegetarian'], prep_minutes: 25, cook_minutes: 55, photo_path: 'h1/r4/cover.jpg', based_on_id: null, book_id: 'bk2' },
         // Where the smoke test's saved variation lands (save_recipe answers with it)
-        { id: 'r5', household_id: H, title: 'Braised Short Ribs (my version)', status: 'to_try', course: 'main_course', servings: 6, instructions: 'Season the ribs.\nBraise slowly.', source_url: null, created_by: 'p1', created_at: '2026-12-04', description: 'A little more wine, a little less stock.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: null, based_on_id: 'r1', book_id: 'bk2' },
+        { id: 'r5', household_id: H, title: 'Braised Short Ribs (my version)', status: 'to_try', course: 'main_course', servings: 6, instructions: 'Season the ribs.\nBraise slowly.', source_url: null, created_by: 'p1', created_at: day(-8), description: 'A little more wine, a little less stock.', cuisine: 'french', diets: ['dairy_free', 'gluten_free'], prep_minutes: 30, cook_minutes: 180, photo_path: null, based_on_id: 'r1', book_id: 'bk2' },
     ],
     recipe_ingredients: [
         { recipe_id: 'r1', name: 'Bone-in short ribs', quantity: '4 lb', position: 0 },
@@ -844,8 +846,8 @@ const tables: Record<string, Row[]> = {
         { id: 'pet2', household_id: H, name: 'Luna', species: 'cat', notes: null, owner_id: 'p2' },
     ],
     health_journal: [
-        { id: 'hj1', household_id: H, person_id: 'p1', kind: 'episode', occurred_on: '2026-12-01', title: 'Seizure after breakfast', details: 'Lasted about a minute; rested afterwards.', event_id: null, medication_id: null, resolved_at: null, created_by: 'p1' },
-        { id: 'hj2', household_id: H, person_id: 'p1', kind: 'question', occurred_on: '2026-11-28', title: 'Ask about the dizzy spells', details: 'Worse when standing up quickly.', event_id: null, medication_id: 'md1', resolved_at: null, created_by: 'p1' },
+        { id: 'hj1', household_id: H, person_id: 'p1', kind: 'episode', occurred_on: day(-11), title: 'Seizure after breakfast', details: 'Lasted about a minute; rested afterwards.', event_id: null, medication_id: null, resolved_at: null, created_by: 'p1' },
+        { id: 'hj2', household_id: H, person_id: 'p1', kind: 'question', occurred_on: day(-14), title: 'Ask about the dizzy spells', details: 'Worse when standing up quickly.', event_id: null, medication_id: 'md1', resolved_at: null, created_by: 'p1' },
     ],
     // The morning nudge is on for Philip, who asked for it (health_journal_links)
     health_nudge_settings: [{ person_id: 'p1', morning_nudge: true, updated_at: iso(-2) }],
@@ -987,7 +989,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     // household back, so the smoke walk lands on a real one instead of /h/null
     create_household: (args) => {
         if (tables.households.length === 0) {
-            tables.households.push({ id: H, name: String(args.household_name ?? 'The New House'), created_at: '2026-12-09' });
+            tables.households.push({ id: H, name: String(args.household_name ?? 'The New House'), created_at: day(-3) });
             // The SQL creates the person's own record with the household, and a
             // membership. Without it the app's person id is missing and every
             // tile that needs it reads as a failure (?newuser=1's first run).
@@ -1058,7 +1060,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             caching_max_days: null,
             display_rules: 'Attribution is printed under every store result.',
             leaves_veldrune: 'The household\u2019s ZIP or a typed place, and the search radius.',
-            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: '2026-12-07', notes: null,
+            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: day(-5), notes: null,
             last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null,
             runs_7d: 0, failed_7d: 0, households_7d: null, households_suppressed: false, offers_current: 0,
             areas_kept: 3, last_fetched_at: `${day(-2)}T14:02:00Z`,
@@ -1070,7 +1072,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             attribution_text: '© OpenStreetMap contributors', attribution_url: 'https://www.openstreetmap.org/copyright',
             caching_max_days: null, display_rules: 'The credit sits with the store list that uses the point.',
             leaves_veldrune: 'A ZIP code, or a city and state.',
-            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: '2026-12-07', notes: null,
+            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: day(-5), notes: null,
             last_run_at: null, last_finished_at: null, last_offers_found: null, last_error: null,
             runs_7d: 0, failed_7d: 0, households_7d: null, households_suppressed: false, offers_current: 0,
             areas_kept: null, last_fetched_at: null,
@@ -1081,7 +1083,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             license: 'Veldrune\u2019s own data', license_url: null, attribution_text: null, attribution_url: null,
             caching_max_days: null, display_rules: 'Shown to the household that read the flyer, and to nobody else.',
             leaves_veldrune: 'Nothing: the photo is read on the phone.',
-            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: '2026-12-10', notes: null,
+            requires_key: false, secret_names: [], paid: false, approved: true, approved_on: day(-2), notes: null,
             last_run_at: `${day(-1)}T14:02:00Z`, last_finished_at: `${day(-1)}T14:02:03Z`, last_offers_found: 12, last_error: null,
             runs_7d: 31, failed_7d: 1, households_7d: 14, households_suppressed: false, offers_current: 208,
             areas_kept: null, last_fetched_at: null,
@@ -1686,7 +1688,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { membership_id: 'mb3', person_id: 'p3', display_name: 'Sam', role_id: 'ro3', role_name: 'Member', is_self: false },
     ],
     my_pending_invitations: () =>
-        INVITED
+        INVITED && !invitationAccepted
             ? [
                   {
                       invitation_id: 'inv1',
@@ -1697,6 +1699,12 @@ const rpcs: Record<string, (args: Row) => unknown> = {
                   },
               ]
             : [],
+    // Accepting the sample invitation opens the household it names, and the header
+    // stops counting it; declining just clears it
+    respond_invitation: (args) => {
+        invitationAccepted = true;
+        return args.should_accept === false ? null : 'h1';
+    },
     watched_items: () => [
         { item_key: 'paper towel', item_name: 'Paper towels', reason: 'list', barcode: null },
         { item_key: 'olive oil', item_name: 'Olive oil', reason: 'list', barcode: null },

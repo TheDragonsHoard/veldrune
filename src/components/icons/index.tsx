@@ -22,6 +22,7 @@ import {
     PiCloudRain,
     PiCloudSnow,
     PiCloudSun,
+    PiEnvelopeSimple,
     PiGearSix,
     PiList,
     PiMagnifyingGlass,
@@ -67,6 +68,7 @@ export const ExternalLinkIcon = appIcon('ExternalLinkIcon', PiArrowSquareOut);
 export const MenuIcon = appIcon('MenuIcon', PiList);
 export const PinIcon = appIcon('PinIcon', PiPushPin);
 export const MessageIcon = appIcon('MessageIcon', PiChatCircle);
+export const MailIcon = appIcon('MailIcon', PiEnvelopeSimple);
 export const RefreshIcon = appIcon('RefreshIcon', PiArrowsClockwise);
 export const SearchIcon = appIcon('SearchIcon', PiMagnifyingGlass);
 export const SettingsIcon = appIcon('SettingsIcon', PiGearSix);

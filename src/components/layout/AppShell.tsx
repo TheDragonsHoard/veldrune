@@ -11,7 +11,7 @@ import { useAuth } from '../../features/auth';
 import { HouseholdSwitcher } from '../../features/households';
 import { useUnreadTotal } from '../../features/messages';
 import { forgetPushOnSignOut, NotificationBell, useOpenPageFromNotifications } from '../../features/notifications';
-import { PendingInvitationsCard } from '../../features/members';
+import { InvitationLink, PendingInvitationsCard } from '../../features/members';
 import { HeaderMenu } from './HeaderMenu';
 import { OfflineBar } from './OfflineBar';
 
@@ -55,6 +55,7 @@ export function AppShell() {
                     <div className="app-header__wide">
                         <HouseholdSwitcher />
                     </div>
+                    <InvitationLink />
                     <NavLink
                         to="/messages"
                         className={({ isActive }) =>

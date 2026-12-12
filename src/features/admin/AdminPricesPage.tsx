@@ -196,7 +196,7 @@ export function AdminPricesPage() {
                 {trends.data && trends.data.length > 0 && (
                     <>
                         <Ledger
-                            className="admin-data-table"
+                            stack
                             columns={[
                                 { key: 'item', label: 'Item' },
                                 { key: 'store', label: 'Store' },
@@ -302,7 +302,7 @@ export function AdminPricesPage() {
                             <p className="empty-line">No source has run yet.</p>
                         ) : (
                             <Ledger
-                                className="admin-data-table"
+                                stack
                                 columns={[
                                     { key: 'source', label: 'Source' },
                                     { key: 'last', label: 'Last run' },
@@ -350,7 +350,7 @@ export function AdminPricesPage() {
                             <p className="empty-line">No job has run yet.</p>
                         ) : (
                             <Ledger
-                                className="admin-data-table"
+                                stack
                                 columns={[
                                     { key: 'job', label: 'Job' },
                                     { key: 'started', label: 'Started' },
@@ -388,7 +388,7 @@ function StoreWeekTable({ rows }: { rows: Parameters<typeof storeWeekTable>[0] }
     const table = storeWeekTable(rows);
     return (
         <Ledger
-            className="admin-data-table"
+            stack
             columns={[
                 { key: 'store', label: 'Store' },
                 ...weeks.map((week) => ({ key: week, label: formatMonthDay(week), numeric: true })),
@@ -412,7 +412,7 @@ function StoreWeekTable({ rows }: { rows: Parameters<typeof storeWeekTable>[0] }
 function LabelledTable({ rows, label, caption }: { rows: { label: string; value: number }[]; label: string; caption: string }) {
     return (
         <Ledger
-            className="admin-data-table"
+            stack
             columns={[
                 { key: 'label', label },
                 { key: 'value', label: 'Households', numeric: true },

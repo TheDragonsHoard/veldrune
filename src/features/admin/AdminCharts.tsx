@@ -312,6 +312,7 @@ export function GrowthTable({ rows }: { rows: GrowthRow[] }) {
                 { key: 'new', label: 'New households', numeric: true },
                 { key: 'active', label: 'Active people', numeric: true },
             ]}
+            stack
             caption="Accounts, households and active people by period"
         >
             {rows.map((row) => (
@@ -338,6 +339,7 @@ export function GrowthTable({ rows }: { rows: GrowthRow[] }) {
 export function FeatureTable({ rows }: { rows: { label: string; records: number; households: number }[] }) {
     return (
         <Ledger
+            stack
             columns={[
                 { key: 'feature', label: 'Feature' },
                 { key: 'records', label: 'Records', numeric: true },
@@ -363,6 +365,7 @@ export function FeatureTable({ rows }: { rows: { label: string; records: number;
 export function IssueStatusTable({ buckets }: { buckets: IssueBucket[] }) {
     return (
         <Ledger
+            stack
             columns={[
                 { key: 'bucket', label: 'Period' },
                 { key: 'open', label: 'Open', numeric: true },
@@ -392,6 +395,7 @@ export function IssueStatusTable({ buckets }: { buckets: IssueBucket[] }) {
 export function IssueCategoryTable({ rows }: { rows: { label: string; issues: number }[] }) {
     return (
         <Ledger
+            stack
             columns={[
                 { key: 'category', label: 'Category' },
                 { key: 'issues', label: 'Reports', numeric: true },
@@ -426,7 +430,7 @@ export function DataUsedTable({ rows, databaseSize }: { rows: { table: string; r
                     { key: 'rows', label: 'Rows', numeric: true },
                 ]}
                 caption="Rows in each table, biggest first"
-                className="admin-data-table"
+                stack
             >
                 {rows.map((row) => (
                     <tr key={row.table}>

@@ -140,12 +140,6 @@
     color: var(--color-ink-3);
 }
 
-.admin-data-table caption {
-    padding-bottom: var(--space-2);
-    text-align: left;
-    color: var(--color-ink-3);
-}
-
 .admin-error__message {
     margin: 0;
     font-family: var(--font-mono, monospace);
@@ -189,55 +183,6 @@
 .admin-section__title {
     font-size: var(--text-lg);
     margin-bottom: var(--space-2);
-}
-
-/* On a phone a table of figures is a stack of cards: each row keeps its labels */
-@media (max-width: 600px) {
-    .admin-data-table thead {
-        display: none;
-    }
-
-    .admin-data-table caption {
-        display: block;
-        width: 100%;
-        text-align: left;
-    }
-
-    .admin-data-table,
-    .admin-data-table tbody,
-    .admin-data-table tr,
-    .admin-data-table th,
-    .admin-data-table td {
-        display: block;
-        width: 100%;
-    }
-
-    .admin-data-table tr {
-        margin-bottom: var(--space-2);
-        padding: var(--space-2) var(--space-3);
-        border: 1px solid var(--color-rule);
-        border-radius: var(--radius-md);
-    }
-
-    .admin-data-table th[scope='row'] {
-        padding: 0 0 var(--space-1);
-        border: 0;
-        font-weight: var(--weight-semibold);
-    }
-
-    .admin-data-table td {
-        display: flex;
-        justify-content: space-between;
-        gap: var(--space-3);
-        padding: var(--space-hair) 0;
-        border: 0;
-        text-align: left;
-    }
-
-    .admin-data-table td::before {
-        content: attr(data-label);
-        color: var(--color-ink-3);
-    }
 }
 
 .admin-filters {

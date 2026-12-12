@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState } from 'react';
 import { Alert, Button, DialogCloseButton, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
+import { formatCents } from '../../lib/money';
 import { formatDay, MEAL_LABELS, type Meal } from '../meals/mealMath';
 import { addMeal, refreshMeals } from '../meals/mealsApi';
 import { useSuggestions } from './suggestApi';
@@ -191,7 +192,7 @@ function WeekPlan({ householdId, slots, recent, onDone }: WeekProps & { onDone: 
             )}
             {chosen.length > 0 && priced && (
                 <p className="muted">
-                    About ${(total / 100).toFixed(2)} a person {chosen.length === 1 ? 'for this meal' : `for these ${chosen.length} meals`}, counting what's in the pantry as paid for.
+                    About {formatCents(total)} a person {chosen.length === 1 ? 'for this meal' : `for these ${chosen.length} meals`}, counting what's in the pantry as paid for.
                 </p>
             )}
             {error && <Alert tone="error">{error}</Alert>}

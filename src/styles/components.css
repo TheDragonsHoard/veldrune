@@ -268,6 +268,54 @@ input[type='radio'] {
     cursor: pointer;
 }
 
+/* ---------- Loading skeletons ----------
+   A page-shaped placeholder (Skeleton.tsx) so the content does not snap the
+   layout in after a bare spinner. The row is decoration: the label is what a
+   screen reader hears. The pulse is opacity alone, and reduced motion stills it. */
+
+.skeleton {
+    display: grid;
+    gap: var(--space-2);
+    width: 100%;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding-block: var(--space-4);
+}
+
+.skeleton__label {
+    font-size: var(--text-xs);
+    color: var(--color-ink-3);
+}
+
+.skeleton__rows {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.skeleton__row {
+    display: block;
+    height: var(--space-6);
+    border-radius: var(--radius-sm);
+    background: var(--color-well);
+    animation: skeleton-pulse 1.6s var(--ease-reveal) infinite;
+}
+
+@keyframes skeleton-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.55;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .skeleton__row {
+        animation: none;
+    }
+}
+
 .text-button:hover {
     color: var(--color-primary);
 }

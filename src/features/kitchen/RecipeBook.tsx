@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Card, SkeletonRows, Stack } from '../../components/ui';
 import { useProfiles } from '../health/healthApi';
 import { recipeFit, type RecipeFit } from '../health/tailor';
 import { eatingFrom, useEating } from '../health/useEating';
@@ -174,11 +174,7 @@ export function RecipeBook({ householdId, householdName }: { householdId: string
     }, [data.recipes, visible]);
 
     if (data.loading) {
-        return (
-            <div className="center">
-                <Spinner size="lg" />
-            </div>
-        );
+        return <SkeletonRows rows={8} label="Opening the recipe book" />;
     }
 
     if (data.error) {

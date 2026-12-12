@@ -17,6 +17,7 @@ export { Page } from './Page';
 export type { PageFrame } from './Page';
 export { Row, RowList } from './Row';
 export { Select } from './Select';
+export { SkeletonRows } from './Skeleton';
 export { Spinner } from './Spinner';
 export { Stack } from './Stack';
 export { Stat, StatStrip } from './Stat';

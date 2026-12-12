@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { useEffect, useState, type ReactNode } from 'react';
 import { matchPath, NavLink, useLocation, useParams } from 'react-router-dom';
-import { Alert, Spinner } from '../../components/ui';
+import { Alert, SkeletonRows } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { Household } from './householdApi';
 import { rememberHousehold } from './lastHousehold';
@@ -60,7 +60,7 @@ export function HouseholdShell({ children }: HouseholdShellProps) {
     if (loading) {
         return (
             <div className="full-page-center">
-                <Spinner size="lg" />
+                <SkeletonRows rows={6} label="Opening your household" />
             </div>
         );
     }

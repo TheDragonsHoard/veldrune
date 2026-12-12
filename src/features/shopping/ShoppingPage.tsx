@@ -1,6 +1,6 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, Input, Page, Row, RowList, Select, Spinner, Stat, StatStrip, Tabs, type TabItem, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Page, Row, RowList, Select, SkeletonRows, Stat, StatStrip, Tabs, type TabItem, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDay } from '../../lib/dates';
 import { revealRow } from '../../lib/listReveal';
@@ -239,9 +239,7 @@ function ShoppingBoard({ householdId }: { householdId: string }) {
                         </div>
 
                         {loading ? (
-                            <div className="center">
-                                <Spinner size="lg" />
-                            </div>
+                            <SkeletonRows rows={6} label="Loading the shopping list" />
                         ) : groups.length === 0 ? (
                             <p className="empty-line">Nothing on the list yet. Add the first thing above, or say it aloud.</p>
                         ) : (

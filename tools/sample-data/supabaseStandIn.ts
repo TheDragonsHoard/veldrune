@@ -1846,7 +1846,12 @@ class Query implements PromiseLike<{ data: unknown; error: null; count?: number 
         resolve?: ((value: { data: unknown; error: null }) => A | PromiseLike<A>) | null,
         reject?: ((reason: unknown) => B | PromiseLike<B>) | null,
     ): PromiseLike<A | B> {
-        return Promise.resolve(this.run()).then(resolve, reject);
+        const result = Promise.resolve(this.run());
+        // ?slow=1 holds every answer for a moment, so the loading state can be
+        // looked at and screenshotted (the stand-in otherwise answers at once)
+        const slow = typeof location !== 'undefined' && new URLSearchParams(location.search).get('slow') === '1';
+        if (!slow) return result.then(resolve, reject);
+        return new Promise<void>((wake) => setTimeout(wake, 1200)).then(() => result).then(resolve, reject);
     }
 }
 

@@ -133,6 +133,16 @@ const person = UNCONFIRMED
 const H = 'h1';
 // Columns from messaging_plus_phase42 that most sample messages leave empty
 const NO_EXTRAS = { reply_to_id: null, pinned_at: null, pinned_by: null, reactions: {}, shared_kind: null, shared_id: null, shared_household_id: null, shared_title: null, shared_detail: null };
+/**
+ * Real groceries for the weekly ad's filler rows, so the tab reads like a shop
+ * rather than a form (Dec 12, 2026). One name per department per three rows.
+ */
+const SALE_FILLERS: Record<string, string[]> = {
+    Pantry: ['Kroger® All-Purpose Flour', 'Bertolli® Extra Virgin Olive Oil', 'Barilla® Rotini Pasta', 'Del Monte® Diced Tomatoes', 'Quaker® Old Fashioned Oats'],
+    Snacks: ["Lay's® Classic Potato Chips", 'Oreo® Double Stuf Cookies', 'Planters® Dry Roasted Peanuts', 'Kettle Brand® Sea Salt Chips', 'Nature Valley™ Crunchy Granola Bars'],
+    Frozen: ['Birds Eye® Steamfresh Broccoli', "Stouffer's® Chicken Alfredo", 'Blue Bunny® Vanilla Ice Cream', 'DiGiorno® Rising Crust Pepperoni Pizza', 'Eggo® Homestyle Waffles'],
+};
+const SALE_SIZES = ['12 oz', '16 oz', '24 oz', '2 pk'];
 
 const tables: Record<string, Row[]> = {
     households: NEW_USER
@@ -805,19 +815,23 @@ const tables: Record<string, Row[]> = {
         { id: 'wa14', household_id: H, product_id: '00014', department: 'Baby', name: 'Pampers® Swaddlers Size 4 Diapers', brand: 'Pampers', size: '120 ct', sale_cents: 4299, regular_cents: 5299, image_url: null, link: null },
         { id: 'wa15', household_id: H, product_id: '00015', department: 'Frozen', name: 'Gorton’s Crunchy Breaded Frozen Fish Sticks, Whole Fillet Wild-Caught Alaskan Pollock, Family Pack', brand: 'Gorton’s', size: '18.3 oz', sale_cents: 899, regular_cents: 1199, image_url: photo('#2a4a6a', '#70a0d0'), link: 'https://www.kroger.com/search?query=Gortons' },
         // Enough to go past the 48 a page, so Show more is checked too
-        ...Array.from({ length: 44 }, (_, i) => ({
-            id: `wa-x${i}`,
-            household_id: H,
-            product_id: `x${i}`,
-            department: i % 3 === 0 ? 'Pantry' : i % 3 === 1 ? 'Snacks' : 'Frozen',
-            name: `Sample Sale Item ${i + 1}`,
-            brand: null,
-            size: '12 oz',
-            sale_cents: 199 + i,
-            regular_cents: 399 + i,
-            image_url: null,
-            link: 'https://www.kroger.com/search?query=Sample',
-        })),
+        ...Array.from({ length: 44 }, (_, i) => {
+            const department = i % 3 === 0 ? 'Pantry' : i % 3 === 1 ? 'Snacks' : 'Frozen';
+            const names = SALE_FILLERS[department];
+            return {
+                id: `wa-x${i}`,
+                household_id: H,
+                product_id: `x${i}`,
+                department,
+                name: names[Math.floor(i / 3) % names.length],
+                brand: null,
+                size: SALE_SIZES[i % SALE_SIZES.length],
+                sale_cents: 199 + i,
+                regular_cents: 399 + i,
+                image_url: null,
+                link: null,
+            };
+        }),
     ],
     deal_watches: [{ id: 'dw1', household_id: H, name: 'Coffee', item_key: 'coffee', created_by: 'p1', created_at: iso(-5) }],
     deals: [

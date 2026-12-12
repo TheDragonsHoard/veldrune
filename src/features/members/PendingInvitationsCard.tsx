@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Alert, Row, RowList } from '../../components/ui';
+import { Alert } from '../../components/ui';
 import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { InvitationActions } from './InvitationActions';
@@ -46,16 +46,19 @@ export function PendingInvitationsCard() {
 
             {loadError && <Alert tone="error">{loadError}</Alert>}
 
-            <RowList label="Households that invited you">
+            {/* The same block the phone menu shows: the name, who asked and why, then
+                the two buttons, so the two places read alike (Dec 12, 2026) */}
+            <ul className="invitations-list">
                 {items.map((invite) => (
-                    <Row
-                        key={invite.invitation_id}
-                        title={invite.household_name}
-                        meta={`Joining as ${invite.role_name}, invited by ${invite.invited_by_name}`}
-                        actions={<InvitationActions invitation={invite} />}
-                    />
+                    <li key={invite.invitation_id} className="invite-summary">
+                        <p className="invite-summary__name">{invite.household_name}</p>
+                        <p className="muted">
+                            Joining as {invite.role_name}, invited by {invite.invited_by_name}
+                        </p>
+                        <InvitationActions invitation={invite} />
+                    </li>
                 ))}
-            </RowList>
+            </ul>
         </section>
     );
 }

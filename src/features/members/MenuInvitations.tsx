@@ -24,8 +24,8 @@ export function MenuInvitations({ onDone }: { onDone?: () => void }) {
                 {invitations.length === 1 ? 'Invitation' : 'Invitations'}
             </p>
             {invitations.map((invite) => (
-                <div key={invite.invitation_id} className="header-menu__invite">
-                    <p className="header-menu__invite-name">{invite.household_name}</p>
+                <div key={invite.invitation_id} className="invite-summary">
+                    <p className="invite-summary__name">{invite.household_name}</p>
                     <p className="muted">
                         Joining as {invite.role_name}, invited by {invite.invited_by_name}
                     </p>

@@ -139,6 +139,18 @@
     color: var(--color-index);
 }
 
+/* The next step up: a gold label, not a button, so the link stays the only control */
+.setup-step__next {
+    display: inline-block;
+    margin-right: var(--space-2);
+    color: var(--color-index);
+    font-family: var(--font-display);
+    font-size: var(--text-badge);
+    letter-spacing: var(--tracking-display);
+    text-transform: uppercase;
+    vertical-align: 0.1em;
+}
+
 /* ---------- The overview's Today card ---------- */
 
 .today-section { display: grid; gap: var(--space-2); }

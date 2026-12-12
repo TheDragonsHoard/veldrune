@@ -69,6 +69,9 @@ export function SetupGuide({ householdId }: { householdId: string }) {
     const list = steps(householdId);
     const done = list.filter((step) => data[step.key]).length;
     if (done === list.length) return null;
+    // One step is the next one, so a household that has done none of this has a
+    // place to start rather than six equal lines (Dec 12, 2026)
+    const nextKey = list.find((step) => !data[step.key])?.key;
 
     async function hide() {
         setHiding(true);
@@ -99,6 +102,7 @@ export function SetupGuide({ householdId }: { householdId: string }) {
             <RowList label="Setup steps">
                 {list.map((step) => {
                     const isDone = data[step.key];
+                    const isNext = !isDone && step.key === nextKey;
                     const state = <span className="sr-only">{isDone ? ' (done)' : ' (to do)'}</span>;
                     return (
                         <Row
@@ -110,17 +114,13 @@ export function SetupGuide({ householdId }: { householdId: string }) {
                                 </span>
                             }
                             title={
-                                step.to && !isDone ? (
-                                    <Link className="link" to={step.to}>
-                                        {step.title}
-                                        {state}
-                                    </Link>
-                                ) : (
-                                    <>
-                                        {step.title}
-                                        {state}
-                                    </>
-                                )
+                                <>
+                                    {/* Outside the link, so it is a label beside it and
+                                        not part of the step's name when read aloud */}
+                                    {isNext && <span className="setup-step__next">Start here</span>}
+                                    {step.to && !isDone ? <Link className="link" to={step.to}>{step.title}</Link> : step.title}
+                                    {state}
+                                </>
                             }
                             meta={!isDone ? step.how : undefined}
                         />

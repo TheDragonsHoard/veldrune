@@ -10,6 +10,8 @@ export interface LedgerColumn {
 }
 
 interface LedgerProps {
+    /** For aria-controls of a button that shows or hides the table. */
+    id?: string;
     columns: LedgerColumn[];
     /** Says what the table is, for screen readers and print. */
     caption?: string;
@@ -23,10 +25,10 @@ interface LedgerProps {
  * caller, which keeps each one readable; give a numeric column `ledger__num`
  * and it lines up on the right, in tabular figures.
  */
-export function Ledger({ columns, caption, className, children }: LedgerProps) {
+export function Ledger({ id, columns, caption, className, children }: LedgerProps) {
     return (
         <div className="ledger-wrap">
-            <table className={cn('ledger', className)}>
+            <table id={id} className={cn('ledger', className)}>
                 {caption && <caption>{caption}</caption>}
                 <thead>
                     <tr>

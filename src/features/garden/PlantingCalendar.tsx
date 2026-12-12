@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '../../components/ui';
+import { Button, Ledger } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { revealRow } from '../../lib/listReveal';
 import type { GardenSettings } from './gardenApi';
@@ -82,33 +82,28 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
                 </ul>
 
                 {asTable ? (
-                    <div className="garden-table ledger-wrap">
-                        <table className="ledger">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Crop</th>
-                                    <th scope="col">{SERIES_LABEL.indoor}</th>
-                                    <th scope="col">{SERIES_LABEL.outside}</th>
-                                    <th scope="col">{SERIES_LABEL.fall}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.map(({ crop, tasks }) => (
-                                    <tr key={crop.key}>
-                                        <th scope="row">{crop.name}</th>
-                                        {(['indoor', 'outside', 'fall'] as Series[]).map((s) => (
-                                            <td key={s}>
-                                                {tasks
-                                                    .filter((t) => SERIES_OF[t.kind] === s)
-                                                    .map((t) => dateRange(t.from, t.to))
-                                                    .join('; ') || '—'}
-                                            </td>
-                                        ))}
-                                    </tr>
+                    <Ledger
+                        columns={[
+                            { key: 'crop', label: 'Crop' },
+                            { key: 'indoor', label: SERIES_LABEL.indoor },
+                            { key: 'outside', label: SERIES_LABEL.outside },
+                            { key: 'fall', label: SERIES_LABEL.fall },
+                        ]}
+                    >
+                        {rows.map(({ crop, tasks }) => (
+                            <tr key={crop.key}>
+                                <th scope="row">{crop.name}</th>
+                                {(['indoor', 'outside', 'fall'] as Series[]).map((s) => (
+                                    <td key={s}>
+                                        {tasks
+                                            .filter((t) => SERIES_OF[t.kind] === s)
+                                            .map((t) => dateRange(t.from, t.to))
+                                            .join('; ') || '—'}
+                                    </td>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </tr>
+                        ))}
+                    </Ledger>
                 ) : (
                     <div className="garden-chart" role="group" aria-label={`Planting windows for ${year}`}>
                         <div className="garden-chart__row garden-chart__row--months" aria-hidden="true">

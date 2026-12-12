@@ -745,33 +745,6 @@
 
 /* ---------- Spending (SpendingPanel.tsx) ---------- */
 
-/* Base table styling, used by Spending's trip lines and by Trends' tables
-   (which get the shared Ledger treatment when their group is restyled) */
-.spend-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-.spend-table th,
-.spend-table td {
-    padding: var(--space-2) var(--space-2);
-    text-align: left;
-    font-weight: normal;
-    border-bottom: 1px dotted var(--color-accent);
-}
-
-.spend-table thead th {
-    font-size: var(--text-xs);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-ink-3);
-}
-
-.spend-table tbody th {
-    color: var(--color-ink);
-    font-weight: var(--weight-semibold);
-}
-
 /* Figures line up at the right of each line of a trip's items */
 .spend-table__num {
     margin-left: auto;

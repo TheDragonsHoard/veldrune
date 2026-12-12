@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, DialogCloseButton, Spinner } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, Ledger, Spinner } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import { addDays, formatMonthDay, localDay } from '../../../lib/dates';
@@ -241,34 +241,32 @@ function PriceChart({ points, today, days, itemName }: { points: PricePoint[]; t
             </div>
 
             {asTable ? (
-                <table className="spend-table" id={tableId}>
-                    <thead>
-                        <tr>
-                            <th scope="col">Day</th>
-                            <th scope="col">Where</th>
-                            <th scope="col" className="spend-table__num">Price</th>
-                            <th scope="col">Change</th>
+                <Ledger
+                    id={tableId}
+                    columns={[
+                        { key: 'day', label: 'Day' },
+                        { key: 'where', label: 'Where' },
+                        { key: 'price', label: 'Price', numeric: true },
+                        { key: 'change', label: 'Change' },
+                    ]}
+                >
+                    {[...plotted].reverse().map((p) => (
+                        <tr key={p.point.observation_id}>
+                            <th scope="row">{formatMonthDay(p.point.observed_on)}</th>
+                            <td>
+                                {p.point.store_name ?? 'A store'} · {sourceWords(p.point)}
+                            </td>
+                            <td className="ledger__num">{offerPrice(p.point)}</td>
+                            <td>
+                                {p.point.previous_cents !== null && p.point.previous_cents !== p.point.price_cents
+                                    ? changeText({ ...p.point, previous_cents: p.point.previous_cents })
+                                    : 'First seen or unchanged'}
+                                {p.mark === 'drop' && ' · Real drop'}
+                                {p.mark === 'rise' && ' · Rise'}
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {[...plotted].reverse().map((p) => (
-                            <tr key={p.point.observation_id}>
-                                <th scope="row">{formatMonthDay(p.point.observed_on)}</th>
-                                <td>
-                                    {p.point.store_name ?? 'A store'} · {sourceWords(p.point)}
-                                </td>
-                                <td className="spend-table__num">{offerPrice(p.point)}</td>
-                                <td>
-                                    {p.point.previous_cents !== null && p.point.previous_cents !== p.point.price_cents
-                                        ? changeText({ ...p.point, previous_cents: p.point.previous_cents })
-                                        : 'First seen or unchanged'}
-                                    {p.mark === 'drop' && ' · Real drop'}
-                                    {p.mark === 'rise' && ' · Rise'}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                    ))}
+                </Ledger>
             ) : (
                 <>
                     <p className="chart__readout" aria-live="polite">

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { Ledger } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { formatCents } from '../../lib/money';
 
@@ -73,32 +74,26 @@ export function StackedColumns({ title, series, columns }: StackedColumnsProps) 
             </div>
 
             {asTable ? (
-                <table className="spend-table" id={tableId}>
-                    <thead>
-                        <tr>
-                            <th scope="col">Month</th>
+                <Ledger
+                    id={tableId}
+                    columns={[
+                        { key: 'month', label: 'Month' },
+                        ...series.map((s) => ({ key: s.key, label: s.label, numeric: true })),
+                        { key: 'total', label: 'Total', numeric: true },
+                    ]}
+                >
+                    {columns.map((c, i) => (
+                        <tr key={c.key}>
+                            <th scope="row">{c.longLabel}</th>
                             {series.map((s) => (
-                                <th key={s.key} scope="col" className="spend-table__num">
-                                    {s.label}
-                                </th>
+                                <td key={s.key} className="ledger__num">
+                                    {formatCents(c.values[s.key] ?? 0)}
+                                </td>
                             ))}
-                            <th scope="col" className="spend-table__num">Total</th>
+                            <td className="ledger__num">{formatCents(totals[i])}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {columns.map((c, i) => (
-                            <tr key={c.key}>
-                                <th scope="row">{c.longLabel}</th>
-                                {series.map((s) => (
-                                    <td key={s.key} className="spend-table__num">
-                                        {formatCents(c.values[s.key] ?? 0)}
-                                    </td>
-                                ))}
-                                <td className="spend-table__num">{formatCents(totals[i])}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+                    ))}
+                </Ledger>
             ) : (
                 <>
                     {/* The readout for the bar under the finger, pointer or keyboard focus */}

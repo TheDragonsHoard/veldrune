@@ -13,6 +13,14 @@ import { formatMomentDateTime } from '../../lib/dates';
 /** Testing-mode refresh tokens stop working after seven days. */
 export const RECONNECT_AFTER_DAYS = 7;
 
+/**
+ * How long a silence counts as a fault rather than a quiet week. The calendar
+ * syncs whenever anyone opens it, so three days with no sync means something is
+ * wrong — most often a token Google already signed out — long before Google's
+ * own seven-day expiry forces it.
+ */
+export const BEHIND_AFTER_DAYS = 3;
+
 const DAY_MS = 86_400_000;
 
 export interface SyncAge {
@@ -22,17 +30,20 @@ export interface SyncAge {
     ago: string;
     /** Whole days since it, or null when it has never synced. */
     days: number | null;
-    /** True once it is old enough that Google has signed the connection out. */
+    /** True once Google has certainly signed the connection out. */
     stale: boolean;
+    /** True once the silence is itself the fault (three days without a sync). */
+    behind: boolean;
 }
 
 export function syncAge(lastSyncedAt: string | null, now: Date = new Date()): SyncAge {
     if (!lastSyncedAt) {
-        return { text: 'It has not synced yet.', ago: 'never', days: null, stale: false };
+        // A connection that has never synced is not merely old: it has not worked yet
+        return { text: 'It has not synced yet.', ago: 'never', days: null, stale: false, behind: true };
     }
     const at = new Date(lastSyncedAt);
     if (Number.isNaN(at.getTime())) {
-        return { text: 'It has not synced yet.', ago: 'never', days: null, stale: false };
+        return { text: 'It has not synced yet.', ago: 'never', days: null, stale: false, behind: true };
     }
     // A device clock running behind would otherwise report a negative age.
     const days = Math.max(0, Math.floor((now.getTime() - at.getTime()) / DAY_MS));
@@ -41,5 +52,6 @@ export function syncAge(lastSyncedAt: string | null, now: Date = new Date()): Sy
         ago: days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`,
         days,
         stale: days >= RECONNECT_AFTER_DAYS,
+        behind: days >= BEHIND_AFTER_DAYS,
     };
 }

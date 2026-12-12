@@ -982,6 +982,12 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     create_household: (args) => {
         if (tables.households.length === 0) {
             tables.households.push({ id: H, name: String(args.household_name ?? 'The New House'), created_at: '2026-12-09' });
+            // The SQL creates the person's own record with the household, and a
+            // membership. Without it the app's person id is missing and every
+            // tile that needs it reads as a failure (?newuser=1's first run).
+            if (!tables.people.some((row) => row.user_id === NEW_USER_ACCOUNT.id)) {
+                tables.people.push({ id: 'pnew', user_id: NEW_USER_ACCOUNT.id, display_name: 'New Neighbour', handle: 'vr-0f0f0f0f' });
+            }
         }
         return H;
     },

@@ -26,25 +26,29 @@ export function HostCalendarBar({ status }: HostCalendarBarProps) {
 
     if (status) {
         const age = syncAge(status.last_synced_at);
+        // "Dec 8, 3:45 PM", for the sentence that names the last sync
+        const when = age.text.replace(/^Last synced /, '').replace(/\.$/, '');
+        // Silence is the fault, not the date: the calendar syncs whenever anyone
+        // opens this tab, so a few days without one means the connection is not
+        // working, and Google's testing tokens are the usual reason.
+        const problem = age.stale
+            ? `Syncing has stopped: the last sync was ${when}. Google signs a testing connection out after seven days, so this one needs reconnecting. Reconnect to start it again; what is already in Veldrune stays.`
+            : `The calendar has not synced since ${when}, and Veldrune syncs it whenever anyone opens this tab. Reconnect to start it again; what is already in Veldrune stays.`;
         return (
             <div className="host-bar host-bar--connected">
                 <p className="host-bar__text muted">
                     Connected as {status.google_email}. {age.text}{' '}
-                    {!age.stale && (
+                    {!age.behind && (
                         <>Google sign-ins in testing expire about every seven days, so use Reconnect if
                         syncing stops.</>
                     )}
                 </p>
-                <Button variant="secondary" size="sm" loading={busy} onClick={handleConnect}>
+                <Button variant={age.behind ? 'primary' : 'secondary'} size="sm" loading={busy} onClick={handleConnect}>
                     Reconnect
                 </Button>
-                {age.stale && (
+                {age.behind && (
                     <div className="host-bar__alert">
-                        <Alert tone="error">
-                            Syncing has stopped. Google signs a testing connection out after seven days,
-                            and this one has not synced since then. Reconnect to start it again; what is
-                            already in Veldrune stays.
-                        </Alert>
+                        <Alert tone="error">{problem}</Alert>
                     </div>
                 )}
                 {error && <Alert tone="error">{error}</Alert>}

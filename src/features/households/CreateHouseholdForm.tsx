@@ -11,11 +11,16 @@ export function CreateHouseholdForm({ onCreated }: CreateHouseholdFormProps) {
     const [name, setName] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [nameError, setNameError] = useState<string | null>(null);
 
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         const trimmed = name.trim();
-        if (!trimmed) return;
+        if (!trimmed) {
+            setNameError('Give your household a name.');
+            document.getElementById('householdName')?.focus();
+            return;
+        }
 
         setBusy(true);
         setError(null);
@@ -35,28 +40,35 @@ export function CreateHouseholdForm({ onCreated }: CreateHouseholdFormProps) {
             </header>
             <p className="section__note">Name it after your home, or whatever the people in it call it.</p>
 
-            <Alert tone="info">
-                As the host, you can connect a Google calendar later. Every event on that calendar
-                will be visible to everyone in the household, so choose one you don't mind sharing.
-            </Alert>
-
             {error && <Alert tone="error">{error}</Alert>}
 
             <form className="section__form" onSubmit={handleSubmit}>
                 <Stack gap="md">
-                    <FormField label="Household name" htmlFor="householdName">
+                    <FormField label="Household name" htmlFor="householdName" error={nameError ?? undefined}>
                         <Input
                             id="householdName"
                             required
                             maxLength={80}
                             placeholder="The Maple Street House"
                             value={name}
-                            onChange={(e) => setName(e.target.value)}
+                            onChange={(e) => {
+                                setName(e.target.value);
+                                setNameError(null);
+                            }}
                         />
                     </FormField>
                     <Button type="submit" fullWidth loading={busy}>
                         Create household
                     </Button>
+                    {/*
+                        The first screen asks one thing. The Google calendar is a later
+                        step, and its warning belongs where the connection is actually
+                        made (HostCalendarBar), not in the way of naming the house.
+                    */}
+                    <p className="section__note">
+                        Next you'll pick where your household lives (its ZIP code), then invite the
+                        people in it. A Google calendar can be connected whenever you're ready.
+                    </p>
                 </Stack>
             </form>
         </section>

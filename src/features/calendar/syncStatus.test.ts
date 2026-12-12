@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { RECONNECT_AFTER_DAYS, syncAge } from './syncStatus';
+import { BEHIND_AFTER_DAYS, RECONNECT_AFTER_DAYS, syncAge } from './syncStatus';
 
 // Vitest runs in America/Chicago (vitest.config.ts), so 14:00Z reads as 8:00 AM.
 const now = new Date('2026-12-11T15:00:00Z');
 
 describe('syncAge', () => {
-    it('says so when the connection has never synced', () => {
+    it('says so when the connection has never synced, and counts that as a fault', () => {
         expect(syncAge(null, now)).toEqual({
             text: 'It has not synced yet.',
             ago: 'never',
             days: null,
             stale: false,
+            behind: true,
         });
     });
 
@@ -20,6 +21,7 @@ describe('syncAge', () => {
             ago: 'never',
             days: null,
             stale: false,
+            behind: true,
         });
     });
 
@@ -31,20 +33,23 @@ describe('syncAge', () => {
         expect(age.stale).toBe(false);
     });
 
-    it('counts whole days', () => {
+    it('counts whole days, and calls a long silence a fault before Google does', () => {
         expect(syncAge('2026-12-06T15:00:00Z', now)).toMatchObject({
             ago: '5 days ago',
             days: 5,
             stale: false,
+            behind: true,
         });
+        expect(syncAge('2026-12-10T15:00:00Z', now)).toMatchObject({ days: 1, behind: false });
+        expect(syncAge('2026-12-08T15:00:00Z', now)).toMatchObject({ days: BEHIND_AFTER_DAYS, behind: true });
     });
 
     it('says yesterday for one day', () => {
         expect(syncAge('2026-12-10T15:00:00Z', now).ago).toBe('yesterday');
     });
 
-    it('stays quiet the day before the testing expiry', () => {
-        expect(syncAge('2026-12-05T15:00:00Z', now)).toMatchObject({ days: 6, stale: false });
+    it('stays quiet about the testing expiry until the seventh day', () => {
+        expect(syncAge('2026-12-05T15:00:00Z', now)).toMatchObject({ days: 6, stale: false, behind: true });
     });
 
     it('warns on the seventh day, when a testing token has been signed out', () => {
@@ -59,6 +64,6 @@ describe('syncAge', () => {
     });
 
     it('treats a device clock running behind as no time at all', () => {
-        expect(syncAge('2026-12-11T16:00:00Z', now)).toMatchObject({ days: 0, stale: false });
+        expect(syncAge('2026-12-11T16:00:00Z', now)).toMatchObject({ days: 0, stale: false, behind: false });
     });
 });

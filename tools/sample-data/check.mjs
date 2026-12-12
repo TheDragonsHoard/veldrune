@@ -8,6 +8,7 @@
     npm run check:pages -- --build    checks a production build, split into files as deployed
     npm run check:pages -- --only="A,B" --extras   a chunk of pages, plus the print checks and request count
                                                      (a whole run is over 20 minutes: four chunks cover every page)
+    npm run check:pages -- --width=601  one width for every page, for the header's tightest edge
 
   1. Pages: every page at phone, tablet and desktop width shows its main content,
      logs no errors, and doesn't scroll sideways.
@@ -28,6 +29,8 @@ import { build, createServer, preview } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
+/** --width=601 runs only that width, for every page (the edges otherwise run on a subset). */
+const WIDTH_ONLY = [...args].find((a) => a.startsWith('--width='))?.split('=')[1] ?? null;
 const SHOTS = args.has('--shots') ? path.join(here, 'shots') : null;
 /** Saves and checks the pages in the dark scheme, for looking at a night-time screen. */
 const DARK = args.has('--dark');
@@ -180,15 +183,58 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).toLower
 const EXTRAS = args.has('--extras');
 const PAGES = ONLY ? ALL_PAGES.filter(([name]) => ONLY.includes(name.toLowerCase())) : ALL_PAGES;
 
-// Both edges of each breakpoint along the way: the row is tightest at 601 and at
-// 961, where the tablet bands hand over to the wide one (Dec 12, 2026)
 const WIDTHS = [
     ['phone', 390, 844],
-    ['narrow', 601, 900],
     ['tablet', 768, 1024],
-    ['wide', 1024, 900],
     ['desktop', 1280, 900],
 ];
+
+/**
+ * The two widths on either side of a breakpoint handover, where the header's row is
+ * tightest (601) or just inside the wide band (1024). They run on the pages below
+ * rather than all 116, which kept the whole run at 26 minutes for a header that is
+ * the same on every page; --width=601 runs one of them everywhere when the edge
+ * itself is in question (Dec 12, 2026).
+ */
+const EDGE_WIDTHS = [
+    ['narrow', 601, 900],
+    ['wide', 1024, 900],
+];
+
+/** The pages the edge widths cover: the densest headers and the widest content. */
+const EDGE_PAGES = new Set(
+    [
+        'Dashboard',
+        'New account welcome',
+        'Welcome, invited',
+        'Overview',
+        'Calendar',
+        'Shopping',
+        'Recipe book',
+        'Recipe',
+        'Kitchen overview',
+        'Kitchen meals',
+        'Chores schedule',
+        'Pets',
+        'Garden',
+        'Houseplants',
+        'Health food',
+        'Health workouts',
+        'Health journal',
+        'Messages',
+        'Budget',
+        'Trends',
+        'Manage',
+        'Profile',
+        'Profile notifications',
+        'Account',
+        'Report a problem',
+        'Admin overview',
+        'Admin prices',
+        'Admin issues',
+        'Admin audit',
+    ].map((name) => name.toLowerCase()),
+);
 
 /** The session for counting requests: each household section, returning to the overview between. */
 const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -311,12 +357,31 @@ async function checkPages(context, base) {
     });
     page.on('pageerror', (e) => errors.push(e.message.slice(0, 160)));
 
-    for (const [width, w, h] of WIDTHS) {
+    const plans = WIDTH_ONLY
+        ? [...WIDTHS, ...EDGE_WIDTHS]
+              .filter(([, w]) => String(w) === WIDTH_ONLY)
+              .map(([width, w, h]) => ({ width, w, h, pages: PAGES }))
+        : [
+              ...WIDTHS.map(([width, w, h]) => ({ width, w, h, pages: PAGES })),
+              ...EDGE_WIDTHS.map(([width, w, h]) => ({
+                  width,
+                  w,
+                  h,
+                  pages: PAGES.filter(([name]) => EDGE_PAGES.has(name.toLowerCase())),
+              })),
+          ];
+    if (plans.length === 0) {
+        console.log(`No width is ${WIDTH_ONLY}px; the widths are 390, 601, 768, 1024 and 1280.`);
+        await page.close();
+        return failures;
+    }
+
+    for (const { width, w, h, pages } of plans) {
         await page.setViewportSize({ width: w, height: h });
     // A device asking for dark: the theme follows it unless one was chosen on this device
     await page.emulateMedia({ colorScheme: DARK ? 'dark' : 'light' });
         const line = [];
-        for (const [name, url, selector] of PAGES) {
+        for (const [name, url, selector] of pages) {
             errors = [];
             await page.goto(base + url);
             const appears = () =>
@@ -345,7 +410,7 @@ async function checkPages(context, base) {
             if (problems.length) failures.push({ name, width, problems });
             line.push(problems.length ? `✗ ${name}` : `✓ ${name}`);
         }
-        console.log(`  ${width.padEnd(8)}${line.filter((l) => l.startsWith('✗')).length ? line.join('  ') : `all ${PAGES.length} pages ok`}`);
+        console.log(`  ${width.padEnd(8)}${line.filter((l) => l.startsWith('✗')).length ? line.join('  ') : `all ${pages.length} pages ok`}`);
     }
     await page.close();
     return failures;
@@ -670,7 +735,9 @@ async function main() {
         await standInWeather(context);
         await standInPlants(context);
 
-        console.log(`\nPages (${PAGES.length} pages × ${WIDTHS.length} widths, sample data at ${base})`);
+        console.log(
+            `\nPages (${PAGES.length} pages × ${WIDTHS.length} widths, plus ${EDGE_WIDTHS.length} edges on ${EDGE_PAGES.size}, sample data at ${base})`,
+        );
         const failures = await checkPages(context, base);
         for (const f of failures) {
             console.log(`\n  ✗ ${f.name} (${f.width})`);

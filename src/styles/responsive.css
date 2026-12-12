@@ -87,11 +87,6 @@
     gap: var(--space-3);
 }
 
-.header-menu__panel .household-switcher__select {
-    flex: 1 1 12rem;
-    max-width: none;
-}
-
 .header-menu__panel .btn {
     align-self: flex-start;
 }

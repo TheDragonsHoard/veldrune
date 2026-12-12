@@ -2,8 +2,6 @@ import { addDays, localDay } from '../../lib/dates';
 import { WEEKDAY_LABELS, type ChoreAssignment, type ChoreDefinition, type ChoreInput } from './choreApi';
 
 /** The local calendar day: one copy of the rule, in lib/dates (M1). */
-export const isoDate = localDay;
-
 export function todayIso(): string {
     return localDay();
 }

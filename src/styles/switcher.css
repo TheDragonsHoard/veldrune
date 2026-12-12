@@ -9,14 +9,6 @@
     min-width: 0;
 }
 
-.household-switcher__select {
-    width: auto;
-    max-width: 13rem;
-    padding: 0.35rem var(--space-3);
-    font-size: var(--text-sm);
-    cursor: pointer;
-}
-
 .household-switcher__new {
     font-size: var(--text-sm);
     white-space: nowrap;

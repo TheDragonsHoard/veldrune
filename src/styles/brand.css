@@ -30,11 +30,3 @@
     letter-spacing: 0.22em;
     text-transform: uppercase;
 }
-
-/* Full crest, used on entry screens */
-.crest {
-    display: block;
-    width: min(100%, 22rem);
-    height: auto;
-    margin-inline: auto;
-}

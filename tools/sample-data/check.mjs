@@ -444,7 +444,6 @@ async function checkOpenPanels(browser, base) {
             await page.locator('.app-header__invite').click();
             await page.waitForSelector('.invite-detail', { state: 'visible', timeout: 10000 });
             await scan('Header invitation', DESKTOP);
-            await scan('Header invitation', PHONE);
             await page.keyboard.press('Escape');
             await page.setViewportSize(PHONE);
             await page.locator('.header-menu__button').click();

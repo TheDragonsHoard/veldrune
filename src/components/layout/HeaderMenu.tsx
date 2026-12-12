@@ -3,8 +3,12 @@ import { useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { HouseholdSwitcher } from '../../features/households';
 import { MenuInvitations } from '../../features/members';
+import { useAsyncData } from '../../lib/useAsyncData';
+import { listMyInvitations, type MyInvitation } from '../../features/members/memberApi';
 import { CloseIcon, MenuIcon } from '../icons';
 import { Button } from '../ui';
+
+const NO_INVITATIONS: MyInvitation[] = [];
 
 interface HeaderMenuProps {
     email: string | undefined;
@@ -15,24 +19,46 @@ interface HeaderMenuProps {
 }
 
 /**
- * The phone header's menu: the household switcher, your email, your profile, Report a
- * problem, Admin (for platform admins only), and Sign out, which
- * don't fit across a phone screen. Hidden on wider screens, where they sit in the header.
- * Radix Popover handles focus, Escape, tapping outside, and announcing the panel.
+ * The phone header's menu: the household switcher, invitations waiting, your email,
+ * your profile, Report a problem, Admin (for platform admins only), and Sign out,
+ * which don't fit across a phone screen. Hidden on wider screens, where they sit in
+ * the header. Radix Popover handles focus, Escape, tapping outside, and announcing
+ * the panel. The button carries a count of invitations, so they are seen without
+ * opening the menu (Dec 12, 2026).
  */
 export function HeaderMenu({ email, isAdmin, signingOut, onSignOut }: HeaderMenuProps) {
     const [open, setOpen] = useState(false);
+    const { data: invitations } = useAsyncData(
+        ['my-invitations'],
+        listMyInvitations,
+        undefined,
+        { staleTime: 0 },
+    );
+    const waiting = (invitations ?? NO_INVITATIONS).length;
 
     // Following a link inside the menu closes it
     function closeOnLink(event: MouseEvent<HTMLDivElement>) {
         if ((event.target as HTMLElement).closest('a')) setOpen(false);
     }
 
+    const label = open
+        ? 'Close menu'
+        : waiting === 0
+          ? 'Menu'
+          : waiting === 1
+            ? 'Menu, 1 invitation waiting'
+            : `Menu, ${waiting} invitations waiting`;
+
     return (
         <Popover.Root open={open} onOpenChange={setOpen}>
             <div className="header-menu">
-                <Popover.Trigger className="header-menu__button" aria-label={open ? 'Close menu' : 'Menu'}>
+                <Popover.Trigger className="header-menu__button" aria-label={label}>
                     {open ? <CloseIcon /> : <MenuIcon />}
+                    {!open && waiting > 0 && (
+                        <span className="unread-badge header-menu__badge" aria-hidden="true">
+                            {waiting > 99 ? '99+' : waiting}
+                        </span>
+                    )}
                 </Popover.Trigger>
             </div>
 

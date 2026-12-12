@@ -28,6 +28,7 @@
 
 .header-menu__button {
     display: inline-grid;
+    position: relative;
     place-items: center;
     width: var(--tap-min);
     height: var(--tap-min);
@@ -37,6 +38,14 @@
     border: 1px solid var(--color-accent);
     border-radius: var(--radius-pill);
     cursor: pointer;
+}
+
+/* Invitations waiting, counted on the menu button so they are seen before it is
+   opened (Dec 12, 2026) */
+.header-menu__badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
 }
 
 .header-menu__button:focus-visible {
@@ -484,32 +493,55 @@
 }
 
 /*
-  One invitation, one line, on a phone. The leading "Joining as" drops away, so
-  the household, the role and the inviter share the line with the two buttons
-  (Dec 12, 2026). If a long household name still needs room, the detail shortens
-  with an ellipsis rather than pushing the buttons off the row.
+  On a phone the menu button carries the count and the menu itself carries the
+  invitation and its buttons, so the envelope beside it would only repeat them
+  (Dec 12, 2026).
+*/
+@media (max-width: 600px) {
+    .app-header__invite {
+        display: none;
+    }
+}
+
+/*
+  One invitation, one line, on a phone: the household, its role and the two
+  buttons. The leading "Joining as" drops away and the inviter steps out of the
+  line into the detail's title (and stays in the sentence for screen readers), so
+  the row fits 390px without cutting anyone off; the header panel, the phone menu
+  and Profile > Household still spell the inviter out (Dec 12, 2026).
 */
 @media (max-width: 600px) {
     .invite-summary .invite-summary__lead {
         display: none;
     }
 
+    .invitations-block .invite-summary .invite-summary__by {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
     .invitations-block .invite-summary {
         flex-direction: row;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         column-gap: var(--space-2);
     }
 
     .invitations-block .invite-summary__name {
-        flex: 0 0 auto;
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .invitations-block .invite-summary__meta {
-        /* The words get a line of their own beside the name; the two 44px buttons
-           follow on the next line, since a name, an inviter and both buttons can't
-           share 390px without cutting the inviter off */
-        flex: 1 1 6rem;
+        position: relative;
+        flex: 1 1 auto;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -518,7 +550,6 @@
 
     .invitations-block .invite-summary .invitation-actions {
         flex: 0 0 auto;
-        margin-left: auto;
     }
 }
 

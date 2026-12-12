@@ -97,6 +97,12 @@ const NEW_USER = new URLSearchParams(window.location.search).get('newuser') === 
  * can be seen and scanned. Use it with ?newuser=1, which is when that branch runs.
  */
 const INVITED = new URLSearchParams(window.location.search).get('invited') === '1';
+/**
+ * ?slowrpc=my_pending_invitations holds only that answer, so the dashboard's
+ * "checking your invitations" skeleton can be seen on its own (?slow=1 delays
+ * everything, and the households' answer runs out first).
+ */
+const SLOW_RPC = new URLSearchParams(window.location.search).get('slowrpc');
 /** Accepting the sample invitation clears it, so the header stops counting it. */
 let invitationAccepted = false;
 /**
@@ -2075,7 +2081,15 @@ const session = { user: person, access_token: 'sample', expires_at: Math.floor(D
 
 export const supabase = {
     from: (table: string) => { count(`table:${table}`); return new Query(table); },
-    rpc: (name: string, args: Row = {}) => (count(`rpc:${name}`), Promise.resolve({ data: rpcs[name] ? rpcs[name](args) : null, error: null })),
+    // ?slowrpc=<name> holds one function's answer, so a loading state that hangs off
+    // that call alone (the dashboard's invitation check) can be looked at
+    rpc: (name: string, args: Row = {}) => {
+        count(`rpc:${name}`);
+        const answer = rpcs[name] ? rpcs[name](args) : null;
+        const held = SLOW_RPC === name ? new Promise((wake) => setTimeout(wake, 2500)) : null;
+        const body = { data: answer, error: null };
+        return held ? held.then(() => body) : Promise.resolve(body);
+    },
     channel,
     removeChannel: () => Promise.resolve('ok'),
     storage: { from: storageBucket },

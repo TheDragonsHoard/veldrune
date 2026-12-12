@@ -1,49 +1,29 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, Input, Row, RowList, Select, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, Input, Row, RowList, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
-import { cn } from '../../../lib/cn';
 import { formatMonthDay, localDay } from '../../../lib/dates';
-import { revealRow } from '../../../lib/listReveal';
 import { useMyPersonId } from '../../calendar/calendarApi';
 import { useAccess } from '../../members';
-import { formatCents } from '../money';
-import { tickItem } from '../offlineShopping';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { useShopping } from '../useShopping';
 import { FlyerDialog } from './FlyerDialog';
-import {
-    changeText,
-    currentOffers,
-    dueSoon,
-    dueText,
-    groupByStore,
-    offerDates,
-    offerPrice,
-    searchOffers,
-    sourceLabel,
-    type Offer,
-} from './offerMath';
-import {
-    addOfferToList,
-    deleteFlyerUpload,
-    deleteOffer,
-    refreshOffers,
-    RETENTION_CHOICES,
-    saveOfferSettings,
-    useOffers,
-    type OfferSettings,
-} from './offersApi';
+import { changeText, currentOffers, dueSoon, groupByStore, offerPrice, searchOffers, type Offer } from './offerMath';
+import { addOfferToList, deleteFlyerUpload, deleteOffer, refreshOffers, useOffers } from './offersApi';
+import { OfferGroups } from './OfferGroups';
+import { OfferSettingsForm } from './OfferSettingsForm';
+import { CompactList, DueSoon } from './OffersAside';
 import { PriceHistoryDialog } from './PriceHistoryDialog';
 import { TypedOfferDialog } from './TypedOfferDialog';
-
-const TREND_CHOICES = [30, 60, 90, 180, 365];
 
 /**
  * Shopping > Offers (?tab=offers): the household's typed deals, flyers read on
  * the phone and any shared store feed, one tap from the list; the prices that
  * moved; what's usually bought about now; and the list itself, kept compact
  * beside them (owner decision 8: tick and add only).
+ *
+ * The deal blocks, the aside and the Host's settings have their own files; this
+ * file owns the search, the store chip, the actions and the notices.
  */
 export function OffersPanel({ householdId, stores }: { householdId: string; stores: Store[] }) {
     const { data, loading, error } = useOffers(householdId);
@@ -187,60 +167,17 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                                     </button>
                                 </p>
                             ) : (
-                                shownGroups.map((group) => (
-                                    <section key={group.key} className="section offer-group" aria-label={group.label}>
-                                        <div className="section-head section-head--sub">
-                                            <h3 className="section-head__title">{group.label}</h3>
-                                            <span className="section-head__figure">
-                                                {group.offers.length} {group.offers.length === 1 ? 'deal' : 'deals'}
-                                            </span>
-                                        </div>
-                                        <RowList label={`Deals at ${group.label}`}>
-                                            {group.offers.map((offer) => {
-                                                const listed =
-                                                    onList.has(offer.id) || onListNames.has(offer.product_name.trim().toLowerCase());
-                                                return (
-                                                    <Row
-                                                        key={offer.id}
-                                                        ref={revealRow}
-                                                        className={cn('offer-row', target === offer.id && 'offer-row--target')}
-                                                        title={<span id={`offer-${offer.id}`}>{offer.product_name}</span>}
-                                                        meta={`${offerDates(offer, today)} · ${sourceLabel(offer.source)}`}
-                                                        figure={<span className="figure">{offerPrice(offer)}</span>}
-                                                        actions={
-                                                            <>
-                                                                <Button
-                                                                    size="sm"
-                                                                    variant={listed ? 'ghost' : 'secondary'}
-                                                                    disabled={listed}
-                                                                    loading={busyOffer === offer.id}
-                                                                    onClick={() => void add(offer)}
-                                                                    aria-label={
-                                                                        listed
-                                                                            ? `On the list: ${offer.product_name}`
-                                                                            : `Add to list: ${offer.product_name}`
-                                                                    }
-                                                                >
-                                                                    {listed ? 'On the list' : 'Add to list'}
-                                                                </Button>
-                                                                {canRemove(offer) && (
-                                                                    <Button
-                                                                        size="sm"
-                                                                        variant="ghost"
-                                                                        onClick={() => void remove(offer)}
-                                                                        aria-label={`Remove the deal on ${offer.product_name}`}
-                                                                    >
-                                                                        Remove
-                                                                    </Button>
-                                                                )}
-                                                            </>
-                                                        }
-                                                    />
-                                                );
-                                            })}
-                                        </RowList>
-                                    </section>
-                                ))
+                                <OfferGroups
+                                    groups={shownGroups}
+                                    today={today}
+                                    target={target}
+                                    onList={onList}
+                                    onListNames={onListNames}
+                                    busyOffer={busyOffer}
+                                    onAdd={(offer) => void add(offer)}
+                                    onRemove={(offer) => void remove(offer)}
+                                    canRemove={canRemove}
+                                />
                             )}
                         </>
                     )}
@@ -371,211 +308,5 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                 />
             )}
         </section>
-    );
-}
-
-/** The list beside the offers: tick and add only. */
-function CompactList({
-    householdId,
-    items,
-    loading,
-    onChanged,
-}: {
-    householdId: string;
-    items: { id: string; name: string; price: number | null }[];
-    loading: boolean;
-    onChanged: () => Promise<void>;
-}) {
-    const [name, setName] = useState('');
-    const [error, setError] = useState<string | null>(null);
-
-    async function handleAdd(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const trimmed = name.trim();
-        if (!trimmed) return;
-        setError(null);
-        try {
-            await addShoppingItem({ householdId, name: trimmed, quantity: null, notes: null, storeId: null });
-            setName('');
-            if (navigator.onLine) await onChanged();
-        } catch (err) {
-            setError(getErrorMessage(err));
-        }
-    }
-
-    async function tick(id: string) {
-        setError(null);
-        try {
-            await tickItem(householdId, id, true);
-            if (navigator.onLine) await onChanged();
-        } catch (err) {
-            setError(getErrorMessage(err));
-        }
-    }
-
-    return (
-        <section className="offers-list" aria-labelledby="offers-list-title">
-            <h3 className="section-head__title" id="offers-list-title">
-                Your list
-            </h3>
-            {error && <Alert tone="error">{error}</Alert>}
-            <form className="offers-list__add" onSubmit={handleAdd}>
-                <FormField label="Add to the list" htmlFor="offersListAdd">
-                    <Input id="offersListAdd" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
-                </FormField>
-                <Button type="submit" size="sm" variant="secondary">
-                    Add
-                </Button>
-            </form>
-            {loading && items.length === 0 ? (
-                <Spinner />
-            ) : items.length === 0 ? (
-                <p className="empty-line">The list is empty.</p>
-            ) : (
-                <ul className="list-reset offers-list__items">
-                    {items.map((item) => (
-                        <li key={item.id}>
-                            <input
-                                id={`offers-tick-${item.id}`}
-                                type="checkbox"
-                                checked={false}
-                                onChange={() => void tick(item.id)}
-                            />
-                            <label htmlFor={`offers-tick-${item.id}`}>{item.name}</label>
-                            {item.price !== null && <span className="figure">{formatCents(item.price)}</span>}
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
-    );
-}
-
-/** What the household usually buys about now, from its own purchases. */
-function DueSoon({
-    trends,
-    today,
-    onList,
-    onAdd,
-}: {
-    trends: ReturnType<typeof dueSoon>;
-    today: string;
-    onList: Set<string>;
-    onAdd: (name: string) => Promise<void>;
-}) {
-    return (
-        <section className="offers-due" aria-labelledby="offers-due-title">
-            <h3 className="section-head__title" id="offers-due-title">
-                Usually bought about now
-            </h3>
-            {trends.length === 0 ? (
-                <p className="empty-line">
-                    Nothing due. Items show here once they've been bought a few times, with how often you buy them.
-                </p>
-            ) : (
-                <ul className="list-reset offers-due__items">
-                    {trends.map((trend) => (
-                        <li key={trend.item_key}>
-                            <span>
-                                <strong>{trend.item_name}</strong>
-                                <span className="muted">
-                                    {' '}
-                                    · {dueText(trend.next_likely, today)} · about every {Math.round(trend.average_gap_days)} days
-                                </span>
-                            </span>
-                            {onList.has(trend.item_name.trim().toLowerCase()) ? (
-                                <span className="muted">On the list</span>
-                            ) : (
-                                <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    aria-label={`Add ${trend.item_name} to the list`}
-                                    onClick={() => void onAdd(trend.item_name)}
-                                >
-                                    Add
-                                </Button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
-    );
-}
-
-/** The Host's choices: the trend window and how long typed deals and flyers are kept. */
-function OfferSettingsForm({
-    householdId,
-    settings,
-    onSaved,
-}: {
-    householdId: string;
-    settings: OfferSettings;
-    onSaved: () => void;
-}) {
-    const [trendDays, setTrendDays] = useState(settings.trend_days);
-    const [retention, setRetention] = useState(settings.flyer_retention_days);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setBusy(true);
-        setError(null);
-        try {
-            await saveOfferSettings(householdId, { trend_days: trendDays, flyer_retention_days: retention });
-            await refreshOffers(householdId);
-            onSaved();
-        } catch (err) {
-            setError(getErrorMessage(err));
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    return (
-        <details className="offers-settings">
-            <summary>Offer settings</summary>
-            <form className="stack" onSubmit={handleSubmit}>
-                {error && <Alert tone="error">{error}</Alert>}
-                <FormField
-                    label="Look back for trends"
-                    htmlFor="offerTrendDays"
-                    hint="How far back Prices that moved and Usually bought about now look."
-                >
-                    <Select
-                        id="offerTrendDays"
-                        value={trendDays}
-                        onChange={(e) => setTrendDays(Number(e.target.value))}
-                    >
-                        {TREND_CHOICES.map((d) => (
-                            <option key={d} value={d}>
-                                {d === 365 ? 'A year' : `${d} days`}
-                            </option>
-                        ))}
-                    </Select>
-                </FormField>
-                <FormField
-                    label="Keep typed deals and flyers"
-                    htmlFor="offerRetention"
-                    hint="How long after a deal ends it stays. Its price stays in the history either way."
-                >
-                    <Select
-                        id="offerRetention"
-                        value={retention}
-                        onChange={(e) => setRetention(Number(e.target.value))}
-                    >
-                        {RETENTION_CHOICES.map((d) => (
-                            <option key={d} value={d}>
-                                {d === 0 ? 'Remove when they end' : `${d} days after they end`}
-                            </option>
-                        ))}
-                    </Select>
-                </FormField>
-                <Button type="submit" size="sm" loading={busy}>
-                    Save settings
-                </Button>
-            </form>
-        </details>
     );
 }

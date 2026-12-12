@@ -336,6 +336,69 @@
     font-weight: var(--weight-semibold);
 }
 
+/* A table of figures that is wider than a phone becomes a card per row: the
+   heading cell on a line of its own, then each figure with its column's name
+   in front of it, so nothing has to be scrolled sideways to be read */
+@media (max-width: 600px) {
+    .ledger--stack {
+        display: block;
+        /* The table stays full width, so its caption wraps at the page's edge
+           rather than one word to a line */
+        width: 100%;
+    }
+
+    .ledger--stack tbody,
+    .ledger--stack tr,
+    .ledger--stack th,
+    .ledger--stack td {
+        display: block;
+        width: auto;
+    }
+
+    .ledger--stack thead {
+        display: none;
+    }
+
+    /* A caption keeps its table layout otherwise, and shrink-wraps to one word a line */
+    .ledger--stack caption {
+        display: block;
+    }
+
+    .ledger--stack tbody tr {
+        padding: var(--space-3) 0;
+        border-bottom: 1px solid var(--color-rule);
+    }
+
+    .ledger--stack tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .ledger--stack tbody th {
+        padding: 0 0 var(--space-1);
+        border-bottom: 0;
+    }
+
+    .ledger--stack td {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: var(--space-1) 0;
+        border-bottom: 0;
+        text-align: left;
+    }
+
+    .ledger--stack td[data-label]::before {
+        content: attr(data-label);
+        color: var(--color-ink-3);
+        font-size: var(--text-meta);
+    }
+
+    /* A row that is one wide cell (an editor opened in place) keeps its own layout */
+    .ledger--stack td.ledger__span {
+        display: block;
+    }
+}
+
 /* ---------- Summary figures (Stat.tsx, StatStrip) ---------- */
 
 .stat-strip {

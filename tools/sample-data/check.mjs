@@ -696,6 +696,44 @@ async function checkDeletionDialog(browser, base) {
     return problems;
 }
 
+/**
+ * A table wider than the phone scrolls inside its own box, and a keyboard has to
+ * be able to reach it and move it (Dec 12, 2026): the wrapper is a named region
+ * and a Tab stop only while it overflows, and the arrow keys scroll it. Trends'
+ * month table is the widest in the app, so it is the one checked.
+ */
+async function checkWideTableKeyboard(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+        await page.goto(`${base}/h/h1/budget?tab=trends`, { waitUntil: 'networkidle' });
+        await settled(page);
+        await page.getByRole('button', { name: 'Show as table' }).first().click();
+        const wrap = page.locator('.ledger-wrap').first();
+        await wrap.waitFor({ state: 'visible', timeout: 15000 });
+        const shape = await wrap.evaluate((el) => ({
+            overflows: el.scrollWidth > el.clientWidth + 1,
+            tabIndex: el.tabIndex,
+            role: el.getAttribute('role'),
+            label: el.getAttribute('aria-label'),
+        }));
+        if (!shape.overflows) return ['the table no longer overflows at 390px, so this check proves nothing'];
+        if (shape.tabIndex < 0) return ['the scrolling table is not a Tab stop'];
+        if (shape.role !== 'region' || !shape.label) return ['the scrolling table is not a named region'];
+        await wrap.focus();
+        const before = await wrap.evaluate((el) => el.scrollLeft);
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('ArrowRight');
+        await page.waitForTimeout(200);
+        const after = await wrap.evaluate((el) => el.scrollLeft);
+        if (after <= before) return [`the arrow keys left the table at ${after}px, from ${before}px`];
+        return [];
+    } catch (err) {
+        return [`could not open the trends table: ${String(err).split('\n')[0]}`];
+    } finally {
+        await page.close();
+    }
+}
+
 async function main() {
     if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
@@ -718,6 +756,7 @@ async function main() {
     let printProblems = [];
     let summaryProblems = [];
     let skeletonProblems = [];
+    let tableProblems = [];
     let deletionProblems = [];
     let panelProblems = [];
     try {
@@ -767,6 +806,11 @@ async function main() {
         }
         for (const p of skeletonProblems) console.log(`  ✗ ${p}`);
 
+        console.log('\nWide table by keyboard (phone width: a Tab stop the arrow keys scroll)');
+        tableProblems = await checkWideTableKeyboard(browser, base);
+        if (tableProblems.length === 0) console.log('  reached in the Tab order and scrolled with the arrow keys');
+        for (const p of tableProblems) console.log(`  ✗ ${p}`);
+
         if (!ONLY || EXTRAS) {
             console.log('\nPrinted emergency card (light and dark, print media)');
             printProblems = await checkEmergencyPrint(browser, base);
@@ -810,7 +854,8 @@ async function main() {
             summaryProblems.length +
             deletionProblems.length +
             panelProblems.length +
-            skeletonProblems.length;
+            skeletonProblems.length +
+            tableProblems.length;
         // Name every kind that failed: a panel problem on its own once printed
         // "0 page check(s) and 0 accessibility rule(s) failed"
         const kinds = [
@@ -818,6 +863,7 @@ async function main() {
             [a11y.size, 'accessibility rule(s)'],
             [panelProblems.length, 'open-panel problem(s)'],
             [skeletonProblems.length, 'skeleton problem(s)'],
+            [tableProblems.length, 'wide-table keyboard problem(s)'],
             [printProblems.length + summaryProblems.length, 'print problem(s)'],
             [deletionProblems.length, 'dialog problem(s)'],
         ]

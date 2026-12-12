@@ -22,6 +22,7 @@ export function DayTotals({ entries, caption }: { entries: EntryLike[]; caption?
     return (
         <div className="food-totals">
             <Ledger
+                stack
                 caption={caption ?? 'Everything logged, added up'}
                 columns={[
                     { key: 'nutrient', label: 'Nutrient' },
@@ -34,8 +35,12 @@ export function DayTotals({ entries, caption }: { entries: EntryLike[]; caption?
                     return (
                         <tr key={nutrient}>
                             <th scope="row">{NUTRIENT_LABELS[nutrient]}</th>
-                            <td className="ledger__num">{formatValue(nutrient, totals[nutrient])}</td>
-                            <td className="ledger__num">{share === null ? '—' : `${share}%`}</td>
+                            <td className="ledger__num" data-label="Amount">
+                                {formatValue(nutrient, totals[nutrient])}
+                            </td>
+                            <td className="ledger__num" data-label="% Daily Value">
+                                {share === null ? '—' : `${share}%`}
+                            </td>
                         </tr>
                     );
                 })}

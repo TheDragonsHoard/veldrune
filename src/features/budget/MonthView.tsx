@@ -166,6 +166,7 @@ function ChargeSection({ householdId, charge, me, isHost, nameOf }: ChargeSectio
 
             {rows.length > 0 && (
                 <Ledger
+                    stack
                     className="budget-shares-table"
                     caption={`Who pays what for ${charge.title}`}
                     columns={[
@@ -211,15 +212,17 @@ function ShareRow({ householdId, charge, share, name, canEdit, showAction }: Sha
         <>
             <tr>
                 <th scope="row">{name}</th>
-                <td className="ledger__num">{formatCents(share.share_cents)}</td>
-                <td className="ledger__num">
+                <td className="ledger__num" data-label="Share">
+                    {formatCents(share.share_cents)}
+                </td>
+                <td className="ledger__num" data-label="Paid">
                     {formatCents(share.paid_cents)}
                     {share.paid_cents >= share.share_cents && share.share_cents > 0 && (
                         <span className="sr-only"> (share covered)</span>
                     )}
                 </td>
                 {showAction && (
-                    <td className="ledger__num">
+                    <td className="ledger__num" data-label="Change">
                         {canEdit && !editing && (
                             <button type="button" className="text-button" onClick={() => setEditing(true)}>
                                 Change<span className="sr-only"> {name === 'You' ? 'your' : `${name}'s`} share</span>
@@ -230,7 +233,7 @@ function ShareRow({ householdId, charge, share, name, canEdit, showAction }: Sha
             </tr>
             {editing && (
                 <tr>
-                    <td colSpan={showAction ? 4 : 3}>
+                    <td colSpan={showAction ? 4 : 3} className="ledger__span">
                         <ShareEditor
                             householdId={householdId}
                             charge={charge}

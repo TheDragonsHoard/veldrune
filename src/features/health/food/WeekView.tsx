@@ -35,6 +35,7 @@ export function WeekView({
     return (
         <div className="food-week">
             <Ledger
+                stack
                 caption="This week, day by day"
                 columns={[
                     { key: 'day', label: 'Day' },
@@ -48,23 +49,39 @@ export function WeekView({
                 {rows.map((row) => (
                     <tr key={row.day}>
                         <th scope="row">{dayLabel(row.day)}</th>
-                        <td className="ledger__num">{row.entries.length ? formatValue('kcal', row.totals.kcal) : '—'}</td>
-                        <td className="ledger__num">{row.entries.length ? formatValue('protein', row.totals.protein) : '—'}</td>
-                        <td className="ledger__num">{row.entries.length ? formatValue('carbs', row.totals.carbs) : '—'}</td>
-                        <td className="ledger__num">{row.entries.length ? formatValue('fat', row.totals.fat) : '—'}</td>
+                        <td className="ledger__num" data-label="Calories">
+                            {row.entries.length ? formatValue('kcal', row.totals.kcal) : '—'}
+                        </td>
+                        <td className="ledger__num" data-label="Protein">
+                            {row.entries.length ? formatValue('protein', row.totals.protein) : '—'}
+                        </td>
+                        <td className="ledger__num" data-label="Carbs">
+                            {row.entries.length ? formatValue('carbs', row.totals.carbs) : '—'}
+                        </td>
+                        <td className="ledger__num" data-label="Fat">
+                            {row.entries.length ? formatValue('fat', row.totals.fat) : '—'}
+                        </td>
                         <td>
                             <Button variant="ghost" size="sm" onClick={() => onOpenDay(row.day)}>
-                                Open <span className="visually-hidden">{dayLabel(row.day)}</span>
+                                Open <span className="sr-only">{dayLabel(row.day)}</span>
                             </Button>
                         </td>
                     </tr>
                 ))}
                 <tr className="food-week__average">
                     <th scope="row">Daily average</th>
-                    <td className="ledger__num">{formatValue('kcal', average.kcal)}</td>
-                    <td className="ledger__num">{formatValue('protein', average.protein)}</td>
-                    <td className="ledger__num">{formatValue('carbs', average.carbs)}</td>
-                    <td className="ledger__num">{formatValue('fat', average.fat)}</td>
+                    <td className="ledger__num" data-label="Calories">
+                        {formatValue('kcal', average.kcal)}
+                    </td>
+                    <td className="ledger__num" data-label="Protein">
+                        {formatValue('protein', average.protein)}
+                    </td>
+                    <td className="ledger__num" data-label="Carbs">
+                        {formatValue('carbs', average.carbs)}
+                    </td>
+                    <td className="ledger__num" data-label="Fat">
+                        {formatValue('fat', average.fat)}
+                    </td>
                     <td />
                 </tr>
             </Ledger>

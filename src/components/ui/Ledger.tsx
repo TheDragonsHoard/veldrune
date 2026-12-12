@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
 export interface LedgerColumn {
@@ -16,6 +16,13 @@ interface LedgerProps {
     /** Says what the table is, for screen readers and print. */
     caption?: string;
     className?: string;
+    /**
+     * Below 600px each row becomes a card: its heading cell on a line of its own,
+     * then every figure with its column's name in front of it. Cells that need a
+     * name carry `data-label`. A table that fits leaves this off and keeps its
+     * columns as they are.
+     */
+    stack?: boolean;
     children: ReactNode;
 }
 
@@ -25,13 +32,38 @@ interface LedgerProps {
  * caller, which keeps each one readable; give a numeric column `ledger__num`
  * and it lines up on the right, in tabular figures.
  */
-export function Ledger({ id, columns, caption, className, children }: LedgerProps) {
-    // A wide table scrolls inside this box, and a box that scrolls has to be
-    // reachable by keyboard, or the columns past the edge can't be read.
+export function Ledger({ id, columns, caption, className, stack, children }: LedgerProps) {
+    const wrap = useRef<HTMLDivElement>(null);
+
+    // A table that scrolls inside its box has to be reachable by keyboard, or the
+    // columns past the edge can't be read. One that fits, and every stacked table
+    // on a phone, stays out of the Tab order and isn't announced as a region.
+    useEffect(() => {
+        const el = wrap.current;
+        if (!el) return;
+        const table = el.querySelector('table');
+        const measure = () => {
+            const scrolls = el.scrollWidth > el.clientWidth + 1;
+            el.tabIndex = scrolls ? 0 : -1;
+            if (!scrolls) {
+                el.removeAttribute('role');
+                el.removeAttribute('aria-label');
+                el.removeAttribute('tabindex');
+                return;
+            }
+            el.setAttribute('role', 'region');
+            el.setAttribute('aria-label', caption ?? 'Table');
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        if (table) observer.observe(table);
+        return () => observer.disconnect();
+    }, [children, stack, caption]);
+
     return (
-        <div className="ledger-wrap" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
-            {caption && <span className="sr-only">{caption}</span>}
-            <table id={id} className={cn('ledger', className)}>
+        <div ref={wrap} className="ledger-wrap">
+            <table id={id} className={cn('ledger', stack && 'ledger--stack', className)}>
                 {caption && <caption>{caption}</caption>}
                 <thead>
                     <tr>

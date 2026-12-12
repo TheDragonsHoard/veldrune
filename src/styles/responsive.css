@@ -229,8 +229,6 @@
     }
 
     .bell__button {
-        width: var(--tap-min);
-        height: var(--tap-min);
         font-size: var(--text-xl);
     }
 
@@ -368,7 +366,8 @@
     .book-contents__item,
     .bookmarklet,
     .household-switcher__new,
-    .household-switcher__invite {
+    .household-switcher__invite,
+    .ad-chip {
         min-height: var(--tap-min);
     }
 
@@ -381,6 +380,13 @@
     .icon-btn,
     .btn {
         min-width: var(--tap-min);
+    }
+
+    /* The bell is a bare button, so it needs both sides set: on a touch tablet it
+       was 36px square until now, since its size was only set inside the phone block */
+    .bell__button {
+        width: var(--tap-min);
+        height: var(--tap-min);
     }
 
     /* Links that stand on their own line (not inside a sentence) get a full-height tap area */

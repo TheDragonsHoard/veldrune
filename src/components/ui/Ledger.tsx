@@ -26,8 +26,11 @@ interface LedgerProps {
  * and it lines up on the right, in tabular figures.
  */
 export function Ledger({ id, columns, caption, className, children }: LedgerProps) {
+    // A wide table scrolls inside this box, and a box that scrolls has to be
+    // reachable by keyboard, or the columns past the edge can't be read.
     return (
-        <div className="ledger-wrap">
+        <div className="ledger-wrap" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
+            {caption && <span className="sr-only">{caption}</span>}
             <table id={id} className={cn('ledger', className)}>
                 {caption && <caption>{caption}</caption>}
                 <thead>

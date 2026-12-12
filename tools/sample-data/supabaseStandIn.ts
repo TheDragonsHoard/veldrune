@@ -1713,6 +1713,15 @@ const rpcs: Record<string, (args: Row) => unknown> = {
                       role_name: 'Member',
                       invited_by_name: 'Ana',
                   },
+                  // A second, so the list layouts (the card, the menu, the header
+                  // panel, the plural sentence) are exercised too
+                  {
+                      invitation_id: 'inv2',
+                      household_id: 'h3',
+                      household_name: 'Cedar Cottage',
+                      role_name: 'Member',
+                      invited_by_name: 'Joan Hollis',
+                  },
               ]
             : [],
     // Accepting the sample invitation opens the household it names, and the header

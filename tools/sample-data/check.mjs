@@ -414,6 +414,49 @@ async function checkAccessibility(browser, base) {
 }
 
 /**
+ * The two panels a page scan never sees, because they exist only while open: the
+ * header's invitation detail and the phone menu's invitation block. Each is opened,
+ * then scanned in light and dark at the width it is used at, so the words and the
+ * Accept/Decline buttons inside them are checked like any other screen.
+ */
+async function checkOpenPanels(browser, base) {
+    const failures = [];
+    for (const scheme of ['light', 'dark']) {
+        const context = await browser.newContext({ colorScheme: scheme, viewport: DESKTOP });
+        const page = await context.newPage();
+        const scan = async (label, viewport) => {
+            await page.setViewportSize(viewport);
+            await settled(page);
+            const { violations } = await scanAccessibility(page);
+            for (const v of violations) {
+                for (const node of v.nodes.slice(0, 3)) {
+                    failures.push(
+                        `${label} (${viewport.width}px, ${scheme}): ${v.id} - ${v.help} at ${node.target.join(' ')}`,
+                    );
+                }
+            }
+        };
+        try {
+            await page.goto(`${base}/app?newuser=1&invited=1`);
+            await page.waitForSelector('.app-header__invite', { timeout: 15000 });
+            await page.locator('.app-header__invite').click();
+            await page.waitForSelector('.invite-detail', { state: 'visible', timeout: 10000 });
+            await scan('Header invitation', DESKTOP);
+            await scan('Header invitation', PHONE);
+            await page.keyboard.press('Escape');
+            await page.setViewportSize(PHONE);
+            await page.locator('.header-menu__button').click();
+            await page.waitForSelector('.header-menu__invites', { state: 'visible', timeout: 10000 });
+            await scan('Phone menu invitation', PHONE);
+        } catch (err) {
+            failures.push(`${scheme}: ${String(err).split('\n')[0]}`);
+        }
+        await context.close();
+    }
+    return failures;
+}
+
+/**
  * The printed emergency card must stay black on white in either theme, keep each
  * card whole, and leave the app chrome and the page description off the paper.
  * A print stylesheet is easy to break from a distance, so it is checked here.
@@ -575,6 +618,7 @@ async function main() {
     let printProblems = [];
     let summaryProblems = [];
     let deletionProblems = [];
+    let panelProblems = [];
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
     } catch (err) {
@@ -607,6 +651,11 @@ async function main() {
             for (const w of v.where.slice(0, 8)) console.log(`      ${w}`);
             if (v.where.length > 8) console.log(`      and ${v.where.length - 8} more`);
         }
+
+        console.log('\nOpen panels (header invitation detail, phone menu invitation; light and dark)');
+        panelProblems = await checkOpenPanels(browser, base);
+        if (panelProblems.length === 0) console.log('  no problems found');
+        for (const p of panelProblems) console.log(`  ✗ ${p}`);
 
         if (!ONLY || EXTRAS) {
             console.log('\nPrinted emergency card (light and dark, print media)');
@@ -644,8 +693,25 @@ async function main() {
 
         if (retried.length) console.log(`\nShowed only after a reload: ${retried.join(', ')}`);
         if (SHOTS) console.log(`\nScreenshots: ${SHOTS}`);
-        const failed = failures.length + a11y.size + printProblems.length + summaryProblems.length + deletionProblems.length;
-        console.log(failed ? `\n${failures.length} page check(s) and ${a11y.size} accessibility rule(s) failed.\n` : '\nAll page checks passed.\n');
+        const failed =
+            failures.length +
+            a11y.size +
+            printProblems.length +
+            summaryProblems.length +
+            deletionProblems.length +
+            panelProblems.length;
+        // Name every kind that failed: a panel problem on its own once printed
+        // "0 page check(s) and 0 accessibility rule(s) failed"
+        const kinds = [
+            [failures.length, 'page check(s)'],
+            [a11y.size, 'accessibility rule(s)'],
+            [panelProblems.length, 'open-panel problem(s)'],
+            [printProblems.length + summaryProblems.length, 'print problem(s)'],
+            [deletionProblems.length, 'dialog problem(s)'],
+        ]
+            .filter(([count]) => count > 0)
+            .map(([count, name]) => `${count} ${name}`);
+        console.log(failed ? `\n${kinds.join(', ')} failed.\n` : '\nAll page checks passed.\n');
         process.exitCode = failed ? 1 : 0;
     } finally {
         await browser.close();

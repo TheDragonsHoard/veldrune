@@ -2,6 +2,7 @@ import * as Popover from '@radix-ui/react-popover';
 import { useEffect, useRef, useState } from 'react';
 import { MailIcon } from '../../components/icons';
 import { useAsyncData } from '../../lib/useAsyncData';
+import { InvitationActions } from './InvitationActions';
 import { listMyInvitations, type MyInvitation } from './memberApi';
 
 const INVITATIONS_KEY = ['my-invitations'];
@@ -11,7 +12,7 @@ const NO_INVITATIONS: MyInvitation[] = [];
 /** How long the pointer must rest on the envelope before its detail opens. */
 const HOVER_OPEN_MS = 180;
 /** A moment of grace, so crossing the gap into the panel doesn't close it. */
-const HOVER_CLOSE_MS = 140;
+const HOVER_CLOSE_MS = 220;
 
 /**
  * The header's count of households waiting to be joined (Dec 12, 2026). It sits
@@ -78,11 +79,7 @@ export function InvitationLink() {
                 <button
                     type="button"
                     className="app-header__link app-header__invite"
-                    aria-label={
-                        count === 1
-                            ? 'You have an invitation waiting'
-                            : `You have ${count} invitations waiting`
-                    }
+                    aria-label={`Invitation: ${count} waiting`}
                     onPointerEnter={() => {
                         if (!hoverable.current || open) return;
                         cancelOpen();
@@ -131,11 +128,15 @@ export function InvitationLink() {
                         {count === 1 ? 'Invitation' : `${count} invitations`}
                     </p>
                     {invitations.map((invite) => (
-                        <div key={invite.invitation_id} className="invite-detail__row">
-                            <p className="invite-detail__name">{invite.household_name}</p>
+                        <div key={invite.invitation_id} className="invite-summary">
+                            <p className="invite-summary__name">{invite.household_name}</p>
                             <p className="muted">
                                 Joining as {invite.role_name}, invited by {invite.invited_by_name}
                             </p>
+                            <InvitationActions
+                                invitation={invite}
+                                onDone={() => changeOpen(false)}
+                            />
                         </div>
                     ))}
                     <Popover.Close asChild>

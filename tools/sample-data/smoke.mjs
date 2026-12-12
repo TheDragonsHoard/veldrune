@@ -690,10 +690,13 @@ async function main() {
         await step('an invitation is named and counted in the header, and the create form waits behind it', async () => {
             await page.goto(`${base}/app?newuser=1&invited=1`);
             await shown('.household-switcher__invite');
-            const named = await page.locator('.household-switcher__invite').innerText();
-            if (!named.includes('Lake House')) throw new Error(`the switcher read "${named}"`);
+            const named = await page.locator('.household-switcher__invite').allInnerTexts();
+            if (named.length !== 2) throw new Error(`the switcher named ${named.length} invitation(s)`);
+            if (!named.join(' ').includes('Lake House')) {
+                throw new Error(`the switcher read "${named.join(' | ')}"`);
+            }
             const badge = (await page.locator('.app-header__invite .unread-badge').innerText()).trim();
-            if (badge !== '1') throw new Error(`the header counted "${badge}"`);
+            if (badge !== '2') throw new Error(`the header counted "${badge}"`);
             if (await page.locator('#householdName').count()) {
                 throw new Error('the create form was open while an invitation waited');
             }

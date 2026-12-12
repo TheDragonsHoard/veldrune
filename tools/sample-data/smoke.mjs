@@ -708,7 +708,9 @@ async function main() {
             // open: an account in no household has none for the sample to serve
             await page.goto(`${base}/app?invited=1`);
             await shown('.invitations-block');
-            await page.getByRole('button', { name: 'Accept', exact: true }).click();
+            await page
+                .getByRole('button', { name: 'Accept the invitation to Lake House' })
+                .click();
             await shown('.today-card');
             if (await page.locator('.app-header__invite').count()) {
                 throw new Error('the invitation was still counted after accepting');

@@ -119,8 +119,8 @@ const MEMBER_USER = {
  */
 const NEW_USER_ACCOUNT = {
     id: 'unew',
-    email: 'new@example.com',
-    user_metadata: { full_name: 'New Neighbour' },
+    email: 'priya.raman@example.com',
+    user_metadata: { full_name: 'Priya Raman' },
     email_confirmed_at: '2026-01-01T00:00:00Z',
 };
 const person = UNCONFIRMED
@@ -138,7 +138,7 @@ const tables: Record<string, Row[]> = {
     households: NEW_USER
         ? []
         : [
-              { id: 'h1', name: 'McDavid-Hodder', created_at: '2026-01-01' },
+              { id: 'h1', name: 'The Hollis House', created_at: '2026-01-01' },
               { id: 'h2', name: 'Lake House', created_at: '2026-02-01' },
           ],
     people: [
@@ -954,7 +954,7 @@ const tables: Record<string, Row[]> = {
         { id: 'ro3', household_id: H, name: 'Member', permissions: [], is_system: true, system_key: 'member' },
     ],
     household_invitations: [
-        { id: 'inv1', household_id: H, email: 'grandma@example.com', role_id: 'ro3', expires_at: iso(6) },
+        { id: 'inv1', household_id: H, email: 'joan.hollis@example.com', role_id: 'ro3', expires_at: iso(6) },
     ],
 };
 
@@ -994,7 +994,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             // membership. Without it the app's person id is missing and every
             // tile that needs it reads as a failure (?newuser=1's first run).
             if (!tables.people.some((row) => row.user_id === NEW_USER_ACCOUNT.id)) {
-                tables.people.push({ id: 'pnew', user_id: NEW_USER_ACCOUNT.id, display_name: 'New Neighbour', handle: 'vr-0f0f0f0f' });
+                tables.people.push({ id: 'pnew', user_id: NEW_USER_ACCOUNT.id, display_name: 'Priya', handle: 'vr-0f0f0f0f' });
             }
         }
         return H;
@@ -1027,7 +1027,9 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     dismiss_setup: () => null,
     // The platform admin dashboard (admin_dashboard_phase9): the sample account is an
     // admin so the pages can be checked; metadata only, as in the real functions.
-    is_platform_admin: () => !NOT_ADMIN,
+    // A brand-new account is never a platform admin: the sample's admin is the
+    // household's own Host
+    is_platform_admin: () => !NOT_ADMIN && !NEW_USER,
     // The admin Prices page (price_observations_phase83, store_usage_phase85): totals
     // only, every household group already 10 or more, as the real functions answer.
     admin_analytics_status: () => ({
@@ -1177,7 +1179,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             households: 1,
             open_issues: 1,
             failed_syncs: 2,
-            recent_signups: [{ email: 'new@example.com', created_at: iso(-1) }],
+            recent_signups: [{ email: 'priya.raman@example.com', created_at: iso(-1) }],
         },
     ],
     admin_users: () => [
@@ -1189,12 +1191,12 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             last_sign_in_at: iso(0, 2),
             confirmed: true,
             disabled: false,
-            households: [{ id: H, name: 'The McDaniel House', role: 'Host', person_id: 'p1' }],
+            households: [{ id: H, name: 'The Hollis House', role: 'Host', person_id: 'p1' }],
         },
         {
             user_id: 'u2',
-            email: 'grandma@example.com',
-            display_name: null,
+            email: 'joan.hollis@example.com',
+            display_name: 'Joan Hollis',
             created_at: iso(-3),
             last_sign_in_at: null,
             confirmed: false,
@@ -1203,7 +1205,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         },
         {
             user_id: 'u3',
-            email: 'closed@example.com',
+            email: 'closed.account@example.com',
             display_name: 'Closed account',
             created_at: iso(-40),
             last_sign_in_at: iso(-9),

@@ -13,16 +13,21 @@ import { formatMomentDateTime } from '../../lib/dates';
 /**
  * Whether Veldrune's Google app is still in Testing.
  *
- * This is the one switch for leaving it. Set it false the day the consent
- * screen is published to In production (docs/google-app-verification.md):
- * production tokens do not expire after seven days, so the expiry warning and
- * its seven-day rule go with it, and the bar only reports a connection that has
+ * This is the one switch for leaving it. Set false the day the consent screen
+ * is published to In production (docs/google-app-verification.md): production
+ * tokens do not expire after seven days, so the expiry warning and its
+ * seven-day rule go with it, and the bar only reports a connection that has
  * stopped on its own.
+ *
+ * Flipped Dec 12, 2026, the day the consent screen was published.
  */
-export const GOOGLE_TESTING_MODE = true;
+export const GOOGLE_TESTING_MODE = false;
 
 /** Testing-mode refresh tokens stop working after seven days. */
-export const RECONNECT_AFTER_DAYS = GOOGLE_TESTING_MODE ? 7 : null;
+export const TESTING_RECONNECT_DAYS = 7;
+
+/** The rule in force for this build: seven days in Testing, none in production. */
+export const RECONNECT_AFTER_DAYS = GOOGLE_TESTING_MODE ? TESTING_RECONNECT_DAYS : null;
 
 /**
  * How long a silence counts as a fault rather than a quiet week. The calendar
@@ -68,7 +73,7 @@ export function syncAge(
         days,
         // Only a testing app signs a connection out on a clock; production ones
         // fail when they fail, which `behind` still reports.
-        stale: testing && RECONNECT_AFTER_DAYS !== null && days >= RECONNECT_AFTER_DAYS,
+        stale: testing && days >= TESTING_RECONNECT_DAYS,
         behind: days >= BEHIND_AFTER_DAYS,
     };
 }

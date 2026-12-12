@@ -18,19 +18,60 @@ interface Progress {
     push: boolean;
 }
 
-type Step = { key: Exclude<keyof Progress, 'dismissed'>; title: string; how: string; to?: string };
+type Step = {
+    key: Exclude<keyof Progress, 'dismissed'>;
+    title: string;
+    how: string;
+    /** What to have ready when you open it, in one line. */
+    needs: string;
+    to?: string;
+};
 
 function steps(householdId: string): Step[] {
     const base = `/h/${householdId}`;
     return [
-        { key: 'people', title: 'Invite your household', how: 'Add people on Manage, with or without a login.', to: `${base}/manage` },
+        {
+            key: 'people',
+            title: 'Invite your household',
+            how: 'Add people on Manage, with or without a login.',
+            needs: 'Their email address and the role each one should have. Someone without an email can be added as a person you manage.',
+            to: `${base}/manage`,
+        },
         // The ZIP comes before the stores and the calendar: weather, frost dates,
         // store distances and the Today card all read it, so the steps after it work
-        { key: 'garden', title: 'Where we live', how: 'Set your ZIP and how far you will travel on Manage, under Household location. The weather, frost dates and store distances use it.', to: `${base}/manage` },
-        { key: 'diets', title: 'Add diets and allergies', how: 'On Manage, under Diet and health, so recipes are flagged for everyone.', to: `${base}/manage` },
-        { key: 'store', title: 'Pick your stores', how: 'Find the shops near you on Shopping, under Our stores.', to: `${base}/shopping?tab=stores` },
-        { key: 'calendar', title: 'Connect Google Calendar', how: 'Use Connect Google on the Calendar tab.' },
-        { key: 'push', title: 'Turn on phone notifications', how: 'Open the bell at the top and choose Turn on.' },
+        {
+            key: 'garden',
+            title: 'Where we live',
+            how: 'Set your ZIP and how far you will travel on Manage, under Household location. The weather, frost dates and store distances use it.',
+            needs: 'Your ZIP code, and how far you will drive to shop (1 to 100 miles; 25 is a fair start).',
+            to: `${base}/manage`,
+        },
+        {
+            key: 'diets',
+            title: 'Add diets and allergies',
+            how: 'On Manage, under Diet and health, so recipes are flagged for everyone.',
+            needs: 'Each person\u2019s diets, allergies and anything a doctor has told them to avoid. Conditions stay private unless the person shares them.',
+            to: `${base}/manage`,
+        },
+        {
+            key: 'store',
+            title: 'Pick your stores',
+            how: 'Find the shops near you on Shopping, under Our stores.',
+            needs: 'Nothing but the ZIP from the step above. Follow the shops you use, and choose the branch you shop at most.',
+            to: `${base}/shopping?tab=stores`,
+        },
+        {
+            key: 'calendar',
+            title: 'Connect Google Calendar',
+            how: 'Use Connect Google on the Calendar tab.',
+            needs: 'The Google account whose calendar the household will share. Everything on it becomes visible to everyone here.',
+        },
+        {
+            key: 'push',
+            title: 'Turn on phone notifications',
+            how: 'Open the bell at the top and choose Turn on.',
+            needs: 'This phone. On an iPhone, add Veldrune to the Home Screen first; iOS only allows notifications there.',
+        },
     ];
 }
 
@@ -64,6 +105,8 @@ export function SetupGuide({ householdId }: { householdId: string }) {
 
     const [hiding, setHiding] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // One step opens at a time, so opening another puts the first away
+    const [openKey, setOpenKey] = useState<string | null>(null);
 
     if (!allowed || !data || data.dismissed) return null;
     const list = steps(householdId);
@@ -122,7 +165,32 @@ export function SetupGuide({ householdId }: { householdId: string }) {
                                     {state}
                                 </>
                             }
-                            meta={!isDone ? step.how : undefined}
+                            meta={
+                                !isDone ? (
+                                    <>
+                                        {step.how}
+                                        {openKey === step.key && (
+                                            <span className="setup-step__needs" id={`setup-needs-${step.key}`}>
+                                                <strong>What it asks for: </strong>
+                                                {step.needs}
+                                            </span>
+                                        )}
+                                    </>
+                                ) : undefined
+                            }
+                            actions={
+                                !isDone ? (
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-expanded={openKey === step.key}
+                                        aria-controls={`setup-needs-${step.key}`}
+                                        onClick={() => setOpenKey(openKey === step.key ? null : step.key)}
+                                    >
+                                        {openKey === step.key ? 'Close' : 'What it needs'}
+                                    </Button>
+                                ) : undefined
+                            }
                         />
                     );
                 })}

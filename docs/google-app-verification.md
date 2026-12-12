@@ -1,12 +1,16 @@
 # Leaving Google's Testing status
 
-Status: **not started.** The owner's decision of Dec 1, 2026 stands — the app
-stays in Testing and no money is spent. This is the checklist for the day that
-decision changes.
+Status: **published to In production, Dec 12, 2026, without verification.** The
+seven-day expiry no longer applies to tokens issued since then, and
+`GOOGLE_TESTING_MODE` in `src/features/calendar/syncStatus.ts` is `false`.
+Google shows an "unverified app" consent screen and caps the app at 100 users;
+full verification below is still not started.
 
-**Dec 12, 2026:** the owner moved the consent screen back to Testing, so the
-seven-day expiry below applies again and the weekly reconnect is the settled
-state, not a stopgap. Nothing here is scheduled.
+**Dec 12, 2026:** the owner moved the consent screen back to Testing that
+morning, then published it to In production the same day. The code switch was
+flipped with it, so the bar no longer warns about a seven-day expiry. The
+serial reconnection below is history from the Testing period, kept because
+putting the app back into Testing brings it all back.
 
 ## What it changes
 

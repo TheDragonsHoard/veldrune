@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEHIND_AFTER_DAYS, RECONNECT_AFTER_DAYS, syncAge } from './syncStatus';
+import { BEHIND_AFTER_DAYS, RECONNECT_AFTER_DAYS, syncAge, TESTING_RECONNECT_DAYS } from './syncStatus';
 
 // Vitest runs in America/Chicago (vitest.config.ts), so 14:00Z reads as 8:00 AM.
 const now = new Date('2026-12-11T15:00:00Z');
@@ -49,30 +49,33 @@ describe('syncAge', () => {
     });
 
     it('stays quiet about the testing expiry until the seventh day', () => {
-        expect(syncAge('2026-12-05T15:00:00Z', now)).toMatchObject({ days: 6, stale: false, behind: true });
+        expect(syncAge('2026-12-05T15:00:00Z', now, true)).toMatchObject({ days: 6, stale: false, behind: true });
     });
 
-    it('warns on the seventh day, when a testing token has been signed out', () => {
-        expect(RECONNECT_AFTER_DAYS).toBe(7);
-        expect(syncAge('2026-12-04T15:00:00Z', now)).toMatchObject({
+    it('warns on the seventh day for a testing app, which is no longer the rule', () => {
+        // The consent screen is published (GOOGLE_TESTING_MODE is false), so this
+        // reading only applies if the app is ever put back into Testing.
+        expect(TESTING_RECONNECT_DAYS).toBe(7);
+        expect(RECONNECT_AFTER_DAYS).toBeNull();
+        expect(syncAge('2026-12-04T15:00:00Z', now, true)).toMatchObject({
             days: 7,
             stale: true,
         });
     });
 
-    it('never blames the seven-day rule once the app is in production', () => {
-        // GOOGLE_TESTING_MODE false: production tokens do not expire on a clock, so
-        // a long silence is still a fault, but not the testing expiry.
-        expect(syncAge('2026-12-01T15:00:00Z', now, false)).toMatchObject({
+    it('never blames the seven-day rule now that the app is in production', () => {
+        // Production tokens do not expire on a clock, so a long silence is still
+        // a fault, but not the testing expiry. These are the default reading.
+        expect(syncAge('2026-12-01T15:00:00Z', now)).toMatchObject({
             days: 10,
             stale: false,
             behind: true,
         });
-        expect(syncAge('2026-12-04T15:00:00Z', now, false)).toMatchObject({ days: 7, stale: false });
+        expect(syncAge('2026-12-04T15:00:00Z', now)).toMatchObject({ days: 7, stale: false });
     });
 
-    it('stays stale after that', () => {
-        expect(syncAge('2026-12-01T15:00:00Z', now)).toMatchObject({ days: 10, stale: true });
+    it('stays stale after that, in testing mode', () => {
+        expect(syncAge('2026-12-01T15:00:00Z', now, true)).toMatchObject({ days: 10, stale: true });
     });
 
     it('treats a device clock running behind as no time at all', () => {

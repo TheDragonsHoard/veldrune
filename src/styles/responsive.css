@@ -555,18 +555,51 @@
 
 /*
   Tablets keep the full header row: the household switcher, Messages, the bell,
-  Admin and Sign out. From 660px the invitation keeps its round envelope and its
-  count, and only its words step out, as does the invited household's name in the
-  switcher, so the row still fits; the 601 to 659px sliver, where the row is already
-  a few pixels wider than the screen, keeps the block above the page alone. Phones
-  (600px and under) put the count on the menu button instead, and wide screens have
-  room for the words (Dec 12, 2026).
+  Admin and Sign out, and the invitation from 768px, where the row first holds it
+  with the household's name whole. Messages becomes a round icon with its count and
+  the invitation does too, so only their words step out (and stay for screen
+  readers). Narrower than 768px there is no room for the invitation at all: its
+  44px would leave the switcher a caret and nothing else, so the block above the
+  page carries it there. Phones (600px and under) put the invitation's count on the
+  menu button instead, and wide screens have room for the words (Dec 12, 2026).
 */
-@media (min-width: 660px) and (max-width: 960px) {
-    /* Messages and the invitation become round icons with their counts, as on a
-       phone: their words step out (and stay for screen readers), which is the room
-       the invitation needs without shortening the household's name */
-    .app-header__messages,
+@media (min-width: 601px) and (max-width: 960px) {
+    .app-header__messages {
+        position: relative;
+        justify-content: center;
+        min-width: var(--tap-min);
+        min-height: var(--tap-min);
+        padding: 0;
+        color: var(--color-primary);
+        background: var(--color-panel);
+        border: 1px solid var(--color-accent);
+        border-radius: var(--radius-pill);
+    }
+
+    .app-header__messages .app-header__icon {
+        display: inline-grid;
+    }
+
+    .app-header__messages .app-header__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .app-header__messages .unread-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        margin: 0;
+    }
+}
+
+/* The invitation's round envelope and count, once the row is wide enough to hold
+   it beside everything else (768px and up) */
+@media (min-width: 768px) and (max-width: 960px) {
     .app-header__invite {
         position: relative;
         justify-content: center;
@@ -579,12 +612,10 @@
         border-radius: var(--radius-pill);
     }
 
-    .app-header__messages .app-header__icon,
     .app-header__invite .app-header__icon {
         display: inline-grid;
     }
 
-    .app-header__messages .app-header__label,
     .app-header__invite .app-header__label {
         position: absolute;
         width: 1px;
@@ -594,15 +625,39 @@
         white-space: nowrap;
     }
 
-    .app-header__messages .unread-badge,
     .app-header__invite .unread-badge {
         position: absolute;
         top: -4px;
         right: -4px;
         margin: 0;
     }
+}
 
+/*
+  Invited households are named in the switcher from 1060px, where the row has room
+  for the names beside every other item. Below that they are named in the header
+  panel, the phone menu and Profile > Household; carrying them there as well ran the
+  row off the screen from 961 to 1059 (Dec 12, 2026).
+*/
+@media (max-width: 1059px) {
     .app-header__wide .household-switcher__invite {
         display: none;
+    }
+}
+
+/*
+  The narrow end of the tablet row (601 to 767px) has no room for the invitation at
+  all: its envelope alone would leave the household switcher a caret, so the block
+  above the page carries it there. The row gives up a little air at the edges as
+  well, since it was a few pixels wider than the screen before any of this
+  (Dec 12, 2026).
+*/
+@media (min-width: 601px) and (max-width: 767px) {
+    .app-header__invite {
+        display: none;
+    }
+
+    .app-header {
+        padding-inline: var(--space-3);
     }
 }

@@ -41,7 +41,6 @@ export function AdminIntegrationsPage() {
                                         {row.failed_24h} failed in 24 h
                                     </span>
                                     {row.resync_asked_at && <span className="admin-badge">Resync asked</span>}
-                                    {age.stale && <span className="admin-badge admin-badge--bad">Sync stopped</span>}
                                 </div>
                             </div>
 
@@ -49,13 +48,6 @@ export function AdminIntegrationsPage() {
                                 Last sync: {row.last_synced_at ? formatMomentDateTime(row.last_synced_at) : 'never'}
                                 {age.days !== null && ` (${age.ago})`}
                             </p>
-
-                            {age.stale && (
-                                <p className="admin-meta admin-sync-stopped">
-                                    Google signs a testing connection out after seven days. Their Host has to
-                                    reconnect from the Calendar tab, and Queue a re-sync tells them.
-                                </p>
-                            )}
 
                             {row.last_error && (
                                 <div className="admin-error">

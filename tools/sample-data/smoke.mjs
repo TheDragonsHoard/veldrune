@@ -779,6 +779,33 @@ async function main() {
             await noErrorAlert();
         });
 
+        // From 660px the header carries the invitation as a round envelope with its
+        // count, its words left to screen readers, and the household's name whole
+        await step('the tablet header carries the invitation as a round icon and opens it', async () => {
+            await page.setViewportSize({ width: 768, height: 1024 });
+            await page.goto(`${base}/app?invited=1`);
+            await shown('.app-header__invite');
+            const box = await page.locator('.app-header__invite').boundingBox();
+            if (!box || box.width < 44 || box.height < 44) {
+                throw new Error(`the tablet envelope measured ${box?.width}×${box?.height}`);
+            }
+            const label = await page.locator('.app-header__invite .app-header__label').boundingBox();
+            if (label && label.width > 2) throw new Error('the envelope kept its words at tablet width');
+            const sideways = await page.evaluate(
+                () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            );
+            if (sideways > 0) throw new Error(`the header runs ${sideways}px off the screen at 768`);
+
+            await page.locator('.app-header__invite').click();
+            await shown('.invite-detail');
+            if (!(await page.getByRole('button', { name: 'Accept the invitation to Cedar Cottage' }).count())) {
+                throw new Error('the tablet panel offered no Accept');
+            }
+            await page.keyboard.press('Escape');
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await noErrorAlert();
+        });
+
         await step('a new account meets the welcome screen and creates its first household', async () => {
             // ?newuser=1 answers as someone in no household yet (see the stand-in)
             await page.goto(`${base}/app?newuser=1`);

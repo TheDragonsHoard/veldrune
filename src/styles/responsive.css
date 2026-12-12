@@ -363,11 +363,13 @@
     .household-nav__link,
     .book-contents__item,
     .bookmarklet,
-    .household-switcher__new {
+    .household-switcher__new,
+    .household-switcher__invite {
         min-height: var(--tap-min);
     }
 
-    .household-switcher__new {
+    .household-switcher__new,
+    .household-switcher__invite {
         display: inline-flex;
         align-items: center;
     }

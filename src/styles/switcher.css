@@ -21,3 +21,17 @@
     font-size: var(--text-sm);
     white-space: nowrap;
 }
+
+/* A household someone is invited to: named, but not an option, since it isn't
+   theirs until they accept (Dec 12, 2026) */
+.household-switcher__invite {
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 12rem;
+}
+
+.household-switcher__invite-tag {
+    color: var(--color-text-muted);
+}

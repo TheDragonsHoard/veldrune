@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Card, Page, Spinner } from '../../components/ui';
+import { Button, Card, Page, Spinner } from '../../components/ui';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { useAuth } from '../auth';
 import {
@@ -21,7 +22,7 @@ export function DashboardPage() {
     // The invitations card above already lists them; this only borrows the same
     // cached answer so the page can name the household someone was asked to join
     // rather than offering to make a second one (Dec 12, 2026)
-    const { data: invitations } = useAsyncData(
+    const { data: invitations, error: invitesError } = useAsyncData(
         ['my-invitations'],
         listMyInvitations,
         undefined,
@@ -29,6 +30,12 @@ export function DashboardPage() {
     );
     const invited: MyInvitation[] = invitations ?? [];
     const invitedTo = invited.map((invite) => invite.household_name);
+    // With an invitation waiting, the create form waits behind a button, so nobody
+    // makes a second household by mistake. "null" means nobody has chosen yet:
+    // folds away when the invitation loads, and the choice sticks after that.
+    const [chosenCreate, setChosenCreate] = useState<boolean | null>(null);
+    const invitesKnown = invitations !== undefined || Boolean(invitesError);
+    const showCreate = chosenCreate ?? invitedTo.length === 0;
     const purpose =
         invitedTo.length === 0
             ? "Let's set up your first household."
@@ -67,9 +74,24 @@ export function DashboardPage() {
                 </Card>
             )}
 
-            <CreateHouseholdForm
-                onCreated={(id) => navigate(`/h/${id}`, { replace: true })}
-            />
+            {invitesKnown && invitedTo.length > 0 && (
+                <Button
+                    variant="secondary"
+                    onClick={() => setChosenCreate(!showCreate)}
+                    aria-expanded={showCreate}
+                    aria-controls="create-household"
+                >
+                    {showCreate ? 'Hide it for now' : 'Start a household of your own'}
+                </Button>
+            )}
+
+            {/* The form's own heading carries id="create-household", which the
+                button above points at */}
+            {invitesKnown && showCreate && (
+                <CreateHouseholdForm
+                    onCreated={(id) => navigate(`/h/${id}`, { replace: true })}
+                />
+            )}
         </Page>
     );
 }

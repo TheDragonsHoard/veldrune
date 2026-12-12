@@ -4,6 +4,7 @@ import { Alert } from '../../components/ui';
 import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { InvitationActions } from './InvitationActions';
+import { InvitationWords } from './InvitationWords';
 import { listMyInvitations, type MyInvitation } from './memberApi';
 
 const INVITATIONS_KEY = ['my-invitations'];
@@ -20,7 +21,9 @@ export function PendingInvitationsCard() {
         INVITATIONS_KEY,
         listMyInvitations,
         undefined,
-        { staleTime: FRESH_MS },
+        // Refetched whenever the app is opened: an invitation accepted or withdrawn
+        // elsewhere must not linger in the restored cache (Dec 12, 2026)
+        { staleTime: 0 },
     );
     const items = data ?? NO_INVITATIONS;
 
@@ -51,10 +54,7 @@ export function PendingInvitationsCard() {
             <ul className="invitations-list">
                 {items.map((invite) => (
                     <li key={invite.invitation_id} className="invite-summary">
-                        <p className="invite-summary__name">{invite.household_name}</p>
-                        <p className="muted">
-                            Joining as {invite.role_name}, invited by {invite.invited_by_name}
-                        </p>
+                        <InvitationWords invitation={invite} />
                         <InvitationActions invitation={invite} />
                     </li>
                 ))}

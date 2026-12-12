@@ -482,3 +482,60 @@
         display: none;
     }
 }
+
+/*
+  One invitation, one line, on a phone. The leading "Joining as" drops away, so
+  the household, the role and the inviter share the line with the two buttons
+  (Dec 12, 2026). If a long household name still needs room, the detail shortens
+  with an ellipsis rather than pushing the buttons off the row.
+*/
+@media (max-width: 600px) {
+    .invite-summary .invite-summary__lead {
+        display: none;
+    }
+
+    .invitations-block .invite-summary {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: var(--space-2);
+    }
+
+    .invitations-block .invite-summary__name {
+        flex: 0 0 auto;
+    }
+
+    .invitations-block .invite-summary__meta {
+        /* The words get a line of their own beside the name; the two 44px buttons
+           follow on the next line, since a name, an inviter and both buttons can't
+           share 390px without cutting the inviter off */
+        flex: 1 1 6rem;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .invitations-block .invite-summary .invitation-actions {
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+}
+
+/*
+  Tablets (601-960px) keep the full header row, and it is already full: the
+  household switcher, Messages, the bell, Admin and Sign out fill it, so an
+  invitation's name and count can't be added without the row running off the
+  screen. Those widths show the invitation block above the page instead, which
+  names the household and carries Accept. Phones (600px and under) have room for
+  the round icon, and wide screens for the words (Dec 12, 2026).
+*/
+@media (min-width: 601px) and (max-width: 960px) {
+    .app-header__invite {
+        display: none;
+    }
+
+    .app-header__wide .household-switcher__invite {
+        display: none;
+    }
+}

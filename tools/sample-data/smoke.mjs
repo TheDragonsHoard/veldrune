@@ -111,7 +111,12 @@ async function main() {
 
         const shown = async (selector) => {
             const found = await page.waitForSelector(selector, { state: 'attached', timeout: 20000 }).then(() => true, () => false);
-            if (!found) throw new Error(`${selector} never showed on ${new URL(page.url()).pathname}`);
+            if (!found) {
+                // Say where it was and what was there instead, so a failure names its cause
+                const here = `${new URL(page.url()).pathname}${new URL(page.url()).search}`;
+                const text = await page.locator('body').innerText().catch(() => '');
+                throw new Error(`${selector} never showed on ${here}: ${text.replace(/\s+/g, ' ').trim().slice(0, 220)}`);
+            }
         };
         const noErrorAlert = async () => {
             const text = await page.locator('.alert--error').first().textContent().catch(() => null);
@@ -718,6 +723,59 @@ async function main() {
             if (await page.locator('.app-header__invite').count()) {
                 throw new Error('the invitation was still counted after accepting');
             }
+            await noErrorAlert();
+        });
+
+        // The two panels that only exist while open: the header's invitation detail
+        // (hover, keyboard, and closing) and the phone menu's invitation block
+        await step('the header panel opens on hover and by keyboard, and the phone menu lists the invitations', async () => {
+            await page.goto(`${base}/app?newuser=1&invited=1`);
+            await shown('.app-header__invite');
+
+            await page.locator('.app-header__invite').hover();
+            await shown('.invite-detail');
+            const panel = (await page.locator('.invite-detail').innerText()).replace(/\n/g, ' ');
+            for (const expected of [
+                'Lake House',
+                'Cedar Cottage',
+                'Joining as Member, invited by Ana',
+                'Joining as Member, invited by Joan Hollis',
+            ]) {
+                if (!panel.includes(expected)) throw new Error(`the header panel didn't show "${expected}"`);
+            }
+            if (!(await page.getByRole('button', { name: 'Accept the invitation to Cedar Cottage' }).count())) {
+                throw new Error('the header panel offered no Accept');
+            }
+
+            // Leaving closes it
+            await page.mouse.move(20, 600);
+            await page
+                .waitForFunction(() => !document.querySelector('.invite-detail'), null, { timeout: 5000 })
+                .catch(() => {
+                    throw new Error('the header panel stayed open after the pointer left');
+                });
+
+            // The keyboard reaches it too, and Escape dismisses it
+            await page.locator('.app-header__invite').focus();
+            await page.keyboard.press('Enter');
+            await shown('.invite-detail');
+            await page.keyboard.press('Escape');
+            await page
+                .waitForFunction(() => !document.querySelector('.invite-detail'), null, { timeout: 5000 })
+                .catch(() => {
+                    throw new Error('Escape did not close the header panel');
+                });
+
+            // The phone menu carries the same block, actions and all
+            await page.setViewportSize({ width: 390, height: 844 });
+            await page.locator('.header-menu__button').click();
+            await shown('.header-menu__invites');
+            const menu = await page.locator('.header-menu__invites').innerText();
+            for (const expected of ['Lake House', 'Cedar Cottage', 'invited by Joan Hollis', 'Decline', 'Accept']) {
+                if (!menu.includes(expected)) throw new Error(`the menu block didn't show "${expected}"`);
+            }
+            await page.keyboard.press('Escape');
+            await page.setViewportSize({ width: 1280, height: 900 });
             await noErrorAlert();
         });
 

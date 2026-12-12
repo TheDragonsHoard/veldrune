@@ -38,8 +38,10 @@ const ALL_PAGES = [
     ['New household', '/new-household', '#householdName'],
     // An account in no household yet: the first-run welcome and Create household
     ['New account welcome', '/app?newuser=1', '#householdName'],
-    // The same welcome with an invitation waiting: the page names the household
+    // The same welcome with invitations waiting: the page names the households
     ['Welcome, invited', '/app?newuser=1&invited=1', '.invitations-block'],
+    // Profile > Household lists invitations quietly, with no buttons
+    ['Profile invitations', '/account?tab=household&invited=1', '#account-invitations'],
     // The gate RequireAuth shows an account that hasn't opened its confirmation link
     ['Confirm email', '/app?unconfirmed=1', '.auth-page'],
     ['Overview', '/h/h1', '.today-card'],

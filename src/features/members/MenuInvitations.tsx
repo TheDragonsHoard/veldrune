@@ -1,9 +1,9 @@
 import { useAsyncData } from '../../lib/useAsyncData';
 import { InvitationActions } from './InvitationActions';
+import { InvitationWords } from './InvitationWords';
 import { listMyInvitations, type MyInvitation } from './memberApi';
 
 const INVITATIONS_KEY = ['my-invitations'];
-const FRESH_MS = 60_000;
 const NO_INVITATIONS: MyInvitation[] = [];
 
 /**
@@ -12,8 +12,9 @@ const NO_INVITATIONS: MyInvitation[] = [];
  * carries the same two facts and the same actions rather than a link to them.
  */
 export function MenuInvitations({ onDone }: { onDone?: () => void }) {
+    // Refetched whenever the app is opened (Dec 12, 2026)
     const { data } = useAsyncData(INVITATIONS_KEY, listMyInvitations, undefined, {
-        staleTime: FRESH_MS,
+        staleTime: 0,
     });
     const invitations = data ?? NO_INVITATIONS;
     if (invitations.length === 0) return null;
@@ -25,10 +26,7 @@ export function MenuInvitations({ onDone }: { onDone?: () => void }) {
             </p>
             {invitations.map((invite) => (
                 <div key={invite.invitation_id} className="invite-summary">
-                    <p className="invite-summary__name">{invite.household_name}</p>
-                    <p className="muted">
-                        Joining as {invite.role_name}, invited by {invite.invited_by_name}
-                    </p>
+                    <InvitationWords invitation={invite} />
                     <InvitationActions invitation={invite} onDone={onDone} />
                 </div>
             ))}

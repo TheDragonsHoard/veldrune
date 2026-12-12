@@ -22,19 +22,22 @@ export function DashboardPage() {
     // The invitations card above already lists them; this only borrows the same
     // cached answer so the page can name the household someone was asked to join
     // rather than offering to make a second one (Dec 12, 2026)
-    const { data: invitations, error: invitesError } = useAsyncData(
+    const { data: invitations } = useAsyncData(
         ['my-invitations'],
         listMyInvitations,
         undefined,
-        { staleTime: 60_000 },
+        // Refetched whenever the app is opened (Dec 12, 2026)
+        { staleTime: 0 },
     );
     const invited: MyInvitation[] = invitations ?? [];
     const invitedTo = invited.map((invite) => invite.household_name);
     // With an invitation waiting, the create form waits behind a button, so nobody
     // makes a second household by mistake. "null" means nobody has chosen yet:
     // folds away when the invitation loads, and the choice sticks after that.
+    // The form shows until the answer says otherwise. Waiting for the invitation
+    // request before drawing it left the page empty when that request was slow, so
+    // an invitation that arrives late folds it away instead (Dec 12, 2026).
     const [chosenCreate, setChosenCreate] = useState<boolean | null>(null);
-    const invitesKnown = invitations !== undefined || Boolean(invitesError);
     const showCreate = chosenCreate ?? invitedTo.length === 0;
     const purpose =
         invitedTo.length === 0
@@ -74,7 +77,7 @@ export function DashboardPage() {
                 </Card>
             )}
 
-            {invitesKnown && invitedTo.length > 0 && (
+            {invitedTo.length > 0 && (
                 <Button
                     variant="secondary"
                     onClick={() => setChosenCreate(!showCreate)}
@@ -87,7 +90,7 @@ export function DashboardPage() {
 
             {/* The form's own heading carries id="create-household", which the
                 button above points at */}
-            {invitesKnown && showCreate && (
+            {showCreate && (
                 <CreateHouseholdForm
                     onCreated={(id) => navigate(`/h/${id}`, { replace: true })}
                 />

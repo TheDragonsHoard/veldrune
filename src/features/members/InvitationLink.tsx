@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { MailIcon } from '../../components/icons';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { InvitationActions } from './InvitationActions';
+import { InvitationWords } from './InvitationWords';
 import { listMyInvitations, type MyInvitation } from './memberApi';
 
 const INVITATIONS_KEY = ['my-invitations'];
-const FRESH_MS = 60_000;
 const NO_INVITATIONS: MyInvitation[] = [];
 
 /** How long the pointer must rest on the envelope before its detail opens. */
@@ -24,8 +24,10 @@ const HOVER_CLOSE_MS = 220;
  * panel closes when the pointer leaves it.
  */
 export function InvitationLink() {
+    // Refetched whenever the app is opened: an invitation accepted or withdrawn
+    // elsewhere must not linger in the restored cache (Dec 12, 2026)
     const { data } = useAsyncData(INVITATIONS_KEY, listMyInvitations, undefined, {
-        staleTime: FRESH_MS,
+        staleTime: 0,
     });
     const [open, setOpen] = useState(false);
     const hoverable = useRef(false);
@@ -129,10 +131,7 @@ export function InvitationLink() {
                     </p>
                     {invitations.map((invite) => (
                         <div key={invite.invitation_id} className="invite-summary">
-                            <p className="invite-summary__name">{invite.household_name}</p>
-                            <p className="muted">
-                                Joining as {invite.role_name}, invited by {invite.invited_by_name}
-                            </p>
+                            <InvitationWords invitation={invite} />
                             <InvitationActions
                                 invitation={invite}
                                 onDone={() => changeOpen(false)}

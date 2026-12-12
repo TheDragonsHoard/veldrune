@@ -1,9 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Spinner, Stack } from '../../components/ui';
+import { useAsyncData } from '../../lib/useAsyncData';
 import { useHouseholds } from '../households';
 import { radiusText } from '../location/locationMath';
 import { useHouseholdLocation } from '../location/locationApi';
 import { useAccess } from '../members';
+import { listMyInvitations, type MyInvitation } from '../members/memberApi';
+import { InvitationWords } from '../members/InvitationWords';
+
+const NO_INVITATIONS: MyInvitation[] = [];
 
 /**
  * Profile > Household: each household's settings that the rest of Veldrune
@@ -12,13 +17,46 @@ import { useAccess } from '../members';
  */
 export function HouseholdSettings() {
     const { households, loading } = useHouseholds();
+    // A household someone was invited to isn't theirs yet, so it has no settings to
+    // show; it is listed quietly here, beside the ones that are (Dec 12, 2026)
+    const { data: invitations } = useAsyncData(
+        ['my-invitations'],
+        listMyInvitations,
+        undefined,
+        // Refetched whenever the app is opened (Dec 12, 2026)
+        { staleTime: 0 },
+    );
+    const invited = invitations ?? NO_INVITATIONS;
+
     if (loading && households.length === 0) return <Spinner />;
-    if (households.length === 0) return <p className="muted">You are not in a household yet.</p>;
+    if (households.length === 0 && invited.length === 0) {
+        return <p className="muted">You are not in a household yet.</p>;
+    }
     return (
         <Stack gap="md">
             {households.map((h) => (
                 <HouseholdCard key={h.id} householdId={h.id} name={h.name} />
             ))}
+
+            {invited.length > 0 && (
+                <section className="section" aria-labelledby="account-invitations">
+                    <header className="section-head">
+                        <h2 id="account-invitations" className="section-head__title">
+                            Invitations
+                        </h2>
+                    </header>
+                    <p className="muted">
+                        Not yours until you answer. Accept or decline at the top of every page.
+                    </p>
+                    <ul className="invitations-list">
+                        {invited.map((invite) => (
+                            <li key={invite.invitation_id} className="invite-summary">
+                                <InvitationWords invitation={invite} />
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
         </Stack>
     );
 }

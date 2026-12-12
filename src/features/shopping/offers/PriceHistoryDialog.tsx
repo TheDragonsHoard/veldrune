@@ -243,6 +243,7 @@ function PriceChart({ points, today, days, itemName }: { points: PricePoint[]; t
             {asTable ? (
                 <Ledger
                     id={tableId}
+                    stack
                     columns={[
                         { key: 'day', label: 'Day' },
                         { key: 'where', label: 'Where' },
@@ -253,11 +254,13 @@ function PriceChart({ points, today, days, itemName }: { points: PricePoint[]; t
                     {[...plotted].reverse().map((p) => (
                         <tr key={p.point.observation_id}>
                             <th scope="row">{formatMonthDay(p.point.observed_on)}</th>
-                            <td>
+                            <td data-label="Where">
                                 {p.point.store_name ?? 'A store'} · {sourceWords(p.point)}
                             </td>
-                            <td className="ledger__num">{offerPrice(p.point)}</td>
-                            <td>
+                            <td className="ledger__num" data-label="Price">
+                                {offerPrice(p.point)}
+                            </td>
+                            <td data-label="Change">
                                 {p.point.previous_cents !== null && p.point.previous_cents !== p.point.price_cents
                                     ? changeText({ ...p.point, previous_cents: p.point.previous_cents })
                                     : 'First seen or unchanged'}

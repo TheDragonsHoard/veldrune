@@ -83,6 +83,7 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
 
                 {asTable ? (
                     <Ledger
+                        stack
                         columns={[
                             { key: 'crop', label: 'Crop' },
                             { key: 'indoor', label: SERIES_LABEL.indoor },
@@ -94,7 +95,7 @@ export function PlantingCalendar({ householdId, settings, crops }: PlantingCalen
                             <tr key={crop.key}>
                                 <th scope="row">{crop.name}</th>
                                 {(['indoor', 'outside', 'fall'] as Series[]).map((s) => (
-                                    <td key={s}>
+                                    <td key={s} data-label={SERIES_LABEL[s]}>
                                         {tasks
                                             .filter((t) => SERIES_OF[t.kind] === s)
                                             .map((t) => dateRange(t.from, t.to))

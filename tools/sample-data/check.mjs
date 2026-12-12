@@ -706,20 +706,36 @@ async function checkDeletionDialog(browser, base) {
 async function checkWideTableKeyboard(browser, base) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
-        await page.goto(`${base}/h/h1/garden?tab=calendar`, { waitUntil: 'networkidle' });
+        await page.goto(`${base}/h/h1/budget?tab=trends`, { waitUntil: 'networkidle' });
         await settled(page);
         await page.getByRole('button', { name: 'Show as table' }).first().click();
         const wrap = page.locator('.ledger-wrap').first();
         await wrap.waitFor({ state: 'visible', timeout: 15000 });
-        const shape = await wrap.evaluate((el) => ({
-            overflows: el.scrollWidth > el.clientWidth + 1,
-            tabIndex: el.tabIndex,
-            role: el.getAttribute('role'),
-            label: el.getAttribute('aria-label'),
-        }));
-        if (!shape.overflows) return ['the planting calendar table no longer overflows at 390px, so this check proves nothing'];
-        if (shape.tabIndex < 0) return ['the scrolling table is not a Tab stop'];
-        if (shape.role !== 'region' || !shape.label) return ['the scrolling table is not a named region'];
+
+        const shape = () =>
+            wrap.evaluate((el) => ({
+                overflows: el.scrollWidth > el.clientWidth + 1,
+                tabIndex: el.tabIndex,
+                role: el.getAttribute('role'),
+                label: el.getAttribute('aria-label'),
+            }));
+        const fits = await shape();
+        if (fits.overflows) return ['a table the app stacks already overflows at 390px, so nothing here is its own rule'];
+        if (fits.tabIndex >= 0) return ['a table that fits is in the Tab order, which costs a stop on every page'];
+
+        // Every table fits a phone now that the wide ones become cards, so one is
+        // widened on purpose: what this proves is the box's own rule, not that some
+        // page happens to carry a wide table today.
+        await wrap.evaluate((el) => {
+            const table = el.querySelector('table');
+            if (table) table.style.width = '900px';
+        });
+        await page.waitForTimeout(400);
+
+        const wide = await shape();
+        if (!wide.overflows) return ['widening the table did not make the box scroll'];
+        if (wide.tabIndex < 0) return ['the scrolling table is not a Tab stop'];
+        if (wide.role !== 'region' || !wide.label) return ['the scrolling table is not a named region'];
         await wrap.focus();
         const before = await wrap.evaluate((el) => el.scrollLeft);
         await page.keyboard.press('ArrowRight');
@@ -729,7 +745,7 @@ async function checkWideTableKeyboard(browser, base) {
         if (after <= before) return [`the arrow keys left the table at ${after}px, from ${before}px`];
         return [];
     } catch (err) {
-        return [`could not open the planting calendar's table: ${String(err).split('\n')[0]}`];
+        return [`could not reach the trends table: ${String(err).split('\n')[0]}`];
     } finally {
         await page.close();
     }

@@ -109,7 +109,7 @@
 
 .plant-card:hover { border-color: var(--color-accent); box-shadow: var(--shadow-sm); }
 
-.plant-card:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.plant-card:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
 .plant-card__photo {
     width: 4.5rem;

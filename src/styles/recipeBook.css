@@ -48,7 +48,7 @@
 }
 
 .diet-chip:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -195,7 +195,7 @@
 }
 
 .book-toggle:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -279,7 +279,7 @@
 }
 
 .book-contents__item:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 1px;
 }
 
@@ -391,7 +391,7 @@
 }
 
 .plate:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 3px;
 }
 
@@ -1150,7 +1150,7 @@
 }
 
 .bookmarklet:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -1239,7 +1239,7 @@
 }
 
 .made-it__thumb:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 

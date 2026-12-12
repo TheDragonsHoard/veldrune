@@ -27,6 +27,8 @@
     --color-on-primary: #f5f0e1;
     --color-accent: #b8914f;
     --color-focus: #b8914f;
+    /* The focus ring every control draws: one definition, so no sheet writes it out again */
+    --focus-ring: 2px solid var(--color-focus);
     /* Dims the page behind a full-size photo */
     --color-scrim: rgb(15 34 22 / 0.82);
 

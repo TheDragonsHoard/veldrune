@@ -156,7 +156,7 @@
 }
 
 .ad-chip:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -399,7 +399,7 @@
 }
 
 .flyer-settings__summary:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 

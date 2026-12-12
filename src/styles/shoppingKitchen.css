@@ -232,7 +232,7 @@
 }
 
 .price-button:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -457,7 +457,7 @@
 }
 
 .tabs__tab:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 
@@ -481,7 +481,7 @@
 
 /* Radix makes the panel focusable, so keyboard users can reach it from the tabs */
 .tabs-panel:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 4px;
     border-radius: var(--radius-sm);
 }
@@ -777,7 +777,7 @@
 }
 
 .spend-trip summary:focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: var(--focus-ring);
     outline-offset: 2px;
 }
 

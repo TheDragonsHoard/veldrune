@@ -321,8 +321,10 @@
     border-bottom: 0;
 }
 
-.ledger__num {
-    text-align: right !important;
+/* More specific than .ledger td and .ledger tbody th, so no !important is needed */
+.ledger td.ledger__num,
+.ledger th.ledger__num {
+    text-align: right;
     font-variant-numeric: tabular-nums;
 }
 

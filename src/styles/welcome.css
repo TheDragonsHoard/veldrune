@@ -41,10 +41,11 @@
     padding-left: var(--space-5);
 }
 
-/* The feature and question lists: one ruled entry each, heading above the words */
-.welcome-list {
-    padding-left: 0 !important;
-    gap: 0 !important;
+/* The feature and question lists: one ruled entry each, heading above the words.
+   The section's own ul rule is less specific, so this wins without !important. */
+.welcome-section .welcome-list {
+    padding-left: 0;
+    gap: 0;
 }
 
 .welcome-item {

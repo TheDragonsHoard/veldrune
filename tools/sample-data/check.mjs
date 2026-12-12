@@ -180,9 +180,13 @@ const ONLY = process.argv.find((a) => a.startsWith('--only='))?.slice(7).toLower
 const EXTRAS = args.has('--extras');
 const PAGES = ONLY ? ALL_PAGES.filter(([name]) => ONLY.includes(name.toLowerCase())) : ALL_PAGES;
 
+// Both edges of each breakpoint along the way: the row is tightest at 601 and at
+// 961, where the tablet bands hand over to the wide one (Dec 12, 2026)
 const WIDTHS = [
     ['phone', 390, 844],
+    ['narrow', 601, 900],
     ['tablet', 768, 1024],
+    ['wide', 1024, 900],
     ['desktop', 1280, 900],
 ];
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Button } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { startGoogleConnect, type CalendarStatus } from './calendarSyncApi';
-import { GOOGLE_TESTING_MODE, syncAge } from './syncStatus';
+import { syncAge } from './syncStatus';
 
 interface HostCalendarBarProps {
     status: CalendarStatus | null;
@@ -30,18 +30,14 @@ export function HostCalendarBar({ status }: HostCalendarBarProps) {
         const when = age.text.replace(/^Last synced /, '').replace(/\.$/, '');
         // Silence is the fault, not the date: the calendar syncs whenever anyone
         // opens this tab, so a few days without one means the connection is not
-        // working, and Google's testing tokens are the usual reason.
-        const problem = age.stale
-            ? `Syncing has stopped: the last sync was ${when}. Google signs a testing connection out after seven days, so this one needs reconnecting. Reconnect to start it again; what is already in Veldrune stays.`
-            : `The calendar has not synced since ${when}, and Veldrune syncs it whenever anyone opens this tab. Reconnect to start it again; what is already in Veldrune stays.`;
+        // working. Since the consent screen was published Google no longer stops a
+        // connection on a seven-day clock, so the reason is left to the pull's own
+        // error (Dec 12, 2026).
+        const problem = `The calendar has not synced since ${when}, and Veldrune syncs it whenever anyone opens this tab. Reconnect to start it again; what is already in Veldrune stays.`;
         return (
             <div className="host-bar host-bar--connected">
                 <p className="host-bar__text muted">
-                    Connected as {status.google_email}. {age.text}{' '}
-                    {!age.behind && GOOGLE_TESTING_MODE && (
-                        <>Google sign-ins in testing expire about every seven days, so use Reconnect if
-                        syncing stops.</>
-                    )}
+                    Connected as {status.google_email}. {age.text}
                 </p>
                 <Button variant={age.behind ? 'primary' : 'secondary'} size="sm" loading={busy} onClick={handleConnect}>
                     Reconnect

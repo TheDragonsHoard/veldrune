@@ -660,4 +660,11 @@
     .app-header {
         padding-inline: var(--space-3);
     }
+
+    /* The dragon mark alone carries the brand here: its wordmark is the only thing
+       in the row that can go, and going lets the household switcher show the whole
+       household name instead of a caret. The link is still "Veldrune home" */
+    .brand__wordmark {
+        display: none;
+    }
 }

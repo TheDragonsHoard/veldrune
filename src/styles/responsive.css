@@ -554,16 +554,52 @@
 }
 
 /*
-  Tablets (601-960px) keep the full header row, and it is already full: the
-  household switcher, Messages, the bell, Admin and Sign out fill it, so an
-  invitation's name and count can't be added without the row running off the
-  screen. Those widths show the invitation block above the page instead, which
-  names the household and carries Accept. Phones (600px and under) have room for
-  the round icon, and wide screens for the words (Dec 12, 2026).
+  Tablets keep the full header row: the household switcher, Messages, the bell,
+  Admin and Sign out. From 660px the invitation keeps its round envelope and its
+  count, and only its words step out, as does the invited household's name in the
+  switcher, so the row still fits; the 601 to 659px sliver, where the row is already
+  a few pixels wider than the screen, keeps the block above the page alone. Phones
+  (600px and under) put the count on the menu button instead, and wide screens have
+  room for the words (Dec 12, 2026).
 */
-@media (min-width: 601px) and (max-width: 960px) {
+@media (min-width: 660px) and (max-width: 960px) {
+    /* Messages and the invitation become round icons with their counts, as on a
+       phone: their words step out (and stay for screen readers), which is the room
+       the invitation needs without shortening the household's name */
+    .app-header__messages,
     .app-header__invite {
-        display: none;
+        position: relative;
+        justify-content: center;
+        min-width: var(--tap-min);
+        min-height: var(--tap-min);
+        padding: 0;
+        color: var(--color-primary);
+        background: var(--color-panel);
+        border: 1px solid var(--color-accent);
+        border-radius: var(--radius-pill);
+    }
+
+    .app-header__messages .app-header__icon,
+    .app-header__invite .app-header__icon {
+        display: inline-grid;
+    }
+
+    .app-header__messages .app-header__label,
+    .app-header__invite .app-header__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .app-header__messages .unread-badge,
+    .app-header__invite .unread-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        margin: 0;
     }
 
     .app-header__wide .household-switcher__invite {

@@ -159,7 +159,10 @@ const ALL_PAGES = [
     ['Admin sources', '/admin/sources', '.admin-facts'],
     ['Admin integrations', '/admin/integrations', '.admin-card'],
     // A household past the seven-day Testing expiry: the card says sync stopped
-    ['Admin calendar stopped', '/admin/integrations?oldsync=1', '.admin-sync-stopped'],
+    // Since the consent screen was published (GOOGLE_TESTING_MODE is false) Google no
+    // longer stops a connection on a seven-day clock, so what a Host sees is the
+    // failure itself: the sample's connection last answered 401
+    ['Admin sync failure', '/admin/integrations?oldsync=1', '.admin-error'],
     ['Admin audit', '/admin/audit', '.admin-card'],
     ['Welcome', '/welcome', '.welcome'],
     ['Sign in', '/sign-in?signedout=1', '#email'],
@@ -375,6 +378,8 @@ async function scanAccessibility(page) {
 }
 
 const DESKTOP = { width: 1280, height: 900 };
+/** Where the header shows the invitation as a round envelope with its count */
+const TABLET = { width: 768, height: 1024 };
 /** A modern phone: the narrow column where the phone styles apply. */
 const PHONE = { width: 390, height: 844 };
 
@@ -444,6 +449,7 @@ async function checkOpenPanels(browser, base) {
             await page.locator('.app-header__invite').click();
             await page.waitForSelector('.invite-detail', { state: 'visible', timeout: 10000 });
             await scan('Header invitation', DESKTOP);
+            await scan('Header invitation', TABLET);
             await page.keyboard.press('Escape');
             await page.setViewportSize(PHONE);
             await page.locator('.header-menu__button').click();
@@ -568,6 +574,30 @@ async function countRequests(context, base) {
 }
 
 /**
+ * The dashboard's invitation check, while its answer is still on the way: a skeleton
+ * rather than the create form, since an invited person must not be offered a second
+ * household even for a moment. ?slowrpc holds only that one answer.
+ */
+async function checkInvitationSkeleton(browser, base) {
+    const problems = [];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    try {
+        await page.goto(`${base}/app?newuser=1&slowrpc=my_pending_invitations&slowrpcms=5000`);
+        await page.waitForSelector('.skeleton', { state: 'visible', timeout: 15000 });
+        const label = (await page.locator('.skeleton__label').textContent())?.trim();
+        if (label !== 'Checking your invitations') problems.push(`the skeleton says "${label ?? ''}"`);
+        if (await page.locator('#householdName').count()) problems.push('the create form is already on the page');
+        await page.waitForSelector('#householdName', { state: 'visible', timeout: 20000 });
+        if (await page.locator('.skeleton').count()) problems.push('the skeleton stays after the form arrives');
+    } catch (err) {
+        problems.push(String(err).split('\n')[0]);
+    }
+    await context.close();
+    return problems;
+}
+
+/**
  * The account deletion dialog asks for the typed word before it can delete, and
  * nothing is submitted here: sample data has no database to delete.
  */
@@ -618,6 +648,7 @@ async function main() {
     let browser;
     let printProblems = [];
     let summaryProblems = [];
+    let skeletonProblems = [];
     let deletionProblems = [];
     let panelProblems = [];
     try {
@@ -653,10 +684,17 @@ async function main() {
             if (v.where.length > 8) console.log(`      and ${v.where.length - 8} more`);
         }
 
-        console.log('\nOpen panels (header invitation detail, phone menu invitation; light and dark)');
+        console.log('\nOpen panels (header invitation detail at desktop and tablet, phone menu invitation; light and dark)');
         panelProblems = await checkOpenPanels(browser, base);
         if (panelProblems.length === 0) console.log('  no problems found');
         for (const p of panelProblems) console.log(`  ✗ ${p}`);
+
+        console.log('\nDashboard invitation skeleton (its answer held, then released)');
+        skeletonProblems = await checkInvitationSkeleton(browser, base);
+        if (skeletonProblems.length === 0) {
+            console.log('  "Checking your invitations" with no create form, then the form');
+        }
+        for (const p of skeletonProblems) console.log(`  ✗ ${p}`);
 
         if (!ONLY || EXTRAS) {
             console.log('\nPrinted emergency card (light and dark, print media)');
@@ -700,13 +738,15 @@ async function main() {
             printProblems.length +
             summaryProblems.length +
             deletionProblems.length +
-            panelProblems.length;
+            panelProblems.length +
+            skeletonProblems.length;
         // Name every kind that failed: a panel problem on its own once printed
         // "0 page check(s) and 0 accessibility rule(s) failed"
         const kinds = [
             [failures.length, 'page check(s)'],
             [a11y.size, 'accessibility rule(s)'],
             [panelProblems.length, 'open-panel problem(s)'],
+            [skeletonProblems.length, 'skeleton problem(s)'],
             [printProblems.length + summaryProblems.length, 'print problem(s)'],
             [deletionProblems.length, 'dialog problem(s)'],
         ]

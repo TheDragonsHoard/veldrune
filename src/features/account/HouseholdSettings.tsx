@@ -51,7 +51,7 @@ export function HouseholdSettings() {
                     <ul className="invitations-list">
                         {invited.map((invite) => (
                             <li key={invite.invitation_id} className="invite-summary">
-                                <InvitationWords invitation={invite} />
+                                <InvitationWords invitation={invite} inviterLine />
                             </li>
                         ))}
                     </ul>

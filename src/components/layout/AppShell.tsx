@@ -59,7 +59,11 @@ export function AppShell() {
                     <NavLink
                         to="/messages"
                         className={({ isActive }) =>
-                            cn('app-header__link', isActive && 'app-header__link--active')
+                            cn(
+                                'app-header__link',
+                                'app-header__messages',
+                                isActive && 'app-header__link--active',
+                            )
                         }
                         aria-label={unreadMessages > 0 ? `Messages ${unreadMessages} unread` : 'Messages'}
                     >

@@ -103,6 +103,8 @@ const INVITED = new URLSearchParams(window.location.search).get('invited') === '
  * everything, and the households' answer runs out first).
  */
 const SLOW_RPC = new URLSearchParams(window.location.search).get('slowrpc');
+/** How long ?slowrpc holds it (?slowrpcms=4000), a quarter-second over 2 by default. */
+const SLOW_RPC_MS = Number(new URLSearchParams(window.location.search).get('slowrpcms')) || 2500;
 /** Accepting the sample invitation clears it, so the header stops counting it. */
 let invitationAccepted = false;
 /**
@@ -2086,7 +2088,7 @@ export const supabase = {
     rpc: (name: string, args: Row = {}) => {
         count(`rpc:${name}`);
         const answer = rpcs[name] ? rpcs[name](args) : null;
-        const held = SLOW_RPC === name ? new Promise((wake) => setTimeout(wake, 2500)) : null;
+        const held = SLOW_RPC === name ? new Promise((wake) => setTimeout(wake, SLOW_RPC_MS)) : null;
         const body = { data: answer, error: null };
         return held ? held.then(() => body) : Promise.resolve(body);
     },

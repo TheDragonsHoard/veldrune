@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, FormField, Input, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Card, FormField, Input, Select, Spinner, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDayYear } from '../../lib/dates';
@@ -315,9 +315,8 @@ function AddPantryForm({ householdId, onSave }: AddPantryFormProps) {
                 />
             </FormField>
             <FormField label="Where" htmlFor="pantryLocation">
-                <select
+                <Select
                     id="pantryLocation"
-                    className="input"
                     value={location}
                     onChange={(e) => setLocation(e.target.value as PantryLocation)}
                 >
@@ -326,7 +325,7 @@ function AddPantryForm({ householdId, onSave }: AddPantryFormProps) {
                             {LOCATION_LABELS[loc]}
                         </option>
                     ))}
-                </select>
+                </Select>
             </FormField>
             <FormField label="Expires" htmlFor="pantryExpires">
                 <Input

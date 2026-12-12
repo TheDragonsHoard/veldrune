@@ -1,17 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import {
-    Alert,
-    Button,
-    DialogCloseButton,
-    FormField,
-    Input,
-    Spinner,
-    Stack,
-    Stat,
-    StatStrip,
-    useConfirm,
-} from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Spinner, Stack, Stat, StatStrip, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { formatMonthDayYear, localDay } from '../../../lib/dates';
 import { useMyPersonId } from '../../calendar/calendarApi';
@@ -392,9 +381,8 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
             <Stack gap="md">
                 <div className="fitness-grid">
                     <FormField label="Kind" htmlFor="goalKind">
-                        <select
+                        <Select
                             id="goalKind"
-                            className="input"
                             value={kind}
                             onChange={(event) => {
                                 const next = event.target.value as GoalKind;
@@ -408,7 +396,7 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
                                     {item.label}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="The goal" htmlFor="goalTitle">
                         <Input id="goalTitle" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required />

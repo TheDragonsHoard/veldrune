@@ -1,4 +1,4 @@
-import { Button } from '../../../components/ui';
+import { Button, Select } from '../../../components/ui';
 import { cn } from '../../../lib/cn';
 import type { MemberProfile } from '../../health/healthApi';
 import { worst, type Tag } from '../../health/rules';
@@ -146,14 +146,14 @@ export function IngredientsSection(props: Props) {
             <div className="folio__shop">
                 <label className="book-filters__select">
                     <span>Shop at</span>
-                    <select className="input input--compact" value={props.storeId} onChange={(e) => props.onStoreChange(e.target.value)}>
+                    <Select className="input--compact" value={props.storeId} onChange={(e) => props.onStoreChange(e.target.value)}>
                         <option value="">No store</option>
                         {storeChoices(props.stores, props.storeId).map((store) => (
                             <option key={store.id} value={store.id}>
                                 {store.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <Button variant="secondary" size="sm" loading={props.addingMissing} onClick={props.onAddMissing}>
                     Add missing items to list

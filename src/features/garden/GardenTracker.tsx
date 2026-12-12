@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, DialogCloseButton, FormField, Input, Row, RowList, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Row, RowList, Select, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     addCrop,
@@ -299,7 +299,7 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
             <Stack gap="md">
                 <div className="chore-form__grid">
                     <FormField label="Crop" htmlFor="plantingCrop">
-                        <select id="plantingCrop" className="input" value={cropKey} onChange={(e) => setCropKey(e.target.value)}>
+                        <Select id="plantingCrop" value={cropKey} onChange={(e) => setCropKey(e.target.value)}>
                             {ours.length > 0 && (
                                 <optgroup label="Our crops">
                                     {ours.map((c) => (
@@ -316,7 +316,7 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
                                     </option>
                                 ))}
                             </optgroup>
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Variety" htmlFor="plantingVariety" hint="Optional">
                         <Input
@@ -338,26 +338,26 @@ function PlantingForm({ householdId, data, onDone }: GardenTrackerProps & { onDo
                 </div>
                 <div className="chore-form__grid">
                     <FormField label="How" htmlFor="plantingMethod">
-                        <select id="plantingMethod" className="input" value={chosenMethod} onChange={(e) => setMethod(e.target.value as PlantingMethod)}>
+                        <Select id="plantingMethod" value={chosenMethod} onChange={(e) => setMethod(e.target.value as PlantingMethod)}>
                             {methods.map((m) => (
                                 <option key={m} value={m}>
                                     {METHOD_LABELS[m]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="When" htmlFor="plantingDate">
                         <Input id="plantingDate" type="date" value={plantedOn} required onChange={(e) => setPlantedOn(e.target.value)} />
                     </FormField>
                     <FormField label="Where" htmlFor="plantingBed">
-                        <select id="plantingBed" className="input" value={bedId} onChange={(e) => setBedId(e.target.value)}>
+                        <Select id="plantingBed" value={bedId} onChange={(e) => setBedId(e.target.value)}>
                             <option value="">Not in a bed</option>
                             {data.beds.map((b) => (
                                 <option key={b.id} value={b.id}>
                                     {b.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                 </div>
                 <div className="chore-form__grid">

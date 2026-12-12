@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { localDay } from '../../lib/dates';
 import { deleteRoutine, logCare, saveRoutine, usePlantPeople, type Houseplant } from './houseplantApi';
@@ -173,13 +173,13 @@ function RoutineForm({
             <Stack gap="md">
                 <div className="chore-form__grid">
                     <FormField label="What" htmlFor="routineKind">
-                        <select id="routineKind" className="input" value={kind} onChange={(e) => setKind(e.target.value as CareKind)}>
+                        <Select id="routineKind" value={kind} onChange={(e) => setKind(e.target.value as CareKind)}>
                             {CARE_KINDS.map((k) => (
                                 <option key={k} value={k}>
                                     {CARE_LABELS[k]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     {kind === 'other' && (
                         <FormField label="Called" htmlFor="routineLabel">
@@ -193,14 +193,14 @@ function RoutineForm({
                         <Input id="routineNext" type="date" value={nextDue} onChange={(e) => setNextDue(e.target.value)} required />
                     </FormField>
                     <FormField label="Who does it" htmlFor="routineWho" hint="They get a reminder on the day">
-                        <select id="routineWho" className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+                        <Select id="routineWho" value={who} onChange={(e) => setWho(e.target.value)}>
                             <option value="">Anyone (no reminders)</option>
                             {people.map((p) => (
                                 <option key={p.person_id} value={p.person_id}>
                                     {p.display_name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                 </div>
                 <label className="med-check">

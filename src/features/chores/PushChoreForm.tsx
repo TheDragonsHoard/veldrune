@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { todayIso } from './choreUtils';
 import { pushOneOff } from './oneOffApi';
@@ -109,9 +109,8 @@ export function PushChoreForm({ householdId, board }: PushChoreFormProps) {
                     </FormField>
 
                     <FormField label="For" htmlFor="pushPerson">
-                        <select
+                        <Select
                             id="pushPerson"
-                            className="input"
                             value={personId}
                             onChange={(e) => setPersonId(e.target.value)}
                         >
@@ -122,7 +121,7 @@ export function PushChoreForm({ householdId, board }: PushChoreFormProps) {
                                     {m.person_id === board.myPersonId ? ' (you)' : ''}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
 
                     <FormField label="Day" htmlFor="pushDay">

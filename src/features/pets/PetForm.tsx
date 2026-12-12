@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack } from '../../components/ui';
 import { messageOf, savePet, SPECIES_LABELS, type Pet, type PetSpecies } from './petsApi';
 import type { HouseholdMember } from '../members/memberApi';
 
@@ -59,9 +59,8 @@ export function PetForm({ householdId, members, canSetOwner, initial, onSaved, o
                         />
                     </FormField>
                     <FormField label="Species" htmlFor="petSpecies">
-                        <select
+                        <Select
                             id="petSpecies"
-                            className="input"
                             value={species}
                             onChange={(e) => setSpecies(e.target.value as PetSpecies)}
                         >
@@ -70,7 +69,7 @@ export function PetForm({ householdId, members, canSetOwner, initial, onSaved, o
                                     {SPECIES_LABELS[s]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     {canSetOwner && (
                         <FormField
@@ -78,9 +77,8 @@ export function PetForm({ householdId, members, canSetOwner, initial, onSaved, o
                             htmlFor="petOwner"
                             hint="A chore for this pet goes to them unless you pick someone else."
                         >
-                            <select
+                            <Select
                                 id="petOwner"
-                                className="input"
                                 value={ownerId}
                                 onChange={(e) => setOwnerId(e.target.value)}
                             >
@@ -90,7 +88,7 @@ export function PetForm({ householdId, members, canSetOwner, initial, onSaved, o
                                         {m.display_name}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                     )}
                 </div>

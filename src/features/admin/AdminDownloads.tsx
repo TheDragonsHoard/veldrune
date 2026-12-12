@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button } from '../../components/ui';
+import { Alert, Button, Select } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { localDay } from '../../lib/dates';
 import { fetchAnalystExport } from './adminPricesApi';
@@ -77,13 +77,13 @@ function DownloadCard({ download }: { download: AnalystDownload }) {
             <div className="admin-actions">
                 <label className="admin-action__field" htmlFor={selectId}>
                     <span className="admin-action__label">How far back</span>
-                    <select id={selectId} className="input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                    <Select id={selectId} value={days} onChange={(e) => setDays(Number(e.target.value))}>
                         {download.choices.map((choice) => (
                             <option key={choice.days} value={choice.days}>
                                 {choice.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <Button size="sm" variant="secondary" loading={busy} onClick={() => void save()}>
                     Download {download.title.toLowerCase()}

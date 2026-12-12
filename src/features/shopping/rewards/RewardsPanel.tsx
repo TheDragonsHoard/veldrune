@@ -1,19 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import {
-    Alert,
-    Button,
-    DialogCloseButton,
-    FormField,
-    Input,
-    Row,
-    RowList,
-    Spinner,
-    Stack,
-    Stat,
-    StatStrip,
-    useConfirm,
-} from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Row, RowList, Select, Spinner, Stack, Stat, StatStrip, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { BarcodeScanner } from '../../kitchen/scan/BarcodeScanner';
 import type { Store } from '../shoppingApi';
@@ -405,14 +392,14 @@ function CardForm({ householdId, stores, card, onDone, onCancel }: CardFormProps
 
                 <div className="chore-form__grid">
                     <FormField label="Store" htmlFor="rewardStore" hint="Optional">
-                        <select id="rewardStore" className="input" value={storeId} onChange={(e) => handleStore(e.target.value)}>
+                        <Select id="rewardStore" value={storeId} onChange={(e) => handleStore(e.target.value)}>
                             <option value="">None</option>
                             {storeChoices(stores, storeId).map((s) => (
                                 <option key={s.id} value={s.id}>
                                     {s.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Card name" htmlFor="rewardName">
                         <Input

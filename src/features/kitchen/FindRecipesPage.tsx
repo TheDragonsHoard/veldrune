@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BookmarkIcon, ExternalLinkIcon } from '../../components/icons';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Input, Page, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
+import { Alert, Button, Card, Input, Page, Select, Spinner, Stack, Tabs, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { queryClient } from '../../lib/queryClient';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -238,15 +238,14 @@ function LibraryTab({ query, by, bookTitles, onSearch, onReview }: LibraryTabPro
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                 />
-                <select
-                    className="input input--compact"
+                <Select
                     aria-label="Search by"
                     value={searchBy}
                     onChange={(e) => setSearchBy(e.target.value as LibrarySearchBy)}
                 >
                     <option value="name">By dish</option>
                     <option value="ingredient">By ingredient</option>
-                </select>
+                </Select>
                 <Button type="submit" disabled={!text.trim()}>
                     Search
                 </Button>

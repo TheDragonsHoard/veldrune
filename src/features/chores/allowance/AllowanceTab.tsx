@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
+import { Alert, Button, Row, RowList, Select, Spinner, Stat, StatStrip } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { available, formatChange, formatPoints } from './allowanceMath';
 import { decideReward, requestReward, useAllowance, type AllowanceSettings, type Balance, type Reward } from './allowanceApi';
@@ -186,13 +186,13 @@ function RewardsSection({
                 {balances.length > 1 && (
                     <label className="allowance-for">
                         For{' '}
-                        <select className="input input--compact" value={forPerson} onChange={(e) => setForPerson(e.target.value)}>
+                        <Select className="input--compact" value={forPerson} onChange={(e) => setForPerson(e.target.value)}>
                             {balances.map((b) => (
                                 <option key={b.person_id} value={b.person_id}>
                                     {b.display_name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </label>
                 )}
             </div>

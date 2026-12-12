@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { saveEmergencyCard, type EmergencyPerson } from './emergencyApi';
 import { BLOOD_TYPES, cardProblem, cleanCard, EMPTY_CARD, MAX_PEOPLE, type BloodType, type CardPerson, type EmergencyCard } from './emergencyMath';
@@ -120,26 +120,25 @@ export function EmergencyCardForm({
                     <Input id={id('dob')} type="date" max={todayIso()} value={text('date_of_birth')} onChange={(e) => set('date_of_birth', e.target.value || null)} />
                 </FormField>
                 <FormField label="Blood type" htmlFor={id('blood')}>
-                    <select id={id('blood')} className="input" value={card.blood_type ?? ''} onChange={(e) => set('blood_type', (e.target.value || null) as BloodType | null)}>
+                    <Select id={id('blood')} value={card.blood_type ?? ''} onChange={(e) => set('blood_type', (e.target.value || null) as BloodType | null)}>
                         <option value="">Not known</option>
                         {BLOOD_TYPES.map((b) => (
                             <option key={b} value={b}>
                                 {b}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <FormField label="Organ donor" htmlFor={id('donor')}>
-                    <select
+                    <Select
                         id={id('donor')}
-                        className="input"
                         value={card.organ_donor === null ? '' : card.organ_donor ? 'yes' : 'no'}
                         onChange={(e) => set('organ_donor', e.target.value === '' ? null : e.target.value === 'yes')}
                     >
                         <option value="">Not said</option>
                         <option value="yes">Yes</option>
                         <option value="no">No</option>
-                    </select>
+                    </Select>
                 </FormField>
             </div>
 

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { centsToInput, formatCents, parseDollars } from '../../shopping/money';
 import type { HouseholdMember } from '../../members/memberApi';
@@ -113,22 +113,22 @@ function HomeJobForm({ householdId, members, showPoints, job, suggestion, onSave
                 </FormField>
                 <div className="chore-form__grid">
                     <FormField label="Kind" htmlFor="homeCategory">
-                        <select id="homeCategory" className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
+                        <Select id="homeCategory" value={category} onChange={(e) => setCategory(e.target.value)}>
                             {HOME_CATEGORIES.map((c) => (
                                 <option key={c} value={c}>
                                     {c}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="How often" htmlFor="homeEvery">
-                        <select id="homeEvery" className="input" value={every} onChange={(e) => setEvery(Number(e.target.value))}>
+                        <Select id="homeEvery" value={every} onChange={(e) => setEvery(Number(e.target.value))}>
                             {everyChoices.map((m) => (
                                 <option key={m} value={m}>
                                     {describeEvery(m)}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                 </div>
 
@@ -152,14 +152,14 @@ function HomeJobForm({ householdId, members, showPoints, job, suggestion, onSave
                         <Input id="homeLead" type="number" min={0} max={60} inputMode="numeric" value={leadDays} onChange={(e) => setLeadDays(e.target.value)} />
                     </FormField>
                     <FormField label="Who usually does it" htmlFor="homeWho">
-                        <select id="homeWho" className="input" value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
+                        <Select id="homeWho" value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
                             <option value="">Nobody set (remind managers)</option>
                             {members.map((m) => (
                                 <option key={m.person_id} value={m.person_id}>
                                     {m.display_name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Minutes it takes" htmlFor="homeMinutes">
                         <Input id="homeMinutes" type="number" min={1} max={1440} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />

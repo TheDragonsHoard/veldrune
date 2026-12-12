@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useRef, useState, type FormEvent } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { addDays, localDay } from '../../../lib/dates';
 import { centsToInput, parseDollars } from '../money';
@@ -241,14 +241,14 @@ function FlyerReview({
             </p>
             <div className="offer-form__pair">
                 <FormField label="Store" htmlFor="flyerStore">
-                    <select id="flyerStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                    <Select id="flyerStore" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                         {choices.map((store) => (
                             <option key={store.id} value={store.id}>
                                 {store.name}
                             </option>
                         ))}
                         <option value="">Another store…</option>
-                    </select>
+                    </Select>
                 </FormField>
                 {!storeId && (
                     <FormField label="Store name" htmlFor="flyerStoreName">

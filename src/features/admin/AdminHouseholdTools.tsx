@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, FormField, Input, Spinner } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -113,9 +113,8 @@ function RolePermissions({ householdId }: { householdId: string }) {
             {roles.loading && !roles.data && <Spinner />}
             {roles.data && roles.data.length > 0 && (
                 <FormField label="Role" htmlFor={`role-${householdId}`}>
-                    <select
+                    <Select
                         id={`role-${householdId}`}
-                        className="input"
                         value={chosen}
                         onChange={(e) => setRoleId(e.target.value)}
                     >
@@ -124,7 +123,7 @@ function RolePermissions({ householdId }: { householdId: string }) {
                                 {role.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
             )}
             {permissions.error && <Alert tone="error">{permissions.error}</Alert>}

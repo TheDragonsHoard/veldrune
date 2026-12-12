@@ -16,6 +16,7 @@ export { NoticeBar } from './NoticeBar';
 export { Page } from './Page';
 export type { PageFrame } from './Page';
 export { Row, RowList } from './Row';
+export { Select } from './Select';
 export { Spinner } from './Spinner';
 export { Stack } from './Stack';
 export { Stat, StatStrip } from './Stat';

@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../../components/icons';
-import { Alert, Button, Card, DialogCloseButton, FormField, IconButton, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Card, DialogCloseButton, FormField, IconButton, Select, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { Store } from '../shopping/shoppingApi';
@@ -306,14 +306,14 @@ function ShopWeekDialog({ householdId, recipeIds, stores }: { householdId: strin
                     <Stack gap="md">
                         {!result && (
                             <FormField label="Store" htmlFor="mealStore" hint="Optional">
-                                <select id="mealStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                                <Select id="mealStore" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                                     <option value="">Any store</option>
                                     {storeChoices(stores, storeId).map((s) => (
                                         <option key={s.id} value={s.id}>
                                             {s.name}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </FormField>
                         )}
                         {result && <Alert tone="success">{result}</Alert>}

@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
-import { Alert, Button, DialogCloseButton, Input, Spinner } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, Input, Select, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -228,16 +228,15 @@ function RestockForm({ householdId, suggestions, onCancel, onDone }: RestockForm
                                                 </label>
                                                 <label className="restock-field" htmlFor={id('where')}>
                                                     <span className="sr-only">Where {s.item_name} goes</span>
-                                                    <select
+                                                    <Select
                                                         id={id('where')}
-                                                        className="input input--compact"
                                                         value={c.location}
                                                         onChange={(e) => change(index, { location: e.target.value as Location })}
                                                     >
                                                         <option value="pantry">Pantry</option>
                                                         <option value="fridge">Fridge</option>
                                                         <option value="freezer">Freezer</option>
-                                                    </select>
+                                                    </Select>
                                                 </label>
                                             </>
                                         )}

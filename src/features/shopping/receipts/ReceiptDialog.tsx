@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useRef, useState, type FormEvent } from 'react';
 import { CloseIcon } from '../../../components/icons';
-import { Alert, Button, DialogCloseButton, FormField, IconButton, Input, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, IconButton, Input, Select, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import type { PantryItem } from '../../kitchen/kitchenApi';
@@ -254,26 +254,26 @@ function ReviewReceipt({
 
                 <div className="budget-form__grid">
                     <FormField label="Store" htmlFor="receiptStore" hint={!storeId && parsed.storeName ? `Read as "${parsed.storeName}"` : undefined}>
-                        <select id="receiptStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                        <Select id="receiptStore" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                             <option value="">Not one of our stores</option>
                             {storeChoices(stores, storeId).map((s) => (
                                 <option key={s.id} value={s.id}>
                                     {s.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Date" htmlFor="receiptDate">
                         <Input id="receiptDate" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
                     </FormField>
                     <FormField label="Who paid" htmlFor="receiptPaidBy">
-                        <select id="receiptPaidBy" className="input" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
+                        <Select id="receiptPaidBy" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
                             {members.map((m) => (
                                 <option key={m.person_id} value={m.person_id}>
                                     {m.person_id === me ? 'You' : m.display_name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                 </div>
 

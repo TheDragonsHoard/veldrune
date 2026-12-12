@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, FormField, Input } from '../../../components/ui';
+import { Button, FormField, Input, Select } from '../../../components/ui';
 import { localDay } from '../../../lib/dates';
 import type { HealthAppointment, HealthEntry, HealthEntryKind } from '../healthJournalApi';
 import type { Medication } from '../../meds/medsApi';
@@ -49,9 +49,8 @@ export function EntryFields({
         <>
             <div className="chore-form__grid">
                 <FormField label="What is this?" htmlFor={`${idPrefix}Kind`}>
-                    <select
+                    <Select
                         id={`${idPrefix}Kind`}
-                        className="input"
                         value={kind}
                         onChange={(e) => onKind(e.target.value as HealthEntryKind)}
                     >
@@ -60,7 +59,7 @@ export function EntryFields({
                                 {option.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <FormField label="Day" htmlFor={`${idPrefix}Day`}>
                     <Input
@@ -82,9 +81,8 @@ export function EntryFields({
                     />
                 </FormField>
                 <FormField label="About an appointment" htmlFor={`${idPrefix}Appointment`} hint="Optional">
-                    <select
+                    <Select
                         id={`${idPrefix}Appointment`}
-                        className="input"
                         value={appointmentId}
                         onChange={(e) => onAppointment(e.target.value)}
                     >
@@ -94,13 +92,12 @@ export function EntryFields({
                                 {appointment.title} · {dayLabel(appointment.starts_at.slice(0, 10))}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 {meds.length > 0 && (
                     <FormField label="About a medicine" htmlFor={`${idPrefix}Medicine`} hint="Optional">
-                        <select
+                        <Select
                             id={`${idPrefix}Medicine`}
-                            className="input"
                             value={medicationId}
                             onChange={(e) => onMedication(e.target.value)}
                         >
@@ -111,7 +108,7 @@ export function EntryFields({
                                     {med.dose ? ` · ${med.dose}` : ''}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                 )}
             </div>

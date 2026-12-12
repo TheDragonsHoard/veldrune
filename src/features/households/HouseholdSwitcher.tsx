@@ -1,6 +1,7 @@
 import { Link, useMatch, useNavigate } from 'react-router-dom';
 import { rememberHousehold } from './lastHousehold';
 import { useHouseholds } from './useHouseholds';
+import { Select } from '../../components/ui';
 
 interface HouseholdSwitcherProps {
     /** Called after switching, so a surrounding menu can close. */
@@ -25,9 +26,8 @@ export function HouseholdSwitcher({ onNavigate }: HouseholdSwitcherProps) {
     return (
         <div className="household-switcher">
             {households.length > 1 && (
-                <select
+                <Select
                     aria-label="Switch household"
-                    className="input household-switcher__select"
                     value={currentId}
                     onChange={(e) => handleChange(e.target.value)}
                 >
@@ -41,7 +41,7 @@ export function HouseholdSwitcher({ onNavigate }: HouseholdSwitcherProps) {
                             {h.name}
                         </option>
                     ))}
-                </select>
+                </Select>
             )}
             <Link to="/new-household" className="link household-switcher__new" aria-label="Create a new household">
                 + New

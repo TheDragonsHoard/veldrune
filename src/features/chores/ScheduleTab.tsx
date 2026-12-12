@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Input, useConfirm } from '../../components/ui';
+import { Alert, Button, Input, Select, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     approveProposal,
@@ -118,8 +118,7 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
                     </p>
                 </div>
                 <>
-                    <select
-                        className="input input--compact"
+                    <Select
                         aria-label="Plan for"
                         value={days}
                         onChange={(e) => setDays(Number(e.target.value))}
@@ -127,7 +126,7 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
                         <option value={7}>7 days</option>
                         <option value={14}>14 days</option>
                         <option value={28}>28 days</option>
-                    </select>
+                    </Select>
                     <Button loading={busy === 'generate'} onClick={() => void handleGenerate()}>
                         {proposalId ? 'Rebuild schedule' : 'Build schedule'}
                     </Button>
@@ -158,8 +157,7 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
                                     {titles.get(a.definition_id) ?? 'Chore'}
                                 </span>
 
-                                <select
-                                    className="input input--compact"
+                                <Select
                                     aria-label={`Person for ${titles.get(a.definition_id) ?? 'chore'}`}
                                     value={a.person_id}
                                     disabled={busy !== null}
@@ -174,7 +172,7 @@ export function ScheduleTab({ householdId, board }: ScheduleTabProps) {
                                             {m.display_name}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
 
                                 <div className="schedule-row__day">
                                     <Input

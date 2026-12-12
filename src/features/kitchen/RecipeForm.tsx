@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useRecipeBooks } from './booksApi';
@@ -325,9 +325,8 @@ export function RecipeForm({
 
                 <div className="recipe-form__row">
                     <FormField label="Course" htmlFor="recipeCourse">
-                        <select
+                        <Select
                             id="recipeCourse"
-                            className="input"
                             value={course}
                             onChange={(e) => setCourse(e.target.value as Course | '')}
                         >
@@ -337,12 +336,11 @@ export function RecipeForm({
                                     {COURSE_LABELS[option]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Cuisine" htmlFor="recipeCuisine">
-                        <select
+                        <Select
                             id="recipeCuisine"
-                            className="input"
                             value={cuisine}
                             onChange={(e) => setCuisine(e.target.value as Cuisine | '')}
                         >
@@ -352,7 +350,7 @@ export function RecipeForm({
                                     {CUISINE_LABELS[option]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Prep (min)" htmlFor="recipePrep">
                         <Input
@@ -387,20 +385,18 @@ export function RecipeForm({
                         />
                     </FormField>
                     <FormField label="Type" htmlFor="recipeStatus">
-                        <select
+                        <Select
                             id="recipeStatus"
-                            className="input"
                             value={status}
                             onChange={(e) => setStatus(e.target.value as RecipeStatus)}
                         >
                             <option value="to_try">To try</option>
                             {canHouse && <option value="house">House recipe</option>}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Book" htmlFor="recipeBook">
-                        <select
+                        <Select
                             id="recipeBook"
-                            className="input"
                             value={book}
                             onChange={(e) => setBook(e.target.value)}
                         >
@@ -410,7 +406,7 @@ export function RecipeForm({
                                     {option.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                 </div>
 

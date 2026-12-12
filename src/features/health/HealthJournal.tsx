@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Select, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { fetchMyPersonId } from '../calendar/calendarApi';
@@ -185,9 +185,8 @@ export function HealthJournal({ householdId }: { householdId: string }) {
             {error && <Alert tone="error">{error}</Alert>}
             {people.length > 1 && (
                 <FormField label="Whose journal" htmlFor="journalWho">
-                    <select
+                    <Select
                         id="journalWho"
-                        className="input"
                         value={subject ?? ''}
                         onChange={(e) => {
                             setWho(e.target.value || null);
@@ -205,7 +204,7 @@ export function HealthJournal({ householdId }: { householdId: string }) {
                                 {option.is_me ? `${option.display_name} (you)` : option.display_name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
             )}
 

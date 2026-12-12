@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import type { HouseholdMember } from '../members/memberApi';
 import { saveGroceryShares, saveSettings, type BudgetSetup, type Visibility } from './budgetApi';
@@ -126,9 +126,8 @@ function VisibilityForm({ householdId, setup }: { householdId: string; setup: Bu
                                 : 'Nobody is reminded about bills.'
                         }
                     >
-                        <select
+                        <Select
                             id="budgetReminders"
-                            className="input"
                             value={reminderDays}
                             onChange={(e) => setReminderDays(Number(e.target.value))}
                         >
@@ -138,7 +137,7 @@ function VisibilityForm({ householdId, setup }: { householdId: string; setup: Bu
                             <option value={3}>3 days before</option>
                             <option value={5}>5 days before</option>
                             <option value={7}>A week before</option>
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Budget starts" htmlFor="budgetStart" hint="Bills and groceries before this date don't count toward balances">
                         <Input id="budgetStart" type="date" value={startedOn} onChange={(e) => setStartedOn(e.target.value)} />

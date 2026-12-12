@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
-import { Alert, Button, DialogCloseButton, Spinner } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, Select, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -105,8 +105,7 @@ function CookPlan({ householdId, recipeId, onCancel, onCooked }: CookPlanProps) 
         <>
             <label className="cook-dialog__amount">
                 <span className="field__label">How much did you make?</span>
-                <select
-                    className="input"
+                <Select
                     value={multiplier}
                     onChange={(e) => setMultiplier(Number(e.target.value))}
                 >
@@ -115,7 +114,7 @@ function CookPlan({ householdId, recipeId, onCancel, onCooked }: CookPlanProps) 
                             {m.label}
                         </option>
                     ))}
-                </select>
+                </Select>
             </label>
 
             {error && <Alert tone="error">{error}</Alert>}

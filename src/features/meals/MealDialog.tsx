@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useRecipeRows } from '../kitchen/useRecipeRows';
 import { formatDay, MEAL_LABELS, MEALS, type Meal, type PlannedMeal } from './mealMath';
@@ -119,13 +119,13 @@ function MealForm({ householdId, day, meal, item, choices, onDone }: Omit<MealFo
                 {(mealOptions.length > 1 || item) && (
                     <div className="chore-form__grid">
                         <FormField label="Meal" htmlFor="mealChoice">
-                            <select id="mealChoice" className="input" value={mealChoice} onChange={(e) => setMealChoice(e.target.value as Meal)}>
+                            <Select id="mealChoice" value={mealChoice} onChange={(e) => setMealChoice(e.target.value as Meal)}>
                                 {mealOptions.map((m) => (
                                     <option key={m} value={m}>
                                         {MEAL_LABELS[m]}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                         {item && (
                             <FormField label="Day" htmlFor="mealDay">

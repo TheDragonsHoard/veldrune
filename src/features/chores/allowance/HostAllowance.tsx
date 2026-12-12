@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, FormField, Input, Stack, useConfirm } from '../../../components/ui';
+import { Alert, Button, Card, FormField, Input, Select, Stack, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { amountText, formatPoints, parseAmount } from './allowanceMath';
 import {
@@ -185,20 +185,20 @@ function GiveOrPay({ householdId, money, balances }: { householdId: string; mone
                 <Stack gap="md">
                     <div className="chore-form__grid">
                         <FormField label="Who" htmlFor="givePerson">
-                            <select id="givePerson" className="input" value={person} onChange={(e) => setPerson(e.target.value)}>
+                            <Select id="givePerson" value={person} onChange={(e) => setPerson(e.target.value)}>
                                 {balances.map((b) => (
                                     <option key={b.person_id} value={b.person_id}>
                                         {b.display_name} ({formatPoints(b.balance, money)})
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                         {money && (
                             <FormField label="What" htmlFor="giveKind">
-                                <select id="giveKind" className="input" value={kind} onChange={(e) => setKind(e.target.value as 'bonus' | 'payout')}>
+                                <Select id="giveKind" value={kind} onChange={(e) => setKind(e.target.value as 'bonus' | 'payout')}>
                                     <option value="payout">Paid out (takes it off the balance)</option>
                                     <option value="bonus">Bonus (adds to the balance)</option>
-                                </select>
+                                </Select>
                             </FormField>
                         )}
                         <FormField label={money ? 'Amount ($)' : 'Points'} htmlFor="giveAmount">

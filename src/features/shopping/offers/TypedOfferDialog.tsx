@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input } from '../../../components/ui';
+import { Alert, Button, FormField, Input, Select } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { localDay } from '../../../lib/dates';
 import { parseDollars } from '../money';
@@ -93,14 +93,14 @@ function TypedOfferForm({
         <form className="stack" onSubmit={handleSubmit}>
             {error && <Alert tone="error">{error}</Alert>}
             <FormField label="Store" htmlFor="offerStore">
-                <select id="offerStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                <Select id="offerStore" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                     {choices.map((store) => (
                         <option key={store.id} value={store.id}>
                             {store.name}
                         </option>
                     ))}
                     <option value="">Another store…</option>
-                </select>
+                </Select>
             </FormField>
             {!storeId && (
                 <FormField label="Store name" htmlFor="offerStoreName">

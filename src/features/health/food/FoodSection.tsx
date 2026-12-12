@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, Input, Spinner, Stat, StatStrip, useConfirm } from '../../../components/ui';
+import { Alert, Button, FormField, Input, Select, Spinner, Stat, StatStrip, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { localDay } from '../../../lib/dates';
 import {
@@ -367,9 +367,8 @@ function EntryDialog({ entry, onClose }: { entry: LoggedEntry; onClose: () => vo
                     <Input id={`unit-${entry.id}`} value={unit} onChange={(event) => setUnit(event.target.value)} maxLength={40} />
                 </FormField>
                 <FormField label="Which meal" htmlFor={`meal-${entry.id}`}>
-                    <select
+                    <Select
                         id={`meal-${entry.id}`}
-                        className="input"
                         value={meal}
                         onChange={(event) => setMeal(event.target.value as MealKey)}
                     >
@@ -378,7 +377,7 @@ function EntryDialog({ entry, onClose }: { entry: LoggedEntry; onClose: () => vo
                                 {label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
             </div>
             {error && <Alert tone="error">{error}</Alert>}

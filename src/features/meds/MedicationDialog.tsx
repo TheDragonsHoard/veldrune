@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { inputTime, isoDay, WEEKDAYS } from './medMath';
 import { saveMedication, type Medication, type MedPerson } from './medsApi';
@@ -101,13 +101,13 @@ function MedicationForm({ householdId, people, item, onDone }: MedicationDialogP
         <form onSubmit={(event) => void handleSubmit(event)}>
             <Stack gap="md">
                 <FormField label="For" htmlFor="medPerson">
-                    <select id="medPerson" className="input" value={personId} onChange={(e) => setPersonId(e.target.value)}>
+                    <Select id="medPerson" value={personId} onChange={(e) => setPersonId(e.target.value)}>
                         {people.map((p) => (
                             <option key={p.person_id} value={p.person_id}>
                                 {p.display_name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <div className="chore-form__grid">
                     <FormField label="Medicine" htmlFor="medName">

@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, DialogCloseButton, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDayYear, localDay } from '../../lib/dates';
 import { removePlantFiles } from './plantPhotosApi';
@@ -182,14 +182,14 @@ function DetailsForm({ householdId, plant, onDone }: { householdId: string; plan
                         <Input id="editRoom" value={room} onChange={(e) => setRoom(e.target.value)} maxLength={60} />
                     </FormField>
                     <FormField label="Light where it sits" htmlFor="editLight">
-                        <select id="editLight" className="input" value={light} onChange={(e) => setLight(e.target.value as Light | '')}>
+                        <Select id="editLight" value={light} onChange={(e) => setLight(e.target.value as Light | '')}>
                             <option value="">Not set</option>
                             {(Object.keys(LIGHT_LABELS) as Light[]).map((l) => (
                                 <option key={l} value={l}>
                                     {LIGHT_LABELS[l]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Pot" htmlFor="editPot" hint="Optional">
                         <Input id="editPot" value={pot} onChange={(e) => setPot(e.target.value)} maxLength={80} />

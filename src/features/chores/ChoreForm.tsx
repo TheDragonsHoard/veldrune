@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import {
     FREQUENCY_LABELS,
@@ -78,9 +78,8 @@ export function ChoreForm({ initial, onSave, onCancel }: ChoreFormProps) {
                     </FormField>
 
                     <FormField label="How often" htmlFor="choreFrequency">
-                        <select
+                        <Select
                             id="choreFrequency"
-                            className="input"
                             value={frequency}
                             onChange={(e) => setFrequency(e.target.value as Frequency)}
                         >
@@ -89,7 +88,7 @@ export function ChoreForm({ initial, onSave, onCancel }: ChoreFormProps) {
                                     {FREQUENCY_LABELS[key]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
 
                     {frequency === 'monthly' && (

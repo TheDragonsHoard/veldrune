@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input } from '../../components/ui';
+import { Button, Input, Select } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 
 interface AdminActionFormProps {
@@ -71,8 +71,7 @@ export function AdminActionForm({ label, confirmLabel, danger, description, extr
                 <label className="admin-action__field">
                     <span className="admin-action__label">{extra.label}</span>
                     {choices ? (
-                        <select
-                            className="input"
+                        <Select
                             value={extra.value}
                             onChange={(e) => extra.onChange(e.target.value)}
                         >
@@ -81,7 +80,7 @@ export function AdminActionForm({ label, confirmLabel, danger, description, extr
                                     {choice.label}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     ) : (
                         <Input value={extra.value} placeholder={extra.placeholder} onChange={(e) => extra.onChange(e.target.value)} />
                     )}

@@ -1,4 +1,4 @@
-import { Input } from '../../../components/ui';
+import { Input, Select } from '../../../components/ui';
 import { cn } from '../../../lib/cn';
 import type { MemberProfile } from '../../health/healthApi';
 import type { useEating } from '../../health/useEating';
@@ -42,57 +42,56 @@ export function BookFilters(props: Props) {
             <div className="book-filters__row">
                 <label className="book-filters__select">
                     <span>Cuisine</span>
-                    <select className="input input--compact" value={props.cuisine} onChange={(e) => onUpdate({ cuisine: e.target.value })}>
+                    <Select className="input--compact" value={props.cuisine} onChange={(e) => onUpdate({ cuisine: e.target.value })}>
                         <option value="">Any cuisine</option>
                         {CUISINES.map((c) => (
                             <option key={c} value={c}>
                                 {CUISINE_LABELS[c]}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
 
                 <label className="book-filters__select">
                     <span>Time</span>
-                    <select className="input input--compact" value={props.timeKey} onChange={(e) => onUpdate({ time: e.target.value })}>
+                    <Select className="input--compact" value={props.timeKey} onChange={(e) => onUpdate({ time: e.target.value })}>
                         <option value="">Any time</option>
                         {TIME_FILTERS.map((t) => (
                             <option key={t.key} value={t.key}>
                                 {t.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
 
                 <label className="book-filters__select">
                     <span>Nutrition</span>
-                    <select className="input input--compact" value={props.nutritionKey} onChange={(e) => onUpdate({ nutrition: e.target.value })}>
+                    <Select className="input--compact" value={props.nutritionKey} onChange={(e) => onUpdate({ nutrition: e.target.value })}>
                         <option value="">Any, per serving</option>
                         {NUTRITION_FILTERS.map((f) => (
                             <option key={f.key} value={f.key}>
                                 {f.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
 
                 <label className="book-filters__select">
                     <span>Order</span>
-                    <select className="input input--compact" value={props.sort} onChange={(e) => onUpdate({ sort: e.target.value })}>
+                    <Select className="input--compact" value={props.sort} onChange={(e) => onUpdate({ sort: e.target.value })}>
                         {SORTS.map((s) => (
                             <option key={s.key} value={s.key}>
                                 {s.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
 
                 {props.anyNeeds && (
                     <>
                         <label className="book-filters__select">
                             <span>Cooking for</span>
-                            <select
-                                className="input input--compact"
+                            <Select
                                 value={who.raw === null ? '' : who.eating.length === 1 ? who.eating[0].personId : 'some'}
                                 onChange={(e) => who.setIds(e.target.value ? [e.target.value] : null)}
                             >
@@ -107,17 +106,17 @@ export function BookFilters(props: Props) {
                                         {who.eating.length} people
                                     </option>
                                 )}
-                            </select>
+                            </Select>
                         </label>
                         <label className="book-filters__select">
                             <span>Show</span>
-                            <select className="input input--compact" value={props.fitFilter} onChange={(e) => onUpdate({ fits: e.target.value })}>
+                            <Select className="input--compact" value={props.fitFilter} onChange={(e) => onUpdate({ fits: e.target.value })}>
                                 {FIT_FILTERS.map((f) => (
                                     <option key={f.key} value={f.key}>
                                         {f.label}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </label>
                     </>
                 )}

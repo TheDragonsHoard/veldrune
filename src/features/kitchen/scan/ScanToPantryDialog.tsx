@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Spinner, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import type { Store } from '../../shopping/shoppingApi';
 import type { PantryItem, PantryLocation } from '../kitchenApi';
@@ -204,23 +204,23 @@ function ReviewForm({ householdId, product, items, stores, defaultStore, onAdded
                         <Input id="scanUnit" maxLength={20} list="pantryUnitOptions" value={unit} onChange={(e) => setUnit(e.target.value)} />
                     </FormField>
                     <FormField label="Where" htmlFor="scanWhere">
-                        <select id="scanWhere" className="input" value={location} onChange={(e) => setLocation(e.target.value as PantryLocation)}>
+                        <Select id="scanWhere" value={location} onChange={(e) => setLocation(e.target.value as PantryLocation)}>
                             {LOCATIONS.map((l) => (
                                 <option key={l.key} value={l.key}>
                                     {l.label}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Bought at" htmlFor="scanStore">
-                        <select id="scanStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                        <Select id="scanStore" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                             <option value="">Not saying</option>
                             {storeChoices(stores, storeId).map((s) => (
                                 <option key={s.id} value={s.id}>
                                     {s.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Expires" htmlFor="scanExpires" hint="Optional">
                         <Input id="scanExpires" type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />

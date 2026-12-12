@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, Input, Page, Spinner } from '../../components/ui';
+import { Alert, Button, FormField, Input, Page, Select, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMomentDateTime, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -85,9 +85,8 @@ export function AdminIssuesPage() {
                     />
                 </FormField>
                 <FormField label="Category" htmlFor="admin-issue-category">
-                    <select
+                    <Select
                         id="admin-issue-category"
-                        className="input"
                         value={category}
                         onChange={(e) => setParam('category', e.target.value)}
                     >
@@ -96,7 +95,7 @@ export function AdminIssuesPage() {
                                 {option.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <div className="admin-chips" role="group" aria-label="Status">
                     {STATUSES.map((option) => (
@@ -359,8 +358,7 @@ function WriteForm({
             {kind === 'reply' && templates.length > 0 && (
                 <label className="admin-action__field">
                     <span className="admin-action__label">Start from a template</span>
-                    <select
-                        className="input"
+                    <Select
                         defaultValue=""
                         onChange={(e) => {
                             const chosen = templates.find((template) => template.id === e.target.value);
@@ -373,7 +371,7 @@ function WriteForm({
                                 {template.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
             )}
             <label className="admin-action__field">

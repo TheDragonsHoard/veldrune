@@ -1,5 +1,5 @@
 import { SearchIcon } from '../../../components/icons';
-import { Input } from '../../../components/ui';
+import { Input, Select } from '../../../components/ui';
 import type { AdPlace } from './adPlaces';
 
 interface SortOption {
@@ -47,13 +47,13 @@ export function AdFilterBar({ label, query, onQuery, placeholder = 'Search', sor
             {sort && (
                 <label className="ad-sort">
                     <span className="muted">Sort</span>
-                    <select className="input" value={sort.value} onChange={(e) => sort.onChange(e.target.value)}>
+                    <Select value={sort.value} onChange={(e) => sort.onChange(e.target.value)}>
                         {sort.options.map((option) => (
                             <option key={option.key} value={option.key}>
                                 {option.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
             )}
         </div>

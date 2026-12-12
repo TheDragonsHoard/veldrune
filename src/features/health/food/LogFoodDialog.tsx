@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Spinner, Tabs, type TabItem } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Spinner, Tabs, type TabItem } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import {
     describeAmount,
@@ -624,13 +624,13 @@ function ServeStep({
             )}
 
             <FormField label="Which meal" htmlFor="foodMeal">
-                <select id="foodMeal" className="input" value={mealKey} onChange={(event) => setMealKey(event.target.value as MealKey)}>
+                <Select id="foodMeal" value={mealKey} onChange={(event) => setMealKey(event.target.value as MealKey)}>
                     {MEALS.map((key) => (
                         <option key={key} value={key}>
                             {MEAL_LABELS[key]}
                         </option>
                     ))}
-                </select>
+                </Select>
             </FormField>
 
             <dl className="food-figures">
@@ -741,13 +741,13 @@ function ManualStep({
                     <Input id="manualUnit" value={unit} onChange={(event) => setUnit(event.target.value)} maxLength={40} />
                 </FormField>
                 <FormField label="Which meal" htmlFor="manualMeal">
-                    <select id="manualMeal" className="input" value={mealKey} onChange={(event) => setMealKey(event.target.value as MealKey)}>
+                    <Select id="manualMeal" value={mealKey} onChange={(event) => setMealKey(event.target.value as MealKey)}>
                         {MEALS.map((key) => (
                             <option key={key} value={key}>
                                 {MEAL_LABELS[key]}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
             </div>
             <div className="food-manual-grid">

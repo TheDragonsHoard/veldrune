@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Row, RowList } from '../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, Select } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDay } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -139,9 +139,8 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
                         />
                     </FormField>
                     <FormField label="Role" htmlFor="inviteRole">
-                        <select
+                        <Select
                             id="inviteRole"
-                            className="input"
                             value={roleId}
                             onChange={(e) => setRoleId(e.target.value)}
                         >
@@ -150,7 +149,7 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
                                     {role.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <Button type="submit" loading={inviting} disabled={!roleId}>
                         Send invite
@@ -170,8 +169,7 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
                             meta={member.is_self ? `You · ${member.role_name}` : member.role_name}
                             actions={
                                 changeable ? (
-                                    <select
-                                        className="input input--compact"
+                                    <Select
                                         aria-label={`Role for ${member.display_name}`}
                                         value={member.role_id}
                                         disabled={rowBusy === member.membership_id}
@@ -182,7 +180,7 @@ export function MembersPanel({ householdId, access }: MembersPanelProps) {
                                                 {role.name}
                                             </option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 ) : undefined
                             }
                         />

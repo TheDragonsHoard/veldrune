@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Row, RowList, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, Select, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { HouseholdMember } from '../members/memberApi';
@@ -310,30 +310,30 @@ function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
                             <Input id="billAmount" inputMode="decimal" placeholder="1500.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
                         </FormField>
                         <FormField label="Category" htmlFor="billCategory">
-                            <select id="billCategory" className="input" value={category} onChange={(e) => setCategory(e.target.value as BillCategory)}>
+                            <Select id="billCategory" value={category} onChange={(e) => setCategory(e.target.value as BillCategory)}>
                                 {BILL_CATEGORIES.map((c) => (
                                     <option key={c.key} value={c.key}>
                                         {c.label}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                         <FormField label="How often" htmlFor="billFrequency">
-                            <select id="billFrequency" className="input" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
+                            <Select id="billFrequency" value={frequency} onChange={(e) => setFrequency(e.target.value as Frequency)}>
                                 <option value="monthly">Every month</option>
                                 <option value="yearly">Every year</option>
                                 <option value="once">Once (an expense)</option>
-                            </select>
+                            </Select>
                         </FormField>
                         {frequency === 'yearly' && (
                             <FormField label="Month due" htmlFor="billMonth">
-                                <select id="billMonth" className="input" value={dueMonth} onChange={(e) => setDueMonth(e.target.value)}>
+                                <Select id="billMonth" value={dueMonth} onChange={(e) => setDueMonth(e.target.value)}>
                                     {MONTH_NAMES.map((label, index) => (
                                         <option key={label} value={index + 1}>
                                             {label}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </FormField>
                         )}
                         {frequency !== 'once' ? (

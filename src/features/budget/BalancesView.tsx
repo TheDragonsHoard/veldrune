@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Row, RowList, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, Select, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { HouseholdMember } from '../members/memberApi';
@@ -219,22 +219,22 @@ function SettlementForm({ householdId, me, isHost, members, prefill, onDone }: S
                     {saved && <Alert tone="success">{saved}</Alert>}
                     <div className="budget-settle__fields">
                         <FormField label="Who paid" htmlFor="settleFrom">
-                            <select id="settleFrom" className="input" value={from} onChange={(e) => setFrom(e.target.value)}>
+                            <Select id="settleFrom" value={from} onChange={(e) => setFrom(e.target.value)}>
                                 {members.map((m) => (
                                     <option key={m.person_id} value={m.person_id}>
                                         {nameFor(m)}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                         <FormField label="Who they paid" htmlFor="settleTo">
-                            <select id="settleTo" className="input" value={to} onChange={(e) => setTo(e.target.value)}>
+                            <Select id="settleTo" value={to} onChange={(e) => setTo(e.target.value)}>
                                 {members.map((m) => (
                                     <option key={m.person_id} value={m.person_id}>
                                         {nameFor(m)}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                         <FormField label="Amount" htmlFor="settleAmount">
                             <Input id="settleAmount" inputMode="decimal" placeholder="40.00" value={amount} onChange={(e) => setAmount(e.target.value)} />

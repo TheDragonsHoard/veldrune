@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ExternalLinkIcon } from '../../components/icons';
-import { Alert, Button, FormField, Input, Spinner } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Spinner } from '../../components/ui';
 import { builtInFor, type FoundCondition } from './conditionLookup';
 import { useConditionSearch, useHealthTopics } from './conditionLookupApi';
 import { CHOOSABLE_TAGS, CONDITION_OPTIONS, tagLabel, type CustomCondition, type Tag } from './rules';
@@ -177,24 +177,24 @@ function CustomConditionEditor({ condition, onChange }: { condition: CustomCondi
             <div className="custom-condition__add">
                 <label className="book-filters__select">
                     <span>How</span>
-                    <select className="input input--compact" value={severity} onChange={(e) => setSeverity(e.target.value as Severity)} aria-label={`How, for ${condition.name}`}>
+                    <Select className="input--compact" value={severity} onChange={(e) => setSeverity(e.target.value as Severity)} aria-label={`How, for ${condition.name}`}>
                         {SEVERITIES.map((s) => (
                             <option key={s.key} value={s.key}>
                                 {s.label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <label className="book-filters__select">
                     <span>Food</span>
-                    <select className="input input--compact" value={adding} onChange={(e) => setAdding(e.target.value as Tag | '')} aria-label={`Food to flag, for ${condition.name}`}>
+                    <Select className="input--compact" value={adding} onChange={(e) => setAdding(e.target.value as Tag | '')} aria-label={`Food to flag, for ${condition.name}`}>
                         <option value="">Choose a food…</option>
                         {CHOOSABLE_TAGS.filter((t) => !used.has(t)).map((t) => (
                             <option key={t} value={t}>
                                 {tagLabel(t)}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </label>
                 <Button size="sm" variant="secondary" disabled={!adding} onClick={add}>
                     Add

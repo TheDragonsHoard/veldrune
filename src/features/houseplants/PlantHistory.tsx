@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDayYear, localDay } from '../../lib/dates';
 import { addPlantNote, undoCare, usePlantPeople, type CareLogEntry, type Houseplant } from './houseplantApi';
@@ -83,14 +83,14 @@ export function HistoryCard({
             <Stack gap="sm">
                 <form className="plant-note-form" onSubmit={(e) => void add(e)}>
                     <FormField label="What happened" htmlFor="noteKind">
-                        <select id="noteKind" className="input" value={kind} onChange={(e) => setKind(e.target.value as CareKind | 'note')}>
+                        <Select id="noteKind" value={kind} onChange={(e) => setKind(e.target.value as CareKind | 'note')}>
                             <option value="note">A note (new leaf, flowering, a problem...)</option>
                             {CARE_KINDS.filter((k) => k !== 'other').map((k) => (
                                 <option key={k} value={k}>
                                     {CARE_LABELS[k]} (outside its routine)
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Day" htmlFor="noteDay">
                         <Input id="noteDay" type="date" max={localDay()} value={day} onChange={(e) => setDay(e.target.value)} required />

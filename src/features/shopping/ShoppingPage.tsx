@@ -1,20 +1,6 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-    Alert,
-    Button,
-    FormField,
-    Input,
-    Page,
-    Row,
-    RowList,
-    Spinner,
-    Stat,
-    StatStrip,
-    Tabs,
-    useConfirm,
-    type TabItem,
-} from '../../components/ui';
+import { Alert, Button, FormField, Input, Page, Row, RowList, Select, Spinner, Stat, StatStrip, Tabs, type TabItem, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDay } from '../../lib/dates';
 import { revealRow } from '../../lib/listReveal';
@@ -349,9 +335,8 @@ function AddItemForm({ stores, onAdd }: AddItemFormProps) {
                 />
             </FormField>
             <FormField label="Store" htmlFor="shopStore">
-                <select
+                <Select
                     id="shopStore"
-                    className="input"
                     value={storeId}
                     onChange={(e) => setStoreId(e.target.value)}
                 >
@@ -361,7 +346,7 @@ function AddItemForm({ stores, onAdd }: AddItemFormProps) {
                             {store.name}
                         </option>
                     ))}
-                </select>
+                </Select>
             </FormField>
             <Button type="submit" loading={busy}>
                 Add

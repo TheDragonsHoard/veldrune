@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Spinner } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { estimateFrostDates } from '../../../supabase/functions/_shared/frostDates.ts';
 import { useAccess } from '../members';
@@ -215,9 +215,8 @@ function LocationForm({ householdId, location, onSaved }: LocationFormProps) {
                     hint={DISTANCE_NOTE}
                     error={radiusError ?? undefined}
                 >
-                    <select
+                    <Select
                         id="householdRadius"
-                        className="input"
                         value={preset}
                         aria-invalid={radiusError ? true : undefined}
                         onChange={(e) => {
@@ -232,7 +231,7 @@ function LocationForm({ householdId, location, onSaved }: LocationFormProps) {
                             </option>
                         ))}
                         <option value="custom">Another distance</option>
-                    </select>
+                    </Select>
                 </FormField>
 
                 {preset === 'custom' && (

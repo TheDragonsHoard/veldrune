@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ChevronDownIcon } from '../../../components/icons';
-import { Alert, Button, FormField, Input, Row, RowList, useConfirm } from '../../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, Select, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { localDay } from '../../../lib/dates';
 import { createAppointment, deleteEvent, updateAppointment } from '../../calendar/calendarApi';
@@ -229,9 +229,8 @@ export function AppointmentsSection({
                         />
                     </FormField>
                     <FormField label="Kind of doctor" htmlFor="journalApptKind" hint="Optional">
-                        <select
+                        <Select
                             id="journalApptKind"
-                            className="input"
                             value={doctorKind}
                             onChange={(e) => setDoctorKind(e.target.value)}
                         >
@@ -242,7 +241,7 @@ export function AppointmentsSection({
                                 </option>
                             ))}
                             <option value="other">Something else</option>
-                        </select>
+                        </Select>
                     </FormField>
                     {doctorKind === 'other' && (
                         <FormField label="What kind?" htmlFor="journalApptKindOther">

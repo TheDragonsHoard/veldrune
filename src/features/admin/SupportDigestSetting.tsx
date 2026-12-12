@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Input } from '../../components/ui';
+import { Button, Input, Select } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMomentDateTime } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -163,13 +163,13 @@ export function SupportDigestSetting({
                     </p>
                     <label className="admin-action__field">
                         <span className="admin-action__label">Weekday</span>
-                        <select className="input" name="day" defaultValue={String(status.data.weekly_day)}>
+                        <Select name="day" defaultValue={String(status.data.weekly_day)}>
                             {DAYS.map((day, index) => (
                                 <option key={day} value={index + 1}>
                                     {day}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </label>
                     <label className="admin-action__field">
                         <span className="admin-action__label">Reason (kept in the audit log)</span>

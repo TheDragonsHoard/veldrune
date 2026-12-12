@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { botanicalName, fullClassification, type Taxon } from '../garden/taxonomy/plantTaxa';
 import { useGbifName, useTaxon } from '../garden/taxonomy/plantTaxaApi';
@@ -222,14 +222,14 @@ function PlantDetails({
                         <Input id="plantRoom" value={room} onChange={(e) => setRoom(e.target.value)} maxLength={60} placeholder="Living room" />
                     </FormField>
                     <FormField label="Light where it sits" htmlFor="plantLight" hint={guide ? `It likes ${LIGHT_LABELS[guide.light].toLowerCase()}` : undefined}>
-                        <select id="plantLight" className="input" value={light} onChange={(e) => setLight(e.target.value as Light | '')}>
+                        <Select id="plantLight" value={light} onChange={(e) => setLight(e.target.value as Light | '')}>
                             <option value="">Not sure</option>
                             {Object.entries(LIGHT_LABELS).map(([k, v]) => (
                                 <option key={k} value={k}>
                                     {v}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="Pot" htmlFor="plantPot" hint="Optional, like '6 in terracotta'">
                         <Input id="plantPot" value={pot} onChange={(e) => setPot(e.target.value)} maxLength={120} />
@@ -276,14 +276,14 @@ function PlantDetails({
                         ))}
                     </ul>
                     <FormField label="Who looks after it" htmlFor="plantWho" hint="They get a reminder on the days it needs them">
-                        <select id="plantWho" className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+                        <Select id="plantWho" value={who} onChange={(e) => setWho(e.target.value)}>
                             <option value="">Anyone (no reminders)</option>
                             {people.map((p) => (
                                 <option key={p.person_id} value={p.person_id}>
                                     {p.display_name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                 </fieldset>
 

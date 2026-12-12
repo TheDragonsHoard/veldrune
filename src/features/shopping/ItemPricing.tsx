@@ -1,6 +1,6 @@
 import * as Popover from '@radix-ui/react-popover';
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { formatMonthDay } from '../../lib/dates';
@@ -135,9 +135,8 @@ function PriceEditor({ item, stores, onDone, onHistory }: PriceEditorProps) {
             {error && <Alert tone="error">{error}</Alert>}
 
             <FormField label="Store" htmlFor={id('store')}>
-                <select
+                <Select
                     id={id('store')}
-                    className="input"
                     value={storeId}
                     onChange={(e) => setStoreId(e.target.value)}
                 >
@@ -145,7 +144,7 @@ function PriceEditor({ item, stores, onDone, onHistory }: PriceEditorProps) {
                     {storeChoices(stores, storeId).map((store) => (
                         <option key={store.id} value={store.id}>{store.name}</option>
                     ))}
-                </select>
+                </Select>
             </FormField>
 
             <FormField label="Price" htmlFor={id('price')} hint={item.quantity ? `For ${item.quantity}` : undefined}>

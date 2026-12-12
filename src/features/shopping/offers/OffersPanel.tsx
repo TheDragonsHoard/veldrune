@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, Input, Row, RowList, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, FormField, Input, Row, RowList, Select, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import { formatMonthDay, localDay } from '../../../lib/dates';
@@ -543,9 +543,8 @@ function OfferSettingsForm({
                     htmlFor="offerTrendDays"
                     hint="How far back Prices that moved and Usually bought about now look."
                 >
-                    <select
+                    <Select
                         id="offerTrendDays"
-                        className="input"
                         value={trendDays}
                         onChange={(e) => setTrendDays(Number(e.target.value))}
                     >
@@ -554,16 +553,15 @@ function OfferSettingsForm({
                                 {d === 365 ? 'A year' : `${d} days`}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <FormField
                     label="Keep typed deals and flyers"
                     htmlFor="offerRetention"
                     hint="How long after a deal ends it stays. Its price stays in the history either way."
                 >
-                    <select
+                    <Select
                         id="offerRetention"
-                        className="input"
                         value={retention}
                         onChange={(e) => setRetention(Number(e.target.value))}
                     >
@@ -572,7 +570,7 @@ function OfferSettingsForm({
                                 {d === 0 ? 'Remove when they end' : `${d} days after they end`}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <Button type="submit" size="sm" loading={busy}>
                     Save settings

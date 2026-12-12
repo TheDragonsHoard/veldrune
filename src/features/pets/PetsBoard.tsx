@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Alert, Button, FormField, Input, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { formatMomentTime } from '../../lib/dates';
 import { revealRow } from '../../lib/listReveal';
@@ -307,9 +307,8 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                 {pushOpen && (
                     <li className="routine-push">
                         <FormField label={`Who should do "${routine.title}" today?`} htmlFor={`push-${routine.id}`}>
-                            <select
+                            <Select
                                 id={`push-${routine.id}`}
-                                className="input"
                                 value={pushPerson}
                                 onChange={(e) => setPushPerson(e.target.value)}
                             >
@@ -321,7 +320,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                                         {m.person_id === petOf(routine)?.owner_id ? ' (owner)' : ''}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                         <Button
                             size="sm"
@@ -342,9 +341,8 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
         return (
             <div className="extra-feed">
                 <FormField label="What" htmlFor={`extra-label-${pet.id}`}>
-                    <select
+                    <Select
                         id={`extra-label-${pet.id}`}
-                        className="input"
                         value={draft.label}
                         onChange={(e) => updateDraft(pet.id, { label: e.target.value as ExtraFeedLabel })}
                     >
@@ -353,7 +351,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                                 {label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
 
                 <FormField label="Time" htmlFor={`extra-time-${pet.id}`}>

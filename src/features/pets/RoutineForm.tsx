@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack } from '../../components/ui';
 import type { PantryItem } from '../kitchen/kitchenApi';
 import {
     KIND_LABELS,
@@ -88,9 +88,8 @@ export function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCan
 
                 <div className="chore-form__grid">
                     <FormField label="Pet" htmlFor="routinePet">
-                        <select
+                        <Select
                             id="routinePet"
-                            className="input"
                             value={petId}
                             onChange={(e) => setPetId(e.target.value)}
                         >
@@ -99,13 +98,12 @@ export function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCan
                                     {pet.name}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
 
                     <FormField label="Kind" htmlFor="routineKind">
-                        <select
+                        <Select
                             id="routineKind"
-                            className="input"
                             value={kind}
                             onChange={(e) => setKind(e.target.value as RoutineKind)}
                         >
@@ -114,7 +112,7 @@ export function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCan
                                     {KIND_LABELS[k]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
 
                     <FormField label="Task" htmlFor="routineTitle">
@@ -129,9 +127,8 @@ export function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCan
                     </FormField>
 
                     <FormField label="Time of day" htmlFor="routineTime">
-                        <select
+                        <Select
                             id="routineTime"
-                            className="input"
                             value={timeOfDay}
                             onChange={(e) => setTimeOfDay(e.target.value as TimeOfDay)}
                         >
@@ -140,19 +137,18 @@ export function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCan
                                     {TIME_LABELS[t]}
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
 
                     <FormField label="How often" htmlFor="routineFrequency">
-                        <select
+                        <Select
                             id="routineFrequency"
-                            className="input"
                             value={frequency}
                             onChange={(e) => setFrequency(e.target.value as RoutineFrequency)}
                         >
                             <option value="daily">Every day</option>
                             <option value="weekly">Weekly</option>
-                        </select>
+                        </Select>
                     </FormField>
 
                     <FormField label="Order" htmlFor="routineOrder" hint="Lower numbers show first">
@@ -199,9 +195,8 @@ export function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCan
                         htmlFor="routinePantry"
                         hint="Optional. Each time it's done, this comes out of the pantry; running low puts it on the shopping list."
                     >
-                        <select
+                        <Select
                             id="routinePantry"
-                            className="input"
                             value={pantryItemId}
                             onChange={(e) => setPantryItemId(e.target.value)}
                         >
@@ -211,7 +206,7 @@ export function RoutineForm({ householdId, pets, pantry, initial, onSaved, onCan
                                     {p.name} ({Number(p.quantity)} {p.unit} now)
                                 </option>
                             ))}
-                        </select>
+                        </Select>
                     </FormField>
                     {pantryItem && (
                         <FormField label={`How much each time (${pantryItem.unit})`} htmlFor="routinePantryAmount">

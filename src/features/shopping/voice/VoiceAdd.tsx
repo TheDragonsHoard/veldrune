@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MicIcon, StopIcon } from '../../../components/icons';
-import { Alert, Button, DialogCloseButton, FormField, Stack } from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Select, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import type { Store } from '../shoppingApi';
 import { readSpokenList, sameItem, type SpokenItem } from './spokenList';
@@ -203,14 +203,14 @@ function VoiceFlow({ stores, onList, onAdd, onDone }: Props & { onDone: () => vo
 
             {storeChoices(stores, storeId).length > 0 && (
                 <FormField label="Store" htmlFor="voiceStore">
-                    <select id="voiceStore" className="input" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
+                    <Select id="voiceStore" value={storeId} onChange={(e) => setStoreId(e.target.value)}>
                         <option value="">No store</option>
                         {storeChoices(stores, storeId).map((s) => (
                             <option key={s.id} value={s.id}>
                                 {s.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
             )}
 

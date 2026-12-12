@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, FormField, Input, Page, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, FormField, Input, Page, Select, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMomentDateTime, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -178,9 +178,8 @@ export function ReportProblemPage() {
                         <Spinner />
                     ) : (
                         <FormField label="Household" htmlFor="report-household">
-                            <select
+                            <Select
                                 id="report-household"
-                                className="input"
                                 value={household}
                                 onChange={(e) => setHouseholdId(e.target.value)}
                             >
@@ -189,13 +188,12 @@ export function ReportProblemPage() {
                                         {house.name}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </FormField>
                     )}
                     <FormField label="What is it about?" htmlFor="report-category">
-                        <select
+                        <Select
                             id="report-category"
-                            className="input"
                             value={category}
                             onChange={(e) => setCategory(e.target.value)}
                         >
@@ -205,7 +203,7 @@ export function ReportProblemPage() {
                             <option value="billing">Budget and billing</option>
                             <option value="data">Missing or wrong data</option>
                             <option value="other">Something else</option>
-                        </select>
+                        </Select>
                     </FormField>
                     <FormField label="What went wrong?" htmlFor="report-title" hint="A few words, like “Shopping total is wrong”.">
                         <Input id="report-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />

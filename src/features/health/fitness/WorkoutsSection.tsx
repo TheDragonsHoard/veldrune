@@ -1,15 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import {
-    Alert,
-    Button,
-    DialogCloseButton,
-    FormField,
-    Input,
-    Spinner,
-    Stack,
-    useConfirm,
-} from '../../../components/ui';
+import { Alert, Button, DialogCloseButton, FormField, Input, Select, Spinner, Stack, useConfirm } from '../../../components/ui';
 import { ChevronDownIcon } from '../../../components/icons';
 import { getErrorMessage } from '../../../lib/auth';
 import { formatMonthDay, localDay } from '../../../lib/dates';
@@ -394,20 +385,20 @@ function SuggestForm({ onDone }: { onDone: () => void }) {
         <Stack gap="md">
             <div className="fitness-grid">
                 <FormField label="What for" htmlFor="suggestGoal">
-                    <select id="suggestGoal" className="input" value={goal} onChange={(event) => setGoal(event.target.value)}>
+                    <Select id="suggestGoal" value={goal} onChange={(event) => setGoal(event.target.value)}>
                         {GOALS.map(([key, label]) => (
                             <option key={key} value={key}>
                                 {label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <FormField label="How much experience" htmlFor="suggestExperience">
-                    <select id="suggestExperience" className="input" value={experience} onChange={(event) => setExperience(event.target.value)}>
+                    <Select id="suggestExperience" value={experience} onChange={(event) => setExperience(event.target.value)}>
                         <option value="beginner">Beginner</option>
                         <option value="intermediate">Intermediate</option>
                         <option value="advanced">Advanced</option>
-                    </select>
+                    </Select>
                 </FormField>
                 <FormField label="Minutes a session" htmlFor="suggestMinutes">
                     <Input id="suggestMinutes" type="number" min="10" max="180" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
@@ -605,27 +596,27 @@ function SessionForm({ routines, onDone }: { routines: Routine[]; onDone: () => 
                     <Input id="sessionMinutes" type="number" min="1" max="600" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
                 </FormField>
                 <FormField label="How it felt" htmlFor="sessionFelt">
-                    <select id="sessionFelt" className="input" value={felt} onChange={(event) => setFelt(event.target.value as Felt | '')}>
+                    <Select id="sessionFelt" value={felt} onChange={(event) => setFelt(event.target.value as Felt | '')}>
                         <option value="">Rather not say</option>
                         {Object.entries(FELT_LABELS).map(([key, label]) => (
                             <option key={key} value={key}>
                                 {label}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
             </div>
 
             {routines.length > 0 && (
                 <FormField label="Start from a routine" htmlFor="sessionRoutine" hint="Fills the exercises in; you can change them">
-                    <select id="sessionRoutine" className="input" value={routineId} onChange={(event) => fillFromRoutine(event.target.value)}>
+                    <Select id="sessionRoutine" value={routineId} onChange={(event) => fillFromRoutine(event.target.value)}>
                         <option value="">Nothing, I’ll type it</option>
                         {routines.map((routine) => (
                             <option key={routine.id} value={routine.id}>
                                 {routine.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
             )}
 

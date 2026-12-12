@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, FormField, Input } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { adminBroadcast, fetchAdminAudience, fetchAdminHouseholds, type AdminHousehold } from './adminApi';
@@ -61,9 +61,8 @@ export function SupportBroadcast() {
 
             <div className="admin-filters">
                 <FormField label="Who" htmlFor="broadcast-audience">
-                    <select
+                    <Select
                         id="broadcast-audience"
-                        className="input"
                         value={audience}
                         onChange={(e) => {
                             setAudience(e.target.value);
@@ -77,7 +76,7 @@ export function SupportBroadcast() {
                                 {house.name}
                             </option>
                         ))}
-                    </select>
+                    </Select>
                 </FormField>
                 <p className="admin-meta">
                     {count.loading && !count.data

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack, Tabs } from '../../components/ui';
+import { Alert, Button, FormField, Input, Select, Stack, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { createConversation, type Candidate, type ConversationKind } from './messagesApi';
 
@@ -98,9 +98,8 @@ export function NewConversationForm({
                                 <p className="muted">You aren't in a household yet.</p>
                             ) : (
                                 <FormField label="Household" htmlFor="convoHousehold">
-                                    <select
+                                    <Select
                                         id="convoHousehold"
-                                        className="input"
                                         value={householdId}
                                         onChange={(e) => setHouseholdId(e.target.value)}
                                     >
@@ -109,7 +108,7 @@ export function NewConversationForm({
                                                 {h.name}
                                             </option>
                                         ))}
-                                    </select>
+                                    </Select>
                                 </FormField>
                             )
                         ) : (

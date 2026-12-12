@@ -109,9 +109,11 @@ function HouseholdGoalForm({
     const [date, setDate] = useState(goal?.targetDate ?? '');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [titleError, setTitleError] = useState<string | null>(null);
 
     async function save() {
-        if (!title.trim()) return setError('What is the household doing?');
+        if (!title.trim()) return setTitleError('What is the household doing?');
+        setTitleError(null);
         setBusy(true);
         setError(null);
         try {
@@ -132,8 +134,17 @@ function HouseholdGoalForm({
             }}
         >
             <Stack gap="sm">
-                <FormField label="Household goal" htmlFor="hgTitle">
-                    <Input id="hgTitle" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required />
+                <FormField label="Household goal" htmlFor="hgTitle" error={titleError ?? undefined}>
+                    <Input
+                        id="hgTitle"
+                        value={title}
+                        onChange={(event) => {
+                            setTitle(event.target.value);
+                            setTitleError(null);
+                        }}
+                        maxLength={120}
+                        required
+                    />
                 </FormField>
                 <FormField label="A line about it" htmlFor="hgDescription" hint="Optional">
                     <Input id="hgDescription" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={1000} />

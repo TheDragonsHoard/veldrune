@@ -63,18 +63,23 @@ function TypedOfferForm({
     const [endsOn, setEndsOn] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // Said under the field it is about, rather than in one banner above the form
+    const [priceError, setPriceError] = useState<string | null>(null);
+    const [storeError, setStoreError] = useState<string | null>(null);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const cents = parseDollars(price);
         if (cents === null || cents <= 0) {
-            setError('Enter the sale price, like 2.99.');
+            setPriceError('Enter the sale price, like 2.99.');
             return;
         }
         if (!storeId && !storeName.trim()) {
-            setError('Say which store the deal is at.');
+            setStoreError('Say which store the deal is at.');
             return;
         }
+        setPriceError(null);
+        setStoreError(null);
         setBusy(true);
         setError(null);
         try {
@@ -103,13 +108,16 @@ function TypedOfferForm({
                 </Select>
             </FormField>
             {!storeId && (
-                <FormField label="Store name" htmlFor="offerStoreName">
+                <FormField label="Store name" htmlFor="offerStoreName" error={storeError ?? undefined}>
                     <Input
                         id="offerStoreName"
                         required
                         maxLength={200}
                         value={storeName}
-                        onChange={(e) => setStoreName(e.target.value)}
+                        onChange={(e) => {
+                            setStoreName(e.target.value);
+                            setStoreError(null);
+                        }}
                     />
                 </FormField>
             )}
@@ -124,14 +132,17 @@ function TypedOfferForm({
                 />
             </FormField>
             <div className="offer-form__pair">
-                <FormField label="Sale price" htmlFor="offerPrice">
+                <FormField label="Sale price" htmlFor="offerPrice" error={priceError ?? undefined}>
                     <Input
                         id="offerPrice"
                         required
                         inputMode="decimal"
                         placeholder="2.99"
                         value={price}
-                        onChange={(e) => setPrice(e.target.value)}
+                        onChange={(e) => {
+                            setPrice(e.target.value);
+                            setPriceError(null);
+                        }}
                     />
                 </FormField>
                 <FormField label="Per" htmlFor="offerUnit">

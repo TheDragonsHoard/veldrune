@@ -67,13 +67,26 @@ export function BookChapters(props: Props) {
             <div className="book-pages">
                 {props.shownCount === 0 ? (
                     <div className="book-empty">
-                        <p className="book-empty__line">Nothing on these pages.</p>
-                        <p className="muted">
-                            No recipes match.{' '}
-                            <button type="button" className="book-filters__clear" onClick={props.onClear}>
-                                Clear the filters
-                            </button>
-                        </p>
+                        {data.recipes.length === 0 ? (
+                            // An empty book and a filtered one are different problems,
+                            // so they don't share the "clear the filters" advice
+                            <>
+                                <p className="book-empty__line">The book is empty.</p>
+                                <p className="muted">
+                                    Find a recipe to add, or write one of your own, and it will appear here.
+                                </p>
+                            </>
+                        ) : (
+                            <>
+                                <p className="book-empty__line">Nothing on these pages.</p>
+                                <p className="muted">
+                                    No recipes match.{' '}
+                                    <button type="button" className="book-filters__clear" onClick={props.onClear}>
+                                        Clear the filters
+                                    </button>
+                                </p>
+                            </>
+                        )}
                     </div>
                 ) : (
                     chapters

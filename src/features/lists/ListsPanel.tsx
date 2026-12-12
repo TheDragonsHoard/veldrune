@@ -277,7 +277,7 @@ function ListCard({ list, items, myPersonId, canManage, run, onDeleted }: ListCa
                 <AddItemForm onAdd={(text) => run(() => addListItem(list.id, text))} />
 
                 {items.length === 0 ? (
-                    <p className="empty-line">Nothing on this list yet.</p>
+                    <p className="empty-line">Nothing on this list yet. Type an item above to add the first one.</p>
                 ) : (
                     <RowList label={list.name}>
                         {[...open, ...checked].map((item) => (

@@ -239,7 +239,9 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                     {mine.length > 0 && <span className="section-head__figure">{mine.length}</span>}
                 </div>
                 {mine.length === 0 ? (
-                    <p className="empty-line">Nothing assigned to you right now.</p>
+                    <p className="empty-line">
+                        Nothing assigned to you right now. Chores given to you, pet care and home jobs for this week all show here.
+                    </p>
                 ) : (
                     <RowList label="Your chores">{mine.map((row) => renderRow(row, false))}</RowList>
                 )}

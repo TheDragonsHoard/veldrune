@@ -51,6 +51,7 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
     const [notes, setNotes] = useState(goal?.notes ?? '');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [titleError, setTitleError] = useState<string | null>(null);
 
     function parse(value: string): number | null {
         if (!value.trim()) return null;
@@ -59,7 +60,8 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
     }
 
     async function save() {
-        if (!title.trim()) return setError('What is the goal?');
+        if (!title.trim()) return setTitleError('What is the goal?');
+        setTitleError(null);
         setBusy(true);
         setError(null);
         try {
@@ -108,8 +110,17 @@ function GoalForm({ goal, onDone }: { goal?: Goal; onDone: () => void }) {
                             ))}
                         </Select>
                     </FormField>
-                    <FormField label="The goal" htmlFor="goalTitle">
-                        <Input id="goalTitle" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} required />
+                    <FormField label="The goal" htmlFor="goalTitle" error={titleError ?? undefined}>
+                        <Input
+                            id="goalTitle"
+                            value={title}
+                            onChange={(event) => {
+                                setTitle(event.target.value);
+                                setTitleError(null);
+                            }}
+                            maxLength={120}
+                            required
+                        />
                     </FormField>
                 </div>
                 <div className="fitness-grid">

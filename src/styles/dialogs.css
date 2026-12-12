@@ -78,6 +78,22 @@
     margin-top: var(--space-2);
 }
 
+/*
+  A long form keeps its action row in reach: the dialog scrolls, the buttons stay
+  at the bottom edge, so Save is one thumb away on a phone instead of below the
+  fold. Only the long dialogs (dialog--with-close) take this, so a short dialog
+  looks exactly as it did; the panel background hides the rows scrolling behind.
+*/
+@media (max-width: 600px) {
+    .dialog--with-close .dialog__actions {
+        position: sticky;
+        bottom: calc(-1 * var(--space-5));
+        padding-block: var(--space-3);
+        background: var(--color-panel);
+        border-top: 1px solid var(--color-rule);
+    }
+}
+
 /* ---------- Popovers ---------- */
 
 .popover {

@@ -122,13 +122,13 @@ function BedSection({ householdId, bed, plantings, onRemoveBed, run }: BedSectio
     const today = localToday();
 
     async function removeBed() {
-        if (!(await confirm(`Remove ${bed!.name}? Its plantings stay, listed as not in a bed.`))) return;
+        if (!(await confirm(`Delete ${bed!.name}? Its plantings stay, listed as not in a bed.`))) return;
         await onRemoveBed?.();
     }
 
     async function removePlanting(p: Planting) {
         const name = cropByKey(p.crop_key)?.name ?? p.crop_key;
-        if (!(await confirm(`Remove ${name} from the garden log?`))) return;
+        if (!(await confirm(`Delete ${name} from the garden log?`))) return;
         await run(() => deletePlanting(p.id));
     }
 
@@ -189,7 +189,7 @@ function BedSection({ householdId, bed, plantings, onRemoveBed, run }: BedSectio
                                             </Button>
                                         )}
                                         <Button size="sm" variant="ghost" onClick={() => void removePlanting(p)}>
-                                            Remove
+                                            Delete
                                         </Button>
                                     </>
                                 }

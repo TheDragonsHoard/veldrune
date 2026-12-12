@@ -108,7 +108,7 @@ export function MadeItGallery({
     }
 
     async function remove(photo: MadePhoto) {
-        if (!await confirm('Remove this photo?')) return;
+        if (!await confirm('Delete this photo?')) return;
         setBusy(photo.id);
         setError(null);
         try {
@@ -242,7 +242,7 @@ export function MadeItGallery({
                                     )}
                                     {(viewing.person_id === myPersonId || canModerate) && (
                                         <Button size="sm" variant="ghost" loading={busy === viewing.id} onClick={() => void remove(viewing)}>
-                                            Remove
+                                            Delete
                                         </Button>
                                     )}
                                     <Dialog.Close className="btn btn--ghost btn--sm">Close</Dialog.Close>

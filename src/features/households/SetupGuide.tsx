@@ -24,11 +24,13 @@ function steps(householdId: string): Step[] {
     const base = `/h/${householdId}`;
     return [
         { key: 'people', title: 'Invite your household', how: 'Add people on Manage, with or without a login.', to: `${base}/manage` },
+        // The ZIP comes before the stores and the calendar: weather, frost dates,
+        // store distances and the Today card all read it, so the steps after it work
+        { key: 'garden', title: 'Where we live', how: 'Set your ZIP and how far you will travel on Manage, under Household location. The weather, frost dates and store distances use it.', to: `${base}/manage` },
         { key: 'diets', title: 'Add diets and allergies', how: 'On Manage, under Diet and health, so recipes are flagged for everyone.', to: `${base}/manage` },
-        { key: 'store', title: 'Pick your stores', how: 'Choose your Kroger store on Deals, or add a store to the shopping list.', to: `${base}/shopping?tab=deals` },
+        { key: 'store', title: 'Pick your stores', how: 'Find the shops near you on Shopping, under Our stores.', to: `${base}/shopping?tab=stores` },
         { key: 'calendar', title: 'Connect Google Calendar', how: 'Use Connect Google on the Calendar tab.' },
         { key: 'push', title: 'Turn on phone notifications', how: 'Open the bell at the top and choose Turn on.' },
-        { key: 'garden', title: 'Set up the garden', how: 'Enter your ZIP code for frost dates and planting times.', to: `${base}/garden` },
     ];
 }
 

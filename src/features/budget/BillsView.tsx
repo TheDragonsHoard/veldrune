@@ -28,7 +28,7 @@ export function BillsView({ householdId, me, isHost, members, nameOf }: BillsVie
     const bills = data?.bills ?? [];
 
     async function handleDelete(bill: BudgetBill) {
-        if (!(await confirm(`Remove ${bill.name}? Months already paid toward stay in the budget and balances.`))) return;
+        if (!(await confirm(`Delete ${bill.name}? Months already paid toward stay in the budget and balances.`))) return;
         setActionError(null);
         try {
             await deleteBill(householdId, bill.id);
@@ -99,7 +99,7 @@ export function BillsView({ householdId, me, isHost, members, nameOf }: BillsVie
                                     Edit
                                 </Button>
                                 <Button size="sm" variant="ghost" onClick={() => void handleDelete(bill)}>
-                                    Remove
+                                    Delete
                                 </Button>
                             </div>
                         )}

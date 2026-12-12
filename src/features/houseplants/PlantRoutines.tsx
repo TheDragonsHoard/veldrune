@@ -31,7 +31,7 @@ export function RoutinesCard({ householdId, plant, routines }: { householdId: st
     }
 
     async function remove(r: CareRoutine) {
-        if (!(await confirm(`Remove ${careLabel(r).toLowerCase()} from ${plantName(plant)}'s routines? Its past entries stay in the history.`))) return;
+        if (!(await confirm(`Delete ${careLabel(r).toLowerCase()} from ${plantName(plant)}'s routines? Its past entries stay in the history.`))) return;
         setBusy(r.id);
         try {
             await deleteRoutine(householdId, r.id);
@@ -81,8 +81,8 @@ export function RoutinesCard({ householdId, plant, routines }: { householdId: st
                                     <Button size="sm" variant="ghost" onClick={(e) => openEditor(r, e.currentTarget)} aria-label={`Edit ${careLabel(r).toLowerCase()}`}>
                                         Edit
                                     </Button>
-                                    <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => void remove(r)} aria-label={`Remove ${careLabel(r).toLowerCase()}`}>
-                                        Remove
+                                    <Button size="sm" variant="ghost" disabled={Boolean(busy)} onClick={() => void remove(r)} aria-label={`Delete ${careLabel(r).toLowerCase()}`}>
+                                        Delete
                                     </Button>
                                 </span>
                             </li>

@@ -26,6 +26,9 @@ export function ManualStep({
     const [fat, setFat] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    // The two checks the person can fix right here, said under their own field
+    const [nameError, setNameError] = useState<string | null>(null);
+    const [amountError, setAmountError] = useState<string | null>(null);
 
     function number(value: string): number | null {
         const n = Number(value);
@@ -33,9 +36,11 @@ export function ManualStep({
     }
 
     async function save() {
-        if (!description.trim()) return setError('What did you eat?');
+        if (!description.trim()) return setNameError('What did you eat?');
         const amountNumber = Number(amount);
-        if (!(amountNumber > 0)) return setError('How much?');
+        if (!(amountNumber > 0)) return setAmountError('How much?');
+        setNameError(null);
+        setAmountError(null);
         setBusy(true);
         setError(null);
         try {
@@ -64,12 +69,31 @@ export function ManualStep({
     return (
         <>
             {error && <Alert tone="error">{error}</Alert>}
-            <FormField label="What did you eat?" htmlFor="manualName">
-                <Input id="manualName" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={300} />
+            <FormField label="What did you eat?" htmlFor="manualName" error={nameError ?? undefined}>
+                <Input
+                    id="manualName"
+                    value={description}
+                    onChange={(event) => {
+                        setDescription(event.target.value);
+                        setNameError(null);
+                    }}
+                    maxLength={300}
+                />
             </FormField>
             <div className="food-manual-grid">
-                <FormField label="How much" htmlFor="manualAmount">
-                    <Input id="manualAmount" type="number" min="0.1" step="0.1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                <FormField label="How much" htmlFor="manualAmount" error={amountError ?? undefined}>
+                    <Input
+                        id="manualAmount"
+                        type="number"
+                        min="0.1"
+                        step="0.1"
+                        inputMode="decimal"
+                        value={amount}
+                        onChange={(e) => {
+                            setAmount(e.target.value);
+                            setAmountError(null);
+                        }}
+                    />
                 </FormField>
                 <FormField label="Unit" htmlFor="manualUnit" hint="cup, slice, serving…">
                     <Input id="manualUnit" value={unit} onChange={(event) => setUnit(event.target.value)} maxLength={40} />
@@ -103,7 +127,7 @@ export function ManualStep({
                     Back
                 </Button>
                 <Button loading={busy} onClick={() => void save()}>
-                    Add it
+                    Add to {MEAL_LABELS[mealKey].toLowerCase()}
                 </Button>
             </div>
         </>

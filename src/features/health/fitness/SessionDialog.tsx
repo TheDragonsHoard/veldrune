@@ -55,6 +55,7 @@ function SessionForm({ routines, onDone }: { routines: Routine[]; onDone: () => 
     const [rows, setRows] = useState<SetDraft[]>([emptySet()]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [nameError, setNameError] = useState<string | null>(null);
 
     function update(key: string, patch: Partial<SetDraft>) {
         setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -81,7 +82,8 @@ function SessionForm({ routines, onDone }: { routines: Routine[]; onDone: () => 
     }
 
     async function save() {
-        if (!name.trim()) return setError('What was the workout called?');
+        if (!name.trim()) return setNameError('What was the workout called?');
+        setNameError(null);
         setBusy(true);
         setError(null);
         try {
@@ -117,8 +119,17 @@ function SessionForm({ routines, onDone }: { routines: Routine[]; onDone: () => 
                 <FormField label="Day" htmlFor="sessionDay">
                     <Input id="sessionDay" type="date" value={day} max={localDay(new Date())} onChange={(event) => setDay(event.target.value)} />
                 </FormField>
-                <FormField label="What it was" htmlFor="sessionName">
-                    <Input id="sessionName" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
+                <FormField label="What it was" htmlFor="sessionName" error={nameError ?? undefined}>
+                    <Input
+                        id="sessionName"
+                        value={name}
+                        onChange={(event) => {
+                            setName(event.target.value);
+                            setNameError(null);
+                        }}
+                        maxLength={120}
+                        required
+                    />
                 </FormField>
                 <FormField label="Minutes" htmlFor="sessionMinutes">
                     <Input id="sessionMinutes" type="number" min="1" max="600" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />

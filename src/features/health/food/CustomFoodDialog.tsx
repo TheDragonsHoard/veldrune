@@ -53,6 +53,7 @@ export function CustomFoodDialog({ item, trigger }: { item?: CustomFood; trigger
 
 function CustomFoodForm({ item, onDone }: { item?: CustomFood; onDone: () => void }) {
     const [name, setName] = useState(item?.name ?? '');
+    const [nameError, setNameError] = useState<string | null>(null);
     const [brand, setBrand] = useState(item?.brand ?? '');
     const [servingUnit, setServingUnit] = useState(item?.servingUnit ?? 'serving');
     const [grams, setGrams] = useState(item?.gramsPerServing?.toString() ?? '');
@@ -72,7 +73,8 @@ function CustomFoodForm({ item, onDone }: { item?: CustomFood; onDone: () => voi
     }
 
     async function save() {
-        if (!name.trim()) return setError('What is the food called?');
+        if (!name.trim()) return setNameError('What is the food called?');
+        setNameError(null);
         setBusy(true);
         setError(null);
         try {
@@ -103,8 +105,17 @@ function CustomFoodForm({ item, onDone }: { item?: CustomFood; onDone: () => voi
         >
             <Stack gap="md">
                 <div className="food-manual-grid">
-                    <FormField label="Name" htmlFor="cfName">
-                        <Input id="cfName" value={name} onChange={(event) => setName(event.target.value)} maxLength={200} required />
+                    <FormField label="Name" htmlFor="cfName" error={nameError ?? undefined}>
+                        <Input
+                            id="cfName"
+                            value={name}
+                            onChange={(event) => {
+                                setName(event.target.value);
+                                setNameError(null);
+                            }}
+                            maxLength={200}
+                            required
+                        />
                     </FormField>
                     <FormField label="Brand" htmlFor="cfBrand" hint="Optional">
                         <Input id="cfBrand" value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={200} />

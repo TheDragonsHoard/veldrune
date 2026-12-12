@@ -17,6 +17,7 @@ interface ChoreFormProps {
 
 export function ChoreForm({ initial, onSave, onCancel }: ChoreFormProps) {
     const [title, setTitle] = useState(initial?.title ?? '');
+    const [titleError, setTitleError] = useState<string | null>(null);
     const [description, setDescription] = useState(initial?.description ?? '');
     const [frequency, setFrequency] = useState<Frequency>(initial?.frequency ?? 'weekly');
     const [weekdays, setWeekdays] = useState<number[]>(initial?.weekdays ?? []);
@@ -37,9 +38,10 @@ export function ChoreForm({ initial, onSave, onCancel }: ChoreFormProps) {
         setError(null);
 
         if (!title.trim()) {
-            setError('Give the chore a name.');
+            setTitleError('Give the chore a name.');
             return;
         }
+        setTitleError(null);
 
         setBusy(true);
         try {
@@ -66,14 +68,17 @@ export function ChoreForm({ initial, onSave, onCancel }: ChoreFormProps) {
                 {error && <Alert tone="error">{error}</Alert>}
 
                 <div className="chore-form__grid">
-                    <FormField label="Chore" htmlFor="choreTitle">
+                    <FormField label="Chore" htmlFor="choreTitle" error={titleError ?? undefined}>
                         <Input
                             id="choreTitle"
                             required
                             maxLength={120}
                             placeholder="Clean the bathroom"
                             value={title}
-                            onChange={(e) => setTitle(e.target.value)}
+                            onChange={(e) => {
+                                setTitle(e.target.value);
+                                setTitleError(null);
+                            }}
                         />
                     </FormField>
 

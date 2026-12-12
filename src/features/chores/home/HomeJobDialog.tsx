@@ -59,6 +59,8 @@ export function HomeJobDialog(props: HomeJobDialogProps) {
 function HomeJobForm({ householdId, members, showPoints, job, suggestion, onSaved, onDone }: HomeJobDialogProps & { onDone: () => void }) {
     const today = localToday();
     const [title, setTitle] = useState(job?.title ?? suggestion?.title ?? '');
+    const [titleError, setTitleError] = useState<string | null>(null);
+    const [dateError, setDateError] = useState<string | null>(null);
     const [notes, setNotes] = useState(job?.notes ?? suggestion?.notes ?? '');
     const [category, setCategory] = useState(job?.category ?? suggestion?.category ?? 'Other');
     const [every, setEvery] = useState(job?.every_months ?? suggestion?.every ?? 12);
@@ -75,8 +77,10 @@ function HomeJobForm({ householdId, members, showPoints, job, suggestion, onSave
 
     async function handleSubmit(event: FormEvent) {
         event.preventDefault();
-        if (!title.trim()) return setError('Name the job.');
-        if (!nextDue) return setError('Choose when it\'s next due.');
+        if (!title.trim()) return setTitleError('Name the job.');
+        if (!nextDue) return setDateError('Choose when it\'s next due.');
+        setTitleError(null);
+        setDateError(null);
         const lead = Number.parseInt(leadDays, 10);
         const pts = Number.parseInt(points || '0', 10);
         const mins = minutes ? Number.parseInt(minutes, 10) : null;
@@ -108,8 +112,17 @@ function HomeJobForm({ householdId, members, showPoints, job, suggestion, onSave
     return (
         <form onSubmit={(event) => void handleSubmit(event)}>
             <Stack gap="md">
-                <FormField label="Job" htmlFor="homeTitle">
-                    <Input id="homeTitle" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required />
+                <FormField label="Job" htmlFor="homeTitle" error={titleError ?? undefined}>
+                    <Input
+                        id="homeTitle"
+                        value={title}
+                        onChange={(e) => {
+                            setTitle(e.target.value);
+                            setTitleError(null);
+                        }}
+                        maxLength={120}
+                        required
+                    />
                 </FormField>
                 <div className="chore-form__grid">
                     <FormField label="Kind" htmlFor="homeCategory">
@@ -145,8 +158,17 @@ function HomeJobForm({ householdId, members, showPoints, job, suggestion, onSave
                 </fieldset>
 
                 <div className="chore-form__grid">
-                    <FormField label="Next due" htmlFor="homeDue">
-                        <Input id="homeDue" type="date" value={nextDue} onChange={(e) => setNextDue(e.target.value)} required />
+                    <FormField label="Next due" htmlFor="homeDue" error={dateError ?? undefined}>
+                        <Input
+                            id="homeDue"
+                            type="date"
+                            value={nextDue}
+                            onChange={(e) => {
+                                setNextDue(e.target.value);
+                                setDateError(null);
+                            }}
+                            required
+                        />
                     </FormField>
                     <FormField label="Send it out this many days before" htmlFor="homeLead">
                         <Input id="homeLead" type="number" min={0} max={60} inputMode="numeric" value={leadDays} onChange={(e) => setLeadDays(e.target.value)} />

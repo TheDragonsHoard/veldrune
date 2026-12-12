@@ -236,6 +236,9 @@ interface BillFormProps {
 /** The Host's form for a bill or expense: what it is, when it's due, and who pays what. */
 function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
     const [name, setName] = useState(bill?.name ?? '');
+    // The checks a person can fix here, said under the field they are about
+    const [nameError, setNameError] = useState<string | null>(null);
+    const [amountError, setAmountError] = useState<string | null>(null);
     const [category, setCategory] = useState<BillCategory>(bill?.category ?? 'housing');
     const [amount, setAmount] = useState(bill ? centsToInput(bill.amount_cents) : '');
     const [frequency, setFrequency] = useState<Frequency>(bill?.frequency ?? 'monthly');
@@ -264,11 +267,13 @@ function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
 
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        if (!name.trim()) return setError('Give the bill a name.');
-        if (amountCents === null || Number.isNaN(amountCents)) return setError('Enter the amount, like 1500.00.');
+        if (!name.trim()) return setNameError('Give the bill a name.');
+        if (amountCents === null || Number.isNaN(amountCents)) return setAmountError('Enter the amount, like 1500.00.');
         const parsedShares = members.map((m) => ({ person_id: m.person_id, share_cents: parseDollars(shares[m.person_id] ?? '') ?? 0 }));
         if (parsedShares.some((s) => Number.isNaN(s.share_cents))) return setError('Enter shares like 600.00, or leave them at 0.');
 
+        setNameError(null);
+        setAmountError(null);
         setBusy(true);
         setError(null);
         try {
@@ -303,11 +308,29 @@ function BillForm({ householdId, bill, members, me, onDone }: BillFormProps) {
                     {error && <Alert tone="error">{error}</Alert>}
 
                     <div className="budget-form__grid">
-                        <FormField label="Name" htmlFor="billName">
-                            <Input id="billName" maxLength={80} placeholder="Rent" value={name} onChange={(e) => setName(e.target.value)} />
+                        <FormField label="Name" htmlFor="billName" error={nameError ?? undefined}>
+                            <Input
+                                id="billName"
+                                maxLength={80}
+                                placeholder="Rent"
+                                value={name}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    setNameError(null);
+                                }}
+                            />
                         </FormField>
-                        <FormField label="Amount" htmlFor="billAmount">
-                            <Input id="billAmount" inputMode="decimal" placeholder="1500.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+                        <FormField label="Amount" htmlFor="billAmount" error={amountError ?? undefined}>
+                            <Input
+                                id="billAmount"
+                                inputMode="decimal"
+                                placeholder="1500.00"
+                                value={amount}
+                                onChange={(e) => {
+                                    setAmount(e.target.value);
+                                    setAmountError(null);
+                                }}
+                            />
                         </FormField>
                         <FormField label="Category" htmlFor="billCategory">
                             <Select id="billCategory" value={category} onChange={(e) => setCategory(e.target.value as BillCategory)}>

@@ -5,12 +5,8 @@
   Restyled Dec 6, 2026 (The Estate Ledger): the page frame comes from Page and
   each block is a ruled section; the grid and the day's list share one measure.
 
-  SIZE CONTROL: change --calendar-cell to scale the day cells.
+  SIZE CONTROL: --calendar-cell (tokens.css) scales the day cells.
 */
-
-:root {
-    --calendar-cell: 3.2rem;
-}
 
 .calendar {
     min-width: 0;

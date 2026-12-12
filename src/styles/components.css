@@ -4,15 +4,7 @@
   and only here.
 */
 
-/* ---------- Brand: wordmark and crest ---------- */
-
-.brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-3);
-    text-decoration: none;
-    color: var(--color-primary);
-}
+/* The brand's wordmark and crest live in brand.css, written once */
 
 /* ---------- Button ---------- */
 

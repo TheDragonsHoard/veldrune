@@ -266,6 +266,35 @@ next run's list is the next batch to delete.
 (the admin pages, the pets manager and Our stores, three widths, axe at desktop
 and phone width in light and dark): all passed.
 
+A second check came with the styling pass of Dec 12, 2026: `tools/css-audit.mjs`
+(`npm run css:audit`) reads the same 45 stylesheets as rules rather than looking
+for rendered classes, and reports a selector written in two or more files and a
+property given two different values by two files, because there the import
+loaded later wins and the other value is dead. Its first run found 11 selectors
+in two or more files (outside `responsive.css`, whose job is to restate a
+component in a phone, tablet or print block). Seven were removed the same day:
+an unreachable `.library-grid` in `chores.css` that `css:dead` could not see
+because the garden library renders the same class name; a copy of `.brand` in
+`components.css`; and `formAlign.css`, folded into `shoppingKitchen.css`, with
+its `--form-control-height` moved to `tokens.css` beside the calendar's cell, the
+overview's gap and its column minimum, which had each been declared in a `:root`
+block of the stylesheet that happened to spend them. That last move also fixed a
+hidden dependency: `petsFeeding.css` and `recipeImport.css` were reading
+`--form-control-height` out of a file named for neither.
+
+What the audit still reports is left alone on purpose: `.overview`,
+`.overview-main` and `.overview-side` are written in both `householdLayout.css`
+and `dashboard.css`, and the later import gives the older file the win, so the
+newer file's 1.6fr and `--household-gap` never apply; `.routine-list` is named by
+both the fitness and the pets styles. Both need a decision, not a deletion.
+
+*Verify, Dec 12, 2026:* the same 12 pages shot before and after (36 images). 32
+were byte-identical; the kitchen overview differed only in PNG encoding (0
+pixels different, measured); the three pets shots differed by 606 pixels inside
+the two extra-feeding time fields, which default to the clock. `tsc`, `lint` and
+the production build were clean, and all 114 pages passed at three widths with
+no axe problems in light or dark.
+
 **M8. `tools/sample-data/check.mjs` is a 500-line bespoke harness.** It earns its
 keep, but the page list is maintained by hand; keep the rule that a new page is
 added there in the same commit.

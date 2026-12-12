@@ -20,7 +20,8 @@
     "probe": "node tools/probe-functions.mjs",
     "backup": "node tools/backup.mjs",
     "errors": "node tools/errors.mjs",
-    "css:dead": "node tools/dead-css.mjs"
+    "css:dead": "node tools/dead-css.mjs",
+    "css:audit": "node tools/css-audit.mjs"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "1.2.1",

@@ -1077,3 +1077,34 @@
 @media (max-width: 600px) {
     .voice-add { justify-self: stretch; }
 }
+
+/* ---------- Add-form alignment (was formAlign.css, folded in Dec 12, 2026) ----------
+   Every field and the button beside it share one height and one baseline.
+   --form-control-height lives in tokens.css with the other size controls. */
+
+.pantry-add,
+.shop-add {
+    align-items: end;
+}
+
+.pantry-add .input,
+.pantry-add select.input,
+.shop-add .input,
+.shop-add select.input {
+    height: var(--form-control-height);
+    padding-block: 0;
+    line-height: 1.2;
+}
+
+/* Date inputs render at a different height in some browsers without this */
+.pantry-add input[type='date'] {
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+/* Keep the button the same height as the inputs beside it */
+.pantry-add .btn,
+.shop-add .btn {
+    height: var(--form-control-height);
+    padding-block: 0;
+}

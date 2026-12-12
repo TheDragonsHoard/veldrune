@@ -103,13 +103,8 @@
     padding-top: var(--space-2);
 }
 
-.library-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: var(--space-2);
-}
-
-/* A suggested job: a ruled line, like everything else in the list */
+/* ---------------------------------------------
+   A suggested job: a ruled line, like everything else in the list */
 .library-item {
     display: flex;
     align-items: center;

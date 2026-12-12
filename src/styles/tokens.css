@@ -143,6 +143,20 @@
     --block-gap: var(--space-5);
     --section-gap: var(--space-6);
 
+    /*
+      Component size controls (gathered here Dec 12, 2026). Each used to sit in
+      a :root block in the stylesheet that spends it, which made a value's home
+      depend on which file happened to need it first.
+    */
+    /* The month grid's day cell (calendar.css) */
+    --calendar-cell: 3.2rem;
+    /* A field and its button in an add form: shopping, pantry, extra feeding,
+       recipe import (shoppingKitchen.css, petsFeeding.css, recipeImport.css) */
+    --form-control-height: 2.75rem;
+    /* The overview's column gap, and the narrowest a column may get (§Household layout) */
+    --household-gap: var(--space-5);
+    --household-tile-min: 18rem;
+
     /* Rows: one height for every ruled list, so columns line up across pages */
     --row-h: 2.5rem;
     --row-pad-y: var(--space-2);

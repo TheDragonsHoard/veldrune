@@ -5,15 +5,10 @@
   shopping and Scan a receipt. Everything else, the kitchen included with its
   own overview, is on its own tab.
 
-  SIZE CONTROLS:
-  --household-gap: space between the cards.
-  --household-tile-min: the narrowest a column can get before the row stacks.
+  SIZE CONTROLS (tokens.css): --household-gap is the space between the
+  cards, and --household-tile-min the narrowest a column can get before the
+  row stacks.
 */
-
-:root {
-    --household-gap: var(--space-5);
-    --household-tile-min: 18rem;
-}
 
 /* ---------- The overview: Today beside your chores, shopping and receipt ---------- */
 

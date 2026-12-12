@@ -1,5 +1,13 @@
-import type { ShoppingItem } from './shoppingApi';
-import { localDay } from '../../lib/dates';
+import { localDay } from './dates';
+
+/** Just the fields the money maths reads, so this file stays free of any feature. */
+export interface PricedItem {
+    price_cents: number | null;
+    price_is_estimate: boolean;
+    checked_at: string | null;
+    coupon_cents: number | null;
+    coupon_expires_on: string | null;
+}
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -22,12 +30,12 @@ export function centsToInput(cents: number | null): string {
 }
 
 /** A coupon counts until the end of its last day. One without a date never expires. */
-export function couponExpired(item: ShoppingItem): boolean {
+export function couponExpired(item: PricedItem): boolean {
     return item.coupon_expires_on !== null && item.coupon_expires_on < localDay();
 }
 
 /** What a coupon takes off, or 0 if there isn't one or it has expired. */
-export function couponSavings(item: ShoppingItem): number {
+export function couponSavings(item: PricedItem): number {
     return item.coupon_cents && !couponExpired(item) ? item.coupon_cents : 0;
 }
 
@@ -44,7 +52,7 @@ export interface ListTotals {
 }
 
 /** Totals for items still to buy. */
-export function totalsFor(items: ShoppingItem[]): ListTotals {
+export function totalsFor(items: PricedItem[]): ListTotals {
     const open = items.filter((i) => !i.checked_at);
     return {
         subtotal: open.reduce((sum, i) => sum + (i.price_cents ?? 0), 0),

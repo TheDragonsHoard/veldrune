@@ -4,7 +4,7 @@ import { Alert, Button, FormField, Input, Row, RowList, Spinner } from '../../..
 import { getErrorMessage } from '../../../lib/auth';
 import { revealRow } from '../../../lib/listReveal';
 import { useAccess } from '../../members';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import { type Store } from '../shoppingApi';
 import {
     refreshFlyers,

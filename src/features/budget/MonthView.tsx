@@ -5,7 +5,7 @@ import { Alert, Button, IconButton, Input, Ledger, Spinner, Stack, Stat, StatStr
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { formatMonthDay } from '../../lib/dates';
-import { centsToInput, formatCents, parseDollars } from '../shopping/money';
+import { centsToInput, formatCents, parseDollars } from '../../lib/money';
 import { setChargeShare } from './budgetApi';
 import {
     categoryLabel,

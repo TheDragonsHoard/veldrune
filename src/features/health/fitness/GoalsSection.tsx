@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Spinner, Stat, StatStrip, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
-import { useMyPersonId } from '../../calendar/calendarApi';
+import { useMyPersonId } from '../../../lib/myPerson';
 import { useAccess } from '../../members/useAccess';
 import { saveHealthSettings, useHealthSettings } from '../healthSettingsApi';
 import { deleteGoal, useGoals, useHouseholdSummary, type Goal } from './fitnessApi';

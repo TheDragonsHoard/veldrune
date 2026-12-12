@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { getErrorMessage } from '../../../lib/auth';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import type { FlyerItem } from './flippApi';
 

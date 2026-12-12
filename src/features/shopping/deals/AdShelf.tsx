@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, DialogCloseButton, Row, RowList } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { revealRow } from '../../../lib/listReveal';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 
 /** One price a Quick look shows, ready to add to the list. */
 export interface AdQuickItem {

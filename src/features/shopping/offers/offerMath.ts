@@ -1,5 +1,5 @@
 import { addDays, daysBetween, formatMonthDay } from '../../../lib/dates';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 
 /*
   The Offers tab's rules, kept free of the database so offerMath.test.ts can

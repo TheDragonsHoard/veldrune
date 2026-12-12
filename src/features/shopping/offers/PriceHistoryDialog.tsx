@@ -5,7 +5,7 @@ import { Alert, Button, DialogCloseButton, Spinner } from '../../../components/u
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import { addDays, formatMonthDay, localDay } from '../../../lib/dates';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import {
     changeText,
     offerPrice,

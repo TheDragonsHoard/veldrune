@@ -1,4 +1,4 @@
-import { formatCents } from '../shopping/money';
+import { formatCents } from '../../lib/money';
 import type { AdminAnalyticsRun, AdminHeldPrice, AdminPriceTrend, AdminStoreUsage } from './adminPricesApi';
 
 /*

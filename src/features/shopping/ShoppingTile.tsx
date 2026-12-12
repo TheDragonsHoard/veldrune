@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Stat } from '../../components/ui';
-import { formatCents, totalsFor } from './money';
+import { formatCents, totalsFor } from '../../lib/money';
 import { useShopping } from './useShopping';
 
 export function ShoppingTile({ householdId }: { householdId: string }) {

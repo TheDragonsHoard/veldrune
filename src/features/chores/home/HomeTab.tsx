@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Button, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
-import { formatCents } from '../../shopping/money';
+import { formatCents } from '../../../lib/money';
 import type { HouseholdMember } from '../../members/memberApi';
 import { deleteHomeJob, undoHomeJob, useHomeJobs, type HomeJob, type HomeLogEntry } from './homeApi';
 import { HomeDoneDialog, HomeJobDialog } from './HomeJobDialog';

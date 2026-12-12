@@ -2,8 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, FormField, Select, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
-import { useAsyncData } from '../../lib/useAsyncData';
-import { fetchMyPersonId } from '../calendar/calendarApi';
+import { useMyPersonId } from '../../lib/myPerson';
 import { useMeds } from '../meds/medsApi';
 import {
     deleteHealthEntry,
@@ -39,7 +38,8 @@ import { localDay } from '../../lib/dates';
 export function HealthJournal({ householdId }: { householdId: string }) {
     const confirm = useConfirm();
     const [params, setParams] = useSearchParams();
-    const person = useAsyncData(['me', 'person-id'], fetchMyPersonId);
+    // The shared cache entry, not a second query on its own key (which would await itself)
+    const person = useMyPersonId();
     const directory = useHealthJournalPeople(householdId);
     const people = directory.people;
     const [who, setWho] = useState<string | null>(null);

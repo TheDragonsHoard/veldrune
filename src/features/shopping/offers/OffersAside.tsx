@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, FormField, Input, Spinner } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import { tickItem } from '../offlineShopping';
 import { addShoppingItem } from '../shoppingApi';
 import { dueSoon, dueText } from './offerMath';

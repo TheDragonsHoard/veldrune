@@ -2,7 +2,7 @@ import type { Profile } from '../health/rules';
 import { recipeFit, type RecipeFit } from '../health/tailor';
 import { gramsOf, matchFood, nameKey, recipeNutrition, type Food, type NamedFood, type Nutrition } from '../nutrition/nutritionMath';
 import { daysBetween } from '../../lib/dates';
-import { formatCents } from '../shopping/money';
+import { formatCents } from '../../lib/money';
 import { itemKey } from '../shopping/deals/dealMath';
 
 /**

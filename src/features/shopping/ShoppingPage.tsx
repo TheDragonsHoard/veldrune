@@ -8,7 +8,7 @@ import { HouseholdShell } from '../households/HouseholdShell';
 import { ListsPanel } from '../lists/ListsPanel';
 import { useAccess } from '../members';
 import { CouponLine, PriceButton } from './ItemPricing';
-import { formatCents, totalsFor, totalsText } from './money';
+import { formatCents, totalsFor, totalsText } from '../../lib/money';
 import { tickItem } from './offlineShopping';
 import { RestockDialog } from './RestockDialog';
 import { priceButtonId } from './offers/offerMath';

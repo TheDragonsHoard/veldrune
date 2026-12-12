@@ -4,7 +4,7 @@ import { formatMonthDay } from '../../lib/dates';
 import { categoryLabel } from '../budget/budgetMath';
 import { isLowStock } from '../kitchen/pantryRules';
 import { usePantry } from '../kitchen/usePantry';
-import { formatCents } from '../shopping/money';
+import { formatCents } from '../../lib/money';
 import { BarList, StackedColumns } from './charts';
 import { TREND_MONTHS, useTrendData, type TrendData } from './trendsApi';
 import { billsByCategory, countBy, itemStats, monthlySpending, priceChanges, storeStats } from './trendsMath';

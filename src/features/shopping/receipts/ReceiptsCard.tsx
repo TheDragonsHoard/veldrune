@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { useAsyncData } from '../../../lib/useAsyncData';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import type { Store } from '../shoppingApi';
 import { deleteReceipt, fetchReceipts } from './receiptsApi';
 

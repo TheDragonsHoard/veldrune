@@ -17,7 +17,7 @@ import { getErrorMessage } from '../../../lib/auth';
 import { formatMonthDay } from '../../../lib/dates';
 import { revealRow } from '../../../lib/listReveal';
 import { useAccess } from '../../members';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { branchDetail, branchLabel, storeForLabel, type BranchRow } from '../stores/storeMath';
 import { storeForMerchant } from './storeMatch';

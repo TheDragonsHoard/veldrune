@@ -8,7 +8,7 @@ import {
     totalsFor,
     totalsText,
 } from './money';
-import type { ShoppingItem } from './shoppingApi';
+import type { ShoppingItem } from '../features/shopping/shoppingApi';
 
 /** A shopping item with sensible defaults; tests set only what they're about. */
 function item(over: Partial<ShoppingItem> = {}): ShoppingItem {

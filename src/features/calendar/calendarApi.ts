@@ -1,7 +1,9 @@
 import { readFunctionError } from '../../lib/functionError';
-import { queryClient } from '../../lib/queryClient';
 import { supabase } from '../../lib/supabase';
-import { useAsyncData } from '../../lib/useAsyncData';
+import { fetchMyPersonId } from '../../lib/myPerson';
+
+// The person id lives in lib/myPerson now; re-exported so existing callers keep working
+export { fetchMyPersonId, useMyPersonId } from '../../lib/myPerson';
 
 export interface CalendarEvent {
     id: string;
@@ -57,32 +59,6 @@ export async function fetchEvents(householdId: string): Promise<CalendarEvent[]>
     if (error) throw error;
     // source is plain text in the generated types; the table's check limits it to these two
     return (data ?? []) as CalendarEvent[];
-}
-
-/**
- * The signed-in user's row in people. Cached for the whole sign-in, since it never
- * changes while signed in; the cache is cleared when the person changes.
- */
-export function fetchMyPersonId(): Promise<string> {
-    return queryClient.fetchQuery({
-        queryKey: ['me', 'person-id'],
-        queryFn: loadMyPersonId,
-        staleTime: Infinity,
-    });
-}
-
-async function loadMyPersonId(): Promise<string> {
-    const { data: userData, error: userError } = await supabase.auth.getUser();
-    if (userError) throw userError;
-    if (!userData.user) throw new Error('You need to sign in again.');
-
-    const { data, error } = await supabase
-        .from('people')
-        .select('id')
-        .eq('user_id', userData.user.id)
-        .single();
-    if (error) throw error;
-    return data.id;
 }
 
 /**
@@ -201,10 +177,3 @@ export async function deleteEvent(id: string): Promise<void> {
     if (error) throw error;
 }
 
-/**
- * The signed-in person's id as data, sharing fetchMyPersonId()'s cache entry.
- * It must not call fetchMyPersonId(): a query can't await its own key.
- */
-export function useMyPersonId() {
-    return useAsyncData(['me', 'person-id'], loadMyPersonId, undefined, { staleTime: Infinity });
-}

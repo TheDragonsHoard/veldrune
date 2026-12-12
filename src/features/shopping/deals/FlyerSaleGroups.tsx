@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, RowList } from '../../../components/ui';
 import { revealRow } from '../../../lib/listReveal';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import type { Store } from '../shoppingApi';
 import { useAddFlyerItem } from './flyerAdd';
 import type { FlyerItem } from './flippApi';

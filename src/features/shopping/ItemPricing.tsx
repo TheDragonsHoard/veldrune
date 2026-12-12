@@ -9,7 +9,7 @@ import {
     couponExpired,
     formatCents,
     parseDollars,
-} from './money';
+} from '../../lib/money';
 import { priceButtonId } from './offers/offerMath';
 import { setItemPricing, type ShoppingItem, type Store } from './shoppingApi';
 import { storeChoices } from './stores/storeMath';

@@ -3,7 +3,7 @@ import { Alert, Button, FormField, Input, Row, RowList, Select, Spinner, Stack, 
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { HouseholdMember } from '../members/memberApi';
-import { centsToInput, formatCents, parseDollars } from '../shopping/money';
+import { centsToInput, formatCents, parseDollars } from '../../lib/money';
 import { deleteBill, saveBill, setBillShare, type BudgetBill } from './budgetApi';
 import { BILL_CATEGORIES, categoryLabel, describeSchedule, splitEvenly, type BillCategory, type Frequency } from './budgetMath';
 import { useBudgetSetup } from './useBudget';

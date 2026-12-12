@@ -2,7 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Alert, Ledger, Page, Spinner, Stat, StatStrip } from '../../components/ui';
 import { formatMomentDateTime, formatMonthDay, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
-import { formatCents } from '../shopping/money';
+import { formatCents } from '../../lib/money';
 import { offerPrice, sourceLabel } from '../shopping/offers/offerMath';
 import { AdminActionForm } from './AdminActionForm';
 import { ChartCard, LabelledBars } from './AdminCharts';

@@ -4,7 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
 import { Alert, Button, Card, FormField, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { revealRow } from '../../lib/listReveal';
-import { useMyPersonId } from '../calendar/calendarApi';
+import { useMyPersonId } from '../../lib/myPerson';
 import { PHOTO_ACCEPT, checkPhoto } from '../kitchen/recipePhotosApi';
 import { useAccess } from '../members';
 import { usePlantPeople, type Houseplant, type PlantPhoto } from './houseplantApi';

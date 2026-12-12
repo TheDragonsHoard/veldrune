@@ -7,7 +7,7 @@ import { cn } from '../../../lib/cn';
 import type { PantryItem } from '../../kitchen/kitchenApi';
 import { stockFromScan } from '../../kitchen/scan/scanApi';
 import type { HouseholdMember } from '../../members/memberApi';
-import { centsToInput, formatCents, parseDollars } from '../money';
+import { centsToInput, formatCents, parseDollars } from '../../../lib/money';
 import type { Store } from '../shoppingApi';
 import { parseReceipt, type ParsedReceipt } from './parseReceipt';
 import { READERS } from './readers';

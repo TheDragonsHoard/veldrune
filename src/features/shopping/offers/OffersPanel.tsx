@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Alert, Button, Input, Row, RowList, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { formatMonthDay, localDay } from '../../../lib/dates';
-import { useMyPersonId } from '../../calendar/calendarApi';
+import { useMyPersonId } from '../../../lib/myPerson';
 import { useAccess } from '../../members';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { useShopping } from '../useShopping';

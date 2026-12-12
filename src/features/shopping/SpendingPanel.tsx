@@ -6,7 +6,7 @@ import { usePantry } from '../kitchen/usePantry';
 import { useAccess } from '../members';
 import { ReceiptDialog } from './receipts/ReceiptDialog';
 import { ReceiptsCard } from './receipts/ReceiptsCard';
-import { formatCents } from './money';
+import { formatCents } from '../../lib/money';
 import type { Store } from './shoppingApi';
 import { monthKey, monthTotals, netOf, storeTotals, tripsOf } from './spending';
 import { fetchPurchases } from './spendingApi';

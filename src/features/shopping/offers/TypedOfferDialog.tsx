@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Alert, Button, FormField, Input, Select } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { localDay } from '../../../lib/dates';
-import { parseDollars } from '../money';
+import { parseDollars } from '../../../lib/money';
 import type { Store } from '../shoppingApi';
 import { storeChoices } from '../stores/storeMath';
 import { refreshOffers, saveTypedOffers } from './offersApi';

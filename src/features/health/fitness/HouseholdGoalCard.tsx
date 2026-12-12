@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, FormField, Input, Spinner, Stack, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { formatMonthDayYear } from '../../../lib/dates';
-import { useMyPersonId } from '../../calendar/calendarApi';
+import { useMyPersonId } from '../../../lib/myPerson';
 import { archiveHouseholdGoal, joinHouseholdGoal, leaveHouseholdGoal, saveHouseholdGoal, useHouseholdGoal } from './fitnessApi';
 
 /**

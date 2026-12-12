@@ -4,7 +4,7 @@ import { ExternalLinkIcon } from '../../../components/icons';
 import { Alert, Button, Row, RowList, Spinner, Stat, StatStrip } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { revealRow } from '../../../lib/listReveal';
-import { formatCents } from '../money';
+import { formatCents } from '../../../lib/money';
 import { addShoppingItem, type Store } from '../shoppingApi';
 import { AdFilterBar } from './AdFilterBar';
 import { AdShelf, type AdCardData, type AdQuickItem } from './AdShelf';

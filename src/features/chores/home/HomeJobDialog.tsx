@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, DialogCloseButton, FormField, Input, Select, Stack } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
-import { centsToInput, formatCents, parseDollars } from '../../shopping/money';
+import { centsToInput, formatCents, parseDollars } from '../../../lib/money';
 import type { HouseholdMember } from '../../members/memberApi';
 import { completeHomeJob, saveHomeJob, type HomeJob } from './homeApi';
 import type { HomeSuggestion } from './homeLibrary';

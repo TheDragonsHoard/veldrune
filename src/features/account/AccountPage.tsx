@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Button, FormField, Input, Page, Spinner, Stack, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAuth } from '../auth';
-import { useMyPersonId } from '../calendar/calendarApi';
+import { useMyPersonId } from '../../lib/myPerson';
 import { EmergencyCardForm } from '../emergency/EmergencyCardForm';
 import { useEmergencyCards } from '../emergency/emergencyApi';
 import { ProfileForm, Summary } from '../health/DietHealthPanel';

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { cn } from '../../lib/cn';
-import { formatCents } from '../shopping/money';
+import { formatCents } from '../../lib/money';
 
 /*
   Trend charts, following the dataviz rules: thin bars from a shared baseline

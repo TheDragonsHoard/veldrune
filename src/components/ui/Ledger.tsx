@@ -27,6 +27,33 @@ interface LedgerProps {
 }
 
 /**
+ * Below 600px a stacked table's parts are `display: block`, and some browsers then
+ * drop the table's structure: the rows stop being rows, and a cell's column is
+ * never read with its figure. Roles that say the same thing the markup already
+ * means cost nothing above 600px and keep the table whole below it. They are set
+ * on the DOM rather than passed down because the rows and cells are written by the
+ * caller, fragments and all.
+ */
+function markStackedRoles(table: HTMLTableElement | null) {
+    if (!table) return;
+    const mark = (el: Element | null, role: string) => {
+        if (el && !el.hasAttribute('role')) el.setAttribute('role', role);
+    };
+    mark(table, 'table');
+    for (const group of Array.from(table.children)) {
+        if (group.tagName === 'CAPTION') continue;
+        mark(group, 'rowgroup');
+        for (const row of Array.from(group.children)) {
+            mark(row, 'row');
+            for (const cell of Array.from(row.children)) {
+                if (cell.tagName === 'TH') mark(cell, cell.getAttribute('scope') === 'row' ? 'rowheader' : 'columnheader');
+                else mark(cell, 'cell');
+            }
+        }
+    }
+}
+
+/**
  * A real table for figures (Dec 6, 2026). The app had seven tables and dozens of
  * rows pretending to be tables, so nothing lined up. Cells are written by the
  * caller, which keeps each one readable; give a numeric column `ledger__num`
@@ -54,6 +81,7 @@ export function Ledger({ id, columns, caption, className, stack, children }: Led
             el.setAttribute('role', 'region');
             el.setAttribute('aria-label', caption ?? 'Table');
         };
+        if (stack) markStackedRoles(table);
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(el);

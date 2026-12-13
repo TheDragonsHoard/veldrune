@@ -90,6 +90,28 @@ describe('Ledger', () => {
         expect(table.querySelector('tbody th[scope="row"]')?.textContent).toBe('Water');
     });
 
+    it('gives a stacked table the structure its phone layout would otherwise lose', () => {
+        const { table } = renderLedger({ stack: true });
+        expect(table.getAttribute('role')).toBe('table');
+        const groups = Array.from(table.children).filter((el) => el.getAttribute('role') === 'rowgroup');
+        expect(groups.length).toBe(2);
+        expect(table.querySelector('thead tr')?.getAttribute('role')).toBe('row');
+        expect(Array.from(table.querySelectorAll('thead th')).map((th) => th.getAttribute('role'))).toEqual([
+            'columnheader',
+            'columnheader',
+        ]);
+        expect(table.querySelector('tbody tr')?.getAttribute('role')).toBe('row');
+        expect(table.querySelector('tbody th')?.getAttribute('role')).toBe('rowheader');
+        expect(table.querySelector('tbody td')?.getAttribute('role')).toBe('cell');
+    });
+
+    it('leaves a table that fits its native markup alone', () => {
+        const { table } = renderLedger();
+        expect(table.hasAttribute('role')).toBe(false);
+        expect(table.querySelector('tbody tr')?.hasAttribute('role')).toBe(false);
+        expect(table.querySelector('tbody td')?.hasAttribute('role')).toBe(false);
+    });
+
     it("hides a stacked table's head from sight only, never from a screen reader", () => {
         const css = readFileSync(path.join(process.cwd(), 'src/styles/primitives.css'), 'utf8');
         const headAt = css.indexOf('.ledger--stack thead {');

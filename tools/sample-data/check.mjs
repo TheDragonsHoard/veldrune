@@ -597,6 +597,8 @@ async function checkShortDialogs(browser, base) {
     const dialogs = [
         { label: 'Garden ZIP', path: '/h/h1/garden', trigger: 'Change location', title: "Where's the garden?" },
         { label: 'Say it', path: '/h/h1/shopping', trigger: 'Say it', title: 'Say what you need' },
+        { label: 'Put away', path: '/h/h1/shopping', trigger: /^Put away/, title: 'Put it in the pantry' },
+        { label: 'Add a receipt', path: '/h/h1/shopping?tab=spending', trigger: 'Add a receipt', title: 'Add a receipt' },
     ];
     const failures = [];
     for (const dialog of dialogs) {
@@ -925,7 +927,7 @@ async function main() {
         if (historyProblems.length === 0) console.log('  no problems found');
         for (const p of historyProblems) console.log(`  ✗ ${p}`);
 
-        console.log('\nGarden ZIP and Say it dialogs (desktop and phone, light and dark)');
+        console.log('\nGarden ZIP, Say it, Put away and Add a receipt dialogs (desktop and phone, light and dark)');
         shortDialogProblems = await checkShortDialogs(browser, base);
         if (shortDialogProblems.length === 0) console.log('  no problems found');
         for (const p of shortDialogProblems) console.log(`  ✗ ${p}`);

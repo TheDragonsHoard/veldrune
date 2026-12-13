@@ -221,8 +221,10 @@ function ShareRow({ householdId, charge, share, name, canEdit, showAction }: Sha
                         <span className="sr-only"> (share covered)</span>
                     )}
                 </td>
+                {/* No data-label on the Change cell: the button already says whose share it
+                    changes, and a label there would make a card read "Change Change your share" */}
                 {showAction && (
-                    <td className="ledger__num" data-label="Change">
+                    <td className="ledger__num">
                         {canEdit && !editing && (
                             <button type="button" className="text-button" onClick={() => setEditing(true)}>
                                 Change<span className="sr-only"> {name === 'You' ? 'your' : `${name}'s`} share</span>

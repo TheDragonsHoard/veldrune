@@ -96,7 +96,16 @@ export function Ledger({ id, columns, caption, className, stack, children }: Led
                 <thead>
                     <tr>
                         {columns.map((column) => (
-                            <th key={column.key} scope="col" className={column.numeric ? 'ledger__num' : undefined}>
+                            // The head is set in small caps by the stylesheet, and Chromium puts
+                            // that case into the accessible name, so a screen reader would hear
+                            // "CALORIES" and some read it letter by letter. The label says it
+                            // in the words it was written in, whatever the capitals look like.
+                            <th
+                                key={column.key}
+                                scope="col"
+                                aria-label={column.label}
+                                className={column.numeric ? 'ledger__num' : undefined}
+                            >
                                 {column.label}
                             </th>
                         ))}

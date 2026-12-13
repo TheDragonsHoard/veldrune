@@ -90,6 +90,14 @@ describe('Ledger', () => {
         expect(table.querySelector('tbody th[scope="row"]')?.textContent).toBe('Water');
     });
 
+    it('names each column the way it was written, whatever case the head is drawn in', () => {
+        const { table } = renderLedger({ stack: true });
+        const heads = Array.from(table.querySelectorAll('thead th'));
+        expect(heads.map((th) => th.getAttribute('aria-label'))).toEqual(['Fee', 'Amount']);
+        // The words themselves are untouched: the small caps are the stylesheet's job
+        expect(heads.map((th) => th.textContent)).toEqual(['Fee', 'Amount']);
+    });
+
     it('gives a stacked table the structure its phone layout would otherwise lose', () => {
         const { table } = renderLedger({ stack: true });
         expect(table.getAttribute('role')).toBe('table');

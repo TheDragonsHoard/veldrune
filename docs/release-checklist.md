@@ -8,7 +8,7 @@ request; the three that need this PC are marked.
 | --- | --- | --- | --- |
 | 1 | Types | `npx tsc -b` | no errors |
 | 2 | Lint | `npm run lint` | zero problems |
-| 3 | Unit tests | `npm test` | every file passes (988 in 75 files on Dec 12, 2026, including the Ledger's own eight: its stack markup, a Tab stop only while a table overflows, every column's name kept in a stacked table, explicit row and cell roles for a stacked one (and none for a table that fits), and the stylesheet read to keep `display: none` out of that table's head) |
+| 3 | Unit tests | `npm test` | every file passes (989 in 75 files on Dec 12, 2026, including the Ledger's own nine: a column named in its own case for a screen reader, its stack markup, a Tab stop only while a table overflows, every column's name kept in a stacked table, explicit row and cell roles for a stacked one (and none for a table that fits), and the stylesheet read to keep `display: none` out of that table's head) |
 | 4 | Dependency audit | `npm audit --omit=dev --audit-level=high` | CI runs it on every push and pull request: no high or critical advisory in a runtime dependency (a build tool's own advisories never reach a browser, so they are out of scope); `found 0 vulnerabilities` on Dec 11, 2026 |
 | 5 | Production build | `npm run build` | builds clean; page and vendor chunks emitted |
 | 6 | Edge Function types | `deno check --node-modules-dir=none supabase/functions/*/index.ts` | runs in CI on Deno 2.9.6, and on this PC since Dec 9, 2026 (Deno 2.9.9, installed with `npm install -g deno`): all 19 functions check clean |

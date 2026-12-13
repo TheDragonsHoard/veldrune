@@ -477,8 +477,30 @@ async function main() {
             if (!cellBox || !rowBox || cellBox.width < rowBox.width * 0.5) {
                 throw new Error('the figure sits in a narrow column of a table rather than across its card');
             }
-            const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-            if (sideways > 0) throw new Error(`the page runs ${sideways}px off the screen at 390`);
+            const healthy = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            if (healthy > 0) throw new Error(`the food week runs ${healthy}px off the screen at 390`);
+
+            // A second table, of money this time: a bill's shares, the densest card
+            await page.goto(`${base}/h/h1/budget`);
+            await shown('.budget-shares-table');
+            const shares = page.locator('.budget-shares-table').first();
+            const sharesDisplay = await shares.evaluate((el) => getComputedStyle(el).display);
+            if (sharesDisplay !== 'block') throw new Error(`a bill's shares are ${sharesDisplay} at 390px, not stacked`);
+            const shareRows = await shares.locator('tbody tr').count();
+            if (shareRows < 2) throw new Error(`a bill lists ${shareRows} shares, not each person`);
+            for (const column of ['Share', 'Paid']) {
+                const cell = shares.locator(`td[data-label="${column}"]`).first();
+                const name = await cell.evaluate((el) => getComputedStyle(el, '::before').content);
+                if (!name.includes(column)) throw new Error(`a share's ${column} name reads ${name}`);
+                const box = await cell.boundingBox();
+                const line = await shares.locator('tbody tr').first().boundingBox();
+                if (!box || !line || box.width < line.width * 0.5) {
+                    throw new Error(`a share's ${column} sits in a column rather than across its card`);
+                }
+            }
+            const money = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            if (money > 0) throw new Error(`the budget runs ${money}px off the screen at 390`);
+
             await noErrorAlert();
             await page.setViewportSize({ width: 1280, height: 900 });
         });

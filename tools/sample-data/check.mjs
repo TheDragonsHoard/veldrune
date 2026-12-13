@@ -589,6 +589,52 @@ async function checkPriceHistoryDialog(browser, base) {
 }
 
 /**
+ * Two more dialogs that exist only while open: the garden's ZIP and Say it. Both
+ * are opened from their real button and scanned at desktop and phone width in
+ * light and dark, since a page scan never sees inside a modal.
+ */
+async function checkShortDialogs(browser, base) {
+    const dialogs = [
+        { label: 'Garden ZIP', path: '/h/h1/garden', trigger: 'Change location', title: "Where's the garden?" },
+        { label: 'Say it', path: '/h/h1/shopping', trigger: 'Say it', title: 'Say what you need' },
+    ];
+    const failures = [];
+    for (const dialog of dialogs) {
+        for (const scheme of ['light', 'dark']) {
+            const context = await browser.newContext({ colorScheme: scheme, viewport: DESKTOP });
+            await standInLibrary(context);
+            await standInWeather(context);
+            await standInPlants(context);
+            const page = await context.newPage();
+            const scan = async (viewport) => {
+                await page.setViewportSize(viewport);
+                await settled(page);
+                const { violations } = await new AxeBuilder({ page })
+                    .withTags(WCAG_TAGS)
+                    .include('[role="dialog"]')
+                    .analyze();
+                for (const v of violations) {
+                    for (const node of v.nodes.slice(0, 3)) {
+                        failures.push(`${dialog.label} (${viewport.width}px, ${scheme}): ${v.id} - ${v.help} at ${node.target.join(' ')}`);
+                    }
+                }
+            };
+            try {
+                await page.goto(`${base}${dialog.path}`);
+                await page.getByRole('button', { name: dialog.trigger }).first().click();
+                await page.getByRole('dialog', { name: dialog.title }).waitFor({ timeout: 20000 });
+                await scan(DESKTOP);
+                await scan(PHONE);
+            } catch (err) {
+                failures.push(`${dialog.label} (${scheme}): ${String(err).split('\n')[0]}`);
+            }
+            await context.close();
+        }
+    }
+    return failures;
+}
+
+/**
  * The printed emergency card must stay black on white in either theme, keep each
  * card whole, and leave the app chrome and the page description off the paper.
  * A print stylesheet is easy to break from a distance, so it is checked here.
@@ -833,6 +879,7 @@ async function main() {
     let deletionProblems = [];
     let panelProblems = [];
     let historyProblems = [];
+    let shortDialogProblems = [];
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
     } catch (err) {
@@ -877,6 +924,11 @@ async function main() {
         historyProblems = await checkPriceHistoryDialog(browser, base);
         if (historyProblems.length === 0) console.log('  no problems found');
         for (const p of historyProblems) console.log(`  ✗ ${p}`);
+
+        console.log('\nGarden ZIP and Say it dialogs (desktop and phone, light and dark)');
+        shortDialogProblems = await checkShortDialogs(browser, base);
+        if (shortDialogProblems.length === 0) console.log('  no problems found');
+        for (const p of shortDialogProblems) console.log(`  ✗ ${p}`);
 
         console.log('\nDashboard invitation skeleton (its answer held, then released)');
         skeletonProblems = await checkInvitationSkeleton(browser, base);
@@ -934,6 +986,7 @@ async function main() {
             deletionProblems.length +
             panelProblems.length +
             historyProblems.length +
+            shortDialogProblems.length +
             skeletonProblems.length +
             tableProblems.length;
         // Name every kind that failed: a panel problem on its own once printed
@@ -943,6 +996,7 @@ async function main() {
             [a11y.size, 'accessibility rule(s)'],
             [panelProblems.length, 'open-panel problem(s)'],
             [historyProblems.length, 'price-history dialog problem(s)'],
+            [shortDialogProblems.length, 'short dialog problem(s)'],
             [skeletonProblems.length, 'skeleton problem(s)'],
             [tableProblems.length, 'wide-table keyboard problem(s)'],
             [printProblems.length + summaryProblems.length, 'print problem(s)'],

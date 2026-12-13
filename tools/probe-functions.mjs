@@ -67,10 +67,14 @@ const PROBES = [
                   : !Array.isArray(b.credits) || b.credits.length === 0
                     ? 'no source credit in the answer'
                     : null,
+        // A stale answer is a kept one served while a source rests: it names the day,
+        // so a run that never took the fresh path can't pass for a fresh one
         note: (b) =>
             b.reason === 'no_source'
                 ? 'no map instance is asked (both public ones refused the app)'
-                : `${b.cached ? 'answer kept from the 30-day cache' : 'fresh look'} · ${b.credits.map((c) => c.text).join(', ')}`,
+                : `${b.stale ? 'STALE kept answer' : b.cached ? 'answer kept from the 30-day cache' : 'fresh look'}` +
+                  `${b.fetchedAt ? ` (looked up ${String(b.fetchedAt).slice(0, 10)})` : ''}` +
+                  ` · ${b.credits.map((c) => c.text).join(', ')}`,
     },
     {
         name: 'location-lookup',
@@ -283,6 +287,14 @@ try {
         }
         const retried = placesTried.length > 1 ? ` (near ${placesTried[0]} was kept, so near ${near} was tried)` : '';
         console.log(`✓ ${probe.name} — ${answer.status}, ${probe.note(answer.json)}${retried} (${ms} ms)`);
+        // Said plainly, since a stale answer is the one case that looks like a fresh
+        // look in the log but never reached a map source
+        if (answer.json.stale) {
+            console.log(
+                '  That answer is stale: it was kept from an earlier look and is served while a map source rests,' +
+                    ' so the fresh path was not taken (the Our stores tab says which day it was looked up).',
+            );
+        }
     }
 } catch (err) {
     if (process.exitCode !== 1) stop(err instanceof Error ? err.message : String(err));

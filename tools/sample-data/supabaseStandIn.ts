@@ -81,6 +81,13 @@ const NO_MAP = new URLSearchParams(window.location.search).get('nomap') === '1';
 /** ?nosource=1: no map instance is asked at all, as store-directory answers now. */
 const NO_SOURCE = new URLSearchParams(window.location.search).get('nosource') === '1';
 /**
+ * ?stale=1 answers as store-directory does when a map source rests and an answer
+ * was kept: the stores come back marked stale, with the day they were looked up.
+ * That is the one answer that reads like a fresh look on the page, so the note
+ * above the list is worth a check of its own.
+ */
+const STALE_STORES = new URLSearchParams(window.location.search).get('stale') === '1';
+/**
  * ?as=member answers as Ana, a plain Member of the household: her own Health
  * rows, no manager controls, and a goal of her own plus the household's. It is
  * how the member's side of the Health page is walked without a second sign-in.
@@ -1951,6 +1958,23 @@ function functionAnswer(name: string, body: Row): unknown {
     if (name === 'find-deals' && body.action === 'status') return { kroger: true, krogerPrices: false };
     if (name === 'find-deals' && body.action === 'locations') return { stores: STANDIN_KROGER_BRANCHES };
     if (name === 'store-directory') {
+        // A kept answer served while its source rests (the real function marks it stale)
+        if (STALE_STORES) {
+            return {
+                origin: STANDIN_ORIGIN,
+                from: 'garden',
+                places: STANDIN_PLACES,
+                radius: 25,
+                source: 'osm',
+                credits: [
+                    { text: '© OpenStreetMap contributors', url: 'https://www.openstreetmap.org/copyright' },
+                    { text: '© Zippopotam.us Project, from GeoNames (ODbL)', url: 'https://zippopotam.us/' },
+                ],
+                fetchedAt: iso(-9),
+                cached: true,
+                stale: true,
+            };
+        }
         if (body.near === '00000') {
             return { origin: null, reason: 'not_found', places: [], radius: 25, error: "ZIP 00000 wasn't found. Check it, or try a nearby one." };
         }

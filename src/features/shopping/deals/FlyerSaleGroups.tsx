@@ -116,7 +116,7 @@ export function FlyerSaleGroups({
                 </h2>
                 <span className="section-head__figure">
                     {groups.length} {groups.length === 1 ? 'store' : 'stores'}
-                    {paged && ` · ${itemCount} items`}
+                    {paged && ` · ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
                 </span>
             </div>
             <p className="section__note">

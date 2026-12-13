@@ -20,7 +20,7 @@
 
   Exits with code 1 if any page or accessibility check fails. First time only: npx playwright install chromium
 */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
@@ -34,6 +34,32 @@ const WIDTH_ONLY = [...args].find((a) => a.startsWith('--width='))?.split('=')[1
 const SHOTS = args.has('--shots') ? path.join(here, 'shots') : null;
 /** Saves and checks the pages in the dark scheme, for looking at a night-time screen. */
 const DARK = args.has('--dark');
+
+/**
+ * Every palette the app ships, read from lib/theme.ts so a new one is printed
+ * here the day it is added rather than when someone remembers this list.
+ */
+const PRINT_PALETTES = (() => {
+    const source = readFileSync(path.join(here, '../../src/lib/theme.ts'), 'utf8');
+    const start = source.indexOf('export const PALETTES');
+    const end = source.indexOf('\n];', start);
+    return [...source.slice(start, end).matchAll(/\bid: '([a-z]+)'/g)].map((match) => match[1]);
+})();
+
+/**
+ * The theme choices the print sweep makes: every palette once, then the default
+ * palette at the other modes and contrast levels. Print colours are literals in
+ * tokens.css (--print-ink, --print-paper), so no choice may tint a printed sheet.
+ */
+const PRINT_THEMES = [
+    ...PRINT_PALETTES.map((palette) => ({
+        label: `${palette}, dark`,
+        choice: { mode: 'dark', palette, contrast: 'standard' },
+    })),
+    { label: 'forest, light soft', choice: { mode: 'light', palette: 'forest', contrast: 'soft' } },
+    { label: 'forest, light high', choice: { mode: 'light', palette: 'forest', contrast: 'high' } },
+    { label: 'forest, dark high', choice: { mode: 'dark', palette: 'forest', contrast: 'high' } },
+];
 
 /** Each page, and an element that only appears once its content has loaded. */
 const ALL_PAGES = [
@@ -69,6 +95,9 @@ const ALL_PAGES = [
     // No map instance is asked at all (both public ones were dropped): the page
     // says so and Kroger's own branch list still shows
     ['Our stores no map source', '/h/h1/shopping?tab=stores&nosource=1', '.stores-empty'],
+    // A kept answer served while the map rests: the stores still show, with the day
+    // they were looked up said above them
+    ['Our stores a stale answer', '/h/h1/shopping?tab=stores&stale=1', '.store-result'],
     ['Offers', '/h/h1/shopping?tab=offers', '.offer-row'],
     ['Deals', '/h/h1/shopping?tab=deals', '.ledger-row'],
     ['Weekly ad', '/h/h1/shopping?tab=ad', '.ad-card'],
@@ -713,6 +742,85 @@ async function checkVisitSummaryPrint(browser, base) {
     return failures;
 }
 
+/**
+ * Print colours are literals in tokens.css, so no palette, mode or contrast can
+ * tint a printed sheet. That holds only while nothing starts deriving them, so
+ * every palette is printed here once: black text on a white page, both sheets.
+ */
+async function checkPrintPalettes(browser, base) {
+    const failures = [];
+    const sheets = [
+        { name: 'emergency card', path: '/h/h1/emergency', wait: '.emergency-card', text: '.emergency-card__name' },
+        {
+            name: 'visit summary',
+            path: '/h/h1/health?tab=journal&summary=e1',
+            wait: '.visit-summary',
+            text: '.visit-summary h1',
+        },
+    ];
+    for (const theme of PRINT_THEMES) {
+        const context = await browser.newContext({ viewport: { width: 1024, height: 900 } });
+        // Chosen before the first paint, as the app does on a device that has one saved
+        await context.addInitScript((choice) => {
+            localStorage.setItem('veldrune-theme', JSON.stringify(choice));
+        }, theme.choice);
+        const page = await context.newPage();
+        for (const sheet of sheets) {
+            try {
+                await page.goto(`${base}${sheet.path}`);
+                await page.waitForSelector(sheet.wait, { timeout: 15000 });
+                await page.emulateMedia({ media: 'print' });
+                const problems = await page.evaluate((selector) => {
+                    const el = document.querySelector(selector);
+                    if (!el) return ['nothing to print'];
+                    const style = (node) => (node ? getComputedStyle(node) : null);
+                    const found = [];
+                    if (style(el).color !== 'rgb(0, 0, 0)') found.push(`text is ${style(el).color}, not black`);
+                    if (style(document.body).backgroundColor !== 'rgb(255, 255, 255)') {
+                        found.push(`the page is ${style(document.body).backgroundColor}, not white`);
+                    }
+                    return found;
+                }, sheet.text);
+                for (const problem of problems) failures.push(`${theme.label} ${sheet.name}: ${problem}`);
+            } catch (err) {
+                failures.push(`${theme.label} ${sheet.name}: ${String(err).split('\n')[0]}`);
+            }
+        }
+        await context.close();
+    }
+    return failures;
+}
+
+/**
+ * A stale answer is the one case that looks like a fresh look on the page, so
+ * the note above the list must name the day it was kept from (store-directory
+ * serves one while a map source rests). ?stale=1 makes the stand-in answer so.
+ */
+async function checkStaleStores(browser, base) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    const failures = [];
+    try {
+        await page.goto(`${base}/h/h1/shopping?tab=stores&stale=1`);
+        await page.waitForSelector('.store-result', { timeout: 15000 });
+        const found = await page.evaluate(() => {
+            const notes = [...document.querySelectorAll('.section__note')].map((note) => note.textContent ?? '');
+            return {
+                note: notes.find((text) => text.includes('The map is busy')) ?? '',
+                stores: document.querySelectorAll('.store-result').length,
+            };
+        });
+        if (!found.note) failures.push('no note about the stale answer');
+        else if (!/stores from .*\d/.test(found.note)) failures.push(`the note names no day: ${found.note.trim()}`);
+        if (found.stores === 0) failures.push('the kept stores are not listed');
+    } catch (err) {
+        failures.push(String(err).split('\n')[0]);
+    } finally {
+        await context.close();
+    }
+    return failures;
+}
+
 async function countRequests(context, base) {
     const page = await context.newPage();
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -877,6 +985,8 @@ async function main() {
     let browser;
     let printProblems = [];
     let summaryProblems = [];
+    let paletteProblems = [];
+    let staleProblems = [];
     let skeletonProblems = [];
     let tableProblems = [];
     let deletionProblems = [];
@@ -955,6 +1065,18 @@ async function main() {
             summaryProblems = await checkVisitSummaryPrint(browser, base);
             if (summaryProblems.length === 0) console.log('  black on white, alone on the page, buttons left off');
             for (const p of summaryProblems) console.log(`  ✗ ${p}`);
+
+            console.log(
+                `\nPrinted sheets in every theme (${PRINT_THEMES.length} choices: ${PRINT_PALETTES.length} palettes dark, plus light soft, light high and dark high)`,
+            );
+            paletteProblems = await checkPrintPalettes(browser, base);
+            if (paletteProblems.length === 0) console.log('  black on white in every palette, mode and contrast');
+            for (const p of paletteProblems) console.log(`  ✗ ${p}`);
+
+            console.log('\nOur stores while the map rests and an answer was kept (stale)');
+            staleProblems = await checkStaleStores(browser, base);
+            if (staleProblems.length === 0) console.log('  the stores still list, with the day they were looked up');
+            for (const p of staleProblems) console.log(`  ✗ ${p}`);
         }
 
         if (!ONLY || ONLY.includes('account')) {
@@ -986,6 +1108,8 @@ async function main() {
             a11y.size +
             printProblems.length +
             summaryProblems.length +
+            paletteProblems.length +
+            staleProblems.length +
             deletionProblems.length +
             panelProblems.length +
             historyProblems.length +
@@ -1003,6 +1127,8 @@ async function main() {
             [skeletonProblems.length, 'skeleton problem(s)'],
             [tableProblems.length, 'wide-table keyboard problem(s)'],
             [printProblems.length + summaryProblems.length, 'print problem(s)'],
+            [paletteProblems.length, 'print palette problem(s)'],
+            [staleProblems.length, 'stale store note problem(s)'],
             [deletionProblems.length, 'dialog problem(s)'],
         ]
             .filter(([count]) => count > 0)

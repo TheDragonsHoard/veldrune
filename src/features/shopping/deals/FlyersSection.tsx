@@ -140,9 +140,13 @@ export function FlyersSection({ householdId, stores, showItems = true }: Props) 
         setNotice(null);
         try {
             const result = await refreshFlyers(householdId);
+            const flyers = result.flyers ?? 0;
+            const sales = result.items ?? 0;
             setNotice({
                 tone: result.error ? 'info' : 'success',
-                text: result.error ?? `${result.flyers ?? 0} flyers, ${result.items ?? 0} items on sale.`,
+                text:
+                    result.error ??
+                    `${flyers} ${flyers === 1 ? 'flyer' : 'flyers'}, ${sales} ${sales === 1 ? 'item' : 'items'} on sale.`,
             });
         } catch (err) {
             setNotice({ tone: 'error', text: getErrorMessage(err) });
@@ -361,7 +365,7 @@ export function FlyersSection({ householdId, stores, showItems = true }: Props) 
                                 <p className="muted">
                                     {[
                                         flyerDates(flyer),
-                                        `${flyerItems.length} items on sale`,
+                                        `${flyerItems.length} ${flyerItems.length === 1 ? 'item' : 'items'} on sale`,
                                         flyerStore ? `adds to ${flyerStore.name}` : null,
                                     ]
                                         .filter(Boolean)

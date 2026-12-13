@@ -1973,6 +1973,9 @@ function functionAnswer(name: string, body: Row): unknown {
                 fetchedAt: iso(-9),
                 cached: true,
                 stale: true,
+                // With ?nosource=1 the same kept answer is served because no map
+                // source is in use at all, which the page words differently
+                staleReason: NO_SOURCE ? 'no_source' : 'resting',
             };
         }
         if (body.near === '00000') {
@@ -2126,7 +2129,7 @@ export const supabase = {
             // ?nosource=1: the state the app is in since Dec 11, 2026 — both
             // public instances were dropped, so no map is asked. Kroger's own
             // list still answers, and the page says lookups are off.
-            if (NO_SOURCE && name === 'store-directory') {
+            if (NO_SOURCE && name === 'store-directory' && !STALE_STORES) {
                 return Promise.resolve({
                     data: {
                         origin: null,

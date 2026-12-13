@@ -16,9 +16,12 @@
       household's radius of it, with their opening hours when the map has them.
       It asks no instance today: both public Overpass servers refused the app
       and the owner removed them on Dec 11, 2026, so a look answers
-      `reason: 'no_source'` instead of calling anyone. Putting one back is a
-      line in that file, not a change here or on the page. A radius is what was
-      asked for, and it is never widened behind the household's back.
+      `reason: 'no_source'` instead of calling anyone. An answer kept for the
+      place is still the household's own stores, so it goes back marked `stale`
+      with the day it was looked up, rather than the household being told it has
+      none (Dec 13, 2026). Putting an instance back is a line in that file, not a
+      change here or on the page. A radius is what was asked for, and it is never
+      widened behind the household's back.
 
   Every answer carries the credits its sources require (the provider's and the
   geocoder's), computed from the keys recorded with it. That is why a cached
@@ -44,6 +47,7 @@ import {
     areaKey,
     DEFAULT_RADIUS_MILES,
     DIRECTORY_MAX_AGE_DAYS,
+    keptAnswer,
     parseNear,
     radiusMetres,
     type DirectoryOrigin,
@@ -383,9 +387,23 @@ async function handle(req: Request): Promise<Response> {
     }
 
     // No instance may be asked (Dec 11, 2026: both public ones refused and the
-    // owner removed them). A kept answer still fresh went back above; an old
-    // one is not passed off as today's, so the page is told the truth instead.
+    // owner removed them). An answer kept for this place is still the
+    // household's own stores, so it goes back marked stale with the day it was
+    // looked up, rather than the household being told it has none; with nothing
+    // kept, the page says plainly that lookups are off.
     if (noStoreSource()) {
+        if (kept) {
+            return json({
+                ...keptAnswer(kept, {
+                    from,
+                    homeLabel,
+                    radiusMiles,
+                    source: provider.key,
+                    staleReason: 'no_source',
+                }),
+                credits: creditsFor(provider.key, (kept.origin_source as string | null) ?? null),
+            });
+        }
         return json({
             origin: null,
             from,
@@ -408,23 +426,15 @@ async function handle(req: Request): Promise<Response> {
         .maybeSingle();
     if (block && Date.parse(block.blocked_until as string) > Date.now()) {
         if (!kept) return json({ error: RESTING }, 503);
-        const restingGeocoder = (kept.origin_source as string | null) ?? null;
         return json({
-            origin: {
-                label: from === 'typed' ? (kept.label ?? '') : (homeLabel ?? kept.label ?? ''),
-                zip: kept.zip,
-                lat: kept.lat,
-                lon: kept.lon,
-                source: restingGeocoder,
-            },
-            from,
-            places: kept.places as DirectoryPlace[],
-            radius: radiusMiles,
-            source: provider.key,
-            credits: creditsFor(provider.key, restingGeocoder),
-            fetchedAt: kept.fetched_at,
-            cached: true,
-            stale: true,
+            ...keptAnswer(kept, {
+                from,
+                homeLabel,
+                radiusMiles,
+                source: provider.key,
+                staleReason: 'resting',
+            }),
+            credits: creditsFor(provider.key, (kept.origin_source as string | null) ?? null),
         });
     }
 
@@ -476,23 +486,15 @@ async function handle(req: Request): Promise<Response> {
         if (refused) await restSource(admin, provider.key, detail);
         // A kept answer beats no answer; it says which day it was looked up
         if (kept) {
-            const geocoder = (kept.origin_source as string | null) ?? null;
             return json({
-                origin: {
-                    label: from === 'typed' ? (kept.label ?? '') : (homeLabel ?? kept.label ?? ''),
-                    zip: kept.zip,
-                    lat: kept.lat,
-                    lon: kept.lon,
-                    source: geocoder,
-                },
-                from,
-                places: kept.places as DirectoryPlace[],
-                radius: radiusMiles,
-                source: provider.key,
-                credits: creditsFor(provider.key, geocoder),
-                fetchedAt: kept.fetched_at,
-                cached: true,
-                stale: true,
+                ...keptAnswer(kept, {
+                    from,
+                    homeLabel,
+                    radiusMiles,
+                    source: provider.key,
+                    staleReason: 'failed',
+                }),
+                credits: creditsFor(provider.key, (kept.origin_source as string | null) ?? null),
             });
         }
         return json({ error: refused ? RESTING : 'The store map is busy right now. Try again in a moment.', detail }, refused ? 503 : 502);

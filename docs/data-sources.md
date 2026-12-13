@@ -118,11 +118,15 @@ So the function now:
   search (Zippopotam may still name the household's place once);
 - serves an answer kept in the last 30 days, marked `cached`, so a household
   that looked a place up recently still sees its stores and the day they were
-  read; an older one is not passed off as today's;
+  read;
+- serves an older kept answer too, marked `stale` with the day it was looked up,
+  rather than answering `no_source`: a household's own stores are not thrown away
+  because the map is off (Dec 13, 2026; the tidy job clears rows over 60 days).
+  `no_source` is now the answer only for a place never looked up;
 - keeps the refusal bookkeeping for a source that comes back — a refusal is
   remembered in `store_source_blocks` for six hours, and a resting source's
-  kept answer is marked `stale` — neither of which can happen while the
-  endpoint list is empty;
+  kept answer is marked `stale`, with its `staleReason` saying which of the
+  three brought it back;
 - gives `Our stores` a "Store lookups are off" notice, with "Add a store
   yourself" right there, rather than an error about a service nobody asked.
 

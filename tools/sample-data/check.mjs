@@ -793,26 +793,36 @@ async function checkPrintPalettes(browser, base) {
 
 /**
  * A stale answer is the one case that looks like a fresh look on the page, so
- * the note above the list must name the day it was kept from (store-directory
- * serves one while a map source rests). ?stale=1 makes the stand-in answer so.
+ * the note above the list must name the day it was kept from. There are two
+ * reasons a kept answer comes back: a map source resting after a refusal, and no
+ * map source in use at all (the state since Dec 11, 2026). ?stale=1 makes the
+ * stand-in answer as the first, ?stale=1&nosource=1 as the second.
  */
 async function checkStaleStores(browser, base) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
     const failures = [];
-    try {
-        await page.goto(`${base}/h/h1/shopping?tab=stores&stale=1`);
+    /** One page, the words its note must open with, and the stores it must list. */
+    const visit = async (url, lead) => {
+        await page.goto(`${base}${url}`);
         await page.waitForSelector('.store-result', { timeout: 15000 });
-        const found = await page.evaluate(() => {
+        const found = await page.evaluate((lead) => {
             const notes = [...document.querySelectorAll('.section__note')].map((note) => note.textContent ?? '');
             return {
-                note: notes.find((text) => text.includes('The map is busy')) ?? '',
+                note: notes.find((text) => text.includes(lead)) ?? '',
+                notes: notes.join(' | ').trim(),
                 stores: document.querySelectorAll('.store-result').length,
             };
-        });
-        if (!found.note) failures.push('no note about the stale answer');
-        else if (!/stores from .*\d/.test(found.note)) failures.push(`the note names no day: ${found.note.trim()}`);
-        if (found.stores === 0) failures.push('the kept stores are not listed');
+        }, lead);
+        if (!found.note) failures.push(`${url}: no note saying "${lead}" (notes: ${found.notes})`);
+        else if (!/stores from .*\d/.test(found.note)) failures.push(`${url}: the note names no day: ${found.note.trim()}`);
+        if (found.stores === 0) failures.push(`${url}: the kept stores are not listed`);
+    };
+    try {
+        // A source resting after a refusal
+        await visit('/h/h1/shopping?tab=stores&stale=1', 'The map is busy');
+        // No map source in use at all: the answer a household sees today
+        await visit('/h/h1/shopping?tab=stores&stale=1&nosource=1', 'Store lookups are off');
     } catch (err) {
         failures.push(String(err).split('\n')[0]);
     } finally {

@@ -139,8 +139,14 @@ export interface StoresNear {
     error?: string;
     fetchedAt?: string;
     cached?: boolean;
-    /** An older answer, kept because the map is busy right now. */
+    /** An older answer, kept because the map can't answer right now. */
     stale?: boolean;
+    /**
+     * Why that older answer is served: a source resting after a refusal, a look
+     * that failed, or no map source in use at all. The page words its note from
+     * this, since "the map is busy" would be wrong for the last one.
+     */
+    staleReason?: 'no_source' | 'resting' | 'failed';
 }
 
 /** The shops near the household's ZIP, or near what was typed. */

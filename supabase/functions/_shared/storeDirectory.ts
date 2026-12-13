@@ -216,3 +216,62 @@ export function radiusMetres(miles: number | null | undefined): number {
     const clamped = Math.min(MAX_RADIUS_MILES, Math.max(MIN_RADIUS_MILES, value));
     return Math.round(clamped * 1609.344);
 }
+
+/** The columns store_directory keeps that an answer served again needs. */
+export interface KeptDirectoryRow {
+    label: string | null;
+    zip: string | null;
+    lat: number;
+    lon: number;
+    places: DirectoryPlace[];
+    fetched_at: string;
+    origin_source: string | null;
+}
+
+/** Why a kept answer is served instead of a fresh look. */
+export type StaleReason =
+    /** No map instance may be asked at all (the endpoint list is empty). */
+    | 'no_source'
+    /** The source refused the app and is resting for a while. */
+    | 'resting'
+    /** The look failed: the map was busy or unreachable. */
+    | 'failed';
+
+/**
+ * A kept answer sent again, marked stale with the day it was looked up, so no
+ * page can pass it off as today's. Three things bring one back: a map source
+ * resting after a refusal, a look that failed, and no source in use at all —
+ * which is the case now, so a household that looked its place up before keeps
+ * its own stores instead of being told it has none.
+ */
+export function keptAnswer(
+    kept: KeptDirectoryRow,
+    context: {
+        from: 'flyers' | 'garden' | 'typed';
+        /** The household's saved place name, which outranks the kept one. */
+        homeLabel: string | null;
+        radiusMiles: number;
+        /** Which provider kept it (store_directory.source). */
+        source: string;
+        staleReason: StaleReason;
+    },
+) {
+    const geocoder = kept.origin_source ?? null;
+    return {
+        origin: {
+            label: context.from === 'typed' ? (kept.label ?? '') : (context.homeLabel ?? kept.label ?? ''),
+            zip: kept.zip,
+            lat: kept.lat,
+            lon: kept.lon,
+            source: geocoder,
+        },
+        from: context.from,
+        places: kept.places,
+        radius: context.radiusMiles,
+        source: context.source,
+        fetchedAt: kept.fetched_at,
+        cached: true,
+        stale: true,
+        staleReason: context.staleReason,
+    };
+}

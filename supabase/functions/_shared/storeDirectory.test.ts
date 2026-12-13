@@ -4,6 +4,7 @@ import {
     chainKey,
     chainOf,
     distanceKm,
+    keptAnswer,
     overpassQuery,
     parseNear,
     placesFromOverpass,
@@ -149,5 +150,71 @@ describe('overpassQuery', () => {
         expect(q).toContain('supermarket|grocery');
         expect(q).toContain('["shop"="convenience"]["brand"]');
         expect(q).toContain('[out:json]');
+    });
+});
+
+describe('keptAnswer', () => {
+    const kept = {
+        label: '37203, Nashville, Tennessee',
+        zip: '37203',
+        lat: 36.15,
+        lon: -86.79,
+        places: [
+            {
+                id: 'node/1',
+                chain: 'Kroger',
+                name: 'Kroger',
+                address: null,
+                city: 'Nashville',
+                state: 'TN',
+                postal: '37203',
+                lat: 36.16,
+                lon: -86.78,
+                km: 1.2,
+                hours: null,
+                source: 'osm',
+            },
+        ],
+        fetched_at: '2026-11-02T12:00:00.000Z',
+        origin_source: 'zippopotam',
+    };
+    const context = {
+        from: 'garden' as const,
+        homeLabel: 'Nashville, TN (home)',
+        radiusMiles: 25,
+        source: 'osm',
+        staleReason: 'no_source' as const,
+    };
+
+    it('marks a kept answer stale, with the day it was looked up, and keeps its stores', () => {
+        const answer = keptAnswer(kept, context);
+        expect(answer.stale).toBe(true);
+        expect(answer.cached).toBe(true);
+        expect(answer.staleReason).toBe('no_source');
+        expect(answer.fetchedAt).toBe('2026-11-02T12:00:00.000Z');
+        expect(answer.places).toHaveLength(1);
+        expect(answer.places[0].chain).toBe('Kroger');
+        expect(answer.radius).toBe(25);
+        expect(answer.source).toBe('osm');
+    });
+
+    it("names the household's place for a home search, and what was typed for a typed one", () => {
+        expect(keptAnswer(kept, context).origin.label).toBe('Nashville, TN (home)');
+        // The kept name stands in when the household's has never been filled in
+        expect(keptAnswer({ ...kept, label: null }, { ...context, homeLabel: null }).origin.label).toBe('');
+        expect(keptAnswer({ ...kept, label: null }, context).origin.label).toBe('Nashville, TN (home)');
+        expect(keptAnswer(kept, { ...context, from: 'typed' }).origin.label).toBe('37203, Nashville, Tennessee');
+        expect(keptAnswer(kept, { ...context, from: 'typed' }).from).toBe('typed');
+    });
+
+    it('keeps the geocoder that produced the point, so its credit can still be shown', () => {
+        expect(keptAnswer(kept, context).origin.source).toBe('zippopotam');
+        expect(keptAnswer({ ...kept, origin_source: null }, context).origin.source).toBeNull();
+    });
+
+    it('says why it is served, so the page words its note for the real reason', () => {
+        for (const staleReason of ['no_source', 'resting', 'failed'] as const) {
+            expect(keptAnswer(kept, { ...context, staleReason }).staleReason).toBe(staleReason);
+        }
     });
 });

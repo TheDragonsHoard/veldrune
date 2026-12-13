@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Row, RowList, Spinner, Tabs, useConfirm, type TabItem } from '../../components/ui';
+import { Alert, Button, Caps, Row, RowList, Spinner, Tabs, useConfirm, type TabItem } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDay } from '../../lib/dates';
 import { describeSchedule, doseState, formatMoment } from './medMath';
@@ -220,8 +220,16 @@ function DoseRow({
                 <>
                     {med.name}
                     {med.dose && <span className="muted"> · {med.dose}</span>}
-                    {state === 'late' && <span className="pill pill--alert">Late</span>}
-                    {state === 'due' && <span className="pill pill--warn">Due</span>}
+                    {state === 'late' && (
+                        <Caps as="span" className="pill pill--alert">
+                            Late
+                        </Caps>
+                    )}
+                    {state === 'due' && (
+                        <Caps as="span" className="pill pill--warn">
+                            Due
+                        </Caps>
+                    )}
                 </>
             }
             meta={[med.instructions, marked, error].filter(Boolean).join(' · ') || undefined}
@@ -374,12 +382,18 @@ function ListTab({
                                             <>
                                                 {med.name}
                                                 {med.dose && <span className="muted"> · {med.dose}</span>}
-                                                {!med.active && <span className="pill pill--warn">Paused</span>}
+                                                {!med.active && (
+                                                    <Caps as="span" className="pill pill--warn">
+                                                        Paused
+                                                    </Caps>
+                                                )}
                                                 {med.active &&
                                                     med.refill_at !== null &&
                                                     med.supply !== null &&
                                                     med.supply <= med.refill_at && (
-                                                        <span className="pill pill--warn">Time to refill</span>
+                                                        <Caps as="span" className="pill pill--warn">
+                                                            Time to refill
+                                                        </Caps>
                                                     )}
                                             </>
                                         }

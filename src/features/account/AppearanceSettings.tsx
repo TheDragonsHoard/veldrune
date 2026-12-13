@@ -146,7 +146,7 @@ export function AppearanceSettings() {
                 <p className="muted">Secondary text: dates, counts and quiet notes.</p>
                 <div className="appearance-preview__row">
                     <Button size="sm">Primary button</Button>
-                    <span className="pill">Badge</span>
+                    <Caps as="span" className="pill">Badge</Caps>
                     <a className="link" href="#appearance-preview-title">
                         A link
                     </a>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Input, Row, RowList, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, Caps, Input, Row, RowList, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { formatMonthDay, localDay } from '../../../lib/dates';
 import { useMyPersonId } from '../../../lib/myPerson';
@@ -140,7 +140,13 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                             </div>
                             {allGroups.length > 1 && (
                                 <div className="ad-departments" role="group" aria-label="Store">
-                                    <button type="button" className="ad-chip" aria-pressed={!placeKey} onClick={() => setParam('ostore', null)}>
+                                    <button
+                                        type="button"
+                                        className="ad-chip"
+                                        aria-pressed={!placeKey}
+                                        aria-label="Every store"
+                                        onClick={() => setParam('ostore', null)}
+                                    >
                                         Every store
                                     </button>
                                     {allGroups.map((g) => (
@@ -149,6 +155,7 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                                             type="button"
                                             className="ad-chip"
                                             aria-pressed={placeKey === g.key}
+                                            aria-label={g.label}
                                             onClick={() => setParam('ostore', g.key)}
                                         >
                                             {g.label}
@@ -215,7 +222,11 @@ export function OffersPanel({ householdId, stores }: { householdId: string; stor
                                             meta={`${change.store_name ?? 'A store'} · ${formatMonthDay(change.observed_on)} · ${changeText(change)}`}
                                             figure={
                                                 <span className="offer-moved__figure">
-                                                    {change.real_drop && <span className="pill pill--good">Real drop</span>}
+                                                    {change.real_drop && (
+                                                        <Caps as="span" className="pill pill--good">
+                                                            Real drop
+                                                        </Caps>
+                                                    )}
                                                     <span className="figure">{offerPrice(change)}</span>
                                                 </span>
                                             }

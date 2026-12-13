@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Row, RowList, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, Row, RowList, useConfirm } from '../../components/ui';
 import { KIND_LABELS, TIME_LABELS, WEEKDAY_SHORT, deleteRoutine, type Routine } from './petsApi';
 import { usePetAction } from './usePetAction';
 import type { PetsData } from './usePets';
@@ -97,7 +97,9 @@ export function RoutinesManager({ householdId, data }: RoutinesManagerProps) {
                                         title={
                                             <>
                                                 {routine.title}
-                                                <span className="pill pill--kind">{KIND_LABELS[routine.kind]}</span>
+                                                <Caps as="span" className="pill pill--kind">
+                                                    {KIND_LABELS[routine.kind]}
+                                                </Caps>
                                             </>
                                         }
                                         meta={scheduleText(routine)}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CloseIcon } from '../../../components/icons';
-import { Alert, Button, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, Caps, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { useHouseholdLocation } from '../../location/locationApi';
 import { radiusText } from '../../location/locationMath';
@@ -137,7 +137,9 @@ export function StoresPanel({ householdId }: { householdId: string }) {
 
                 {currentBranch ? (
                     <p className="our-store__current">
-                        <span className="pill">Shopping here</span>{' '}
+                        <Caps as="span" className="pill">
+                            Shopping here
+                        </Caps>{' '}
                         <strong>{currentStore?.name ?? currentBranch.name}</strong>
                         {branchDetail(currentBranch, currentStore?.name) && (
                             <span className="muted"> · {branchDetail(currentBranch, currentStore?.name)}</span>
@@ -205,7 +207,9 @@ export function StoresPanel({ householdId }: { householdId: string }) {
                                                         )}
                                                         <span className="store-chip__actions">
                                                             {branch.is_current ? (
-                                                                <span className="pill">Shopping here</span>
+                                                                <Caps as="span" className="pill">
+                                                                    Shopping here
+                                                                </Caps>
                                                             ) : (
                                                                 <Button
                                                                     size="sm"

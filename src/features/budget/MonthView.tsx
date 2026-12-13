@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/icons';
-import { Alert, Button, IconButton, Input, Ledger, Spinner, Stack, Stat, StatStrip } from '../../components/ui';
+import { Alert, Button, Caps, IconButton, Input, Ledger, Spinner, Stack, Stat, StatStrip } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { formatMonthDay } from '../../lib/dates';
@@ -147,7 +147,9 @@ function ChargeSection({ householdId, charge, me, isHost, nameOf }: ChargeSectio
             </div>
             <p className="section__note">
                 {categoryLabel(charge.category)} · {groceries ? 'this month' : `due ${formatDue(charge.due_on)}`} ·{' '}
-                <span className={cn('pill', `budget-pill--${coverage.overdue ? 'overdue' : coverage.payment}`)}>{status}</span>
+                <Caps as="span" className={cn('pill', `budget-pill--${coverage.overdue ? 'overdue' : coverage.payment}`)}>
+                    {status}
+                </Caps>
             </p>
 
             {/* Only visible to people who can see every share */}

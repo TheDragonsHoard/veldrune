@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Spinner, useConfirm } from '../../../components/ui';
+import { Alert, Button, Caps, Spinner, useConfirm } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import { formatCents } from '../../../lib/money';
@@ -178,9 +178,21 @@ export function HomeTab({ householdId, members, myPersonId, canManage, showPoint
                                                 <div className="home-job__main">
                                                     <span className="chore-row__title">
                                                         {job.title}
-                                                        {state === 'overdue' && <span className="pill pill--alert">Overdue</span>}
-                                                        {state === 'due' && <span className="pill pill--warn">Due</span>}
-                                                        {job.open_chore_id && who && <span className="pill pill--pushed">On {who}'s chores</span>}
+                                                        {state === 'overdue' && (
+                                                            <Caps as="span" className="pill pill--alert">
+                                                                Overdue
+                                                            </Caps>
+                                                        )}
+                                                        {state === 'due' && (
+                                                            <Caps as="span" className="pill pill--warn">
+                                                                Due
+                                                            </Caps>
+                                                        )}
+                                                        {job.open_chore_id && who && (
+                                                            <Caps as="span" className="pill pill--pushed">
+                                                                On {who}'s chores
+                                                            </Caps>
+                                                        )}
                                                     </span>
                                                     <span className="home-job__meta">
                                                         {job.active ? dueLabel(job.next_due, today) : `Was due ${formatDay(job.next_due, today)}`}

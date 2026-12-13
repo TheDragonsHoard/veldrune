@@ -191,7 +191,11 @@ function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredient
         <li className={cn('meals-day', isToday && 'meals-day--today')}>
             <h3 className="meals-day__title">
                 {formatDay(day)}
-                {isToday && <span className="pill">Today</span>}
+                {isToday && (
+                    <Caps as="span" className="pill">
+                        Today
+                    </Caps>
+                )}
             </h3>
             {totals && totals.counted > 0 && (
                 <p className="meals-day__nutrition">

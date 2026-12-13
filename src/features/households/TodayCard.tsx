@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { UmbrellaIcon } from '../../components/icons';
-import { Row, RowList, Spinner } from '../../components/ui';
+import { Caps, Row, RowList, Spinner } from '../../components/ui';
 import { dayKey, formatEventTime, groupEventsByDay } from '../calendar/calendarUtils';
 import { useEvents } from '../calendar/useEvents';
 import { doseState, doseSummaryText, formatMoment, tallyDoses } from '../meds/medMath';
@@ -205,9 +205,9 @@ function TodayMedicines({ householdId, myPersonId }: { householdId: string; myPe
                             key={`${dose.medication_id}-${dose.due_at}`}
                             title={
                                 <>
-                                    <span className={state === 'late' ? 'pill pill--alert' : 'pill pill--warn'}>
+                                    <Caps as="span" className={state === 'late' ? 'pill pill--alert' : 'pill pill--warn'}>
                                         {state === 'late' ? 'Late' : 'Due'}
-                                    </span>{' '}
+                                    </Caps>{' '}
                                     {dose.name}
                                     {dose.dose ? ` ${dose.dose}` : ''}
                                     {dose.person_id !== myPersonId && <span className="muted"> · {dose.person_name}</span>}

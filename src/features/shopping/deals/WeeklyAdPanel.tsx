@@ -353,11 +353,26 @@ export function WeeklyAdPanel({ householdId, stores }: Props) {
                     </p>
                     {krogerOn && (
                         <div className="ad-departments" role="group" aria-label="Department">
-                            <button type="button" className="ad-chip" aria-pressed={!department} onClick={() => setParam('dept', null)}>
+                            <button
+                                type="button"
+                                className="ad-chip"
+                                aria-pressed={!department}
+                                // The chip is drawn in capitals; "ALL 12" read as a name is the
+                                // kind of short word a reader spells out, so it is named as written.
+                                aria-label={`All ${data.items.length}`}
+                                onClick={() => setParam('dept', null)}
+                            >
                                 All {data.items.length}
                             </button>
                             {AD_DEPARTMENTS.filter((d) => counts.has(d)).map((d) => (
-                                <button key={d} type="button" className="ad-chip" aria-pressed={department === d} onClick={() => setParam('dept', department === d ? null : d)}>
+                                <button
+                                    key={d}
+                                    type="button"
+                                    className="ad-chip"
+                                    aria-pressed={department === d}
+                                    aria-label={`${d} ${counts.get(d)}`}
+                                    onClick={() => setParam('dept', department === d ? null : d)}
+                                >
                                     {d} {counts.get(d)}
                                 </button>
                             ))}

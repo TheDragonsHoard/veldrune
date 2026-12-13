@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Row, RowList, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, Row, RowList, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { RoleEditor } from './RoleEditor';
 import { deleteRole, type Role } from './roleApi';
@@ -69,7 +69,11 @@ export function RolesPanel({ householdId, access }: RolesPanelProps) {
                         title={
                             <>
                                 {role.name}
-                                {role.is_system && <span className="pill">Built in</span>}
+                                {role.is_system && (
+                                    <Caps as="span" className="pill">
+                                        Built in
+                                    </Caps>
+                                )}
                             </>
                         }
                         meta={summarizePermissions(role.permissions)}

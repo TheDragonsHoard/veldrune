@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Row, RowList, Select, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, FormField, Input, Row, RowList, Select, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { HouseholdMember } from '../members/memberApi';
@@ -87,7 +87,10 @@ export function BillsView({ householdId, me, isHost, members, nameOf }: BillsVie
                             {categoryLabel(bill.category)} · {describeSchedule(bill)}
                             {!bill.active && (
                                 <>
-                                    {' '}· <span className="pill">Paused</span>
+                                    {' '}·{' '}
+                                    <Caps as="span" className="pill">
+                                        Paused
+                                    </Caps>
                                 </>
                             )}
                         </p>

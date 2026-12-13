@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CloseIcon } from '../../components/icons';
-import { Alert, IconButton, Row, RowList, useConfirm } from '../../components/ui';
+import { Alert, Caps, IconButton, Row, RowList, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { logRoutine, TIME_LABELS, undoLog } from '../pets/petsApi';
 import { usePets } from '../pets/usePets';
@@ -200,7 +200,11 @@ export function ThisWeekTab({ householdId, board, canManage }: ThisWeekTabProps)
                 title={
                     <label htmlFor={inputId}>
                         {row.title}
-                        {row.source === 'pushed' && <span className="pill pill--pushed">Pushed</span>}
+                        {row.source === 'pushed' && (
+                            <Caps as="span" className="pill pill--pushed">
+                                Pushed
+                            </Caps>
+                        )}
                     </label>
                 }
                 meta={[row.notes, row.timeOfDay && row.timeOfDay !== 'anytime' ? TIME_LABELS[row.timeOfDay] : null]

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button } from '../../components/ui';
+import { Button, Caps } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import type { Suggestion } from './suggestMath';
 
@@ -43,7 +43,11 @@ export function SuggestionList({ householdId, suggestions, onPlan, busyKey, eati
                             <Link to={href} className="suggestion__title link">
                                 {c.title}
                             </Link>
-                            {c.source === 'library' && <span className="pill suggestion__source">Recipe library</span>}
+                            {c.source === 'library' && (
+                                <Caps as="span" className="pill suggestion__source">
+                                    Recipe library
+                                </Caps>
+                            )}
                             {onShop && s.missing.length > 0 && (
                                 <span className="suggestion__missing">Missing {s.missing.map((m) => m.toLowerCase()).join(', ')}</span>
                             )}

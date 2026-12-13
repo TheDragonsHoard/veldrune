@@ -59,7 +59,14 @@ export function AdFilterBar({ label, query, onQuery, placeholder = 'Search', sor
         </div>
         {showPlaces && places && (
             <div className="ad-departments" role="group" aria-label={places.label ?? 'Store'}>
-                <button type="button" className="ad-chip" aria-pressed={!places.selected} onClick={() => places.onSelect(null)}>
+                <button
+                    type="button"
+                    className="ad-chip"
+                    aria-pressed={!places.selected}
+                    // Drawn in capitals, so the button says its words as written
+                    aria-label={`All stores ${places.total}`}
+                    onClick={() => places.onSelect(null)}
+                >
                     All stores {places.total}
                 </button>
                 {places.items.map((place) => (
@@ -68,6 +75,7 @@ export function AdFilterBar({ label, query, onQuery, placeholder = 'Search', sor
                         type="button"
                         className="ad-chip"
                         aria-pressed={places.selected === place.id}
+                        aria-label={`${place.label} ${place.count}`}
                         onClick={() => places.onSelect(places.selected === place.id ? null : place.id)}
                     >
                         {place.label} {place.count}

@@ -298,6 +298,7 @@ export function FlyersSection({ householdId, stores, showItems = true }: Props) 
                                 type="button"
                                 className="ad-chip"
                                 aria-pressed={draft.includes(merchant)}
+                                aria-label={merchant}
                                 onClick={() => toggleStore(merchant)}
                             >
                                 {merchant}
@@ -342,6 +343,7 @@ export function FlyersSection({ householdId, stores, showItems = true }: Props) 
                                 type="button"
                                 className="ad-chip"
                                 aria-pressed={flyer?.flyerId === storeFlyer.flyerId}
+                                aria-label={`${storeFlyer.merchant} ${storeFlyer.itemCount}`}
                                 onClick={() => choose(storeFlyer.flyerId)}
                             >
                                 {storeFlyer.merchant} {storeFlyer.itemCount}

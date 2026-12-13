@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Row, RowList, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, Row, RowList, useConfirm } from '../../components/ui';
 import { revealRow } from '../../lib/listReveal';
 import { getErrorMessage } from '../../lib/auth';
 import {
@@ -193,7 +193,11 @@ export function ChoreListTab({ householdId, board, canManage }: ChoreListTabProp
                                     title={
                                         <>
                                             {def.title}
-                                            {!def.active && <span className="pill pill--warn">Off</span>}
+                                            {!def.active && (
+                                                <Caps as="span" className="pill pill--warn">
+                                                    Off
+                                                </Caps>
+                                            )}
                                         </>
                                     }
                                     meta={[describeFrequency(def), def.minutes ? `${def.minutes} min` : null]

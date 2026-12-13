@@ -54,6 +54,11 @@ describe('labels drawn in capitals', () => {
         expect(block, '.sr-only must not inherit a capitalised label').toContain('text-transform: none');
     });
 
+    it('gives every status pill to Caps, so "DUE" is not a word to spell out', () => {
+        const wrong = everyComponent().filter((file) => /<span className="pill/.test(read(file)));
+        expect(wrong, `these draw a pill by hand; use Caps: ${wrong.join(', ')}`).toEqual([]);
+    });
+
     it('names each tab as its label is written', () => {
         const tabs = read('components/ui/Tabs.tsx');
         expect(tabs).toMatch(/aria-label=\{typeof item\.label === 'string' \? item\.label : undefined\}/);

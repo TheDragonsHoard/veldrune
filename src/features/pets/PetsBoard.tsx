@@ -254,7 +254,9 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                     <div className="routine-row__body">
           <span className="routine-row__title">
             {routine.title}
-              <span className="pill pill--kind">{KIND_LABELS[routine.kind]}</span>
+              <Caps as="span" className="pill pill--kind">
+                  {KIND_LABELS[routine.kind]}
+              </Caps>
           </span>
                         {routine.detail && <span className="muted routine-row__detail">{routine.detail}</span>}
                         {usesLine(routine) && <span className="muted routine-row__detail">{usesLine(routine)}</span>}

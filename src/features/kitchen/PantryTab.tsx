@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, FormField, Input, Select, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, Card, FormField, Input, Select, Spinner, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMonthDayYear } from '../../lib/dates';
@@ -131,11 +131,15 @@ export function PantryTab({ householdId }: { householdId: string }) {
                                         <div className="pantry-item__body">
                         <span className="pantry-item__name">
                           {item.name}
-                            {low && <span className="pill pill--warn">Low</span>}
+                            {low && (
+                                <Caps as="span" className="pill pill--warn">
+                                    Low
+                                </Caps>
+                            )}
                             {expiry && (
-                                <span className="pill pill--alert">
-                              {expiry === 'expired' ? 'Expired' : 'Expiring'}
-                            </span>
+                                <Caps as="span" className="pill pill--alert">
+                                    {expiry === 'expired' ? 'Expired' : 'Expiring'}
+                                </Caps>
                             )}
                         </span>
                                             <span className="muted pantry-item__meta">

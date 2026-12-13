@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button } from '../../../components/ui';
+import { Alert, Button, Caps } from '../../../components/ui';
 import { getErrorMessage } from '../../../lib/auth';
 import { cn } from '../../../lib/cn';
 import { useHouseholdLocation } from '../../location/locationApi';
@@ -139,7 +139,11 @@ export function StoreSwitch({ householdId, stores, branchesByStore }: StoreSwitc
                                                         .filter(Boolean)
                                                         .join(' · ') || 'Address not listed'}
                                                 </span>
-                                                {choice.branch.is_current && <span className="pill">Current</span>}
+                                                {choice.branch.is_current && (
+                                                    <Caps as="span" className="pill">
+                                                        Current
+                                                    </Caps>
+                                                )}
                                             </button>
                                         </li>
                                     ))}

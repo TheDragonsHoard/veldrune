@@ -2,7 +2,7 @@ import * as Popover from '@radix-ui/react-popover';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SettingsIcon } from '../../components/icons';
-import { Alert, IconButton, Row, RowList, Stack } from '../../components/ui';
+import { Alert, Caps, IconButton, Row, RowList, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { useAccess } from '../members';
 import { logRoutine, TIME_LABELS } from '../pets/petsApi';
@@ -145,13 +145,13 @@ export function ChoresTile({ householdId }: { householdId: string }) {
                     <>
                         {shownNow.length > 0 && (
                             <section className="my-chores__group" aria-label="Today">
-                                <h4 className="chore-group__label">Today</h4>
+                                <Caps as="h4" className="chore-group__label">Today</Caps>
                                 <RowList>{shownNow.map(renderItem)}</RowList>
                             </section>
                         )}
                         {shownLater.length > 0 && (
                             <section className="my-chores__group" aria-label="Later this week">
-                                <h4 className="chore-group__label">Later this week</h4>
+                                <Caps as="h4" className="chore-group__label">Later this week</Caps>
                                 <RowList>{shownLater.map(renderItem)}</RowList>
                             </section>
                         )}

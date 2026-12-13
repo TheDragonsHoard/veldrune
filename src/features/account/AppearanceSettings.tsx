@@ -1,4 +1,4 @@
-import { Button } from '../../components/ui';
+import { Button, Caps } from '../../components/ui';
 import { useTheme } from '../../lib/themeContext';
 import {
     CONTRASTS,
@@ -137,7 +137,7 @@ export function AppearanceSettings() {
             </fieldset>
 
             <section className="appearance-preview" aria-labelledby="appearance-preview-title">
-                <p className="eyebrow">Preview</p>
+                <Caps className="eyebrow">Preview</Caps>
                 <h3 id="appearance-preview-title">Sunday at home</h3>
                 <p>
                     Body text like this is what most of Veldrune reads like: chores, recipes and

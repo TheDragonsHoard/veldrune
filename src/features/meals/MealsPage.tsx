@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '../../components/icons';
-import { Alert, Button, Card, DialogCloseButton, FormField, IconButton, Select, Spinner, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, Card, DialogCloseButton, FormField, IconButton, Select, Spinner, Stack, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import type { Store } from '../shopping/shoppingApi';
@@ -207,7 +207,7 @@ function DayCard({ householdId, day, isToday, slots, meals, profiles, ingredient
                 return (
                     <section key={meal} className="meals-slot" aria-label={`${MEAL_LABELS[meal]}, ${formatDay(day)}`}>
                         <div className="meals-slot__head">
-                            <h4 className="meals-slot__label">{MEAL_LABELS[meal]}</h4>
+                            <Caps as="h4" className="meals-slot__label">{MEAL_LABELS[meal]}</Caps>
                             <span className="meals-slot__buttons">
                                 {items.length === 0 && <SuggestMealDialog householdId={householdId} day={day} meal={meal} recent={recent} />}
                                 <MealDialog householdId={householdId} day={day} meal={meal} />

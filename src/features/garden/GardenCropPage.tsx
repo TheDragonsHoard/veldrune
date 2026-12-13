@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeftIcon } from '../../components/icons';
-import { Alert, Button, Page, Spinner } from '../../components/ui';
+import { Alert, Button, Caps, Page, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { addCrop, refreshGarden, removeCrop, useGarden, useHouseholdPets, useRecipesUsing, type HouseholdPet } from './gardenApi';
@@ -236,13 +236,13 @@ function NeighborsSection({ info }: { info: CropInfo }) {
                     <strong>Keep apart from:</strong> {info.companions.avoid.join(', ')}
                 </p>
             )}
-            <h3 className="chore-group__label">Pests</h3>
+            <Caps as="h3" className="chore-group__label">Pests</Caps>
             <ul className="crop-bullets">
                 {info.pests.map((p) => (
                     <li key={p}>{p}</li>
                 ))}
             </ul>
-            <h3 className="chore-group__label">Diseases and problems</h3>
+            <Caps as="h3" className="chore-group__label">Diseases and problems</Caps>
             <ul className="crop-bullets">
                 {info.diseases.map((d) => (
                     <li key={d}>{d}</li>
@@ -288,7 +288,7 @@ function KitchenSection({ householdId, info }: { householdId: string; info: Crop
             )}
             {info.recipeWords.length > 0 && (
                 <>
-                    <h3 className="chore-group__label">From your recipe book</h3>
+                    <Caps as="h3" className="chore-group__label">From your recipe book</Caps>
                     {recipes.length === 0 ? (
                         <p className="muted">No recipes in your book use it yet.</p>
                     ) : (
@@ -316,7 +316,7 @@ function HealthSection({ info }: { info: CropInfo }) {
             </p>
             {info.traditional.length > 0 && (
                 <>
-                    <h3 className="chore-group__label">Uses and what the evidence says</h3>
+                    <Caps as="h3" className="chore-group__label">Uses and what the evidence says</Caps>
                     <ul className="list-reset crop-list">
                         {info.traditional.map((t) => (
                             <li key={t.use} className="crop-use">
@@ -329,7 +329,7 @@ function HealthSection({ info }: { info: CropInfo }) {
             )}
             {info.cautions.length > 0 && (
                 <>
-                    <h3 className="chore-group__label">Cautions</h3>
+                    <Caps as="h3" className="chore-group__label">Cautions</Caps>
                     <ul className="crop-bullets">
                         {info.cautions.map((c) => (
                             <li key={c}>{c}</li>

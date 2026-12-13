@@ -13,6 +13,7 @@ export { Input } from './Input';
 export { Ledger } from './Ledger';
 export type { LedgerColumn } from './Ledger';
 export { NoticeBar } from './NoticeBar';
+export { Caps } from './Caps';
 export { Page } from './Page';
 export type { PageFrame } from './Page';
 export { Row, RowList } from './Row';

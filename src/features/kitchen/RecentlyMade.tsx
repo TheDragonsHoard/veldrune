@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Card, Stack } from '../../components/ui';
+import { Alert, Button, Caps, Card, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { formatAmount, MULTIPLIERS, undoCooking, type PantryCook } from './cookingApi';
@@ -48,7 +48,7 @@ export function RecentlyMade({ householdId, cooks, names, myPersonId, canManage 
         <Card>
             <Stack gap="md">
                 <header className="page-heading">
-                    <p className="eyebrow">From the kitchen</p>
+                    <Caps className="eyebrow">From the kitchen</Caps>
                     <h3>Recently made</h3>
                 </header>
 

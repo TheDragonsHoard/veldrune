@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Alert, Button, FormField, Input, Select, Stack, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, FormField, Input, Select, Stack, useConfirm } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { formatMomentTime } from '../../lib/dates';
 import { revealRow } from '../../lib/listReveal';
@@ -409,7 +409,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                 <Stack gap="md">
                     <header className="pet-head">
                         <div className="page-heading">
-                            <p className="eyebrow">{SPECIES_LABELS[pet.species]}</p>
+                            <Caps className="eyebrow">{SPECIES_LABELS[pet.species]}</Caps>
                             <h2>{pet.name}</h2>
                             {pet.owner_id && <p className="muted">Belongs to {nameOf(pet.owner_id)}</p>}
                         </div>
@@ -428,7 +428,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                     )}
 
                     <section className="pet-feeds">
-                        <h3 className="pet-label">Fed today</h3>
+                        <Caps as="h3" className="pet-label">Fed today</Caps>
                         {feeds.length === 0 ? (
                             <p className="muted">No feedings logged yet today.</p>
                         ) : (
@@ -457,7 +457,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
                         )}
 
                         <div className="pet-extra-block">
-                            <h4 className="pet-label">Log an extra feeding</h4>
+                            <Caps as="h4" className="pet-label">Log an extra feeding</Caps>
                             {renderExtraForm(pet)}
                         </div>
                     </section>
@@ -481,7 +481,7 @@ export function PetsBoard({ householdId, data, medical, canManage }: PetsBoardPr
 
                         return (
                             <section key={time} className="pet-group">
-                                <h3 className="pet-label">{TIME_LABELS[time]}</h3>
+                                <Caps as="h3" className="pet-label">{TIME_LABELS[time]}</Caps>
                                 <ul className="list-reset routine-list">{items.map(renderRoutine)}</ul>
                             </section>
                         );

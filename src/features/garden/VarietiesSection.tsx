@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { CloseIcon, ExternalLinkIcon } from '../../components/icons';
-import { Alert, Button, FormField, IconButton, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Caps, FormField, IconButton, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { addVariety, deleteVariety, refreshGarden, type OwnVariety } from './gardenApi';
@@ -154,7 +154,7 @@ function OwnVarieties({ householdId, crop, own }: { householdId: string; crop: C
 
     return (
         <section className="own-varieties" aria-label="Our varieties">
-            <h4 className="chore-group__label">Our varieties</h4>
+            <Caps as="h4" className="chore-group__label">Our varieties</Caps>
             {mine.length > 0 && (
                 <ul className="list-reset own-varieties__list">
                     {mine.map((v) => (
@@ -233,7 +233,7 @@ function WikidataResults({ householdId, crop, info, own }: VarietiesSectionProps
 
     return (
         <section className="wikidata" aria-label="More varieties from Wikidata">
-            <h4 className="chore-group__label">From Wikidata ({all.length})</h4>
+            <Caps as="h4" className="chore-group__label">From Wikidata ({all.length})</Caps>
             {all.length === 0 ? (
                 <p className="muted">Wikidata doesn't list varieties for this crop yet.</p>
             ) : (

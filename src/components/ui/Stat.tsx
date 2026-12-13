@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { Caps } from './Caps';
 
 interface StatProps {
     /** What the figure is: "This month", "To buy". */
@@ -19,7 +20,7 @@ interface StatProps {
 export function Stat({ label, value, hint, className }: StatProps) {
     return (
         <div className={cn('stat', className)}>
-            <p className="stat__label">{label}</p>
+            <Caps className="stat__label">{label}</Caps>
             <p className="stat__value">{value}</p>
             {hint && <p className="stat__hint">{hint}</p>}
         </div>

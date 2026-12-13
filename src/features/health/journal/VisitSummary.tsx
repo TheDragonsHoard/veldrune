@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PrintIcon } from '../../../components/icons';
-import { Button } from '../../../components/ui';
+import { Button, Caps } from '../../../components/ui';
 import { formatMonthDayYear } from '../../../lib/dates';
 import type { Medication } from '../../meds/medsApi';
 import type { HealthAppointment, HealthEntry } from '../healthJournalApi';
@@ -48,7 +48,7 @@ export function VisitSummary({
                 </Button>
             </div>
             <header className="visit-summary__head">
-                <p className="eyebrow">Health visit</p>
+                <Caps className="eyebrow">Health visit</Caps>
                 <h1 id="visitSummaryTitle" ref={headingRef} tabIndex={-1}>
                     {appointment.title}
                 </h1>

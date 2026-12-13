@@ -106,4 +106,7 @@ textarea {
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+    /* Words only a screen reader reads are read as written: a capitalised label
+       would otherwise hand it "MONEY", which some readers spell out (Caps.tsx). */
+    text-transform: none;
 }

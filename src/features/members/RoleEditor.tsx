@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, Stack } from '../../components/ui';
+import { Alert, Button, Caps, FormField, Input, Stack } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage } from '../../lib/auth';
 import { createRole, updateRole, type Role } from './roleApi';
@@ -64,7 +64,7 @@ export function RoleEditor({
     return (
         <form className="role-editor" onSubmit={handleSubmit}>
             <Stack gap="md">
-                <p className="eyebrow">{role ? 'Edit role' : 'New role'}</p>
+                <Caps className="eyebrow">{role ? 'Edit role' : 'New role'}</Caps>
 
                 {error && <Alert tone="error">{error}</Alert>}
 

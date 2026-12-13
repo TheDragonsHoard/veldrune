@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { Caps } from './Caps';
 
 export type PageFrame = 'read' | 'work' | 'wide';
 
@@ -39,7 +40,7 @@ export function Page({
         <div className={cn('page', `page--${frame}`, className)}>
             <header className="page-head">
                 <div className="page-head__text">
-                    {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+                    {eyebrow && <Caps className="eyebrow">{eyebrow}</Caps>}
                     {/* Every page owns its h1; the shell never supplies it */}
                     <h1 className="page-head__title">{title}</h1>
                     {purpose && <p className="page-head__purpose">{purpose}</p>}

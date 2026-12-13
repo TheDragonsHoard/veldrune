@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, FormField, Input, useConfirm } from '../../components/ui';
+import { Alert, Button, Caps, FormField, Input, useConfirm } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import type { HouseholdMember } from '../members/memberApi';
 import {
@@ -77,7 +77,7 @@ export function PetMedicalSection({
 
     return (
         <section className="pet-group pet-medical" aria-label={`${pet.name}'s medical information`}>
-            <h3 className="pet-label">Medical</h3>
+            <Caps as="h3" className="pet-label">Medical</Caps>
             {!canEdit && isCaregiver && (
                 <p className="muted">You are one of {pet.name}'s caregivers, so you can see this.</p>
             )}
@@ -85,7 +85,7 @@ export function PetMedicalSection({
 
             <div className="pet-medical__lists">
                 <div>
-                    <h4 className="pet-label">Conditions</h4>
+                    <Caps as="h4" className="pet-label">Conditions</Caps>
                     {conditions.length === 0 ? (
                         <p className="muted">None recorded.</p>
                     ) : (
@@ -153,7 +153,7 @@ export function PetMedicalSection({
                 </div>
 
                 <div>
-                    <h4 className="pet-label">Medicines</h4>
+                    <Caps as="h4" className="pet-label">Medicines</Caps>
                     {medications.length === 0 ? (
                         <p className="muted">None recorded.</p>
                     ) : (

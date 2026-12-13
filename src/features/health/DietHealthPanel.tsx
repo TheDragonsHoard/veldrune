@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState } from 'react';
-import { Alert, Button, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../components/ui';
+import { Alert, Button, Caps, DialogCloseButton, FormField, Input, Spinner, Stack } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { ConditionSearch } from './ConditionSearch';
 import { refreshAllProfiles, saveDiet, saveHealth, useProfiles, type MemberProfile } from './healthApi';
@@ -117,7 +117,7 @@ function Checks({ legend, options, value, onChange }: { legend: string; options:
             <legend className="field__label">{legend}</legend>
             {groups.map((group) => (
                 <div key={group} className="diet-checks__group" role="group" aria-label={`${legend}: ${group}`}>
-                    <p className="diet-checks__heading">{group}</p>
+                    <Caps className="diet-checks__heading">{group}</Caps>
                     <div className="diet-checks__grid">
                         {options
                             .filter((o) => o.group === group)

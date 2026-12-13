@@ -1,4 +1,4 @@
-import { Button } from '../../components/ui';
+import { Button, Caps } from '../../components/ui';
 import { HEALTH_NOTICE, SAFETY_LINE, SUPPORT_RESOURCES } from './safety';
 
 /**
@@ -11,7 +11,7 @@ import { HEALTH_NOTICE, SAFETY_LINE, SUPPORT_RESOURCES } from './safety';
 export function HealthNotice({ onDismiss, busy = false }: { onDismiss: () => void; busy?: boolean }) {
     return (
         <aside className="health-notice" aria-labelledby="health-notice-title">
-            <p className="eyebrow">Before you start</p>
+            <Caps className="eyebrow">Before you start</Caps>
             <h2 id="health-notice-title" className="health-notice__title">
                 {HEALTH_NOTICE.title}
             </h2>

@@ -146,7 +146,7 @@ export function IngredientsSection(props: Props) {
             <div className="folio__shop">
                 <label className="book-filters__select">
                     <span>Shop at</span>
-                    <Select className="input--compact" value={props.storeId} onChange={(e) => props.onStoreChange(e.target.value)}>
+                    <Select className="input--compact" value={props.storeId} aria-label="Shop at" onChange={(e) => props.onStoreChange(e.target.value)}>
                         <option value="">No store</option>
                         {storeChoices(props.stores, props.storeId).map((store) => (
                             <option key={store.id} value={store.id}>

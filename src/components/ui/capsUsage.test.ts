@@ -59,6 +59,20 @@ describe('labels drawn in capitals', () => {
         expect(wrong, `these draw a pill by hand; use Caps: ${wrong.join(', ')}`).toEqual([]);
     });
 
+    it('never writes a label in capitals of its own', () => {
+        // The stylesheet's capitals are only paint; it is a label whose own letters
+        // are capitals that a reader spells out ("DUE"), so none is written that way.
+        // A word that is genuinely an acronym is written in capitals on purpose
+        const ACRONYMS = new Set(['GBIF', 'USDA', 'ASPCA', 'FDA', 'PDF', 'CSV']);
+        const literal = />\s*([A-Z]{2,8}(?:\s+[A-Z]{2,8})?)\s*</g;
+        const wrong = everyComponent().flatMap((file) =>
+            [...read(file).matchAll(literal)]
+                .filter((match) => !ACRONYMS.has(match[1]))
+                .map((match) => `${file}: "${match[1]}"`),
+        );
+        expect(wrong, `write the word as a word and let the stylesheet draw it: ${wrong.join(', ')}`).toEqual([]);
+    });
+
     it('names each tab as its label is written', () => {
         const tabs = read('components/ui/Tabs.tsx');
         expect(tabs).toMatch(/aria-label=\{typeof item\.label === 'string' \? item\.label : undefined\}/);

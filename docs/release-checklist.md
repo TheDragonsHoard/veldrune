@@ -114,7 +114,10 @@ branches (778 ms), flyers on (778 ms), 10 USDA matches (2.5 s), 25 foods
 map look, so it was done on its own the same day:
 `npm run probe -- --only=store-directory --near=59718` (a place never looked up)
 answered 200 in 1.7 s — `no map instance is asked`, since both public Overpass
-servers refused the app and were dropped. The smoke test ran on the same tree at
+servers refused the app and were dropped. That look is now the probe's default:
+it draws a ZIP from a list of well-known places (and tries another one if the
+answer says it came from the 30-day cache), so a plain `npm run probe` exercises
+the fresh path; `--near=` still pins one place. The smoke test ran on the same tree at
 `2446084`: all 40 steps, nothing logged an error.
 
 Once the source was out of the code, version 22 was deployed and the answer

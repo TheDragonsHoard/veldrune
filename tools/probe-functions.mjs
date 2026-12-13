@@ -32,7 +32,20 @@ const arg = (name) => {
     const hit = args.find((a) => a.startsWith(`--${name}=`));
     return hit ? hit.slice(name.length + 3).trim() : '';
 };
-const near = arg('near');
+// A ZIP drawn from a list of well-known places, so the store look takes its
+// fresh path instead of answering from store_directory's 30-day cache. --near
+// still wins when one particular place is wanted.
+const PLACES = [
+    '10001', '02108', '19103', '20001', '30303', '33101', '60601', '48226',
+    '55401', '63101', '64106', '70112', '73102', '75201', '78701', '80202',
+    '84101', '85004', '89101', '90012', '92101', '94102', '97205', '98101',
+    '99501', '96813', '43215', '46204', '53202', '45202', '28202', '27601',
+    '32801', '32202', '40507', '40202', '59718', '59901', '59801', '82414',
+    '82001', '83702', '97401', '04530', '58102', '57701', '59601', '83814',
+];
+const pickPlace = () => PLACES[Math.floor(Math.random() * PLACES.length)];
+const nearGiven = arg('near');
+let near = nearGiven || pickPlace();
 // A composed week costs the person's one suggestion a day, so it is opt-in
 const withSuggest = args.includes('--suggest');
 const only = arg('only')
@@ -192,13 +205,13 @@ try {
         throw new Error('no probes');
     }
 
-    console.log(`Household ${householdId}${near ? ` · near ${near}` : ''}\n`);
+    console.log(
+        `Household ${householdId} · near ${near}${nearGiven ? '' : ' (drawn, so the look is fresh)'}\n`,
+    );
 
     for (const probe of chosen) {
-        const body = probe.body(householdId);
-        const started = Date.now();
         // Run inside the page: the browser applies CORS, as it does for the app
-        const answer = await page.evaluate(
+        const ask = (body) => page.evaluate(
             async ({ url, token, name, body }) => {
                 try {
                     const response = await fetch(`${url}/functions/v1/${name}`, {
@@ -221,7 +234,22 @@ try {
             },
             { url: session.url, token: session.token, name: probe.fn ?? probe.name, body },
         );
-        const ms = Date.now() - started;
+
+        let started = Date.now();
+        let answer = await ask(probe.body(householdId));
+        let ms = Date.now() - started;
+        const placesTried = nearGiven ? [] : [near];
+        // A kept answer skips the very path this look is meant to exercise, so a
+        // second place is tried once (the person has 15 fresh looks an hour).
+        if (probe.name === 'store-directory' && !nearGiven && answer.json?.cached) {
+            let next = pickPlace();
+            while (next === near) next = pickPlace();
+            near = next;
+            placesTried.push(near);
+            started = Date.now();
+            answer = await ask(probe.body(householdId));
+            ms = Date.now() - started;
+        }
 
         if (answer.network) {
             failed += 1;
@@ -253,7 +281,8 @@ try {
             console.log(`✗ ${probe.name} — ${answer.status}, ${wrong}`);
             continue;
         }
-        console.log(`✓ ${probe.name} — ${answer.status}, ${probe.note(answer.json)} (${ms} ms)`);
+        const retried = placesTried.length > 1 ? ` (near ${placesTried[0]} was kept, so near ${near} was tried)` : '';
+        console.log(`✓ ${probe.name} — ${answer.status}, ${probe.note(answer.json)}${retried} (${ms} ms)`);
     }
 } catch (err) {
     if (process.exitCode !== 1) stop(err instanceof Error ? err.message : String(err));

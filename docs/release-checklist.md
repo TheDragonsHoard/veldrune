@@ -104,6 +104,15 @@ terms until `KROGER_PRICE_TERMS=allowed` (458 ms) — and 15 Kroger branches
 from its locations answer (1.2 s), flyers on (1.4 s), 10 USDA matches
 (1.3 s), 25 foods (1.9 s) and 20 exercises (1.5 s). Nothing failed.
 
+The eight calls ran once more on **Dec 12, 2026**, before the accessibility work
+was signed off, with `npm run test:security` in the same pass: store-directory
+from the 30-day cache (1.0 s), location-lookup from the year cache (572 ms),
+find-deals `kroger: true` with `krogerPrices: false` (519 ms), 15 Kroger
+branches (778 ms), flyers on (778 ms), 10 USDA matches (2.5 s), 25 foods
+(1.6 s) and 20 exercises (1.3 s) — every one 200 for a signed-in call, and all
+432 rules holding. The two cached answers mean this run did not exercise a fresh
+map look, which is why the `--near=` case above stays the one that proves it.
+
 Once the source was out of the code, version 22 was deployed and the answer
 checked from a signed-in browser: `-- --only=store-directory --near=83201`, a
 place never looked up, answered 200 in 1.3 s with no map instance asked. Our

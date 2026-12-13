@@ -533,6 +533,55 @@ async function checkOpenPanels(browser, base) {
 }
 
 /**
+ * The price-history dialog exists only while open, so no page scan ever sees it.
+ * It is opened from a list item's price editor and scanned at desktop and phone
+ * width in light and dark, with its chart and again with its table showing, since
+ * the two are two different layouts of the same figures.
+ */
+async function checkPriceHistoryDialog(browser, base) {
+    const failures = [];
+    for (const scheme of ['light', 'dark']) {
+        const context = await browser.newContext({ colorScheme: scheme, viewport: DESKTOP });
+        await standInLibrary(context);
+        await standInWeather(context);
+        await standInPlants(context);
+        const page = await context.newPage();
+        const scan = async (label, viewport) => {
+            await page.setViewportSize(viewport);
+            await settled(page);
+            const { violations } = await new AxeBuilder({ page })
+                .withTags(WCAG_TAGS)
+                .include('.price-history-dialog')
+                .analyze();
+            for (const v of violations) {
+                for (const node of v.nodes.slice(0, 3)) {
+                    failures.push(`${label} (${viewport.width}px, ${scheme}): ${v.id} - ${v.help} at ${node.target.join(' ')}`);
+                }
+            }
+        };
+        try {
+            await page.goto(`${base}/h/h1/shopping`);
+            await page.locator('.price-button').first().click();
+            await page.getByText('Price history', { exact: false }).first().click();
+            await page.waitForSelector('.price-history-dialog', { state: 'visible', timeout: 15000 });
+            await scan('Price history chart', DESKTOP);
+            await scan('Price history chart', PHONE);
+            const toggle = page.getByRole('button', { name: 'Show as table' }).first();
+            if (await toggle.count()) {
+                await toggle.click();
+                await page.waitForSelector('.price-history-dialog table', { state: 'visible', timeout: 10000 });
+            }
+            await scan('Price history table', PHONE);
+            await scan('Price history table', DESKTOP);
+        } catch (err) {
+            failures.push(`${scheme}: ${String(err).split('\n')[0]}`);
+        }
+        await context.close();
+    }
+    return failures;
+}
+
+/**
  * The printed emergency card must stay black on white in either theme, keep each
  * card whole, and leave the app chrome and the page description off the paper.
  * A print stylesheet is easy to break from a distance, so it is checked here.
@@ -776,6 +825,7 @@ async function main() {
     let tableProblems = [];
     let deletionProblems = [];
     let panelProblems = [];
+    let historyProblems = [];
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
     } catch (err) {
@@ -815,6 +865,11 @@ async function main() {
         panelProblems = await checkOpenPanels(browser, base);
         if (panelProblems.length === 0) console.log('  no problems found');
         for (const p of panelProblems) console.log(`  ✗ ${p}`);
+
+        console.log('\nPrice history dialog (chart and table, desktop and phone, light and dark)');
+        historyProblems = await checkPriceHistoryDialog(browser, base);
+        if (historyProblems.length === 0) console.log('  no problems found');
+        for (const p of historyProblems) console.log(`  ✗ ${p}`);
 
         console.log('\nDashboard invitation skeleton (its answer held, then released)');
         skeletonProblems = await checkInvitationSkeleton(browser, base);
@@ -871,6 +926,7 @@ async function main() {
             summaryProblems.length +
             deletionProblems.length +
             panelProblems.length +
+            historyProblems.length +
             skeletonProblems.length +
             tableProblems.length;
         // Name every kind that failed: a panel problem on its own once printed
@@ -879,6 +935,7 @@ async function main() {
             [failures.length, 'page check(s)'],
             [a11y.size, 'accessibility rule(s)'],
             [panelProblems.length, 'open-panel problem(s)'],
+            [historyProblems.length, 'price-history dialog problem(s)'],
             [skeletonProblems.length, 'skeleton problem(s)'],
             [tableProblems.length, 'wide-table keyboard problem(s)'],
             [printProblems.length + summaryProblems.length, 'print problem(s)'],

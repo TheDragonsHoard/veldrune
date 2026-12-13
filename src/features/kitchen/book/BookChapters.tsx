@@ -1,3 +1,4 @@
+import { Caps } from '../../../components/ui';
 import { cn } from '../../../lib/cn';
 import { revealRow } from '../../../lib/listReveal';
 import type { RecipeFit } from '../../health/tailor';
@@ -36,7 +37,7 @@ export function BookChapters(props: Props) {
     return (
         <div className="book-layout">
             <nav className="book-contents" aria-label="Chapters">
-                <p className="book-contents__title">Contents</p>
+                <Caps className="book-contents__title">Contents</Caps>
                 <button
                     type="button"
                     className={cn('book-contents__item', course === 'all' && 'book-contents__item--active')}

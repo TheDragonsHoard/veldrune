@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Caps } from '../../../components/ui';
 import { ExternalLinkIcon } from '../../../components/icons';
 import { DIET_LABELS, formatMinutes } from '../categories';
 import { totalMinutes, type Recipe } from '../kitchenApi';
@@ -39,7 +40,7 @@ export function FolioHeader({ recipe, photoUrl, bookLink, original, addedBy }: P
                 <p className="folio__kicker">
                     {courseLabelOf(recipe)}
                     {cuisine && <> · {cuisine}</>}
-                    {recipe.status === 'house' && <span className="folio__seal">House recipe</span>}
+                    {recipe.status === 'house' && <Caps as="span" className="folio__seal">House recipe</Caps>}
                 </p>
                 <h1 className="folio__title">{recipe.title}</h1>
                 {recipe.description && <p className="folio__description">{recipe.description}</p>}

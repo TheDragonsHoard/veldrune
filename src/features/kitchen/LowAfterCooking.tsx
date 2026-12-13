@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button } from '../../components/ui';
+import { Alert, Button, Caps } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { addLowItemsToShopping, formatAmount } from './cookingApi';
 import type { PantryItem } from './kitchenApi';
@@ -35,7 +35,7 @@ export function LowAfterCooking({ householdId, recipeTitle, items, storeId, onDo
 
     return (
         <div className="low-after" role="status">
-            <p className="low-after__title">Running low now</p>
+            <Caps className="low-after__title">Running low now</Caps>
             <ul className="list-reset low-after__list">
                 {items.map((item) => (
                     <li key={item.id}>

@@ -2,6 +2,7 @@ import { formatMomentDateTime } from '../../lib/dates';
 import * as Popover from '@radix-ui/react-popover';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Caps } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { AttachmentList } from './AttachmentList';
 import { previewOf, REACTIONS, type Message } from './messagesApi';
@@ -81,7 +82,9 @@ export function MessageBubble(props: Props) {
 
                 {message.shared_kind && message.shared_title && (
                     <div className="shared-card">
-                        <span className="shared-card__kind">{KIND_LABELS[message.shared_kind]}</span>
+                        <Caps as="span" className="shared-card__kind">
+                            {KIND_LABELS[message.shared_kind]}
+                        </Caps>
                         {link ? (
                             <Link to={link} className="shared-card__title">
                                 {message.shared_title}

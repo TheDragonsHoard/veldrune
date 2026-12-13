@@ -73,6 +73,9 @@ export function Tabs<K extends string>({
                     key={item.key}
                     value={item.key}
                     className={variant === 'book' ? 'book-toggle' : 'tabs__tab'}
+                    // The bar is set in capitals by the stylesheet and Chromium puts that
+                    // case into the tab's name, so the label as written is what is read.
+                    aria-label={typeof item.label === 'string' ? item.label : undefined}
                 >
                     {item.label}
                 </RadixTabs.Trigger>

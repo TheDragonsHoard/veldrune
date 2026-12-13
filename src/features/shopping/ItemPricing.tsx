@@ -158,8 +158,10 @@ function PriceEditor({ item, stores, onDone, onHistory }: PriceEditorProps) {
                 />
             </FormField>
 
-            <div className="price-editor__coupon" role="group" aria-labelledby={id('coupon-heading')}>
-                <p className="price-editor__heading" id={id('coupon-heading')}>
+            {/* The heading is drawn in capitals, so it is decoration here: the group
+                carries the name as written and the heading is kept for the eye only */}
+            <div className="price-editor__coupon" role="group" aria-label="Coupon">
+                <p className="price-editor__heading" id={id('coupon-heading')} aria-hidden="true">
                     Coupon
                 </p>
                 <FormField label="Saves" htmlFor={id('coupon')}>

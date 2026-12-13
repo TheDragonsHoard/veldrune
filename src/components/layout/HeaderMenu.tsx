@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Caps } from '../../components/ui';
 import { HouseholdSwitcher } from '../../features/households';
 import { MenuInvitations } from '../../features/members';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -77,7 +78,7 @@ export function HeaderMenu({ email, isAdmin, signingOut, onSignOut }: HeaderMenu
                         (event.currentTarget as HTMLElement).focus();
                     }}
                 >
-                    <p className="header-menu__label">Household</p>
+                    <Caps className="header-menu__label">Household</Caps>
                     <HouseholdSwitcher onNavigate={() => setOpen(false)} />
                     <MenuInvitations onDone={() => setOpen(false)} />
                     {email && <p className="header-menu__email muted">Signed in as {email}</p>}

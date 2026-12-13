@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useState } from 'react';
-import { Alert, Button, DialogCloseButton, Select, Spinner } from '../../components/ui';
+import { Alert, Button, Caps, DialogCloseButton, Select, Spinner } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { cn } from '../../lib/cn';
 import { useAsyncData } from '../../lib/useAsyncData';
@@ -127,7 +127,7 @@ function CookPlan({ householdId, recipeId, onCancel, onCooked }: CookPlanProps) 
             ) : (
                 <>
                     <section aria-label="Taken from the pantry">
-                        <h3 className="cook-dialog__heading">From the pantry</h3>
+                        <Caps as="h3" className="cook-dialog__heading">From the pantry</Caps>
                         {taking.length === 0 ? (
                             <p className="muted">Nothing in the pantry matches this recipe's ingredients.</p>
                         ) : (
@@ -144,7 +144,7 @@ function CookPlan({ householdId, recipeId, onCancel, onCooked }: CookPlanProps) 
 
                     {untouched.length > 0 && (
                         <section aria-label="Not changed">
-                            <h3 className="cook-dialog__heading">Not changed</h3>
+                            <Caps as="h3" className="cook-dialog__heading">Not changed</Caps>
                             <ul className="list-reset cook-list">
                                 {untouched.map((row, index) => (
                                     <li key={`${row.ingredient_name}-${index}`} className="cook-row cook-row--quiet">

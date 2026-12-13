@@ -64,7 +64,13 @@ export function PlantWeatherTips({ householdId, plantId, compact = false }: Prop
     return (
         <section className="today-section plant-weather-section" aria-labelledby={plantId ? 'plant-weather-one' : 'plant-weather'}>
             <div className="today-section__head">
-                <h3 id={plantId ? 'plant-weather-one' : 'plant-weather'} className="today-section__title">
+                <h3
+                    id={plantId ? 'plant-weather-one' : 'plant-weather'}
+                    className="today-section__title"
+                    // Named as written: the section points at this heading, and the drawn
+                    // capitals would otherwise be its name.
+                    aria-label="Plant weather"
+                >
                     Plant weather
                 </h3>
                 {place && <span className="muted plant-weather__place">Forecast for {place}</span>}

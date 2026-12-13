@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Wordmark } from '../../components/brand';
+import { Caps } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { m } from 'motion/react';
 import { pageVariants } from '../../lib/motion';
@@ -32,7 +33,7 @@ export function AdminShell() {
             </a>
             <header className="admin-header">
                 <Wordmark className="admin-header__brand" />
-                <span className="admin-header__kind">Platform admin</span>
+                <Caps as="span" className="admin-header__kind">Platform admin</Caps>
                 <Link to="/app" className="link admin-header__back">
                     Back to Veldrune
                 </Link>

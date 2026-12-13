@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DoneIcon, TodoIcon } from '../../components/icons';
-import { Alert, Button, Row, RowList } from '../../components/ui';
+import { Alert, Button, Caps, Row, RowList } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { jsonObject } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
@@ -160,7 +160,11 @@ export function SetupGuide({ householdId }: { householdId: string }) {
                                 <>
                                     {/* Outside the link, so it is a label beside it and
                                         not part of the step's name when read aloud */}
-                                    {isNext && <span className="setup-step__next">Start here</span>}
+                                    {isNext && (
+                                        <Caps as="span" className="setup-step__next">
+                                            Start here
+                                        </Caps>
+                                    )}
                                     {step.to && !isDone ? <Link className="link" to={step.to}>{step.title}</Link> : step.title}
                                     {state}
                                 </>

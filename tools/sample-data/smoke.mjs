@@ -458,6 +458,31 @@ async function main() {
             await noErrorAlert();
         });
 
+        // A table of figures that doesn't fit a phone is a card per row: the heading
+        // cell on a line of its own and every figure named, so nothing is read sideways
+        await step('a table of figures is a card on a phone, not something to scroll sideways', async () => {
+            await page.setViewportSize({ width: 390, height: 844 });
+            await page.goto(`${base}/h/h1/health?tab=food&view=week`);
+            await shown('.food-week');
+            const table = page.locator('.food-week .ledger--stack').first();
+            const display = await table.evaluate((el) => getComputedStyle(el).display);
+            if (display !== 'block') throw new Error(`the week's table is ${display} at 390px, not stacked`);
+            const rows = await table.locator('tbody tr').count();
+            if (rows < 7) throw new Error(`the week shows ${rows} rows, fewer than its seven days`);
+            const cell = table.locator('td[data-label="Calories"]').first();
+            const name = await cell.evaluate((el) => getComputedStyle(el, '::before').content);
+            if (!name.includes('Calories')) throw new Error(`a figure's column name reads ${name}`);
+            const cellBox = await cell.boundingBox();
+            const rowBox = await table.locator('tbody tr').first().boundingBox();
+            if (!cellBox || !rowBox || cellBox.width < rowBox.width * 0.5) {
+                throw new Error('the figure sits in a narrow column of a table rather than across its card');
+            }
+            const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            if (sideways > 0) throw new Error(`the page runs ${sideways}px off the screen at 390`);
+            await noErrorAlert();
+            await page.setViewportSize({ width: 1280, height: 900 });
+        });
+
         await step('long dialogs keep Close in reach at the top', async () => {
             const dialogs = [
                 ['/h/h1/health?tab=emergency', 'Edit'],

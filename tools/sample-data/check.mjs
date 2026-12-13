@@ -561,9 +561,16 @@ async function checkPriceHistoryDialog(browser, base) {
         };
         try {
             await page.goto(`${base}/h/h1/shopping`);
-            await page.locator('.price-button').first().click();
-            await page.getByText('Price history', { exact: false }).first().click();
-            await page.waitForSelector('.price-history-dialog', { state: 'visible', timeout: 15000 });
+            await page.waitForSelector('.ledger-row', { state: 'attached', timeout: 15000 });
+            // Olive oil by name: it is the item the sample gives five prices, and the
+            // first row of the list may have none. An empty dialog would pass a scan
+            // by having nothing to look at.
+            await page.getByRole('button', { name: /Price for Olive oil|Estimated price for Olive oil/ }).click();
+            await page.getByRole('button', { name: 'Price history' }).click();
+            await page.getByRole('dialog', { name: 'Price history: Olive oil' }).waitFor({ timeout: 15000 });
+            if ((await page.locator('.price-history-dialog .price-chart__point').count()) === 0) {
+                throw new Error('the dialog opened with no prices, so there was nothing to scan');
+            }
             await scan('Price history chart', DESKTOP);
             await scan('Price history chart', PHONE);
             const toggle = page.getByRole('button', { name: 'Show as table' }).first();

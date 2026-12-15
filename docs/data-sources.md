@@ -121,8 +121,10 @@ So the function now:
   read;
 - serves an older kept answer too, marked `stale` with the day it was looked up,
   rather than answering `no_source`: a household's own stores are not thrown away
-  because the map is off (Dec 13, 2026; the tidy job clears rows over 60 days).
-  `no_source` is now the answer only for a place never looked up;
+  because the map is off (Dec 13, 2026; deployed Dec 15, 2026). The page says it is
+  a kept list, names the day it was looked up, and says a kept list is held for up
+  to 60 days, which is how long the tidy job keeps a row before clearing it (Dec 15,
+  2026). `no_source` is now the answer only for a place never looked up;
 - keeps the refusal bookkeeping for a source that comes back — a refusal is
   remembered in `store_source_blocks` for six hours, and a resting source's
   kept answer is marked `stale`, with its `staleReason` saying which of the

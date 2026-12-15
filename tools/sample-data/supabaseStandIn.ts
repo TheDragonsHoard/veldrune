@@ -1149,13 +1149,20 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         { observation_id: 91, observed_on: day(-1), source: 'flyer_upload', store_name: 'Food Lion', product_name: 'Large eggs', unit: 'dozen', price_cents: 873, previous_cents: 349, quality_reason: '150% from 349 cents within 30 days' },
     ],
     admin_review_price: () => null,
-    admin_analyst_export: (args) => ({
-        capped: false,
-        rows:
-            args.dataset_input === 'store_usage_weekly'
-                ? [{ week_start: day(-10), store_name: 'Aldi', department: 'Produce', households: 19, purchases: 42 }]
-                : [{ observed_on: day(-1), seen_on: day(-1), source: 'flyer_upload', store_name: 'Food Lion', branch_city: 'Nashville', branch_state: 'TN', branch_postal_code: '37203', item_key: 'large egg', product_name: 'Large eggs, 12 ct', unit: 'dozen', price_cents: 299, quality: 'ok' }],
-    }),
+    // One row carrying each analyst view's own columns, matching the four
+    // ANALYST_DOWNLOADS names so every CSV download has its columns filled.
+    admin_analyst_export: (args) => {
+        const dataset = String(args.dataset_input);
+        const rows =
+            dataset === 'offer_facts'
+                ? [{ source: 'flyer_upload', store_name: 'Food Lion', branch_city: 'Nashville', branch_state: 'TN', branch_postal_code: '37203', product_name: 'Large eggs, 12 ct', item_key: 'large egg', price_cents: 299, unit: 'dozen', starts_on: day(-2), ends_on: day(5), seen_on: day(-1) }]
+                : dataset === 'store_usage_weekly'
+                  ? [{ week_start: day(-10), store_name: 'Aldi', department: 'Produce', households: 19, purchases: 42 }]
+                  : dataset === 'price_trends_weekly'
+                    ? [{ week_start: day(-10), store_name: 'Kroger', item_key: 'large egg', unit: 'dozen', from_households: false, households: null, prices: 19, low_cents: 279, median_cents: 299, high_cents: 349, real_drops: 2 }]
+                    : [{ observed_on: day(-1), source: 'flyer_upload', store_name: 'Food Lion', branch_city: 'Nashville', branch_state: 'TN', branch_postal_code: '37203', item_key: 'large egg', product_name: 'Large eggs, 12 ct', unit: 'dozen', price_cents: 299, quality: 'ok' }];
+        return { capped: false, rows };
+    },
     admin_analytics_runs: () => [
         { id: 3, job: 'store-usage', started_at: `${day(-3)}T05:00:00Z`, finished_at: `${day(-3)}T05:00:02Z`, rows_read: 1840, rows_written: 46, rows_held: 0, error: null, detail: { groups_hidden: 9, min_households: 10 } },
         { id: 2, job: 'price-history', started_at: `${day(0)}T13:25:00Z`, finished_at: `${day(0)}T13:25:00.4Z`, rows_read: 120, rows_written: 118, rows_held: 2, error: null, detail: null },
@@ -1240,13 +1247,14 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             last_sign_in_at: iso(-9),
             confirmed: true,
             disabled: true,
-            households: [{ id: H, name: 'The McDaniel House', role: 'Member', person_id: 'p3' }],
+            // Closed: close_my_account() ends their memberships, so none is listed
+            households: [],
         },
     ],
     admin_households: () => [
         {
             id: H,
-            name: 'The McDaniel House',
+            name: 'The Hollis House',
             created_at: iso(-120),
             archived_at: null,
             host_name: 'Philip',
@@ -1274,10 +1282,20 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             person_id: 'p2',
             display_name: 'Ana',
             email: 'ana@example.com',
-            role_id: 'ro3',
-            role_name: 'Member',
+            role_id: 'ro2',
+            role_name: 'Manager',
             has_login: true,
             started_on: '2026-08-02',
+        },
+        {
+            membership_id: 'mb3',
+            person_id: 'p3',
+            display_name: 'Sam',
+            email: null,
+            role_id: 'ro3',
+            role_name: 'Member',
+            has_login: false,
+            started_on: '2026-08-03',
         },
     ],
     admin_household_roles: () => [
@@ -1296,7 +1314,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             updated_at: iso(-1),
             reporter_name: 'Ana',
             reporter_email: 'ana@example.com',
-            household_name: 'The McDaniel House',
+            household_name: 'The Hollis House',
             event_count: 1,
             reopened_at: iso(-1),
         },
@@ -1360,7 +1378,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         {
             id: 'inv1',
             household_id: H,
-            household_name: 'The McDaniel House',
+            household_name: 'The Hollis House',
             email: 'cousin@example.com',
             role_name: 'Member',
             status: 'pending',
@@ -1377,7 +1395,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     admin_reset_schedules: () => ({ shopping_checked: 2, chores_scheduled: 3, chores_pushed: 1, pet_care_today: 2 }),
     admin_user_timeline: () => [
         { kind: 'account', at: iso(-40), title: 'Signed up', detail: 'ana@example.com' },
-        { kind: 'household', at: iso(-39), title: 'Joined The McDaniel House', detail: 'Host' },
+        { kind: 'household', at: iso(-39), title: 'Joined The Hollis House', detail: 'Manager' },
         { kind: 'support', at: iso(-1), title: 'Reported: Shopping total is wrong', detail: 'open · bug' },
     ],
     admin_export_user: () => ({ account: { email: 'ana@example.com' }, households: [] }),
@@ -1417,7 +1435,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     admin_calendar: () => [
         {
             household_id: H,
-            household_name: 'The McDaniel House',
+            household_name: 'The Hollis House',
             member_name: 'Philip',
             google_email: 'philip@gmail.com',
             connected_at: iso(-30),
@@ -1535,7 +1553,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             status: 'open',
             created_at: iso(-1),
             updated_at: iso(-1),
-            household_name: 'The McDaniel House',
+            household_name: 'The Hollis House',
         },
     ],
     my_issue_replies: () => [

@@ -816,6 +816,7 @@ async function checkStaleStores(browser, base) {
         }, lead);
         if (!found.note) failures.push(`${url}: no note saying "${lead}" (notes: ${found.notes})`);
         else if (!/stores from .*\d/.test(found.note)) failures.push(`${url}: the note names no day: ${found.note.trim()}`);
+        else if (!found.note.includes('60 days')) failures.push(`${url}: the note doesn't say how long a kept list is held: ${found.note.trim()}`);
         if (found.stores === 0) failures.push(`${url}: the kept stores are not listed`);
     };
     try {

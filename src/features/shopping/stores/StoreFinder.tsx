@@ -258,14 +258,14 @@ export function StoreFinder({ householdId, stores, branchesByStore, krogerOn, ac
                                     {data.staleReason === 'no_source' ? (
                                         <>
                                             Store lookups are off, so these are the stores from{' '}
-                                            {formatMonthDay(new Date(data.fetchedAt))}. They&rsquo;re right for the
-                                            radius; add a store yourself below if one is missing.
+                                            {formatMonthDay(new Date(data.fetchedAt))}. A kept list is held for up to
+                                            60 days; add a store yourself below if one is missing.
                                         </>
                                     ) : (
                                         <>
                                             The map is busy, so these are the stores from{' '}
-                                            {formatMonthDay(new Date(data.fetchedAt))}. They&rsquo;re right for the radius; a
-                                            new search will try again.
+                                            {formatMonthDay(new Date(data.fetchedAt))}. A kept list is held for up to
+                                            60 days; a new search will try again.
                                         </>
                                     )}
                                 </p>

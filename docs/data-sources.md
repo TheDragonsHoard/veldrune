@@ -124,7 +124,11 @@ So the function now:
   because the map is off (Dec 13, 2026; deployed Dec 15, 2026). The page says it is
   a kept list, names the day it was looked up, and says a kept list is held for up
   to 60 days, which is how long the tidy job keeps a row before clearing it (Dec 15,
-  2026). `no_source` is now the answer only for a place never looked up;
+  2026). In production no stale answer can show yet (Dec 15, 2026): the table
+  began on Dec 7, 2026, so every kept row is under 30 days old until early
+  January 2027 and the cache answers first; the probe of the household's ZIP
+  37172 on Dec 15, 2026 answered `cached`, looked up 2026-12-08.
+  `no_source` is now the answer only for a place never looked up;
 - keeps the refusal bookkeeping for a source that comes back — a refusal is
   remembered in `store_source_blocks` for six hours, and a resting source's
   kept answer is marked `stale`, with its `staleReason` saying which of the

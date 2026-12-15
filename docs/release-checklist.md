@@ -16,7 +16,7 @@ request; the three that need this PC are marked.
 | 8 | Security header | `node tools/csp-probe.mjs` (add `--live` to see the real origins; it reads `APP_BASE`, default `http://localhost:5173`, so `APP_BASE=https://www.veldruneapp.com` probes production signed in with the saved profile, and `APP_BASE=http://localhost:4173` probes a local build) | the browser reports no `securitypolicyviolation` beyond the dev server's own inline React preamble, so a newly added outside origin (an image host, an API) shows up here before the header breaks a page. **The header is enforced since Dec 11, 2026** (`Content-Security-Policy` in `vercel.json`): the same 12 pages, with the policy injected as enforcing, reported no violation and the recipe photo loaded from Supabase Storage at 1600 px, so the run now tests what users get rather than what would be reported. Dec 11, 2026: the sample run and the dev `--live` run each showed one `script-src-elem · inline` on all 11 pages; the built app at `localhost:4173`, with the saved session copied across and the same 11 pages visited, reported none. It also lists every image origin it saw and flags any the policy does not name: a recipe page fetched its photo from the project's own Supabase Storage origin, which `img-src` omitted until Dec 11, 2026, when `https://*.supabase.co` was added — and the violation stream did **not** flag that image, so the origin list, not the violation list, is what catches a missing photo host. **Dec 11, 2026, production, signed in:** the 11 pages plus a recipe's own page reported no violations, every image origin was named (`f.wishabi.net`, `www.themealdb.com`, the project's Supabase Storage and the app itself), and the recipe photo rendered at 1600 px. The probe now follows the first recipe card that shows a photo, and says whether the photo rendered, so the Storage origin is exercised on every live run rather than depending on which recipe comes first |
 | 9 | Smoke test | `npm run check:smoke` (add `-- --build`) | CI runs it on every push and pull request: the main paths work and nothing logs an error (40 steps on Dec 12, 2026, and all 40 again on Dec 13, 2026 on the production build at `5bb3756`, including the Offers tab's one-tap Add to list and an item's price history, tables of figures read as cards on a phone at 390px (the food week and a bill's shares) with every figure named and no sideways scroll, including logging a food, then a meal planned for the day, and a suggested one, a member logging her own and adding a goal, the admin Health card's counts, a crop's own variety, a household started from the New household page, and Our stores saying lookups are off with Kroger's branch list beneath it) |
 | 10 | Database rules | `npm run test:security` **(this PC, linked project)** | every row-level-security and function-grant rule holds (432 on Dec 12, 2026 and the same 432 on Dec 13, 2026 at `5bb3756`, the source register's included) |
-| 11 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers 200 for a real session; `store-directory` answers `reason: 'no_source'` for any place never looked up, since no map instance is asked (both public ones refused the app and were dropped, see `docs/data-sources.md`), and serves a kept answer with the day it was looked up (marked `stale`, `staleReason: 'no_source'`, since Dec 13, 2026), with a note that a kept list is held for up to 60 days; deployed Dec 15, 2026 as version 23 and a probe the same day answered 200 on a drawn ZIP (so `no_source`, no kept row) |
+| 11 | Signed-in functions | `npm run probe` **(this PC, signed-in browser)** | each read-only Edge Function answers 200 for a real session; `store-directory` answers `reason: 'no_source'` for any place never looked up, since no map instance is asked (both public ones refused the app and were dropped, see `docs/data-sources.md`), and serves a kept answer with the day it was looked up (marked `stale`, `staleReason: 'no_source'`, since Dec 13, 2026), with a note that a kept list is held for up to 60 days; deployed Dec 15, 2026 as version 23; a probe the same day answered 200 on a drawn ZIP (`no_source`, no kept row) and on the household's own ZIP 37172 from the 30-day cache (looked up 2026-12-08; `store_directory` began Dec 7, so no kept row is 30 days old yet and `stale` cannot appear live before early January 2027) |
 | 12 | Migrations | `npx supabase migration list --remote`, and `npx supabase db push --remote --dry-run --yes` before applying a new one **(this PC, linked project)** | local and remote agree (145 each on Dec 11, 2026); the dry run names only the migration about to be applied, and that migration's own check queries are run once it is |
 
 If a migration changed the schema, regenerate the types before step 1:
@@ -119,10 +119,15 @@ it draws a ZIP from a list of well-known places (and tries another one if the
 answer says it came from the 30-day cache), so a plain `npm run probe` exercises
 the fresh path; `--near=` still pins one place. An answer kept from an earlier
 look and served while a map source rests is named `STALE kept answer` with its
-date, so it can't pass for a fresh one. That answer happens live now (Dec 13,
-2026): a place looked up before the sources were dropped comes back marked
-`stale` with `staleReason: 'no_source'`, so Our stores lists its stores and says
-lookups are off. The note for both reasons is checked on the sample server too:
+date, so it can't pass for a fresh one. That branch is in the deployed
+function, but no kept answer can show as `stale` yet (Dec 15, 2026):
+`store_directory` began on Dec 7, 2026, so every kept row is under 30 days old
+and the 30-day cache answers first. Probing the household's own place
+(`--near=37172`) on Dec 15, 2026 answered 200 in 1.3 s from the 30-day cache,
+"looked up 2026-12-08", not `stale`; the first kept rows pass 30 days in early
+January 2027, when a row can come back marked `stale` with
+`staleReason: 'no_source'`. The page's note for both reasons is checked on the
+sample server too:
 `npm run check:pages -- --extras` opens Our stores with `?stale=1` (a resting
 source) and `?stale=1&nosource=1` (no source in use), where the stand-in answers
 as the function does, and each note must name the day above the kept stores. The smoke test ran on the same tree at
@@ -134,14 +139,16 @@ place never looked up, answered 200 in 1.3 s with no map instance asked. On Dec
 15, 2026 the kept-answer change went out as **version 23**, and
 `npm run probe -- --only=store-directory` drew ZIP 59801 and answered 200 in
 1.4 s (`no map instance is asked`): a drawn ZIP has no kept row, so that is the
-`no_source` shape rather than a stale list, which needs a place looked up before
-the sources were dropped. The kept-list notes now say a kept list is held for up
+`no_source` shape rather than a stale list, which needs a kept row over 30 days
+old (so not before early January 2027). The kept-list notes now say a kept list is held for up
 to 60 days (the tidy job's age), and the `--extras` stale check requires that
 sentence in both notes (passed Dec 15, 2026). The sample stand-in's admin rows
 were brought into line with the sample household the same day: its name is The
 Hollis House in every admin row, the closed account belongs to no household,
-the Admin member list carries Sam (no login, Member) beside Ana as Manager, and
-each analyst download sample carries its own view's columns. Our
+the Admin member list carries Sam (no login, Member) beside Ana as Manager (and
+both now show the sample household's creation date, Jan 1, 2026, or the day
+their timeline says they joined), and each analyst download sample carries its
+own view's columns. Our
 stores showed **Store lookups are off**, the sentence naming Kroger's branch
 list and **Add a store yourself**, and that branch list beneath it (one branch
 for the ZIP), with nothing logged to the console. Those branches come from

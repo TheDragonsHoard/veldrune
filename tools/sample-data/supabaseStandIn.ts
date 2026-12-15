@@ -1223,7 +1223,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             user_id: 'u1',
             email: 'philip@example.com',
             display_name: 'Philip',
-            created_at: iso(-120),
+            // The day the sample household was created; he has been its Host from then
+            created_at: '2026-01-01T12:00:00Z',
             last_sign_in_at: iso(0, 2),
             confirmed: true,
             disabled: false,
@@ -1255,7 +1256,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         {
             id: H,
             name: 'The Hollis House',
-            created_at: iso(-120),
+            // The sample household's own creation day (tables.households); noon UTC keeps the local date
+            created_at: '2026-01-01T12:00:00Z',
             archived_at: null,
             host_name: 'Philip',
             host_email: 'philip@example.com',
@@ -1275,7 +1277,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             role_id: 'ro1',
             role_name: 'Host',
             has_login: true,
-            started_on: '2026-08-01',
+            started_on: '2026-01-01',
         },
         {
             membership_id: 'mb2',
@@ -1285,7 +1287,8 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             role_id: 'ro2',
             role_name: 'Manager',
             has_login: true,
-            started_on: '2026-08-02',
+            // The day the sample timeline says she joined The Hollis House
+            started_on: day(-39),
         },
         {
             membership_id: 'mb3',
@@ -1295,7 +1298,7 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             role_id: 'ro3',
             role_name: 'Member',
             has_login: false,
-            started_on: '2026-08-03',
+            started_on: '2026-01-01',
         },
     ],
     admin_household_roles: () => [

@@ -1,13 +1,13 @@
 // Development only: what would the report-only CSP report?
 //
-// Serves the sample app (npm run dev:sample), adds the same Content-Security-
-// Policy header vercel.json sends to every document, and records every
-// violation the browser fires while visiting the main pages. It sends whichever
-// header the site sends: while that is Content-Security-Policy-Report-Only this
-// only reads, and once it is enforced the same run tells you what the browser
-// would have blocked (a blocked image simply never appears, which is why the
-// image origins below are checked against img-src rather than trusted to the
-// violation stream).
+// Serves the sample app (npm run dev:sample), adds the Content-Security-Policy
+// from vercel.json to every document, and records every violation the browser
+// fires while visiting the main pages. The dev sample server gets it as
+// Content-Security-Policy-Report-Only, because enforcing it there blocks Vite's
+// inline React preamble and leaves every page blank; --live sends the header
+// vercel.json carries (enforcing), so it tells you what the browser would block
+// (a blocked image simply never appears, which is why the image origins below
+// are checked against img-src rather than trusted to the violation stream).
 //
 //   node tools/csp-probe.mjs           # the sample app, started here
 //   node tools/csp-probe.mjs --live    # the saved profile against the real
@@ -24,7 +24,7 @@
 import { chromium } from 'playwright';
 import { openApp, APP_BASE, householdId as findHouseholdId } from './browser.mjs';
 import { readFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 /**
@@ -58,6 +58,11 @@ const COLLECT = () => {
 const server = live ? null : spawn('npm run dev:sample', { shell: true, stdio: 'ignore' });
 const stop = () => {
     if (!server) return;
+    if (process.platform === 'win32') {
+        // The shell's child is the Vite server itself; kill the whole tree.
+        spawnSync('taskkill', ['/pid', String(server.pid), '/T', '/F'], { stdio: 'ignore' });
+        return;
+    }
     try {
         process.kill(-server.pid);
     } catch {
@@ -87,12 +92,13 @@ const context = live
 await context.addInitScript(COLLECT);
 const page = context.pages()[0] ?? (await context.newPage());
 
+const injectedHeader = live ? CSP_HEADER : 'Content-Security-Policy-Report-Only';
 await page.route('**/*', async (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const response = await route.fetch();
     return route.fulfill({
         response,
-        headers: { ...response.headers(), [CSP_HEADER.toLowerCase()]: CSP },
+        headers: { ...response.headers(), [injectedHeader.toLowerCase()]: CSP },
     });
 });
 

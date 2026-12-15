@@ -112,3 +112,7 @@ A backup holds rows, not the schema (that's `supabase/migrations/`) or the photo
 ## Deploying
 
 Vercel builds `main` (`npm run build`, output `dist/`); `vercel.json` sends every path to the app. Database migrations must be applied before the app that reads them is deployed.
+
+## License
+
+Veldrune is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).

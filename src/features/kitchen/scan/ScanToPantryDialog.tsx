@@ -179,6 +179,20 @@ function ReviewForm({ householdId, product, items, stores, defaultStore, onAdded
                     {product.imageUrl && <img className="scan-review__photo" src={product.imageUrl} alt="" />}
                     <div>
                         <p className="muted scan-review__source">{SOURCE_TEXT[product.source]}</p>
+                        {product.source === 'openfoodfacts' && (
+                            <p className="muted scan-review__source">
+                                Product data ©{' '}
+                                <a
+                                    className="link"
+                                    href="https://world.openfoodfacts.org"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    Open Food Facts contributors
+                                </a>{' '}
+                                (ODbL).
+                            </p>
+                        )}
                         <p className="scan-review__code">Barcode {product.barcode}</p>
                         {match && (
                             <p className="scan-review__match">

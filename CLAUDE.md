@@ -177,7 +177,7 @@ Veldrune is a responsive household command center for families, roommates, and m
 
 ## Database migration order and core schema
 
-The 58 migrations listed first were confirmed applied to the hosted project on Dec 1, 2026 (every table, column, index, policy, RLS flag and function body matched the latest file; seeded and backfilled data checked), and each later one was applied as it was written, so the list below runs to 145 files in the order they reached the project. All files live in supabase/migrations/: the first 58 are prefixed 20261201000001 to 20261201000058 in this order (history recorded Dec 3, 2026), and the rest carry the timestamp `supabase migration new` gave them, starting with 20261204034025_error_log_phase45.
+The 58 migrations listed first were confirmed applied to the hosted project on Dec 1, 2026 (every table, column, index, policy, RLS flag and function body matched the latest file; seeded and backfilled data checked), and each later one was applied as it was written, so the list below runs to 146 files in the order they reached the project. All files live in supabase/migrations/: the first 58 are prefixed 20261201000001 to 20261201000058 in this order (history recorded Dec 3, 2026), and the rest carry the timestamp `supabase migration new` gave them, starting with 20261204034025_error_log_phase45.
 
 1. household\_phase1
 2. calendar\_sync\_phase2
@@ -327,6 +327,7 @@ The 58 migrations listed first were confirmed applied to the hosted project on D
 143. data_sources_remaining_phase88 (20261211060000; the register's other ten sources: open_food_facts, open_prices, themealdb (recorded NOT approved, the free key being development use only), usda, nlm, inaturalist, gbif (a watch note: some datasets are CC BY-NC), nws, gymfit and resend; the kind check widens to twelve kinds; 19 rows, 14 approved, 5 not; applied Dec 11, 2026; nothing to redeploy or regenerate)
 144. overpass_off_phase87g (20261211181028; the register's `osm` row says both public Overpass instances were dropped on Dec 11, 2026 and no whitelist request is planned, superseding the Overpass note in source_decisions_phase87f; `store-directory` asks no instance and answers `reason: 'no_source'`; applied Dec 11, 2026; redeploy store-directory and the app)
 145. overpass_not_approved_phase87h (20261211181144; `approved` false and `approved_on` null for `osm`, since the register's own rule is that an unapproved source must not run and this one may not run at all; the note phase87g wrote is kept behind the flag, 775 characters; applied Dec 11, 2026)
+146. data_sources_launch_review (20261215170000; launch review of the register: themealdb now reads VITE_THEMEALDB_KEY (public build-time config, default 1), still unapproved until a supporter key is bought; the Open Food Facts ODbL credit is shown in the scan review and the Open Prices ODbL credit in the Deals sources section; applied Dec 15, 2026)
 
 Core tables from household\_phase1: households, people, units, memberships, events, lists, list\_items, chores. Core helpers, all security definer: current\_person\_id(), is\_active\_member(), is\_active\_admin(), is\_in\_unit(), can\_see\_scoped(), shares\_household\_with(), and the create\_household(household\_name) RPC.
 

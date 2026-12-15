@@ -501,6 +501,13 @@ function SourcesSetup({ isHost, krogerOn, krogerPrices, stores, branchesByStore 
                 Other stores have no free price source; their sales show here when shoppers report them on Open Prices, and
                 in their weekly ads.
             </p>
+            <p className="section__note">
+                Reported prices from{' '}
+                <a className="link" href="https://prices.openfoodfacts.org" target="_blank" rel="noopener noreferrer">
+                    Open Prices
+                </a>
+                , © Open Prices contributors (ODbL).
+            </p>
         </section>
     );
 }

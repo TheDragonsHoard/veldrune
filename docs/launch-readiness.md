@@ -3,7 +3,7 @@
 Dec 15, 2026. The application code is ready to launch: every check in
 `docs/release-checklist.md` passes on the current tree (types, lint, 1,004
 tests, audit, build, Deno check, 117 pages × three widths with axe, smoke,
-432 security checks, signed-in probe, 145 migrations applied). What remains is
+432 security checks, signed-in probe, 146 migrations applied). What remains is
 external account setup, production configuration and owner decisions.
 
 ## 1. Licensing and legal decisions (owner)
@@ -32,11 +32,13 @@ external account setup, production configuration and owner decisions.
       `supabase/functions/_shared/storeProviders.ts` plus a register migration.
 - [ ] **GBIF / iNaturalist**: some datasets are CC BY-NC; if Veldrune turns
       commercial, drop the NC ones (`OPEN_LICENSES` and the `data_sources` row).
-- [ ] **Attribution**: confirm the credits show where each source's data appears
-      (Open Food Facts/Open Prices ODbL, Zippopotam.us/GeoNames ODbL, TheMealDB,
-      USDA, National Weather Service, iNaturalist, GBIF, GymFit).
-- [ ] **LICENSE**: a LICENSE file was added; confirm the chosen licence suits the
-      owner's plans before publishing.
+- [ ] **Attribution**: Open Food Facts and Open Prices credits were added
+      Dec 15, 2026 (`data_sources_launch_review`); confirm the remaining sources
+      show their credit where their data appears (Zippopotam.us/GeoNames ODbL,
+      TheMealDB, USDA, National Weather Service, iNaturalist, GBIF, GymFit).
+- [ ] **LICENSE**: AGPL-3.0 (`LICENSE`). Add a visible link to the source
+      repository in the app (for example on Welcome or in an About section) so
+      the network-use source offer of AGPL §13 is met.
 
 ## 2. Domain, hosting and email
 

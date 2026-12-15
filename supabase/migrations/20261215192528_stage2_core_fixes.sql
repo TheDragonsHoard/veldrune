@@ -120,7 +120,8 @@ returns table (
     reporter_name text,
     reporter_email text,
     household_name text,
-    event_count bigint
+    event_count bigint,
+    reopened_at timestamptz
 )
 language plpgsql
 stable
@@ -138,7 +139,13 @@ begin
     return query
     select i.id, i.title, i.description, i.category, i.status, i.created_at, i.updated_at,
            p.display_name, u.email::text, coalesce(h.name, 'No household'),
-           (select count(*) from issue_events e where e.issue_id = i.id)
+           (select count(*) from issue_events e where e.issue_id = i.id),
+           -- A status entry with no admin is the reporter's own reopening.
+           (select max(e.created_at) from issue_events e
+             where e.issue_id = i.id
+               and e.kind = 'status'
+               and e.status = 'open'
+               and e.admin_user_id is null)
     from issues i
     join people p on p.id = i.reporter_person_id
     left join auth.users u on u.id = i.reporter_user_id

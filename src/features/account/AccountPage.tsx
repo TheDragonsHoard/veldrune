@@ -92,6 +92,10 @@ export function AccountPage() {
                 ·{' '}
                 <Link className="link" to="/terms">
                     Terms
+                </Link>{' '}
+                ·{' '}
+                <Link className="link" to="/account/reports">
+                    Report a problem
                 </Link>
             </p>
         </Page>

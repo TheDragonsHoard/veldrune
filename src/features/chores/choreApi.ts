@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../../lib/fetchAllRows';
 import { sqlNull } from '../../lib/sql';
 import { supabase } from '../../lib/supabase';
 
@@ -90,14 +91,21 @@ export async function fetchLibrary(): Promise<LibraryChore[]> {
     return (data ?? []) as LibraryChore[];
 }
 
-/** Visibility is decided by the database: members don't receive proposals. */
+/**
+ * Visibility is decided by the database: members don't receive proposals. Read in
+ * pages, since a year of weekly assignments passes the 1,000-row cap of one request.
+ */
 export async function fetchChoreAssignments(householdId: string): Promise<ChoreAssignment[]> {
-    const { data, error } = await supabase
-        .from('chore_assignments')
-        .select(ASSIGNMENT_COLUMNS)
-        .eq('household_id', householdId);
-    if (error) throw error;
-    return (data ?? []) as ChoreAssignment[];
+    const rows = await fetchAllRows((from, to) =>
+        supabase
+            .from('chore_assignments')
+            .select(ASSIGNMENT_COLUMNS)
+            .eq('household_id', householdId)
+            .order('due_on')
+            .order('id')
+            .range(from, to),
+    );
+    return rows as ChoreAssignment[];
 }
 
 export async function fetchLatestProposal(householdId: string): Promise<ChoreSchedule | null> {

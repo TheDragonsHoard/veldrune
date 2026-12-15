@@ -43,13 +43,20 @@ export class ErrorBoundary extends Component<Props, State> {
                     <p className="crash-screen__text">
                         {stale
                             ? 'Reload to get the latest version.'
-                            : 'This page ran into a problem. It has been reported. Reloading usually fixes it.'}
+                            : // Not "it has been reported": a development build or the 11th error in a visit sends nothing
+                              'This page ran into a problem. Reloading usually fixes it. If it keeps happening, tell us what you were doing.'}
                     </p>
                     <div className="crash-screen__actions">
                         <Button onClick={() => window.location.reload()}>Reload</Button>
                         {!stale && (
                             <Button variant="secondary" onClick={() => window.location.assign('/app')}>
                                 Go to the start
+                            </Button>
+                        )}
+                        {/* A full page load: the router may be what crashed */}
+                        {!stale && (
+                            <Button variant="ghost" onClick={() => window.location.assign('/account/reports')}>
+                                Report a problem
                             </Button>
                         )}
                     </div>

@@ -78,6 +78,10 @@ export function AppShell() {
                         )}
                     </NavLink>
                     <NotificationBell />
+                    {/* On phones this is in the menu; without it here, tablet and desktop had no way in */}
+                    <Link to="/account/reports" className="app-header__wide link">
+                        Report a problem
+                    </Link>
                     {isAdmin && (
                         <Link to="/admin" className="app-header__wide app-header__admin link">
                             Admin

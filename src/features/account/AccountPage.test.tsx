@@ -30,6 +30,16 @@ function renderPage() {
     );
 }
 
+describe('AccountPage links', () => {
+    afterEach(cleanup);
+
+    it('links to Report a problem at every width (not only from the phone menu)', async () => {
+        renderPage();
+        const link = await screen.findByRole('link', { name: 'Report a problem' });
+        expect(link.getAttribute('href')).toBe('/account/reports');
+    });
+});
+
 describe('AccountPage deleting an account', () => {
     beforeEach(() => {
         vi.clearAllMocks();

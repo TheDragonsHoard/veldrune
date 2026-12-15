@@ -1,3 +1,4 @@
+import { fetchAllRows } from '../../lib/fetchAllRows';
 import { readFunctionError } from '../../lib/functionError';
 import { supabase } from '../../lib/supabase';
 import { fetchMyPersonId } from '../../lib/myPerson';
@@ -49,16 +50,22 @@ export interface PullResult {
     pushed: number;
 }
 
-/** Events for one household, earliest first. RLS limits what comes back. */
+/**
+ * Events for one household, earliest first. RLS limits what comes back. Read in
+ * pages: a single request stops at 1,000 rows, which used to drop the newest events.
+ */
 export async function fetchEvents(householdId: string): Promise<CalendarEvent[]> {
-    const { data, error } = await supabase
-        .from('events')
-        .select('id, household_id, title, starts_at, ends_at, all_day, created_by, source, health_person_id')
-        .eq('household_id', householdId)
-        .order('starts_at');
-    if (error) throw error;
+    const rows = await fetchAllRows((from, to) =>
+        supabase
+            .from('events')
+            .select('id, household_id, title, starts_at, ends_at, all_day, created_by, source, health_person_id')
+            .eq('household_id', householdId)
+            .order('starts_at')
+            .order('id')
+            .range(from, to),
+    );
     // source is plain text in the generated types; the table's check limits it to these two
-    return (data ?? []) as CalendarEvent[];
+    return rows as CalendarEvent[];
 }
 
 /**

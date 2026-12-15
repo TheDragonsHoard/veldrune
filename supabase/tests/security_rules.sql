@@ -51,6 +51,7 @@ declare
   probe_branch uuid;
   kroger_store uuid;
   cal_hid uuid;
+  other_cal_hid uuid;
   offer_ours uuid;
   offer_theirs uuid;
   offer_shared uuid;
@@ -913,6 +914,22 @@ begin
            not exists (select 1 from calendar_connections where person_id = ana)
        and (select count(*) from notifications
              where kind = 'calendar_disconnect' and person_id = ana) >= 2;
+
+  -- Stage 2b: a disconnect touches only the chosen household. Ana's connection
+  -- belongs to another household, so disconnecting hid leaves it alone.
+  insert into households (name) values ('Disconnect scope household') returning id into other_cal_hid;
+  insert into calendar_connections (person_id, household_id, google_email, refresh_token)
+    values (ana, other_cal_hid, 'ana@example.com', 'test-token-3');
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A disconnect counts only the chosen household''s connections',
+           admin_google_disconnect(hid, 'Checking the disconnect scope for the run') = 0;
+  reset role;
+  insert into results (test, passed)
+    select 'A disconnect leaves a member''s connection for another household',
+           exists (select 1 from calendar_connections where person_id = ana and household_id = other_cal_hid);
+  delete from calendar_connections where person_id = ana;
   begin
     update issue_events set delivery = 'delivered'
      where kind = 'reply' and issue_id = admin_issue;

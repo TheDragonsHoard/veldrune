@@ -45,7 +45,20 @@ export function PrivacyPage() {
                     recipes; and, if you use the health build, a food journal, goals, workouts, measurements, and any foods or
                     recipes you write for yourself.
                 </li>
+                <li>
+                    Medicines and their schedules, appointments, a private health journal, and emergency cards (date of
+                    birth, blood type, insurance numbers, emergency contacts and medical notes), for the people you add
+                    them for. A pet&rsquo;s medical notes and its owner.
+                </li>
                 <li>Rewards card numbers you add, and the devices you turn phone notifications on for.</li>
+                <li>
+                    The day you last opened Veldrune, used only to count how many people use it each week. It is
+                    replaced each day, not kept as a history.
+                </li>
+                <li>
+                    Problems you report: the title, what you wrote, the category, the household you chose, and the
+                    replies. Veldrune Support sees these with your name and sign-in address so they can answer you.
+                </li>
                 <li>
                     If you connect Google Calendar, a key that lets Veldrune read and add events on that calendar. It's
                     kept on the server only and never shown to the app.
@@ -183,6 +196,20 @@ export function PrivacyPage() {
                 removed. A weekly backup copy is kept privately by Veldrune's owner for up to eight weeks, so data can be
                 recovered after a mistake.
             </p>
+            <p>How long things are kept:</p>
+            <ul>
+                <li>What you and your household add: until you delete it, or until your account or household is deleted.</li>
+                <li>Error reports: 90 days after the error was last seen.</li>
+                <li>
+                    Problems you report and their replies: kept as the record of what support did. If you delete your
+                    account they stay, but no longer carry your name or sign-in address.
+                </li>
+                <li>
+                    A record of what Veldrune Support did on the service (for example, resending an invitation), with the
+                    reason they gave: kept so those actions can be checked later.
+                </li>
+                <li>Backup copies: up to eight weeks.</li>
+            </ul>
 
             <h2>Children</h2>
             <p>

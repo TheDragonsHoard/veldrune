@@ -10,8 +10,17 @@ import { adminBroadcast, fetchAdminAudience, fetchAdminHouseholds, type AdminHou
  * admin confirms; the send needs a reason and is written to the audit log.
  */
 export function SupportBroadcast() {
-    const households = useAsyncData(['admin-households', 'broadcast'], () => fetchAdminHouseholds('', false));
+    // Households are found by search, never listed in full (stage3b_admin_gaps).
+    const [find, setFind] = useState('');
+    const households = useAsyncData(['admin-households', find, false], () => fetchAdminHouseholds(find, false), undefined, {
+        enabled: find.trim().length >= 2,
+    });
     const [audience, setAudience] = useState('all');
+    const [chosen, setChosen] = useState<AdminHousehold | null>(null);
+    const choices = [
+        ...(chosen ? [chosen] : []),
+        ...(find.trim().length >= 2 ? (households.data ?? []).filter((house) => house.id !== chosen?.id) : []),
+    ];
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
     const [reason, setReason] = useState('');
@@ -60,18 +69,22 @@ export function SupportBroadcast() {
             {error && <Alert tone="error">{error}</Alert>}
 
             <div className="admin-filters">
+                <FormField label="Find a household" htmlFor="broadcast-find" hint="Name, id or Host's email, then pick it under Who.">
+                    <Input id="broadcast-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} />
+                </FormField>
                 <FormField label="Who" htmlFor="broadcast-audience">
                     <Select
                         id="broadcast-audience"
                         value={audience}
                         onChange={(e) => {
                             setAudience(e.target.value);
+                            setChosen(choices.find((house) => house.id === e.target.value) ?? null);
                             setReviewing(false);
                             setSent(null);
                         }}
                     >
                         <option value="all">Everyone with a sign-in</option>
-                        {(households.data ?? []).map((house: AdminHousehold) => (
+                        {choices.map((house: AdminHousehold) => (
                             <option key={house.id} value={house.id}>
                                 {house.name}
                             </option>

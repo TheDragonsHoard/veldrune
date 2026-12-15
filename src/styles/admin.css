@@ -543,3 +543,22 @@
         padding: var(--space-3);
     }
 }
+
+/* Stage 3 (stage3b_admin_gaps): the household summary, the usage page's
+   pickers and the error triage cards. */
+.admin-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-4);
+}
+
+.admin-error__triage {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.admin-error__triage .admin-action__buttons {
+    grid-column: 1 / -1;
+}

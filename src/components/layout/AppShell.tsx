@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Wordmark } from '../brand';
 import { MessageIcon } from '../icons';
 import { AnimatedOutlet } from '../motion';
 import { Alert, Button } from '../ui';
 import { cn } from '../../lib/cn';
 import { getErrorMessage, signOut } from '../../lib/auth';
+import { recordScreenView } from '../../lib/screenViews';
 import { useIsPlatformAdmin } from '../../features/admin/platformAdmin';
 import { useAuth } from '../../features/auth';
 import { HouseholdSwitcher } from '../../features/households';
@@ -26,6 +27,11 @@ export function AppShell() {
     // Only shows the link; /admin and every admin function check again on the server
     const isAdmin = useIsPlatformAdmin().data === true;
     useOpenPageFromNotifications();
+    // Counts the screen's pattern for the admin Usage page; no id or person is sent
+    const { pathname } = useLocation();
+    useEffect(() => {
+        recordScreenView(pathname);
+    }, [pathname]);
 
     async function handleSignOut() {
         setSigningOut(true);

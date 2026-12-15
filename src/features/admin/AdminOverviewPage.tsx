@@ -110,7 +110,7 @@ export function AdminOverviewPage() {
                 <div className="admin-charts">
                     <ChartCard
                         title="Growth"
-                        note="Accounts and households in total, the households added each period, and how many people were active."
+                        note="Accounts and households in total, the households added each period, and how many people were active. Active people is approximate: only each person's latest visit is kept, so past periods undercount. Usage has exact weekly active households."
                         wide
                         empty={growthIsEmpty(analytics.data.growth)}
                         emptyText="No accounts or activity in this window yet."
@@ -161,7 +161,7 @@ export function AdminOverviewPage() {
 
                     <ChartCard
                         title="What the database holds"
-                        note="Rows per table and the project's size, counted by Postgres. This is always the whole database, not the chosen window."
+                        note="Each table's size and Postgres's estimate of its rows (updated as the database tidies itself, so a new table can read 0). This is always the whole database, not the chosen window."
                         wide
                     >
                         <DataUsedTable rows={tables} databaseSize={analytics.data.databaseSize} />
@@ -192,7 +192,10 @@ export function AdminOverviewPage() {
                 <h2 className="admin-section__title">Recent errors</h2>
                 <p className="muted">
                     Crashes in the app and errors in the Edge Functions. Emails, ids, tokens and query strings are
-                    stripped before an error is stored; no request body, message or household content is ever sent.
+                    stripped before an error is stored; no request body, message or household content is ever sent.{' '}
+                    <Link className="link" to="/admin/errors">
+                        Triage errors
+                    </Link>
                 </p>
                 {(analytics.data?.errors ?? []).length === 0 ? (
                     <p className="empty-line">Nothing has failed recently.</p>

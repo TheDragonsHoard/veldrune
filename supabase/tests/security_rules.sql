@@ -537,7 +537,48 @@ begin
   insert into results (test, passed)
     select 'A Host reads no admin users', count(*) = 0 from admin_users(null, null, 50);
   insert into results (test, passed)
-    select 'A Host reads no admin households', count(*) = 0 from admin_households(null, false);
+    select 'A Host reads no household search', count(*) = 0 from admin_household_search('Security', false);
+  insert into results (test, passed)
+    select 'A Host reads no household summary', count(*) = 0 from admin_household_summary();
+  insert into results (test, passed)
+    select 'A Host reads no paged user list', count(*) = 0 from admin_users_page(null, null, 50, null);
+  insert into results (test, passed)
+    select 'A Host reads no weekly feature use', count(*) = 0 from admin_feature_use_weekly(12);
+  insert into results (test, passed)
+    select 'A Host reads no screen counts', count(*) = 0 from admin_screen_views(30);
+  insert into results (test, passed)
+    select 'A Host reads no weekly activity', count(*) = 0 from admin_activity_weekly(12);
+  insert into results (test, passed)
+    select 'A Host reads no retention', count(*) = 0 from admin_retention(12);
+  insert into results (test, passed)
+    select 'A Host reads no table sizes', count(*) = 0 from admin_table_sizes();
+  insert into results (test, passed)
+    select 'A Host reads no error groups', count(*) = 0 from admin_errors(null, null, 50);
+  begin
+    perform admin_error_triage('x', 'fixed', 'high', null, 'A reason long enough');
+    insert into results (test, passed) values ('A Host cannot triage an error', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot triage an error', true);
+  end;
+  begin
+    perform count(*) from screen_views;
+    insert into results (test, passed) values ('A Host cannot read screen counts directly', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot read screen counts directly', true);
+  end;
+  begin
+    perform count(*) from household_activity_weeks;
+    insert into results (test, passed) values ('A Host cannot read weekly activity directly', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot read weekly activity directly', true);
+  end;
+  begin
+    perform feature_activity_rows(now() - interval '1 day');
+    insert into results (test, passed) values ('A Host cannot read the feature rows helper', false);
+  exception when others then
+    insert into results (test, passed) values ('A Host cannot read the feature rows helper', true);
+  end;
+  perform record_screen_view('/h/' || hid::text || '/kitchen');
   insert into results (test, passed)
     select 'A Host reads no audit log', count(*) = 0 from admin_audit(null, 10);
   insert into results (test, passed)
@@ -557,6 +598,28 @@ begin
     select 'A person can mark themselves active', last_active is not null from people where id = ana;
   insert into results (test, passed)
     select 'Being active does not touch anyone else', last_active is null from people where id = ben;
+  reset role;
+  insert into results (test, passed)
+    select 'Being active marks the household active this week', count(*) = 1
+      from household_activity_weeks where household_id = hid and week_start = date_trunc('week', now())::date;
+  insert into results (test, passed)
+    select 'A screen view is stored as a pattern, without the household id',
+           exists (select 1 from screen_views where screen = '/h/:id/kitchen' and day = current_date)
+       and not exists (select 1 from screen_views where screen like '%' || hid::text || '%');
+  insert into results (test, passed)
+    select 'Screen counts hold no person, household or account',
+           not exists (select 1 from information_schema.columns
+                        where table_schema = 'public' and table_name = 'screen_views'
+                          and column_name not in ('screen', 'day', 'views'));
+  insert into results (test, passed)
+    select 'The error scrubber removes phone numbers and emails',
+           scrub_error_text('Call 615-555-1234 or a@b.com', 200) = 'Call <phone> or <email>';
+  insert into results (test, passed)
+    select 'Similar errors share a group',
+           error_group_key('app', 'error', 'Row 12 not found') = error_group_key('app', 'error', 'Row 9031 not found')
+       and error_group_key('app', 'error', 'Row 12 not found') <> error_group_key('app', 'error', 'Table not found');
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   begin
     insert into admin_audit_log (admin_user_id, action, target_kind, target_id, reason)
       values ('00000000-0000-4000-8000-00000000000a', 'probe', 'user', 'x', 'A reason long enough');
@@ -604,7 +667,30 @@ begin
   insert into results (test, passed)
     select 'A platform admin reads every account', count(*) >= 4 from admin_users(null, null, 50);
   insert into results (test, passed)
-    select 'A platform admin reads every household', count(*) >= 2 from admin_households(null, false);
+    select 'A platform admin finds a household by search', count(*) >= 1 from admin_household_search('Security test', false);
+  insert into results (test, passed)
+    select 'A household is not listed without a search', count(*) = 0 from admin_household_search('', false);
+  insert into results (test, passed)
+    select 'The household summary hides groups under the minimum',
+           count(*) >= 1 and bool_and(households is null or households >= analytics_min_households())
+      from admin_household_summary();
+  insert into results (test, passed)
+    select 'A platform admin pages through accounts', count(*) >= 1 from admin_users_page(null, null, 2, null);
+  insert into results (test, passed)
+    select 'Weekly feature use hides groups under the minimum',
+           coalesce(bool_and(households >= analytics_min_households()), true)
+      from admin_feature_use_weekly(12);
+  insert into results (test, passed)
+    select 'A platform admin reads screen counts', count(*) >= 1 from admin_screen_views(30);
+  insert into results (test, passed)
+    select 'A platform admin reads weekly activity', count(*) = 12 from admin_activity_weekly(12);
+  insert into results (test, passed)
+    select 'Retention hides starting weeks under the minimum',
+           coalesce(bool_and(households >= analytics_min_households()), true) from admin_retention(12);
+  insert into results (test, passed)
+    select 'A platform admin reads table sizes', count(*) >= 10 from admin_table_sizes();
+  insert into results (test, passed)
+    select 'A platform admin reads error groups', count(*) >= 1 from admin_errors(null, null, 50);
   insert into results (test, passed)
     select 'A platform admin reads the support queue', count(*) >= 1 from admin_issues(null, null);
   insert into results (test, passed)
@@ -633,6 +719,15 @@ begin
   exception when others then
     insert into results (test, passed) values ('An admin action needs a real reason', true);
   end;
+  -- Stage 3: error triage, after the single-entry audit checks above
+  perform admin_error_triage(
+    (select e.group_key from admin_errors(null, 'demo failure', 1) e), 'investigating', 'high', 'Looking at it',
+    'Triaging the demo error for the run');
+  insert into results (test, passed)
+    select 'An error triage is kept and logged',
+           exists (select 1 from admin_errors('investigating', 'demo failure', 5) e
+                    where e.priority = 'high' and e.note = 'Looking at it')
+       and exists (select 1 from admin_audit_log where action = 'error.triage' and created_at = now());
   perform admin_issue_reply(admin_issue, 'We found the doubling and fixed it.', 'Replying after fixing the total');
   insert into results (test, passed)
     select 'The reply reaches the reporter', count(*) = 1 from admin_issues(null, null)
@@ -942,6 +1037,17 @@ begin
   insert into results (test, passed)
     select 'Nobody signed out can run an admin function',
            not has_function_privilege('anon', 'admin_users(text, text, integer)', 'execute');
+  insert into results (test, passed)
+    select 'Nobody signed out can run the Stage 3 admin functions',
+           not has_function_privilege('anon', 'admin_users_page(text, text, integer, timestamptz)', 'execute')
+       and not has_function_privilege('anon', 'admin_household_search(text, boolean, integer, integer)', 'execute')
+       and not has_function_privilege('anon', 'admin_errors(text, text, integer)', 'execute')
+       and not has_function_privilege('anon', 'admin_error_triage(text, text, text, text, text)', 'execute')
+       and not has_function_privilege('anon', 'record_screen_view(text)', 'execute')
+       and not has_function_privilege('authenticated', 'feature_activity_rows(timestamptz)', 'execute');
+  insert into results (test, passed)
+    select 'The old household list with per-household counts is gone',
+           to_regprocedure('admin_households(text, boolean)') is null;
   insert into results (test, passed)
     select 'Nobody signed out can write the log',
            not has_function_privilege('anon', 'admin_log(text, text, text, text, jsonb)', 'execute');

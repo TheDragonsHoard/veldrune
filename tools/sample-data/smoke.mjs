@@ -707,7 +707,13 @@ async function main() {
             if ((await page.getByRole('button', { name: 'Timeline' }).count()) === 0)
                 throw new Error('The user card has no timeline');
 
+            // Households are search-first (stage3b_admin_gaps): counts by group, and no
+            // household is listed until someone searches for it
             await page.goto(`${base}/admin/households`);
+            await shown('.admin-summary');
+            if ((await page.locator('.admin-card').count()) > 0)
+                throw new Error('The households page lists households before a search');
+            await page.getByLabel('Search').fill('Hollis');
             await shown('.admin-card');
             await page.getByRole('button', { name: 'People and roles' }).first().click();
             await page.waitForSelector('.admin-subsection');

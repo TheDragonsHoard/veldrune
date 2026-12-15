@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { sqlNull } from '../../lib/sql';
+import { adminRpc, isMissingFunction } from './adminRpc';
 
 /*
   The admin dashboard's data (admin_dashboard_phase9, Dec 7, 2026).
@@ -26,11 +27,15 @@ export interface AdminUser {
     display_name: string | null;
     created_at: string;
     last_sign_in_at: string | null;
+    /** The last day they opened the app (people.last_active), null if never. */
+    last_active: string | null;
     confirmed: boolean;
     disabled: boolean;
+    household_count: number;
     households: { id: string; name: string; role: string; person_id: string }[];
 }
 
+/** One household found by search. No record counts: the list is not a window into it. */
 export interface AdminHousehold {
     id: string;
     name: string;
@@ -39,10 +44,6 @@ export interface AdminHousehold {
     host_name: string | null;
     host_email: string | null;
     members: number;
-    shopping: number;
-    recipes: number;
-    chores: number;
-    pets: number;
 }
 
 export interface AdminMember {
@@ -135,6 +136,7 @@ export async function callAdminAction(payload: {
         | 'resend_signup'
         | 'resend_invite'
         | 'send_password_reset'
+        | 'send_sign_in_link'
         | 'delete_user';
     userId?: string;
     email?: string;
@@ -175,23 +177,43 @@ export async function fetchAdminOverview(): Promise<AdminOverview> {
     return row ?? { accounts: 0, households: 0, open_issues: 0, failed_syncs: 0, recent_signups: [] };
 }
 
-export async function fetchAdminUsers(search: string, status: string): Promise<AdminUser[]> {
-    const { data, error } = await supabase.rpc('admin_users', {
-        p_search: search.trim() ? search.trim() : sqlNull(undefined),
-        p_status: status ? status : sqlNull(undefined),
-        p_limit: 100,
-    });
-    if (error) throw error;
-    return (data ?? []) as AdminUser[];
+export const ADMIN_USERS_PAGE = 50;
+
+/** One page of accounts, newest first; `before` is the last row's created_at for the next page. */
+export async function fetchAdminUsers(search: string, status: string, before: string | null = null): Promise<AdminUser[]> {
+    try {
+        const rows = await adminRpc<AdminUser[]>('admin_users_page', {
+            p_search: search.trim() || null,
+            p_status: status || null,
+            p_limit: ADMIN_USERS_PAGE,
+            p_before: before,
+        });
+        return (rows ?? []).map((row) => ({ ...row, household_count: Number(row.household_count ?? 0) }));
+    } catch (err) {
+        // Before stage3b_admin_gaps is applied: the older list, one page, so support still works
+        if (!isMissingFunction(err) || before !== null) throw err;
+        const { data, error } = await supabase.rpc('admin_users', {
+            p_search: search.trim() || undefined,
+            p_status: status && status !== 'unconfirmed' ? status : undefined,
+            p_limit: ADMIN_USERS_PAGE,
+        });
+        if (error) throw error;
+        return ((data ?? []) as unknown as AdminUser[])
+            .filter((row) => status !== 'unconfirmed' || !row.confirmed)
+            .map((row) => ({ ...row, last_active: null, household_count: row.households?.length ?? 0 }));
+    }
 }
 
+/** Households whose name, id or Host's email matches. Nothing comes back for fewer than 2 characters. */
 export async function fetchAdminHouseholds(search: string, archived: boolean): Promise<AdminHousehold[]> {
-    const { data, error } = await supabase.rpc('admin_households', {
-        p_search: search.trim() ? search.trim() : sqlNull(undefined),
+    if (search.trim().length < 2) return [];
+    const rows = await adminRpc<AdminHousehold[]>('admin_household_search', {
+        p_search: search.trim(),
         p_archived: archived,
+        p_limit: 25,
+        p_offset: 0,
     });
-    if (error) throw error;
-    return (data ?? []) as AdminHousehold[];
+    return (rows ?? []).map((row) => ({ ...row, members: Number(row.members ?? 0) }));
 }
 
 export async function fetchAdminHouseholdMembers(householdId: string): Promise<AdminMember[]> {
@@ -365,9 +387,11 @@ export interface AdminIssueTrendPoint {
     issues: number;
 }
 
+/** Postgres's own estimate of rows (from statistics, not a count) and the table's size with its indexes. */
 export interface AdminTableCount {
     table_name: string;
-    row_count: number;
+    estimated_rows: number;
+    total_bytes: number;
 }
 
 export interface AdminErrorRow {
@@ -390,24 +414,44 @@ export interface AdminAnalytics {
 }
 
 /** Every chart on the overview, from the five aggregate functions in one go. */
+/**
+ * Sizes per table (stage3b_admin_gaps). Before that migration is applied the
+ * older exact counts stand in, with no sizes, so the Overview still opens.
+ */
+async function fetchTableSizes(): Promise<AdminTableCount[]> {
+    try {
+        return (await adminRpc<AdminTableCount[]>('admin_table_sizes')) ?? [];
+    } catch (err) {
+        if (!isMissingFunction(err)) throw err;
+        const { data, error } = await supabase.rpc('admin_data_used');
+        if (error) throw error;
+        return (data ?? []).map((row) => ({
+            table_name: row.table_name,
+            estimated_rows: Number(row.row_count ?? 0),
+            total_bytes: 0,
+        }));
+    }
+}
+
 export async function fetchAdminAnalytics(days: number | null): Promise<AdminAnalytics> {
     const p_days = days ?? undefined;
     const [growth, features, issueTrends, tables, size, errors] = await Promise.all([
         supabase.rpc('admin_growth', { p_days }),
         supabase.rpc('admin_feature_use', { p_days }),
         supabase.rpc('admin_issue_trends', { p_days }),
-        supabase.rpc('admin_data_used'),
+        // Estimates and sizes from Postgres's statistics: no count(*) over every table on each visit
+        fetchTableSizes(),
         supabase.rpc('admin_database_size'),
         supabase.rpc('admin_recent_errors', { p_limit: 12 }),
     ]);
-    const failure = [growth, features, issueTrends, tables, size, errors].find((answer) => answer.error)?.error;
+    const failure = [growth, features, issueTrends, size, errors].find((answer) => answer.error)?.error;
     if (failure) throw failure;
     return {
         growth: growth.data ?? [],
         features: features.data ?? [],
         // Postgres returns text; the function only ever writes these three.
         issueTrends: (issueTrends.data ?? []) as AdminIssueTrendPoint[],
-        tables: tables.data ?? [],
+        tables: tables ?? [],
         databaseSize: size.data ?? null,
         errors: errors.data ?? [],
     };

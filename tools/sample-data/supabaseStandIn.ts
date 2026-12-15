@@ -1252,22 +1252,6 @@ const rpcs: Record<string, (args: Row) => unknown> = {
             households: [],
         },
     ],
-    admin_households: () => [
-        {
-            id: H,
-            name: 'The Hollis House',
-            // The sample household's own creation day (tables.households); noon UTC keeps the local date
-            created_at: '2026-01-01T12:00:00Z',
-            archived_at: null,
-            host_name: 'Philip',
-            host_email: 'philip@example.com',
-            members: 3,
-            shopping: 12,
-            recipes: 4,
-            chores: 6,
-            pets: 2,
-        },
-    ],
     admin_household_members: () => [
         {
             membership_id: 'mb1',
@@ -1537,6 +1521,155 @@ const rpcs: Record<string, (args: Row) => unknown> = {
     ],
     report_function_error: () => null,
     touch_last_active: () => null,
+    // stage3b_admin_gaps
+    record_screen_view: () => null,
+    admin_users_page: (args: Row) => {
+        const q = String(args.p_search ?? '').toLowerCase();
+        const status = args.p_status as string | null;
+        const before = args.p_before as string | null;
+        const users = (rpcs.admin_users({}) as Row[]).map((user) => ({
+            ...user,
+            last_active: user.user_id === 'u1' ? iso(0, 9) : user.user_id === 'u3' ? iso(-9) : null,
+            household_count: (user.households as unknown[]).length,
+        }));
+        return users.filter(
+            (user) =>
+                (!q || String(user.email).includes(q) || String(user.display_name).toLowerCase().includes(q)) &&
+                (!before || String(user.created_at) < before) &&
+                (!status ||
+                    (status === 'disabled' && user.disabled) ||
+                    (status === 'active' && !user.disabled) ||
+                    (status === 'unconfirmed' && !user.confirmed) ||
+                    (status === 'no_household' && user.household_count === 0)),
+        );
+    },
+    admin_household_search: (args: Row) => {
+        const q = String(args.p_search ?? '').trim().toLowerCase();
+        if (q.length < 2) return [];
+        const house = {
+            id: H,
+            name: 'The Hollis House',
+            created_at: '2026-01-01T12:00:00Z',
+            archived_at: null,
+            host_name: 'Philip',
+            host_email: 'philip@example.com',
+            members: 3,
+        };
+        return house.name.toLowerCase().includes(q) || house.id === q || house.host_email.includes(q) ? [house] : [];
+    },
+    admin_household_summary: () => [
+        { grp: 'size', label: '1 person', households: 14 },
+        { grp: 'size', label: '2 people', households: 31 },
+        { grp: 'size', label: '3 or 4 people', households: 22 },
+        { grp: 'size', label: '5 or more people', households: null },
+        { grp: 'age', label: 'Started in the last 30 days', households: 12 },
+        { grp: 'age', label: 'Started 30 to 180 days ago', households: 40 },
+        { grp: 'age', label: 'Started more than 180 days ago', households: 19 },
+        { grp: 'activity', label: 'Active this week', households: 38 },
+        { grp: 'activity', label: 'Google Calendar connected', households: 11 },
+        { grp: 'status', label: 'Archived', households: null },
+    ],
+    admin_table_sizes: () => [
+        { table_name: 'shopping_items', estimated_rows: 412, total_bytes: 245_760 },
+        { table_name: 'pantry_items', estimated_rows: 188, total_bytes: 163_840 },
+        { table_name: 'messages', estimated_rows: 96, total_bytes: 131_072 },
+        { table_name: 'events', estimated_rows: 74, total_bytes: 98_304 },
+        { table_name: 'people', estimated_rows: 5, total_bytes: 49_152 },
+        { table_name: 'households', estimated_rows: 1, total_bytes: 32_768 },
+        { table_name: 'app_errors', estimated_rows: 0, total_bytes: 16_384 },
+    ],
+    admin_feature_use_weekly: (args: Row) => {
+        const weeks = Math.min(Number(args.p_weeks ?? 12), 12);
+        const rows: Row[] = [];
+        for (let w = weeks - 1; w >= 0; w -= 1) {
+            const week = day(-7 * w - ((today.getDay() + 6) % 7));
+            rows.push({ week_start: week, feature: 'shopping', label: 'Shopping', records: 120 + w * 7, households: 20 + (w % 4) });
+            rows.push({ week_start: week, feature: 'recipes', label: 'Recipes', records: 30 + (w % 5) * 3, households: 11 + (w % 3) });
+        }
+        return rows;
+    },
+    admin_screen_views: () => [
+        { screen: '/h/:id/shopping', views: 940, days_seen: 30 },
+        { screen: '/h/:id', views: 820, days_seen: 30 },
+        { screen: '/h/:id/kitchen', views: 410, days_seen: 29 },
+        { screen: '/h/:id/calendar', views: 380, days_seen: 30 },
+        { screen: '/messages', views: 150, days_seen: 25 },
+        { screen: '/account', views: 40, days_seen: 18 },
+    ],
+    admin_activity_weekly: (args: Row) => {
+        const weeks = Math.min(Number(args.p_weeks ?? 12), 12);
+        const rows: Row[] = [];
+        for (let w = weeks - 1; w >= 0; w -= 1) {
+            const total = 80 - w * 3;
+            rows.push({
+                week_start: day(-7 * w - ((today.getDay() + 6) % 7)),
+                active_households: Math.round(total * 0.55),
+                new_households: 3,
+                total_households: total,
+                total_users: total * 2 + 5,
+            });
+        }
+        return rows;
+    },
+    admin_retention: () => {
+        const rows: Row[] = [];
+        const monday = (today.getDay() + 6) % 7;
+        for (let c = 3; c >= 0; c -= 1) {
+            for (let o = 0; o <= c; o += 1) {
+                rows.push({
+                    cohort_week: day(-7 * c - monday),
+                    households: 20,
+                    week_offset: o,
+                    active: Math.max(10, 20 - o * 3),
+                });
+            }
+        }
+        return rows;
+    },
+    admin_errors: (args: Row) => {
+        const groups = [
+            {
+                group_key: 'g-function-fetch',
+                source: 'function',
+                kind: 'function',
+                function_name: 'google-calendar-pull',
+                page: null,
+                message: 'TypeError: fetch failed',
+                occurrences: 3,
+                variants: 1,
+                first_seen: iso(-4),
+                last_seen: iso(0, 1),
+                status: 'investigating',
+                priority: 'high',
+                note: 'Google returned 503s overnight.',
+                triaged_at: iso(-1),
+                seen_again: false,
+            },
+            {
+                group_key: 'g-app-undefined',
+                source: 'app',
+                kind: 'error',
+                function_name: null,
+                page: '/h/:id/kitchen',
+                message: 'TypeError: Cannot read properties of undefined',
+                occurrences: 2,
+                variants: 2,
+                first_seen: iso(-6),
+                last_seen: iso(-2),
+                status: 'new',
+                priority: 'normal',
+                note: null,
+                triaged_at: null,
+                seen_again: false,
+            },
+        ];
+        const status = args.p_status as string | null;
+        const q = String(args.p_search ?? '').toLowerCase();
+        return groups.filter(
+            (g) => (!status || g.status === status) && (!q || g.message.toLowerCase().includes(q) || String(g.page ?? '').includes(q)),
+        );
+    },
+    admin_error_triage: () => null,
     admin_audit: () => [
         {
             id: 1,

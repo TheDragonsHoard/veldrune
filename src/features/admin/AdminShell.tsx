@@ -14,9 +14,11 @@ import { pageVariants } from '../../lib/motion';
 
 const SECTIONS = [
     { to: '/admin', label: 'Overview', end: true },
+    { to: '/admin/usage', label: 'Usage' },
     { to: '/admin/users', label: 'Users' },
     { to: '/admin/households', label: 'Households' },
     { to: '/admin/issues', label: 'Issues' },
+    { to: '/admin/errors', label: 'Errors' },
     { to: '/admin/integrations', label: 'Integrations' },
     { to: '/admin/prices', label: 'Prices' },
     { to: '/admin/sources', label: 'Sources' },

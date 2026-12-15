@@ -53,7 +53,13 @@ export function PrivacyPage() {
                 <li>Rewards card numbers you add, and the devices you turn phone notifications on for.</li>
                 <li>
                     The day you last opened Veldrune, used only to count how many people use it each week. It is
-                    replaced each day, not kept as a history.
+                    replaced each day, not kept as a history. For your household, the weeks in which anyone in it
+                    opened Veldrune are kept, to count active households and how many keep using it; not who, and not
+                    what they did.
+                </li>
+                <li>
+                    A count of how often each screen is opened each day (for example, the shopping list). Only the
+                    screen and the day are kept, never who opened it, which household, or what was on it.
                 </li>
                 <li>
                     Problems you report: the title, what you wrote, the category, the household you chose, and the
@@ -200,6 +206,7 @@ export function PrivacyPage() {
             <ul>
                 <li>What you and your household add: until you delete it, or until your account or household is deleted.</li>
                 <li>Error reports: 90 days after the error was last seen.</li>
+                <li>Your household's active weeks: two years. Screen counts: about 13 months.</li>
                 <li>
                     Problems you report and their replies: kept as the record of what support did. If you delete your
                     account they stay, but no longer carry your name or sign-in address.

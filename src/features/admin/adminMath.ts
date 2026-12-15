@@ -6,6 +6,7 @@ import type {
     AdminIssueTrendPoint,
     AdminTableCount,
 } from './adminApi';
+import type { ActivityWeekRow, FeatureWeekRow, RetentionRow, ScreenRow } from './adminInsightsApi';
 
 /*
   The overview's chart data, kept out of the components so it can be tested
@@ -172,11 +173,110 @@ export function auditDateRange(key: AuditDateKey, now: Date = new Date()): { fro
     return { from: localDay(from), to: localDay(now) };
 }
 
-/** Row counts for the "what the database holds" table, biggest first. */
-export function tableRows(tables: AdminTableCount[]): { table: string; rows: number }[] {
+/** Estimated rows and size per table for "what the database holds", biggest on disk first. */
+export function tableRows(tables: AdminTableCount[]): { table: string; rows: number; bytes: number }[] {
     return [...tables]
-        .map((row) => ({ table: row.table_name, rows: Number(row.row_count ?? 0) }))
-        .sort((a, b) => b.rows - a.rows || a.table.localeCompare(b.table));
+        .map((row) => ({
+            table: row.table_name,
+            rows: Number(row.estimated_rows ?? 0),
+            bytes: Number(row.total_bytes ?? 0),
+        }))
+        .sort((a, b) => b.bytes - a.bytes || b.rows - a.rows || a.table.localeCompare(b.table));
+}
+
+/* ---- the Usage page (stage3b_admin_gaps) ---- */
+
+export const USAGE_WEEKS = [4, 12, 26, 52] as const;
+
+/** The weeks in the URL (?weeks=): anything else falls back to 12. */
+export function parseWeeks(value: string | null | undefined): number {
+    const n = Number(value);
+    return (USAGE_WEEKS as readonly number[]).includes(n) ? n : 12;
+}
+
+/** The features that appear in the weekly rows, the most used first. */
+export function featureChoices(rows: FeatureWeekRow[]): { feature: string; label: string }[] {
+    const totals = new Map<string, { label: string; records: number }>();
+    for (const row of rows) {
+        const seen = totals.get(row.feature) ?? { label: row.label, records: 0 };
+        seen.records += Number(row.records ?? 0);
+        totals.set(row.feature, seen);
+    }
+    return [...totals.entries()]
+        .sort((a, b) => b[1].records - a[1].records || a[1].label.localeCompare(b[1].label))
+        .map(([feature, { label }]) => ({ feature, label }));
+}
+
+/** One feature's records and households, week by week, labelled by the week's Monday. */
+export function featureWeekSeries(
+    rows: FeatureWeekRow[],
+    feature: string,
+): { label: string; records: number; households: number }[] {
+    return rows
+        .filter((row) => row.feature === feature)
+        .sort((a, b) => a.week_start.localeCompare(b.week_start))
+        .map((row) => ({
+            label: formatMonthDay(row.week_start),
+            records: Number(row.records ?? 0),
+            households: Number(row.households ?? 0),
+        }));
+}
+
+export interface ActivityRow {
+    label: string;
+    active: number;
+    newHouseholds: number;
+    households: number;
+    users: number;
+}
+
+export function activityRows(rows: ActivityWeekRow[]): ActivityRow[] {
+    return [...rows]
+        .sort((a, b) => a.week_start.localeCompare(b.week_start))
+        .map((row) => ({
+            label: formatMonthDay(row.week_start),
+            active: Number(row.active_households ?? 0),
+            newHouseholds: Number(row.new_households ?? 0),
+            households: Number(row.total_households ?? 0),
+            users: Number(row.total_users ?? 0),
+        }));
+}
+
+export interface RetentionLine {
+    label: string;
+    households: number;
+    /** Percent of the starting households active in week 0, 1, 2…; null for a week that hasn't come yet. */
+    weeks: (number | null)[];
+}
+
+/** Starting weeks as rows, weeks since starting as columns, each a percent of that week's households. */
+export function retentionGrid(rows: RetentionRow[]): { columns: number; lines: RetentionLine[] } {
+    const columns = rows.reduce((max, row) => Math.max(max, Number(row.week_offset) + 1), 0);
+    const byCohort = new Map<string, RetentionLine>();
+    for (const row of [...rows].sort((a, b) => a.cohort_week.localeCompare(b.cohort_week))) {
+        const households = Number(row.households ?? 0);
+        const line = byCohort.get(row.cohort_week) ?? {
+            label: formatMonthDay(row.cohort_week),
+            households,
+            weeks: Array.from({ length: columns }, () => null),
+        };
+        line.weeks[Number(row.week_offset)] = households > 0 ? Math.round((Number(row.active ?? 0) / households) * 100) : 0;
+        byCohort.set(row.cohort_week, line);
+    }
+    return { columns, lines: [...byCohort.values()] };
+}
+
+/** The most visited screens, biggest first, for the bar chart. */
+export function screenRows(rows: ScreenRow[], limit = 15): { label: string; value: number }[] {
+    return [...rows]
+        .map((row) => ({ label: row.screen, value: Number(row.views ?? 0) }))
+        .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+        .slice(0, limit);
+}
+
+/** "Fewer than 10" rather than a small number that could point at one household. */
+export function summaryCount(value: number | null, minimum = 10): string {
+    return value === null || value === undefined ? `Fewer than ${minimum}` : formatCount(Number(value));
 }
 
 /** Where an error happened: the Edge Function's name, or the page it broke on. */

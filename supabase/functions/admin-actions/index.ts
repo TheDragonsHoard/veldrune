@@ -385,7 +385,11 @@ serve('admin-actions', async (request) => {
     // runs the person's own close rules before the sign-in is removed.
     if (action === 'delete_user') return await deleteUserAccount(admin, body.userId ?? '', reason);
 
-    const targetKind = action.endsWith('signup') || action.endsWith('user') ? 'user' : 'user';
+    // An unknown action is refused before anything is logged.
+    const known = ['disable_user', 'enable_user', 'send_password_reset', 'send_sign_in_link', 'resend_signup', 'resend_invite'];
+    if (!known.includes(action)) return json({ error: 'Unknown action' }, 400);
+
+    const targetKind = 'user';
     const targetId = body.userId ?? body.email ?? '';
     if (!targetId) return json({ error: 'Say which account' }, 400);
 
@@ -415,6 +419,18 @@ serve('admin-actions', async (request) => {
             if (!body.email) return json({ error: 'Say which address' }, 400);
             const { error } = await admin.auth.resetPasswordForEmail(body.email, {
                 redirectTo: `${Deno.env.get('APP_URL') ?? SUPABASE_URL}/app`,
+            });
+            if (error) return json({ error: error.message }, 500);
+            return json({ ok: true });
+        }
+
+        if (action === 'send_sign_in_link') {
+            if (!body.email) return json({ error: 'Say which address' }, 400);
+            // A one-time sign-in link to an existing account only; Auth refuses a
+            // disabled (banned) account, so this can't undo a disable.
+            const { error } = await admin.auth.signInWithOtp({
+                email: body.email,
+                options: { shouldCreateUser: false, emailRedirectTo: `${Deno.env.get('APP_URL') ?? SUPABASE_URL}/app` },
             });
             if (error) return json({ error: error.message }, 500);
             return json({ ok: true });

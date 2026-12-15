@@ -12,7 +12,14 @@ import {
     YAxis,
 } from 'recharts';
 import { Ledger } from '../../components/ui';
-import { formatCount, formatBytes, type GrowthRow, type IssueBucket } from './adminMath';
+import {
+    formatCount,
+    formatBytes,
+    type ActivityRow,
+    type GrowthRow,
+    type IssueBucket,
+    type RetentionLine,
+} from './adminMath';
 
 /*
   The overview's charts (admin_analytics_phase11). Recharts draws them; every
@@ -414,34 +421,206 @@ export function IssueCategoryTable({ rows }: { rows: { label: string; issues: nu
     );
 }
 
-/** What the database holds: rows per table, and its size as Postgres reports it. */
-export function DataUsedTable({ rows, databaseSize }: { rows: { table: string; rows: number }[]; databaseSize: number | null }) {
+/** What the database holds: estimated rows and size per table, and its size as Postgres reports it. */
+export function DataUsedTable({
+    rows,
+    databaseSize,
+}: {
+    rows: { table: string; rows: number; bytes: number }[];
+    databaseSize: number | null;
+}) {
     const totalRows = rows.reduce((sum, row) => sum + row.rows, 0);
 
     return (
         <>
             <p className="admin-chart__figures">
-                <strong>{formatCount(rows.length)}</strong> tables ·{' '}
+                <strong>{formatCount(rows.length)}</strong> tables · about{' '}
                 <strong>{formatCount(totalRows)}</strong> rows · <strong>{formatBytes(databaseSize)}</strong> on disk
             </p>
             <Ledger
                 columns={[
                     { key: 'table', label: 'Table' },
-                    { key: 'rows', label: 'Rows', numeric: true },
+                    { key: 'rows', label: 'Rows (estimated)', numeric: true },
+                    { key: 'size', label: 'Size', numeric: true },
                 ]}
-                caption="Rows in each table, biggest first"
+                caption="Estimated rows and size of each table, biggest first"
                 stack
             >
                 {rows.map((row) => (
                     <tr key={row.table}>
                         <th scope="row">{row.table}</th>
-                        <td className="ledger__num" data-label="Rows">
+                        <td className="ledger__num" data-label="Rows (estimated)">
                             {formatCount(row.rows)}
+                        </td>
+                        <td className="ledger__num" data-label="Size">
+                            {formatBytes(row.bytes)}
                         </td>
                     </tr>
                 ))}
             </Ledger>
         </>
+    );
+}
+
+/** Weekly active households, new households and the running totals, as a table. */
+export function ActivityTable({ rows }: { rows: ActivityRow[] }) {
+    return (
+        <Ledger
+            stack
+            columns={[
+                { key: 'week', label: 'Week of' },
+                { key: 'active', label: 'Active households', numeric: true },
+                { key: 'new', label: 'New households', numeric: true },
+                { key: 'households', label: 'All households', numeric: true },
+                { key: 'users', label: 'All accounts', numeric: true },
+            ]}
+            caption="Households and accounts by week"
+        >
+            {rows.map((row) => (
+                <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td className="ledger__num" data-label="Active households">
+                        {formatCount(row.active)}
+                    </td>
+                    <td className="ledger__num" data-label="New households">
+                        {formatCount(row.newHouseholds)}
+                    </td>
+                    <td className="ledger__num" data-label="All households">
+                        {formatCount(row.households)}
+                    </td>
+                    <td className="ledger__num" data-label="All accounts">
+                        {formatCount(row.users)}
+                    </td>
+                </tr>
+            ))}
+        </Ledger>
+    );
+}
+
+/** Weekly active and new households as bars, with all households as a line. */
+export function ActivityChart({ rows }: { rows: ActivityRow[] }) {
+    const narrow = useNarrowChart();
+
+    return (
+        <ResponsiveContainer width="100%" height={narrow ? 230 : 290}>
+            <ComposedChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: narrow ? -6 : -12 }} accessibilityLayer>
+                <CartesianGrid stroke="var(--color-rule)" vertical={false} />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={axisLine} minTickGap={narrow ? 24 : 12} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={44} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-ink)' }} />
+                <Legend wrapperStyle={legendStyle} />
+                <Bar dataKey="active" name="Active households" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="newHouseholds" name="New households" fill="var(--chart-2)" radius={[3, 3, 0, 0]} />
+                <Line
+                    type="monotone"
+                    dataKey="households"
+                    name="All households"
+                    stroke="var(--chart-3)"
+                    strokeWidth={2}
+                    dot={false}
+                />
+            </ComposedChart>
+        </ResponsiveContainer>
+    );
+}
+
+/** One feature's records and households each week. */
+export function FeatureWeekChart({ rows }: { rows: { label: string; records: number; households: number }[] }) {
+    const narrow = useNarrowChart();
+
+    return (
+        <ResponsiveContainer width="100%" height={narrow ? 220 : 260}>
+            <BarChart data={rows} margin={{ top: 8, right: 4, bottom: 0, left: narrow ? -10 : -16 }} accessibilityLayer>
+                <CartesianGrid stroke="var(--color-rule)" vertical={false} />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={axisLine} minTickGap={narrow ? 24 : 12} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={44} />
+                <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--color-ink)' }} />
+                <Legend wrapperStyle={legendStyle} />
+                <Bar dataKey="records" name="Records" fill="var(--chart-1)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="households" name="Households" fill="var(--chart-2)" radius={[3, 3, 0, 0]} />
+            </BarChart>
+        </ResponsiveContainer>
+    );
+}
+
+export function FeatureWeekTable({ rows }: { rows: { label: string; records: number; households: number }[] }) {
+    return (
+        <Ledger
+            stack
+            columns={[
+                { key: 'week', label: 'Week of' },
+                { key: 'records', label: 'Records', numeric: true },
+                { key: 'households', label: 'Households', numeric: true },
+            ]}
+            caption="Records and households by week"
+        >
+            {rows.map((row) => (
+                <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td className="ledger__num" data-label="Records">
+                        {formatCount(row.records)}
+                    </td>
+                    <td className="ledger__num" data-label="Households">
+                        {formatCount(row.households)}
+                    </td>
+                </tr>
+            ))}
+        </Ledger>
+    );
+}
+
+/** A label and one count per row, behind LabelledBars. */
+export function LabelledTable({ rows, label, name }: { rows: { label: string; value: number }[]; label: string; name: string }) {
+    return (
+        <Ledger
+            stack
+            columns={[
+                { key: 'label', label },
+                { key: 'value', label: name, numeric: true },
+            ]}
+            caption={`${name} by ${label.toLowerCase()}`}
+        >
+            {rows.map((row) => (
+                <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td className="ledger__num" data-label={name}>
+                        {formatCount(row.value)}
+                    </td>
+                </tr>
+            ))}
+        </Ledger>
+    );
+}
+
+/** Starting week down the side, weeks since across the top, each cell the percent still active. */
+export function RetentionTable({ grid }: { grid: { columns: number; lines: RetentionLine[] } }) {
+    const offsets = Array.from({ length: grid.columns }, (_, index) => index);
+
+    return (
+        <Ledger
+            columns={[
+                { key: 'cohort', label: 'Started the week of' },
+                { key: 'households', label: 'Households', numeric: true },
+                ...offsets.map((offset) => ({
+                    key: `w${offset}`,
+                    label: offset === 0 ? 'First week' : `Week ${offset}`,
+                    numeric: true,
+                })),
+            ]}
+            caption="Percent of each starting week's households active in later weeks"
+        >
+            {grid.lines.map((line) => (
+                <tr key={line.label}>
+                    <th scope="row">{line.label}</th>
+                    <td className="ledger__num">{formatCount(line.households)}</td>
+                    {line.weeks.map((value, index) => (
+                        <td key={index} className="ledger__num">
+                            {value === null ? '' : `${value}%`}
+                        </td>
+                    ))}
+                </tr>
+            ))}
+        </Ledger>
     );
 }
 

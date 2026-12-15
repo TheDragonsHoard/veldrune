@@ -52,6 +52,8 @@ const pageLoaders = {
     AdminPricesPage: () => import('./features/admin/AdminPricesPage'),
     AdminSourcesPage: () => import('./features/admin/AdminSourcesPage'),
     AdminAuditPage: () => import('./features/admin/AdminAuditPage'),
+    AdminUsagePage: () => import('./features/admin/AdminUsagePage'),
+    AdminErrorsPage: () => import('./features/admin/AdminErrorsPage'),
     PrivacyPage: () => import('./features/legal/PrivacyPage'),
     TermsPage: () => import('./features/legal/TermsPage'),
     ContactPage: () => import('./features/legal/ContactPage'),
@@ -165,6 +167,8 @@ const AdminIntegrationsPage = page('AdminIntegrationsPage');
 const AdminPricesPage = page('AdminPricesPage');
 const AdminSourcesPage = page('AdminSourcesPage');
 const AdminAuditPage = page('AdminAuditPage');
+const AdminUsagePage = page('AdminUsagePage');
+const AdminErrorsPage = page('AdminErrorsPage');
 const PrivacyPage = page('PrivacyPage');
 const TermsPage = page('TermsPage');
 const ContactPage = page('ContactPage');
@@ -267,9 +271,11 @@ export default function App() {
                     }
                 >
                     <Route index element={<AdminOverviewPage />} />
+                    <Route path="usage" element={<AdminUsagePage />} />
                     <Route path="users" element={<AdminUsersPage />} />
                     <Route path="households" element={<AdminHouseholdsPage />} />
                     <Route path="issues" element={<AdminIssuesPage />} />
+                    <Route path="errors" element={<AdminErrorsPage />} />
                     <Route path="integrations" element={<AdminIntegrationsPage />} />
                     <Route path="prices" element={<AdminPricesPage />} />
                     <Route path="sources" element={<AdminSourcesPage />} />

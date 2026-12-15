@@ -54,6 +54,8 @@ declare
   other_cal_hid uuid;
   fr_private uuid;
   fr_public uuid;
+  audience_all bigint;
+  audience_hid bigint;
   offer_ours uuid;
   offer_theirs uuid;
   offer_shared uuid;
@@ -674,13 +676,13 @@ begin
     select 'A household is not listed without a search', count(*) = 0 from admin_household_search('', false);
   insert into results (test, passed)
     select 'The household summary hides groups under the minimum',
-           count(*) >= 1 and bool_and(households is null or households >= analytics_min_households())
+           count(*) >= 1 and bool_and(households is null or households >= 10)
       from admin_household_summary();
   insert into results (test, passed)
     select 'A platform admin pages through accounts', count(*) >= 1 from admin_users_page(null, null, 2, null);
   insert into results (test, passed)
     select 'Weekly feature use hides groups under the minimum',
-           coalesce(bool_and(households >= analytics_min_households()), true)
+           coalesce(bool_and(households >= 10), true)
       from admin_feature_use_weekly(12);
   insert into results (test, passed)
     select 'A platform admin reads screen counts', count(*) >= 1 from admin_screen_views(30);
@@ -688,7 +690,7 @@ begin
     select 'A platform admin reads weekly activity', count(*) = 12 from admin_activity_weekly(12);
   insert into results (test, passed)
     select 'Retention hides starting weeks under the minimum',
-           coalesce(bool_and(households >= analytics_min_households()), true) from admin_retention(12);
+           coalesce(bool_and(households >= 10), true) from admin_retention(12);
   insert into results (test, passed)
     select 'A platform admin reads table sizes', count(*) >= 10 from admin_table_sizes();
   insert into results (test, passed)
@@ -709,8 +711,9 @@ begin
   insert into results (test, passed)
     select 'A platform admin reads the database size', admin_database_size() > 0;
   perform admin_issue_set_status(admin_issue, 'in_progress', 'Looking into the total with the reporter');
+  -- Only this run's rows: the live log holds real entries, and now() is this transaction's start.
+  -- (The comment sits above the insert so tools/security-tests.mjs can read the test's name.)
   insert into results (test, passed)
-    -- Only this run's rows: the live log holds real entries, and now() is this transaction's start
     select 'An admin action is in the audit log', count(*) = 1 from admin_audit_log where created_at = now();
   insert into results (test, passed)
     select 'The audit log keeps the reason', count(*) = 1
@@ -874,25 +877,26 @@ begin
       from notifications where kind = 'issue_reply'
        and person_id = '10000000-0000-4000-8000-0000000000f1' and household_id is null;
 
+  -- The expected counts are taken as the owner: counted as Mia, row-level
+  -- security would hide every other household's people from the comparison
+  select count(distinct p.id) into audience_all from people p
+    join memberships m on m.person_id = p.id
+   where p.user_id is not null
+     and m.starts_on <= current_date
+     and (m.ends_on is null or m.ends_on >= current_date);
+  select count(distinct p.id) into audience_hid from people p
+    join memberships m on m.person_id = p.id
+   where p.user_id is not null
+     and m.starts_on <= current_date
+     and (m.ends_on is null or m.ends_on >= current_date)
+     and m.household_id = hid;
+
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'Audience counts match active memberships for everyone and one household',
-           admin_broadcast_audience(null) = (
-               select count(distinct p.id) from people p
-                 join memberships m on m.person_id = p.id
-                where p.user_id is not null
-                  and m.starts_on <= current_date
-                  and (m.ends_on is null or m.ends_on >= current_date)
-           )
-       and admin_broadcast_audience(hid) = (
-               select count(distinct p.id) from people p
-                 join memberships m on m.person_id = p.id
-                where p.user_id is not null
-                  and m.starts_on <= current_date
-                  and (m.ends_on is null or m.ends_on >= current_date)
-                  and m.household_id = hid
-           );
+           admin_broadcast_audience(null) = audience_all
+       and admin_broadcast_audience(hid) = audience_hid;
   broadcast_count := admin_broadcast(
     hid,
     'Household notice',
@@ -2830,14 +2834,14 @@ begin
     insert into results (test, passed) values ('A request cannot be shared with someone else''s household', true);
   end;
 
-  -- Ben is in Ana's household: he reads the private one and its replies
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  -- Mia is in Ana's household (Ben and Cal closed their accounts earlier): she reads the private one
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'A household member sees a request shared with the household', count(*) = 1
       from my_feature_requests() r where r.id = fr_private and r.description like 'Only our household%' and not r.mine;
 
-  -- Cal is an outsider: the public title, status and votes only
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  -- The newbie is signed in and in no household: the public title, status and votes only
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000f1","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'An outsider does not see another household''s requests', count(*) = 0
       from my_feature_requests() r where r.id in (fr_private, fr_public);
@@ -2877,7 +2881,7 @@ begin
     insert into results (test, passed) values ('Nobody reads the request tables directly', true);
   end;
   begin
-    insert into feature_request_votes (request_id, user_id) values (fr_private, '00000000-0000-4000-8000-00000000000c');
+    insert into feature_request_votes (request_id, user_id) values (fr_private, '00000000-0000-4000-8000-0000000000f1');
     insert into results (test, passed) values ('Nobody writes votes directly', false);
   exception when insufficient_privilege then
     insert into results (test, passed) values ('Nobody writes votes directly', true);
@@ -2907,7 +2911,7 @@ begin
   perform admin_feature_request_reply(fr_private, 'Internal: check the pantry code', true, 'Note for the team only');
   perform admin_feature_request_merge(fr_private, fr_public, 'Same idea as the public one');
 
-  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'A household never sees an internal note on its request', count(*) = 0
       from feature_request_thread(fr_private) t where t.kind = 'note' or t.body like 'Internal:%';

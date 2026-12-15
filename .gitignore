@@ -43,3 +43,6 @@ tools/sample-data/shots-before/
 
 # Deno writes this beside deno.json; the functions pin their npm imports by version
 deno.lock
+
+.vercel
+.env*

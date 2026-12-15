@@ -667,6 +667,64 @@ async function checkShortDialogs(browser, base) {
 }
 
 /**
+ * The Scan to add dialog exists only while open and only shows the Open Food
+ * Facts credit after a lookup answers with one of its products, so a page scan
+ * never sees it. It is opened from the pantry, a barcode is typed in against a
+ * stand-in Open Food Facts answer, and the review is scanned at desktop and
+ * phone width in light and dark.
+ */
+async function checkScanDialog(browser, base) {
+    const failures = [];
+    for (const scheme of ['light', 'dark']) {
+        const context = await browser.newContext({ colorScheme: scheme, viewport: DESKTOP });
+        await standInLibrary(context);
+        await standInWeather(context);
+        await standInPlants(context);
+        await context.route('https://world.openfoodfacts.org/**', (route) =>
+            route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    status: 1,
+                    product: { product_name: 'Rolled Oats', brands: 'Sample Mill', quantity: '18 oz' },
+                }),
+            }),
+        );
+        const page = await context.newPage();
+        const scan = async (viewport) => {
+            await page.setViewportSize(viewport);
+            await settled(page);
+            const { violations } = await new AxeBuilder({ page })
+                .withTags(WCAG_TAGS)
+                .include('[role="dialog"]')
+                .analyze();
+            for (const v of violations) {
+                for (const node of v.nodes.slice(0, 3)) {
+                    failures.push(`Scan to add (${viewport.width}px, ${scheme}): ${v.id} - ${v.help} at ${node.target.join(' ')}`);
+                }
+            }
+        };
+        try {
+            await page.goto(`${base}/h/h1/kitchen?tab=pantry`);
+            await page.waitForSelector('.pantry-item', { state: 'attached', timeout: 15000 });
+            await page.getByRole('button', { name: 'Scan to add' }).click();
+            await page.getByRole('dialog', { name: 'Scan to add' }).waitFor({ timeout: 20000 });
+            await page.locator('#typedBarcode').fill('999000000001');
+            await page.getByRole('button', { name: 'Look up' }).click();
+            const credit = page.locator('.scan-review__source').filter({ hasText: 'Open Food Facts contributors' });
+            await credit.first().waitFor({ timeout: 15000 });
+            if ((await credit.count()) === 0) throw new Error('the Open Food Facts credit did not show');
+            await scan(DESKTOP);
+            await scan(PHONE);
+        } catch (err) {
+            failures.push(`Scan to add (${scheme}): ${String(err).split('\n')[0]}`);
+        }
+        await context.close();
+    }
+    return failures;
+}
+
+/**
  * The printed emergency card must stay black on white in either theme, keep each
  * card whole, and leave the app chrome and the page description off the paper.
  * A print stylesheet is easy to break from a distance, so it is checked here.
@@ -1004,6 +1062,7 @@ async function main() {
     let panelProblems = [];
     let historyProblems = [];
     let shortDialogProblems = [];
+    let scanDialogProblems = [];
     try {
         browser = await chromium.launch({ headless: !args.has('--headed') });
     } catch (err) {
@@ -1053,6 +1112,11 @@ async function main() {
         shortDialogProblems = await checkShortDialogs(browser, base);
         if (shortDialogProblems.length === 0) console.log('  no problems found');
         for (const p of shortDialogProblems) console.log(`  ✗ ${p}`);
+
+        console.log('\nScan to add dialog with the Open Food Facts credit (desktop and phone, light and dark)');
+        scanDialogProblems = await checkScanDialog(browser, base);
+        if (scanDialogProblems.length === 0) console.log('  no problems found');
+        for (const p of scanDialogProblems) console.log(`  ✗ ${p}`);
 
         console.log('\nDashboard invitation skeleton (its answer held, then released)');
         skeletonProblems = await checkInvitationSkeleton(browser, base);
@@ -1125,6 +1189,7 @@ async function main() {
             panelProblems.length +
             historyProblems.length +
             shortDialogProblems.length +
+            scanDialogProblems.length +
             skeletonProblems.length +
             tableProblems.length;
         // Name every kind that failed: a panel problem on its own once printed
@@ -1135,6 +1200,7 @@ async function main() {
             [panelProblems.length, 'open-panel problem(s)'],
             [historyProblems.length, 'price-history dialog problem(s)'],
             [shortDialogProblems.length, 'short dialog problem(s)'],
+            [scanDialogProblems.length, 'scan dialog problem(s)'],
             [skeletonProblems.length, 'skeleton problem(s)'],
             [tableProblems.length, 'wide-table keyboard problem(s)'],
             [printProblems.length + summaryProblems.length, 'print problem(s)'],

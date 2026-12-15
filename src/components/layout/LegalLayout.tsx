@@ -25,6 +25,14 @@ export function LegalLayout() {
                 <Link to="/contact" className="link">
                     Contact
                 </Link>
+                <a
+                    href="https://codeberg.org/TheDragonsHoard/veldrune"
+                    className="link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Source code
+                </a>
                 <Link to="/app" className="link">
                     Open Veldrune
                 </Link>

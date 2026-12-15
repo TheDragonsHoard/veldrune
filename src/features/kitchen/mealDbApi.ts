@@ -1,15 +1,20 @@
 /*
   The recipe library: TheMealDB's free public recipe collection, searched from the browser.
-  It uses TheMealDB's shared test key ("1"), which is meant for personal and
-  non-commercial use. The API and its photos allow browser requests, so no server
-  function is needed. Saving copies the recipe into the household's book.
+  It uses TheMealDB's shared test key ("1") by default, which is meant for
+  development and education only. Before a public launch, set VITE_THEMEALDB_KEY
+  to a supporter key (one-off payment at themealdb.com) and update the
+  data_sources register by migration. The API and its photos allow browser
+  requests, so no server function is needed. Saving copies the recipe into the
+  household's book.
 */
 
 import type { Cuisine, Diet } from './categories';
 import type { Course } from './courses';
 import type { RecipeDraft } from './kitchenApi';
 
-export const MEALDB_API = 'https://www.themealdb.com/api/json/v1/1';
+const MEALDB_KEY = import.meta.env.VITE_THEMEALDB_KEY?.trim() || '1';
+
+export const MEALDB_API = `https://www.themealdb.com/api/json/v1/${MEALDB_KEY}`;
 
 export type LibrarySearchBy = 'name' | 'ingredient';
 

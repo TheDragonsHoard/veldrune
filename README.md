@@ -47,14 +47,14 @@ serves the whole app at http://localhost:5199 on sample data, with no sign-in. C
 | `npm run dev` | The app against your Supabase project |
 | `npm run dev:sample` | The app on sample data (port 5199) |
 | `npm run build` | Type check and production build into `dist/` |
-| `npm test` | Unit tests (Vitest), in America/Chicago time, without `.env.local` (as on GitHub) |
+| `npm test` | Unit tests (Vitest), in America/Chicago time, without `.env.local` (as in CI) |
 | `npm run lint` | ESLint; kept at zero problems |
 | `npm run test:security` | The row-level security tests against the linked Supabase project (`supabase/tests/security_rules.sql`); every change they make is undone |
 | `npm run errors` | Veldrune's error log: what broke in people's browsers (`-- --days 30`, `-- --stack`) |
 | `npm run backup` | A copy of every row in the database, saved to `OneDriveVeldrune backups` (see Backups) |
 | `npm run check:pages` | Every page at phone, tablet and desktop width in a real browser: content shows, no errors, no sideways scroll, an axe-core accessibility scan in light and dark mode, and a count of database requests. `-- --build` checks the production build, `-- --only=Meds,Rewards` checks just those pages, `-- --shots` saves screenshots. First time: `npx playwright install chromium` |
 
-GitHub Actions (`.github/workflows/checks.yml`) runs the type check, lint, tests, build, `deno check` on the Edge Functions, and the page checks on every push and pull request.
+CI runs the type check, lint, tests, audit, build and `deno check` on the Edge Functions on every push and pull request: `.forgejo/workflows/checks.yml` on Codeberg (whose hosted runners cap jobs at 10 minutes, so the browser checks stay local), and `.github/workflows/checks.yml` on GitHub, which also runs the page checks and smoke test.
 
 ## Project layout
 

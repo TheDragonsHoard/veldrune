@@ -1,0 +1,58 @@
+# Forgejo Actions on Codeberg. The GitHub copy lives in .github/workflows/checks.yml.
+#
+# Codeberg's hosted runners cap how long a job may run (codeberg-tiny 2 min,
+# codeberg-small 5 min, codeberg-medium 10 min), so the browser job
+# (check:pages + check:smoke, about 20 minutes) is not included here; run it
+# locally or on a self-hosted runner. Enable Actions under the repository's
+# Settings > Units before pushing.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Types, lint, tests and build
+    runs-on: codeberg-medium
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.14.0
+      - run: npm ci
+      - name: Type check
+        run: npx tsc -b
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high
+      - name: Production build
+        run: npm run build
+
+  functions:
+    name: Edge Functions type check
+    runs-on: codeberg-medium
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: https://github.com/denoland/setup-deno@v2
+        with:
+          deno-version: 2.9.6
+      - name: Deno check
+        # The repo root has package.json, so Deno would expect node_modules
+        run: deno check --node-modules-dir=none */index.ts

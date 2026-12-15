@@ -1,8 +1,10 @@
 # Veldrune release checklist
 
 Run these before a release (a Vercel deploy after merging to `main`). Most of
-them also run in CI (`.github/workflows/checks.yml`) on every push and pull
-request; the three that need this PC are marked.
+them also run in CI on every push and pull request (`.forgejo/workflows/checks.yml`
+on Codeberg: types, lint, tests, audit, build and the functions' `deno check`;
+`.github/workflows/checks.yml` on GitHub adds the page checks and smoke test);
+the three that need this PC are marked.
 
 | # | Check | Command | Passing means |
 | --- | --- | --- | --- |

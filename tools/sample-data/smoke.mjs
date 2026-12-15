@@ -308,9 +308,13 @@ async function main() {
             await page.getByText('Done.').waitFor();
 
             // The analyst views arrive as a CSV file, never as a database login
+            await page.getByRole('button', { name: 'Download store and flyer offers' }).click();
+            const confirmDownload = page.getByRole('button', { name: 'Download CSV' });
+            if (await confirmDownload.isEnabled()) throw new Error('A download must not run without a reason');
+            await page.locator('#download-offer_facts-reason').fill('Checking the offer download');
             const [file] = await Promise.all([
                 page.waitForEvent('download'),
-                page.getByRole('button', { name: 'Download store and flyer offers' }).click(),
+                confirmDownload.click(),
             ]);
             if (file.suggestedFilename() !== `veldrune-offer-facts-${new Date().toLocaleDateString('en-CA')}.csv`)
                 throw new Error(`The download is named ${file.suggestedFilename()}`);

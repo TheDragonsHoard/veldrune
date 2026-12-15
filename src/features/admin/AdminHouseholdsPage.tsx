@@ -60,6 +60,9 @@ export function AdminHouseholdsPage() {
             {error && <Alert tone="error">{error}</Alert>}
             {loading && !data && <Spinner size="lg" />}
             {data && data.length === 0 && !loading && <p className="muted">No households match.</p>}
+            {data && data.length >= 100 && (
+                <p className="admin-meta">Showing the newest 100 matching households. Use search or the archived filter to narrow the list.</p>
+            )}
 
             <ul className="admin-list">
                 {(data ?? []).map((household) => (

@@ -1474,24 +1474,24 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         const days = Number(args.p_days ?? 30);
         const scale = days >= 90 ? 3 : days >= 30 ? 1 : 0.3;
         const rows = [
-            ['shopping', 'Shopping list items', 412],
-            ['pantry', 'Pantry items', 188],
-            ['recipes', 'Recipes', 96],
-            ['calendar', 'Calendar events', 74],
-            ['meals', 'Planned meals', 61],
-            ['chores', 'Chores', 44],
-            ['messages', 'Messages', 39],
-            ['pets', 'Pets', 8],
-            ['houseplants', 'Houseplants', 6],
-            ['garden', 'Garden plantings', 4],
-            ['lists', 'Shared lists', 3],
-            ['budget', 'Budget bills', 2],
+            ['shopping', 'Shopping list items', 412, 24],
+            ['pantry', 'Pantry items', 188, 18],
+            ['recipes', 'Recipes', 96, 15],
+            ['calendar', 'Calendar events', 74, 14],
+            ['meals', 'Planned meals', 61, 12],
+            ['chores', 'Chores', 44, 11],
+            ['messages', 'Messages', 39, 10],
+            ['pets', 'Pets', 8, 10],
+            ['houseplants', 'Houseplants', 6, 10],
+            ['garden', 'Garden plantings', 4, 10],
+            ['lists', 'Shared lists', 3, 10],
+            ['budget', 'Budget bills', 2, 10],
         ] as const;
-        return rows.map(([feature, label, records]) => ({
+        return rows.map(([feature, label, records, households]) => ({
             feature,
             label,
             records: Math.round(records * scale),
-            households: feature === 'pets' ? 1 : 2,
+            households,
         }));
     },
     admin_issue_trends: (args: Row) => {

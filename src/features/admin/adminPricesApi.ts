@@ -143,12 +143,17 @@ export async function adminReviewPrice(price: AdminHeldPrice, decision: 'ok' | '
     if (error) throw error;
 }
 
-/** One analyst view for a download: at most 50,000 rows, newest first. Logged as 'prices.export'. */
+/** One analyst view for a download: at most 50,000 rows, newest first. Needs a written reason, logged as 'prices.export'. */
 export async function fetchAnalystExport(
     dataset: string,
     days: number,
+    reason: string,
 ): Promise<{ rows: Record<string, unknown>[]; capped: boolean }> {
-    const { data, error } = await supabase.rpc('admin_analyst_export', { dataset_input: dataset, days_input: days });
+    const { data, error } = await supabase.rpc('admin_analyst_export', {
+        dataset_input: dataset,
+        days_input: days,
+        reason_input: reason.trim(),
+    });
     if (error) throw error;
     const answer = jsonObject(data);
     return { rows: asRows<Record<string, unknown>>(answer.rows), capped: answer.capped === true };

@@ -121,10 +121,10 @@ export function AdminOverviewPage() {
 
                     <ChartCard
                         title="What people use"
-                        note="How many records each part of Veldrune holds in this window, and how many households use it."
+                        note="How many records each part of Veldrune holds in this window, and how many households use it. A feature used by fewer than 10 households is hidden."
                         wide
                         empty={features.length === 0}
-                        emptyText="Nothing has been added in this window."
+                        emptyText="No feature has 10 or more households in this window yet."
                         table={<FeatureTable rows={features} />}
                     >
                         <div className="admin-chart__split">
@@ -180,8 +180,10 @@ export function AdminOverviewPage() {
                     <StatStrip>
                         <Stat label="Tracking" value={health.data.people_tracking} hint="People with health settings" />
                         <Stat label="Active goals" value={health.data.goals_active ?? 0} />
+                        <Stat label="Households with health" value={health.data.households_with_health ?? 0} />
                         <Stat label="Workouts, 7 days" value={health.data.sessions_7d ?? 0} />
                         <Stat label="Food entries, 7 days" value={health.data.food_entries_7d ?? 0} />
+                        <Stat label="Measurements, 7 days" value={health.data.measurements_7d ?? 0} />
                     </StatStrip>
                 )}
             </section>

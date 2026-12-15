@@ -8058,7 +8058,7 @@ export type Database = {
         Returns: string
       }
       admin_analyst_export: {
-        Args: { dataset_input: string; days_input?: number }
+        Args: { dataset_input: string; days_input?: number; reason_input?: string }
         Returns: Json
       }
       admin_analytics_runs: {

@@ -127,6 +127,9 @@ export function AdminIssuesPage() {
             {shown.length === 0 && !loading && (
                 <p className="muted">{issueId ? 'That report is not in this view.' : 'Nothing in the queue.'}</p>
             )}
+            {!issueId && (data ?? []).length >= 200 && (
+                <p className="admin-meta">Showing the newest 200 matching reports. Use search or a filter to narrow the queue.</p>
+            )}
 
             <ul className="admin-list">
                 {shown.map((issue) => (

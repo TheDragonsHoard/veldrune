@@ -50,7 +50,7 @@ the database.
 | Households | `/admin/households` | `admin_households`, `admin_household_members`, `admin_household_roles` | `admin_member_remove`, `admin_member_role`, `admin_household_rename`, `admin_household_archive` |
 | Issues | `/admin/issues` | `admin_issues`, `admin_issue_events` | `admin_issue_set_status`, `admin_issue_note`, `admin_issue_reply` |
 | Integrations | `/admin/integrations` | `admin_calendar()` | `admin_calendar_resync`, `admin_calendar_disconnect` |
-| Prices | `/admin/prices` | `admin_store_usage`, `admin_price_trends`, `admin_held_prices`, `admin_analytics_runs`, `admin_analytics_status`, `admin_offer_sources` | `admin_review_price`, `admin_analyst_export` (a download, logged) |
+| Prices | `/admin/prices` | `admin_store_usage`, `admin_price_trends`, `admin_held_prices`, `admin_analytics_runs`, `admin_analytics_status`, `admin_offer_sources` | `admin_review_price`, `admin_analyst_export` (a CSV download, confirmed with a reason and logged) |
 | Sources | `/admin/sources` | `admin_data_sources` | — |
 | Audit log | `/admin/audit` | `admin_audit(search)` | — (append-only) |
 
@@ -70,6 +70,8 @@ light and dark, and every contrast level work.
 
 - The range picker (7, 30, 90 days or all time) lives in `?days=`, and the database buckets by day up to 31 days and
   by week after that (UTC, since this is about the service rather than a household's time zone).
+- `admin_feature_use` follows the platform minimum from `analytics_min_households()` (10, and it can only go up).
+  A feature used by fewer households is left out of the chart, its table and the totals.
 - Each chart has a title, one plain-language sentence, the same numbers as a table (`Show as table`) and an empty
   state. Data-used is always the whole database, whatever the window.
 - Weekly active people come from `people.last_active`, which `touch_last_active()` writes at most once a day when a
@@ -241,3 +243,5 @@ optionally, `SUPPORT_EMAIL_FROM`. Until `veldruneapp.com` is verified in Resend,
 - Schedule reset removes queued or checked rows, not pets, routines or price history. It is confirmed and logged.
 - `delivered` appears only after Resend's webhook is configured; until then a reply says **Emailed** once Resend accepts
   it.
+- An analyst CSV download needs a confirmation and a written reason of at least 10 characters. `admin_analyst_export`
+  writes that reason to `admin_audit_log` as `prices.export` before reading any rows.

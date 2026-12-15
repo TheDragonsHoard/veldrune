@@ -2566,36 +2566,61 @@ begin
                                or has_table_privilege('authenticated', c.oid, 'select')
                                or has_table_privilege('service_role', c.oid, 'select')));
 
+  -- ---------- Stage 3: feature-use minimum, and analyst downloads need a reason ----------
+  reset role;
+  insert into budget_bills (household_id, name, amount_cents, frequency, due_day)
+    select h.id, 'Stage 3 test bill', 100, 'monthly', 1
+      from households h where h.name like 'Store usage test %';
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Feature use shows a group of 10 households and hides smaller groups',
+           exists (select 1 from admin_feature_use(null) where feature = 'budget' and households = 10)
+       and not exists (select 1 from admin_feature_use(null) where households < 10);
+  reset role;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A Host reads no feature use', count(*) = 0 from admin_feature_use(30);
+  reset role;
+
   -- ---------- The analyst views as downloads (analyst_downloads_phase86b) ----------
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'A Host who isn''t a platform admin downloads nothing',
-           jsonb_array_length(admin_analyst_export('offer_facts', 30) -> 'rows') = 0;
+           jsonb_array_length(admin_analyst_export('offer_facts', 30, 'Trying to download as a Host') -> 'rows') = 0;
   reset role;
   set local role authenticated;
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
   insert into results (test, passed)
     select 'A platform admin downloads store and flyer offers, never a typed deal or a household id',
-           (admin_analyst_export('offer_facts', 30) -> 'rows') @> '[{"product_name": "Analyst shared oats"}]'
-       and not (admin_analyst_export('offer_facts', 30) -> 'rows') @> '[{"product_name": "Analyst typed pears"}]'
-       and not exists (select 1 from jsonb_array_elements(admin_analyst_export('offer_facts', 30) -> 'rows') e
+           (admin_analyst_export('offer_facts', 30, 'Checking the offer facts download') -> 'rows') @> '[{"product_name": "Analyst shared oats"}]'
+       and not (admin_analyst_export('offer_facts', 30, 'Checking the offer facts download') -> 'rows') @> '[{"product_name": "Analyst typed pears"}]'
+       and not exists (select 1 from jsonb_array_elements(admin_analyst_export('offer_facts', 30, 'Checking the offer facts download') -> 'rows') e
                         where e ? 'household_id' or e ? 'created_by' or e ? 'upload_id');
   begin
-    perform admin_analyst_export('households', 30);
+    perform admin_analyst_export('households', 30, 'Checking a download that does not exist');
     insert into results (test, passed) values ('Only the four analyst views can be downloaded', false);
   exception when others then
     insert into results (test, passed) values ('Only the four analyst views can be downloaded', true);
   end;
+  begin
+    perform admin_analyst_export('offer_facts', 30, 'short');
+    insert into results (test, passed) values ('An analyst download needs a real reason', false);
+  exception when others then
+    insert into results (test, passed) values ('An analyst download needs a real reason', true);
+  end;
   reset role;
   insert into results (test, passed)
-    select 'Every download is in the audit log',
+    select 'Every download is in the audit log with the reason given',
            exists (select 1 from admin_audit_log
-                    where action = 'prices.export' and target_id = 'offer_facts' and created_at = now());
+                    where action = 'prices.export' and target_id = 'offer_facts'
+                      and reason = 'Checking the offer facts download' and created_at = now());
   insert into results (test, passed)
     select 'The analyst role can''t log in, and nobody signed out downloads',
            not (select rolcanlogin from pg_roles where rolname = 'veldrune_analyst')
-       and not has_function_privilege('anon', 'admin_analyst_export(text, integer)', 'execute');
+       and not has_function_privilege('anon', 'admin_analyst_export(text, integer, text)', 'execute');
 
   -- ---------- The source register (data_sources_phase87, Dec 11, 2026) ----------
   -- A source's terms are the platform's business, not a household's: the table is

@@ -62,6 +62,9 @@ export function AdminUsersPage() {
             {loading && !data && <Spinner size="lg" />}
 
             {data && data.length === 0 && !loading && <p className="muted">No accounts match.</p>}
+            {data && data.length >= 100 && (
+                <p className="admin-meta">Showing the newest 100 matching accounts. Search to narrow the list.</p>
+            )}
 
             <ul className="admin-list">
                 {(data ?? []).map((user) => (

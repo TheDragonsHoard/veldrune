@@ -38,9 +38,9 @@ export interface SupportDigestStatus {
 }
 
 /** Sends a test email to the signed-in admin (admin-actions). */
-export async function sendTestSupportEmail(): Promise<string> {
+export async function sendTestSupportEmail(reason: string): Promise<string> {
     const { data, error } = await supabase.functions.invoke('admin-actions', {
-        body: { action: 'test_support_email' },
+        body: { action: 'test_support_email', reason: reason.trim() },
     });
     if (error) throw error;
     const answer = (data ?? {}) as { error?: string; to?: string };

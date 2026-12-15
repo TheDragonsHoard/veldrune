@@ -12,12 +12,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        supabase.auth.getSession().then(async ({ data }) => {
-            // The data saved on this phone for this person, so pages show at once, even offline
-            if (data.session) await restoreCache(data.session.user.id);
-            setSession(data.session);
+        let cancelled = false;
+        const finish = (next: Session | null) => {
+            if (cancelled) return;
+            setSession(next);
             setLoading(false);
-        });
+        };
+
+        void supabase.auth
+            .getSession()
+            .then(async ({ data }) => {
+                // The data saved on this phone for this person, so pages show at once, even offline
+                if (data.session) {
+                    try {
+                        await restoreCache(data.session.user.id);
+                    } catch {
+                        // A failed offline restore must not leave the sign-in screen spinning
+                    }
+                }
+                finish(data.session);
+            })
+            .catch(() => finish(null));
 
         // Fires on sign-in, sign-out, token refresh, and OAuth returns
         let currentUserId: string | null | undefined;
@@ -34,7 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setSession(nextSession);
         });
 
-        return () => listener.subscription.unsubscribe();
+        return () => {
+            cancelled = true;
+            listener.subscription.unsubscribe();
+        };
     }, []);
 
     // The account as the server has it now, for the confirm screen: confirming an

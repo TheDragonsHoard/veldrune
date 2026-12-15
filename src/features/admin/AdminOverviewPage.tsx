@@ -163,7 +163,6 @@ export function AdminOverviewPage() {
                         title="What the database holds"
                         note="Rows per table and the project's size, counted by Postgres. This is always the whole database, not the chosen window."
                         wide
-                        table={<DataUsedTable rows={tables} databaseSize={analytics.data.databaseSize} />}
                     >
                         <DataUsedTable rows={tables} databaseSize={analytics.data.databaseSize} />
                     </ChartCard>

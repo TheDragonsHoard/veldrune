@@ -480,13 +480,13 @@ export async function fetchMyIssues(): Promise<MyIssue[]> {
 }
 
 export async function reportIssue(
-    householdId: string,
+    householdId: string | null,
     title: string,
     description: string,
     category = 'other',
 ): Promise<void> {
     const { error } = await supabase.rpc('report_issue', {
-        p_household: householdId,
+        p_household: sqlNull(householdId),
         p_title: title.trim(),
         p_description: description.trim(),
         p_category: category,
@@ -594,7 +594,8 @@ export async function adminArchiveHousehold(householdId: string, archived: boole
 }
 
 export async function adminDisconnectCalendar(householdId: string, reason: string) {
-    const { error } = await supabase.rpc('admin_calendar_disconnect', { p_household: householdId, p_reason: reason.trim() });
+    // Use the complete path: it clears sync links and notifies the Hosts too.
+    const { error } = await supabase.rpc('admin_google_disconnect', { p_household: householdId, p_reason: reason.trim() });
     if (error) throw error;
 }
 

@@ -24,6 +24,7 @@ import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { bestFdcMatch, fdcGrams, fdcNutrition, nameKey, usdaQuery, type FdcFood } from '../_shared/nutritionMath.ts';
+import { takeRateLimit } from '../_shared/rateLimit.ts';
 
 const FDC = 'https://api.nal.usda.gov/fdc/v1';
 const USER_AGENT = 'Veldrune/1.0 (household app)';
@@ -101,6 +102,7 @@ serve('nutrition-lookup', async (req) => {
         auth: { persistSession: false },
         global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
     const { data: userData } = await asCaller.auth.getUser();
     if (!userData.user) return json({ error: 'Please sign in.' }, 401);
 
@@ -111,8 +113,15 @@ serve('nutrition-lookup', async (req) => {
         return json({ error: 'Send JSON.' }, 400);
     }
 
+    const { data: person } = await admin.from('people').select('id').eq('user_id', userData.user.id).maybeSingle();
+    if (!person?.id) return json({ error: 'Please sign in.' }, 401);
+    const personId = String(person.id);
+    const consumeLookup = () => takeRateLimit(admin, personId, 'nutrition-lookup', 120, 3600);
+    const RATE_MESSAGE = "You've looked up nutrition a lot this hour. Try again soon.";
+
     try {
         if (body.action === 'search') {
+            if (!(await consumeLookup())) return json({ error: RATE_MESSAGE }, 429);
             const query = String(body.query ?? '').slice(0, 100);
             const foods = await search(query);
             return json({
@@ -124,30 +133,37 @@ serve('nutrition-lookup', async (req) => {
         const householdId = String(body.householdId ?? '');
         const { data: household } = await asCaller.from('households').select('id').eq('id', householdId).maybeSingle();
         if (!household) return json({ error: "You're not in that household." }, 403);
-        const { data: personId } = await asCaller.rpc('current_person_id');
-        if (!personId) return json({ error: 'Please sign in.' }, 401);
 
         if (body.action === 'choose') {
             const name = String(body.name ?? '').trim();
             if (!name) return json({ error: 'Which ingredient?' }, 400);
-            const food = typeof body.fdcId === 'number' ? await details(body.fdcId) : null;
-            return json({ match: await save(asCaller, householdId, personId as string, name, food) });
+            let food: FdcFood | null = null;
+            if (typeof body.fdcId === 'number') {
+                if (!(await consumeLookup())) return json({ error: RATE_MESSAGE }, 429);
+                food = await details(body.fdcId);
+            }
+            return json({ match: await save(asCaller, householdId, personId, name, food) });
         }
 
         if (body.action === 'match') {
             const names = Array.isArray(body.names) ? [...new Set(body.names.map((n) => String(n).trim()).filter(Boolean))].slice(0, MAX_NAMES) : [];
             const matches: SavedMatch[] = [];
             const failed: string[] = [];
-            for (const name of names) {
+            for (let index = 0; index < names.length; index++) {
+                const name = names[index];
+                if (!(await consumeLookup())) {
+                    failed.push(name, ...names.slice(index + 1));
+                    return json({ matches, failed, error: RATE_MESSAGE });
+                }
                 try {
                     const best = bestFdcMatch(name, await search(name));
                     // Search results lack portions, so fetch the food itself for cup and piece weights
-                    matches.push(await save(asCaller, householdId, personId as string, name, best ? await details(best.fdcId) : null));
+                    matches.push(await save(asCaller, householdId, personId, name, best ? await details(best.fdcId) : null));
                 } catch (err) {
                     failed.push(name);
                     // Rate limits stop the rest; other errors skip one name
                     if (err instanceof Error && err.message.startsWith('USDA is busy')) {
-                        return json({ matches, failed: [...failed, ...names.slice(names.indexOf(name) + 1)], error: err.message });
+                        return json({ matches, failed: [...failed, ...names.slice(index + 1)], error: err.message });
                     }
                 }
             }

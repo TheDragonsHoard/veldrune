@@ -45,6 +45,7 @@ import { corsHeaders, json } from '../_shared/http.ts';
 import { flippDeals, krogerDeal, krogerStock, matchesItem, openPricesDeal, bestDeal, searchTerm, type FlyerItem, type FoundDeal, type KrogerProduct, type OpenPrice, type StockLevel } from '../_shared/dealsMatch.ts';
 import { AD_SEARCHES, mergeAd, type AdItem, type AdProduct } from '../_shared/weeklyAd.ts';
 import { sameSecret } from '../_shared/secret.ts';
+import { takeRateLimit } from '../_shared/rateLimit.ts';
 import { followsMerchant } from '../_shared/storeMatch.ts';
 import { adRow, dealRow, stockRow, type StockRow } from '../_shared/dealRows.ts';
 
@@ -552,6 +553,10 @@ serve('find-deals', async (req) => {
                 },
                 400,
             );
+        const { data: person } = await admin.from('people').select('id').eq('user_id', userData.user.id).maybeSingle();
+        if (!person?.id) return json({ error: 'Sign in first.' }, 401);
+        const allowed = await takeRateLimit(admin, String(person.id), 'find-deals-locations', 20, 3600);
+        if (!allowed) return json({ error: "You've looked up store locations a lot this hour. Try again soon." }, 429);
         try {
             return json({
                 stores: await krogerStores(hasPoint ? { lat: body.lat as number, lon: body.lon as number } : { zip: body.zip as string }),

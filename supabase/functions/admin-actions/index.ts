@@ -69,13 +69,23 @@ async function noteEmail(
 }
 
 /** Sends a test email to the signed-in admin, so delivery is proved in place. */
-async function testSupportEmail(admin: SupabaseClient, adminId: string) {
+async function testSupportEmail(admin: SupabaseClient, adminId: string, reason: string) {
     const { data } = await admin.auth.admin.getUserById(adminId);
     const to = data?.user?.email ?? null;
     if (!to) return json({ error: 'Your sign-in has no email address.' }, 400);
 
     const key = Deno.env.get('RESEND_API_KEY');
     if (!key) return json({ error: 'Mail is not set up: RESEND_API_KEY is missing.' }, 400);
+
+    const { error: logError } = await admin.rpc('admin_log_service', {
+        p_admin_user: adminId,
+        p_action: 'support.email.test',
+        p_target_kind: 'support',
+        p_target_id: 'test',
+        p_reason: reason,
+        p_detail: { to },
+    });
+    if (logError) return json({ error: logError.message }, 500);
 
     const subject = 'Veldrune test email';
     try {
@@ -338,7 +348,7 @@ serve('admin-actions', async (request) => {
     const reason = (body.reason ?? '').trim();
     // A reporter writing back has no reason to give: the message is checked
     // against its own author below instead.
-    const noReason = action === 'notify_reporter_reply' || action === 'test_support_email' || action === 'email_status';
+    const noReason = action === 'notify_reporter_reply' || action === 'email_status';
     if (reason.length < 10 && !noReason) {
         return json({ error: 'Give a reason of at least 10 characters.' }, 400);
     }
@@ -365,7 +375,7 @@ serve('admin-actions', async (request) => {
     const { data: allowed } = await admin.from('platform_admins').select('user_id').eq('user_id', adminId).maybeSingle();
     if (!allowed) return json({ error: 'Not permitted' }, 403);
 
-    if (action === 'test_support_email') return await testSupportEmail(admin, adminId);
+    if (action === 'test_support_email') return await testSupportEmail(admin, adminId, reason);
     if (action === 'email_status') return await emailStatus(admin);
 
     // Email replies resolve their own target (the report) before logging, so

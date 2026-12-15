@@ -128,7 +128,9 @@ export function ReportProblemPage() {
     const issues = useAsyncData(['my-issues'], fetchMyIssues);
     const replies = useAsyncData(['my-issue-replies'], fetchMyIssueReplies);
 
-    const [householdId, setHouseholdId] = useState('');
+    // Null means "not chosen yet": default to their first household, while an
+    // empty string means they deliberately chose "No household".
+    const [householdId, setHouseholdId] = useState<string | null>(null);
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [category, setCategory] = useState('bug');
@@ -136,15 +138,15 @@ export function ReportProblemPage() {
     const [error, setError] = useState<string | null>(null);
     const [sent, setSent] = useState(false);
 
-    const household = householdId || households[0]?.id || '';
-    const ready = title.trim().length >= 3 && description.trim().length >= 10 && household !== '';
+    const household = householdId === null ? (households[0]?.id ?? '') : householdId;
+    const ready = title.trim().length >= 3 && description.trim().length >= 10;
 
     async function send() {
         if (!ready) return;
         setBusy(true);
         setError(null);
         try {
-            await reportIssue(household, title, description, category);
+            await reportIssue(household || null, title, description, category);
             setTitle('');
             setDescription('');
             setSent(true);
@@ -176,13 +178,14 @@ export function ReportProblemPage() {
                 <Stack>
                     {loadingHouses ? (
                         <Spinner />
-                    ) : (
-                        <FormField label="Household" htmlFor="report-household">
+                    ) : households.length > 0 ? (
+                        <FormField label="Household (optional)" htmlFor="report-household">
                             <Select
                                 id="report-household"
                                 value={household}
                                 onChange={(e) => setHouseholdId(e.target.value)}
                             >
+                                <option value="">No household (account only)</option>
                                 {households.map((house) => (
                                     <option key={house.id} value={house.id}>
                                         {house.name}
@@ -190,6 +193,8 @@ export function ReportProblemPage() {
                                 ))}
                             </Select>
                         </FormField>
+                    ) : (
+                        <p className="muted">You are not in a household, so this goes to Veldrune Support from your account alone.</p>
                     )}
                     <FormField label="What is it about?" htmlFor="report-category">
                         <Select
@@ -222,8 +227,9 @@ export function ReportProblemPage() {
                         Send the report
                     </Button>
                     <p className="muted">
-                        Your household&rsquo;s name and your words go to the people who run Veldrune. Nothing else
-                        from your household is attached.
+                        {household
+                            ? 'Your household’s name and your words go to the people who run Veldrune. Nothing else from your household is attached.'
+                            : 'Your words go to the people who run Veldrune. Nothing else from your account is attached.'}
                     </p>
                 </Stack>
             </form>

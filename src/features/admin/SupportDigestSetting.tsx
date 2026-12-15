@@ -282,15 +282,20 @@ function EmailLine({
     refresh: () => Promise<unknown>;
 }) {
     const [busy, setBusy] = useState<'test' | 'check' | null>(null);
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState('');
     const [note, setNote] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     async function test() {
+        if (reason.trim().length < 10) return;
         setBusy('test');
         setError(null);
         try {
-            const to = await sendTestSupportEmail();
+            const to = await sendTestSupportEmail(reason);
             setNote(to ? `Test email sent to ${to}.` : 'Test email sent.');
+            setOpen(false);
+            setReason('');
             await refresh();
         } catch (err) {
             setError(getErrorMessage(err));
@@ -324,16 +329,53 @@ function EmailLine({
             {status.last_email_detail && <p className="admin-meta">{status.last_email_detail}</p>}
             {note && <p className="admin-action__done">{note}</p>}
             {error && <p className="admin-action__error">{error}</p>}
-            <div className="admin-action__buttons">
-                <Button size="sm" variant="secondary" loading={busy === 'test'} onClick={() => void test()}>
-                    Send a test email to me
-                </Button>
-                {at && (
-                    <Button size="sm" variant="ghost" loading={busy === 'check'} onClick={() => void check()}>
-                        Check delivery
+            {open ? (
+                <>
+                    <p className="admin-action__note">Sends a test email to your own address.</p>
+                    <label className="admin-action__field">
+                        <span className="admin-action__label">Reason (kept in the audit log)</span>
+                        <Input
+                            value={reason}
+                            placeholder="At least 10 characters"
+                            onChange={(e) => setReason(e.target.value)}
+                            autoFocus
+                        />
+                    </label>
+                    <div className="admin-action__buttons">
+                        <Button
+                            size="sm"
+                            variant="secondary"
+                            loading={busy === 'test'}
+                            disabled={reason.trim().length < 10}
+                            onClick={() => void test()}
+                        >
+                            Send
+                        </Button>
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                                setOpen(false);
+                                setReason('');
+                                setError(null);
+                            }}
+                        >
+                            Cancel
+                        </Button>
+                    </div>
+                </>
+            ) : (
+                <div className="admin-action__buttons">
+                    <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+                        Send a test email to me
                     </Button>
-                )}
-            </div>
+                    {at && (
+                        <Button size="sm" variant="ghost" loading={busy === 'check'} onClick={() => void check()}>
+                            Check delivery
+                        </Button>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

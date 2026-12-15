@@ -59,8 +59,8 @@ const legendStyle = { fontSize: 12, color: 'var(--color-ink)' } as const;
 interface ChartCardProps {
     title: string;
     note: string;
-    /** The accessible table, swapped in by "Show as table". */
-    table: ReactNode;
+    /** The accessible table, swapped in by "Show as table". Omitted when the card is already a table. */
+    table?: ReactNode;
     empty?: boolean;
     emptyText?: string;
     wide?: boolean;
@@ -80,7 +80,7 @@ function ChartCard({ title, note, table, empty = false, emptyText, wide = false,
                     </h2>
                     <p className="admin-chart__note">{note}</p>
                 </div>
-                {!empty && (
+                {!empty && table && (
                     <button
                         type="button"
                         className="text-button"
@@ -94,7 +94,7 @@ function ChartCard({ title, note, table, empty = false, emptyText, wide = false,
             </div>
 
             <div className="admin-chart__body" id={`${id}-body`}>
-                {empty ? <p className="empty-line">{emptyText ?? 'Nothing to chart yet.'}</p> : asTable ? table : children}
+                {empty ? <p className="empty-line">{emptyText ?? 'Nothing to chart yet.'}</p> : asTable && table ? table : children}
             </div>
         </figure>
     );

@@ -41,6 +41,8 @@ declare
   med_ana uuid;
   admin_issue uuid;
   support_issue uuid;
+  no_household_issue uuid;
+  host_membership uuid;
   med_kit uuid;
   book uuid;
   book2 uuid;
@@ -709,10 +711,99 @@ begin
   insert into results (test, passed)
     select 'A broadcast is in the audit log', count(*) = 1
       from admin_audit_log where action = 'support.broadcast' and created_at = now();
+
+  -- Stage 2: a household must keep at least one active Host (admin_dashboard_phase9).
+  select id into host_membership from memberships where household_id = hid and person_id = ana;
+  begin
+    perform admin_member_remove(host_membership, 'Trying to remove the only Host');
+    insert into results (test, passed) values ('A platform admin cannot remove the only Host', false);
+  exception when others then
+    insert into results (test, passed) values ('A platform admin cannot remove the only Host', true);
+  end;
+  begin
+    perform admin_member_role(
+      host_membership,
+      (select id from household_roles where household_id = hid and system_key = 'manager'),
+      'Trying to demote the only Host'
+    );
+    insert into results (test, passed) values ('A platform admin cannot demote the only Host', false);
+  exception when others then
+    insert into results (test, passed) values ('A platform admin cannot demote the only Host', true);
+  end;
+  insert into results (test, passed)
+    select 'The only Host keeps their active Host role', count(*) = 1
+      from memberships m join household_roles r on r.id = m.role_id
+     where m.id = host_membership and m.ends_on is null and r.system_key = 'host';
+
   reset role;
   insert into results (test, passed)
     select 'Everyone with a sign-in hears the notice', count(*) >= 1
       from notifications where kind = 'support_broadcast' and person_id = ana;
+  reset role;
+
+  -- ---------- Stage 2: reports from outside a household, and matching broadcast counts ----------
+  insert into auth.users (id, email, aud, role) values
+    ('00000000-0000-4000-8000-0000000000f1', 'newbie@test.invalid', 'authenticated', 'authenticated'),
+    ('00000000-0000-4000-8000-0000000000f2', 'futuremember@test.invalid', 'authenticated', 'authenticated'),
+    ('00000000-0000-4000-8000-0000000000f3', 'futurestart@test.invalid', 'authenticated', 'authenticated');
+  insert into people (id, display_name, user_id) values
+    ('10000000-0000-4000-8000-0000000000f1', 'Test Newbie', '00000000-0000-4000-8000-0000000000f1'),
+    ('10000000-0000-4000-8000-0000000000f2', 'Test Future Member', '00000000-0000-4000-8000-0000000000f2'),
+    ('10000000-0000-4000-8000-0000000000f3', 'Test Future Start', '00000000-0000-4000-8000-0000000000f3');
+  insert into memberships (household_id, person_id, role_id, starts_on, ends_on)
+    select hid, '10000000-0000-4000-8000-0000000000f2', r.id, current_date, current_date + 5
+      from household_roles r where r.household_id = hid and r.system_key = 'member';
+  insert into memberships (household_id, person_id, role_id, starts_on, ends_on)
+    select hid, '10000000-0000-4000-8000-0000000000f3', r.id, current_date + 5, null
+      from household_roles r where r.household_id = hid and r.system_key = 'member';
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000000f1","role":"authenticated"}', true);
+  no_household_issue := report_issue(null, 'Cannot join a household', 'The invitation link says the household is gone.');
+  insert into results (test, passed)
+    select 'A signed-in person with no household can report a problem', no_household_issue is not null;
+  insert into results (test, passed)
+    select 'A household-less report is listed for its reporter', count(*) = 1
+      from my_issues() where id = no_household_issue and household_name = 'No household';
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A platform admin sees a household-less report in the queue', count(*) = 1
+      from admin_issues(null, null) where id = no_household_issue and household_name = 'No household';
+  perform admin_issue_reply(no_household_issue, 'We fixed the invitation link.', 'Replying to a household-less reporter');
+  reset role;
+  insert into results (test, passed)
+    select 'A reply to a household-less report reaches the reporter bell', count(*) = 1
+      from notifications where kind = 'issue_reply'
+       and person_id = '10000000-0000-4000-8000-0000000000f1' and household_id is null;
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'Audience counts match active memberships for everyone and one household',
+           admin_broadcast_audience(null) = (
+               select count(distinct p.id) from people p
+                 join memberships m on m.person_id = p.id
+                where p.user_id is not null
+                  and m.starts_on <= current_date
+                  and (m.ends_on is null or m.ends_on >= current_date)
+           )
+       and admin_broadcast_audience(hid) = (
+               select count(distinct p.id) from people p
+                 join memberships m on m.person_id = p.id
+                where p.user_id is not null
+                  and m.starts_on <= current_date
+                  and (m.ends_on is null or m.ends_on >= current_date)
+                  and m.household_id = hid
+           );
+  broadcast_count := admin_broadcast(
+    hid,
+    'Household notice',
+    'Words for one household only, counted the same way.',
+    'Checking that the audience count matches the send'
+  );
+  insert into results (test, passed)
+    select 'A household broadcast sends to exactly the counted audience',
+           broadcast_count = admin_broadcast_audience(hid);
   reset role;
 
   -- ---------- Account actions (admin_accounts_phase14, Dec 8, 2026) ----------
@@ -809,6 +900,19 @@ begin
     select 'A disconnect clears the stored connection and tells the Hosts',
            not exists (select 1 from calendar_connections where person_id = ana)
        and exists (select 1 from notifications where kind = 'calendar_disconnect');
+
+  -- Stage 2: the legacy disconnect wrapper uses the complete path too.
+  insert into calendar_connections (person_id, google_email, refresh_token)
+    values (ana, 'ana@example.com', 'test-token-2');
+  set local role authenticated;
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  perform admin_calendar_disconnect(hid, 'Clearing the old test connection path');
+  reset role;
+  insert into results (test, passed)
+    select 'The legacy admin calendar disconnect clears the connection and notifies again',
+           not exists (select 1 from calendar_connections where person_id = ana)
+       and (select count(*) from notifications
+             where kind = 'calendar_disconnect' and person_id = ana) >= 2;
   begin
     update issue_events set delivery = 'delivered'
      where kind = 'reply' and issue_id = admin_issue;

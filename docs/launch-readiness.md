@@ -36,9 +36,10 @@ external account setup, production configuration and owner decisions.
       Dec 15, 2026 (`data_sources_launch_review`); confirm the remaining sources
       show their credit where their data appears (Zippopotam.us/GeoNames ODbL,
       TheMealDB, USDA, National Weather Service, iNaturalist, GBIF, GymFit).
-- [ ] **LICENSE**: AGPL-3.0 (`LICENSE`). Add a visible link to the source
-      repository in the app (for example on Welcome or in an About section) so
-      the network-use source offer of AGPL §13 is met.
+- [x] **LICENSE**: AGPL-3.0 (`LICENSE`), with a visible source repository link
+      on the Welcome page and the license noted in README, meeting the
+      network-use source offer of AGPL §13. Keep the repository publicly
+      available while serving the app.
 
 ## 2. Domain, hosting and email
 

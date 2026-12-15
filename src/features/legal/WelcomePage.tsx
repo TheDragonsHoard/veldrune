@@ -200,7 +200,16 @@ export function WelcomePage() {
                         <Link className="link" to="/terms">
                             Terms
                         </Link>
-                        .
+                        . The{' '}
+                        <a
+                            className="link"
+                            href="https://codeberg.org/TheDragonsHoard/veldrune"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            source code
+                        </a>{' '}
+                        is available on Codeberg under the AGPL-3.0.
                     </p>
                 </footer>
             </Page>

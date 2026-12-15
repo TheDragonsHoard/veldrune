@@ -215,6 +215,20 @@ export function PantryTab({ householdId }: { householdId: string }) {
                             })}
                         </ul>
                     )}
+                    {items.length > 0 && (
+                        <p className="muted">
+                            Scanned product details come from{' '}
+                            <a
+                                className="link"
+                                href="https://world.openfoodfacts.org"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                Open Food Facts
+                            </a>
+                            , © Open Food Facts contributors (ODbL).
+                        </p>
+                    )}
                 </Stack>
             </Card>
 

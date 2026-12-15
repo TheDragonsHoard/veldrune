@@ -60,6 +60,20 @@ export function TermsPage() {
                 </li>
             </ul>
 
+            <h2>Software</h2>
+            <p>
+                The Veldrune software is open-source, licensed under the{' '}
+                <a
+                    className="link"
+                    href="https://www.gnu.org/licenses/agpl-3.0.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    GNU Affero General Public License v3.0
+                </a>
+                . The source code is linked from the footer of this page.
+            </p>
+
             <h2>Leaving</h2>
             <p>
                 You can download your data and delete your account at any time on the Account page. See{' '}

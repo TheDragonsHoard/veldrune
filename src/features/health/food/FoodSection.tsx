@@ -130,7 +130,7 @@ export function FoodSection({ householdId }: { householdId: string }) {
 
             <LogFoodDialog open={logOpen} onOpenChange={setLogOpen} householdId={householdId} day={day} meal={logMeal} />
             <p className="muted food-credit">
-                Food data from USDA FoodData Central, which is public domain (CC0). Values are general figures, not a measurement of
+                Food data from USDA FoodData Central (U.S. Department of Agriculture, Agricultural Research Service), which is public domain (CC0). Values are general figures, not a measurement of
                 what you ate.
             </p>
         </section>

@@ -142,6 +142,30 @@ The routes back are a source that says yes (one line in `OVERPASS_ENDPOINTS`
 and a register migration), a self-hosted instance, a Geofabrik extract, or a
 licensed dataset, which stays off until the app makes money.
 
+## Attribution audit (Dec 15, 2026)
+
+Every non-null `attribution_text` in the register was checked against where its
+data appears in the app:
+
+| Source | Attribution text | Where it shows |
+| --- | --- | --- |
+| Open Food Facts | © Open Food Facts contributors (ODbL) | Scan review and the Pantry list |
+| Open Prices | © Open Prices contributors (ODbL) | Deals sources section |
+| Zippopotam.us | © Zippopotam.us Project, from GeoNames (ODbL) | Our stores (server credits) and Manage > Household location / Account > Household |
+| TheMealDB | Recipe data from TheMealDB | Find recipes, Kitchen overview and library suggestions |
+| USDA | U.S. Department of Agriculture, Agricultural Research Service | Recipe nutrition and food journal pickers |
+| NLM | MedlinePlus, U.S. National Library of Medicine | Condition lookup summary |
+| National Weather Service | National Weather Service | Forecast page, Today card, calendar grid note and garden frost forecast |
+| iNaturalist | Photos © their observers (CC), data from iNaturalist | Photo credits and taxonomy links |
+| GBIF | GBIF.org | Taxonomy links |
+| GymFit | Exercise data from GymFit | Workout rows and the suggestion dialog |
+| OpenStreetMap / Nominatim / Photon / Overpass | © OpenStreetMap contributors | Store list fallback credits; no Overpass service is asked today |
+
+Kroger (locations only; prices off), Flipp (unapproved), manual entries,
+flyer uploads, licensed feeds and Resend carry no attribution requirement in
+the register. Open questions stay as listed above: TheMealDB's development key,
+Flipp's terms, and the GBIF/iNaturalist non-commercial datasets.
+
 ## The admin page
 
 `/admin/sources` (platform admins only) lists every row: what it is used for,

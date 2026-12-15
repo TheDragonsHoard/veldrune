@@ -87,6 +87,12 @@ function HouseholdCard({ householdId, name }: { householdId: string; name: strin
                             'Not set yet. Used for the weather at home, the stores near you, the garden and houseplant advice.'
                         )}
                     </p>
+                    {location && (
+                        <p className="muted">
+                            Place names from Zippopotam.us Project, from GeoNames (ODbL), or OpenStreetMap contributors
+                            (ODbL).
+                        </p>
+                    )}
                 </div>
                 {isHost ? (
                     <Link className="btn btn--secondary btn--sm" to={`/h/${householdId}/manage`}>

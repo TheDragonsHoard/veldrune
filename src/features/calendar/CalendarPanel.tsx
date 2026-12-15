@@ -273,6 +273,7 @@ export function CalendarPanel({ householdId }: CalendarPanelProps) {
                     onSelect={handleSelect}
                     onToday={() => handleSelect(today)}
                 />
+                <p className="muted section__note">Weather in the grid from the National Weather Service.</p>
 
                 <section className="section day-panel" aria-label="Events on the selected day">
                     <div className="section-head">

@@ -125,15 +125,16 @@ export function PrivacyPage() {
                     the equipment you have), and the exercises it returns with their instructions. No health detail, food or
                     name goes with it. Exercise data is GymFit&rsquo;s and is credited where the app shows it.
                 </li>
-                <li>Kroger: item names and the numbers of the Kroger branches your household chose, for deals and the weekly ad; and a ZIP code or a map location, to list its branches.</li>
+                <li>Kroger: a ZIP code or a map location, to list its branches near you. Kroger prices are not fetched (deals, weekly ad or stock) unless Kroger agrees to its terms in writing.</li>
                 <li>
                     Zippopotam.us, Photon (komoot) and OpenStreetMap: the ZIP code you save in Manage, or the city or ZIP
-                    you type on Our stores, to turn it into a point and find the grocery stores near it, how far away
+                    you type on Our stores, to turn it into a point and list the grocery stores near it, how far away
                     they are and their hours. Zippopotam answers a ZIP or &ldquo;City, ST&rdquo;; Photon and Nominatim
-                    answer a place the others don&rsquo;t know; Overpass lists the stores from OpenStreetMap. Veldrune
-                    asks, not your browser, keeps a place&rsquo;s answer for a month and a ZIP&rsquo;s point and growing
-                    zone for a year, so a place is asked about once. The store map data is OpenStreetMap&rsquo;s, under
-                    the ODbL.
+                    answer a place the others don&rsquo;t know. Veldrune asks, not your browser; a place&rsquo;s answer is
+                    kept up to 60 days and a ZIP&rsquo;s point and growing zone for a year, so a place is asked about once.
+                    No OpenStreetMap map service is asked today: Our stores shows Kroger&rsquo;s branch list and stores you
+                    add yourself, and credits any store list kept from an earlier lookup to OpenStreetMap contributors
+                    under the ODbL (and to Zippopotam.us, from GeoNames, under the ODbL).
                 </li>
                 <li>The USDA plant hardiness zone map: your household's ZIP code, and your own if you choose one for your weather. The National Weather Service: the map location of the household, of your own ZIP, or, if you choose "Where I am", of this device (rounded to about a kilometre, asked for by your browser first, and never saved), for frost warnings, houseplant advice and the weather on the overview.</li>
                 <li>
@@ -146,7 +147,7 @@ export function PrivacyPage() {
                 <li>The U.S. National Library of Medicine (Clinical Tables and MedlinePlus): the words you type when you look up a health condition, and the chosen condition's medical code, for its name and a plain-language summary. Not who you are, and nothing else about you.</li>
                 <li>A recipe website, when you ask Veldrune to import a recipe from its link.</li>
                 <li>Your phone's push service (Apple, Google or Mozilla), to deliver notifications you turned on. The message is encrypted.</li>
-                <li>Resend, the email service, when you ask for email copies of Veldrune Support's replies: your sign-in address and the words of the reply. Only then, and only those.</li>
+                <li>Resend, the email service: your sign-in address for a confirmation or password-reset email when you sign up or ask for one, and your sign-in address and the words of the reply only when you ask for email copies of Veldrune Support's replies.</li>
             </ul>
 
             <h2>If you connect Google Calendar</h2>

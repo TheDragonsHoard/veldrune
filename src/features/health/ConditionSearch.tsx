@@ -203,7 +203,7 @@ function CustomConditionEditor({ condition, onChange }: { condition: CustomCondi
 
             {condition.code && (
                 <details className="custom-condition__about" onToggle={(e) => setAbout((e.target as HTMLDetailsElement).open)}>
-                    <summary>About {condition.name}, from MedlinePlus</summary>
+                    <summary>About {condition.name}, from MedlinePlus (U.S. National Library of Medicine)</summary>
                     {about && <AboutCondition code={condition.code} id={id} />}
                 </details>
             )}

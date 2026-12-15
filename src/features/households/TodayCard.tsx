@@ -301,6 +301,7 @@ function TodayWeatherLine({ householdId, today }: { householdId: string; today: 
                         {main.windSpeed}
                     </span>
                 )}
+                <span>Forecast from the National Weather Service</span>
             </p>
         </section>
     );

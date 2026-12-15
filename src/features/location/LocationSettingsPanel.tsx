@@ -79,6 +79,13 @@ export function LocationSettingsPanel({ householdId }: { householdId: string }) 
             ) : (
                 <ReadOnly location={location} />
             )}
+            <p className="muted">
+                Place names and points from{' '}
+                <a className="link" href="https://zippopotam.us/" target="_blank" rel="noopener noreferrer">
+                    Zippopotam.us Project, from GeoNames (ODbL)
+                </a>
+                , or OpenStreetMap contributors (ODbL).
+            </p>
         </section>
     );
 }

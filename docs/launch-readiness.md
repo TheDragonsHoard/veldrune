@@ -3,15 +3,17 @@
 Dec 15, 2026. The application code is ready to launch: every check in
 `docs/release-checklist.md` passes on the current tree (types, lint, 1,004
 tests, audit, build, Deno check, 117 pages × three widths with axe, smoke,
-432 security checks, signed-in probe, 146 migrations applied). What remains is
+432 security checks, signed-in probe, 147 migrations applied). What remains is
 external account setup, production configuration and owner decisions.
 
 ## 1. Licensing and legal decisions (owner)
 
-- [ ] **Review Privacy and Terms** (`/privacy`, `/terms`): both are plain-language
-      drafts the owner should read before launch, and "What leaves Veldrune" must
-      stay true to every feature. Confirm `VITE_CONTACT_EMAIL` is set in Vercel
-      and `.env.local`, and check the "Updated" date in `src/features/legal/contact.tsx`.
+- [x] **Review Privacy and Terms** (`/privacy`, `/terms`): reviewed Dec 15, 2026;
+      "What leaves Veldrune" now says Kroger prices are not fetched, no map service
+      is asked today, a kept place answer lasts up to 60 days, credits are named,
+      and Resend is used for auth mail as well as support replies. Terms gained a
+      Software section naming AGPL-3.0 and the shared Updated date is Dec 15, 2026.
+      Confirm `VITE_CONTACT_EMAIL` is set in Vercel and `.env.local` before launch.
 - [ ] **TheMealDB**: the free key `1` is development/education only ("you cannot
       publish apps to an appstore unless you are a paid subscriber"). Buy the
       one-off supporter key, set `VITE_THEMEALDB_KEY` in Vercel (the library
@@ -32,10 +34,17 @@ external account setup, production configuration and owner decisions.
       `supabase/functions/_shared/storeProviders.ts` plus a register migration.
 - [ ] **GBIF / iNaturalist**: some datasets are CC BY-NC; if Veldrune turns
       commercial, drop the NC ones (`OPEN_LICENSES` and the `data_sources` row).
-- [ ] **Attribution**: Open Food Facts and Open Prices credits were added
-      Dec 15, 2026 (`data_sources_launch_review`); confirm the remaining sources
-      show their credit where their data appears (Zippopotam.us/GeoNames ODbL,
-      TheMealDB, USDA, National Weather Service, iNaturalist, GBIF, GymFit).
+- [x] **Attribution**: audited Dec 15, 2026 against `data_sources`. Open Food
+      Facts (scan review and pantry), Open Prices (Deals), Zippopotam.us/GeoNames
+      (Our stores and location panels), TheMealDB (Find recipes, Kitchen overview
+      and library suggestions), USDA FoodData Central with Agricultural Research
+      Service named (recipe nutrition and food journal), MedlinePlus with U.S.
+      National Library of Medicine named (condition lookup), National Weather
+      Service (forecast page, Today card, calendar grid and garden frost),
+      iNaturalist (photo credits and taxonomy links), GBIF.org (taxonomy links) and
+      GymFit (workout rows and suggestion dialog) display their credit where their
+      data appears. Flipp remains knowingly unapproved and Kroger prices stay off;
+      see `docs/data-sources.md`.
 - [x] **LICENSE**: AGPL-3.0 (`LICENSE`), with a visible source repository link
       on the Welcome page and the license noted in README, meeting the
       network-use source offer of AGPL §13. Keep the repository publicly

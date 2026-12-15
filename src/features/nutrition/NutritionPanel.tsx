@@ -162,7 +162,7 @@ export function NutritionPanel({ householdId, nutrition, ownNames, swapped }: Pr
                             ))}
                         </ul>
                         <p className="nutrition__note">
-                            Values per 100 g come from USDA FoodData Central: Veldrune's own table of common ingredients, or a USDA food the household
+                            Values per 100 g come from USDA FoodData Central (U.S. Department of Agriculture, Agricultural Research Service): Veldrune's own table of common ingredients, or a USDA food the household
                             chose. Amounts are weighed by the cup, spoon or piece, so brands and sizes can differ. Not medical advice.
                         </p>
                     </details>

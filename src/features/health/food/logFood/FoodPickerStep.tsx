@@ -100,7 +100,7 @@ export function FoodPickerStep({
                             </ul>
                         )}
                         <p className="muted food-credit">
-                            Food data from USDA FoodData Central. Values are per 100 g; you say how much you ate next.
+                            Food data from USDA FoodData Central (U.S. Department of Agriculture, Agricultural Research Service). Values are per 100 g; you say how much you ate next.
                         </p>
                     </div>
                 )}

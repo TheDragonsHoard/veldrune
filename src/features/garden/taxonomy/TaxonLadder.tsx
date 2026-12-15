@@ -63,7 +63,7 @@ export function TaxonLadder({ classification, name, inatId, authorship, gbifKey 
                 ) : null}
                 {key ? (
                     <a className="link" href={gbifLink(key)} target="_blank" rel="noreferrer">
-                        GBIF <ExternalLinkIcon />
+                        GBIF.org <ExternalLinkIcon />
                     </a>
                 ) : null}
                 <a className="link" href={powoLink(name)} target="_blank" rel="noreferrer">

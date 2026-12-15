@@ -27,7 +27,9 @@ function libraryReviewLink(householdId: string, id: string): string {
  * review and saving; book recipes open, or are planned straight away.
  */
 export function SuggestionList({ householdId, suggestions, onPlan, busyKey, eating, onShop }: Props) {
+    const showsLibrary = suggestions.some((s) => s.candidate.source === 'library');
     return (
+        <>
         <ul className="list-reset suggestions">
             {suggestions.map((s) => {
                 const c = s.candidate;
@@ -72,5 +74,15 @@ export function SuggestionList({ householdId, suggestions, onPlan, busyKey, eati
                 );
             })}
         </ul>
+        {showsLibrary && (
+            <p className="muted find-credit">
+                Recipe library data from{' '}
+                <a className="link" href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer">
+                    TheMealDB
+                </a>
+                .
+            </p>
+        )}
+        </>
     );
 }

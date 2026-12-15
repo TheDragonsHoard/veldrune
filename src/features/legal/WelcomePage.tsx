@@ -140,8 +140,8 @@ export function WelcomePage() {
                     <p>
                         The data behind the weather, nutrition, recipes, deals and plant guides comes from free public
                         services: the National Weather Service and the USDA plant hardiness zone map, Open Food Facts and Open
-                        Prices, TheMealDB, USDA FoodData Central, iNaturalist, GBIF and Wikidata, Kroger’s free official API,
-                        and each store’s own weekly ad page. No ad networks, and no paid search.
+                        Prices, TheMealDB, USDA FoodData Central, iNaturalist, GBIF and Wikidata, Kroger’s free official API
+                        for store locations, and store flyers where available. No ad networks, and no paid search.
                     </p>
                 </section>
 

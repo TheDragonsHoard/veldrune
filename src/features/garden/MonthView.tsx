@@ -184,12 +184,14 @@ function FrostForecast({ lat, lon }: { lat: number; lon: number }) {
         return (
             <Alert tone="error">
                 Frost likely {nights.map((n) => `${nightName(n.name)} (${n.low}°F)`).join(', ')}. Cover or bring in tender plants.
+                Forecast from the National Weather Service.
             </Alert>
         );
     }
     return lows.length ? (
         <p className="section__note garden-forecast">
-            No frost in the forecast. Next lows: {lows.map((p) => `${p.name} ${p.temperature}°${p.temperatureUnit}`).join(' · ')}.
+            No frost in the forecast from the National Weather Service. Next lows:{' '}
+            {lows.map((p) => `${p.name} ${p.temperature}°${p.temperatureUnit}`).join(' · ')}.
         </p>
     ) : null;
 }

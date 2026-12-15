@@ -58,6 +58,12 @@ export function PrivacyPage() {
                     what they did.
                 </li>
                 <li>
+                    Feature requests you send: the title, what you wrote, the category, the household you chose, an
+                    optional screenshot, and your votes. Veldrune Support sees these with your sign-in address. If you
+                    make a request public, other people see only its title, status and number of votes; never who
+                    asked. A screenshot is seen only by you and Veldrune Support.
+                </li>
+                <li>
                     A count of how often each screen is opened each day (for example, the shopping list). Only the
                     screen and the day are kept, never who opened it, which household, or what was on it.
                 </li>
@@ -207,6 +213,11 @@ export function PrivacyPage() {
                 <li>What you and your household add: until you delete it, or until your account or household is deleted.</li>
                 <li>Error reports: 90 days after the error was last seen.</li>
                 <li>Your household's active weeks: two years. Screen counts: about 13 months.</li>
+                <li>
+                    Feature requests, their votes and replies: until the request is no longer needed. If you delete your
+                    account they stay, but no longer carry your name or sign-in address. A screenshot you attach: 90
+                    days.
+                </li>
                 <li>
                     Problems you report and their replies: kept as the record of what support did. If you delete your
                     account they stay, but no longer carry your name or sign-in address.

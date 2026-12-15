@@ -44,6 +44,7 @@ const pageLoaders = {
     SpeciesPage: () => import('./features/houseplants/SpeciesPage'),
     AccountPage: () => import('./features/account/AccountPage'),
     ReportProblemPage: () => import('./features/account/ReportProblemPage'),
+    FeatureRequestsPage: () => import('./features/requests/FeatureRequestsPage'),
     AdminOverviewPage: () => import('./features/admin/AdminOverviewPage'),
     AdminUsersPage: () => import('./features/admin/AdminUsersPage'),
     AdminHouseholdsPage: () => import('./features/admin/AdminHouseholdsPage'),
@@ -159,6 +160,7 @@ const SpeciesPage = page('SpeciesPage');
 const HealthPage = page('HealthPage');
 const AccountPage = page('AccountPage');
 const ReportProblemPage = page('ReportProblemPage');
+const FeatureRequestsPage = page('FeatureRequestsPage');
 const AdminOverviewPage = page('AdminOverviewPage');
 const AdminUsersPage = page('AdminUsersPage');
 const AdminHouseholdsPage = page('AdminHouseholdsPage');
@@ -255,6 +257,7 @@ export default function App() {
                     <Route path="/new-household" element={<NewHouseholdPage />} />
                     <Route path="/account" element={<AccountPage />} />
                 <Route path="/account/reports" element={<ReportProblemPage />} />
+                <Route path="/account/requests" element={<FeatureRequestsPage />} />
                     {/* Where the "Save to Veldrune" bookmark button lands */}
                     <Route path="/save-recipe" element={<SaveRecipeRedirect />} />
                 </Route>

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, FormField, Input, Page, Select, Spinner } from '../../components/ui';
+import { Alert, Button, FormField, Input, Page, Select, Spinner, Tabs } from '../../components/ui';
 import { getErrorMessage } from '../../lib/auth';
 import { formatMomentDateTime, formatMonthDayYear } from '../../lib/dates';
 import { useAsyncData } from '../../lib/useAsyncData';
 import { AdminActionForm } from './AdminActionForm';
 import { AdminHiddenNote } from './AdminHiddenNote';
+import { AdminRequestsInbox } from './AdminRequestsInbox';
 import { SupportBroadcast } from './SupportBroadcast';
 import { SupportDigestSetting } from './SupportDigestSetting';
 import { SupportTemplates } from './SupportTemplates';
@@ -45,8 +46,51 @@ function deliveryWord(delivery: string | null): string {
     return '';
 }
 
-/** The support queue: what people reported, and what was done about it. */
+type InboxKey = 'reports' | 'requests';
+const INBOXES: { key: InboxKey; label: string }[] = [
+    { key: 'reports', label: 'Problem reports' },
+    { key: 'requests', label: 'Feature requests' },
+];
+
+/**
+ * One support inbox (stage4_feature_requests): problem reports and feature
+ * requests side by side, then notices, the digest and the reply templates.
+ */
 export function AdminIssuesPage() {
+    const [params, setParams] = useSearchParams();
+    const inbox: InboxKey = params.get('inbox') === 'requests' ? 'requests' : 'reports';
+
+    return (
+        <Page
+            eyebrow="Admin"
+            title="Issues"
+            purpose="Problem reports and feature requests, worked through in the open."
+            frame="wide"
+        >
+            <Tabs
+                label="Support inbox"
+                items={INBOXES}
+                value={inbox}
+                onChange={(key) => {
+                    // Each inbox has its own filters
+                    const next = new URLSearchParams();
+                    if (key === 'requests') next.set('inbox', 'requests');
+                    setParams(next, { replace: true });
+                }}
+            >
+                {inbox === 'reports' ? <ProblemReports /> : <AdminRequestsInbox />}
+            </Tabs>
+
+            <SupportDigestSetting manage />
+            <SupportBroadcast />
+            <SupportTemplates />
+            <AdminHiddenNote />
+        </Page>
+    );
+}
+
+/** The problem reports: what people reported, and what was done about it. */
+function ProblemReports() {
     const [params, setParams] = useSearchParams();
     const status = params.get('status') ?? '';
     const q = params.get('q') ?? '';
@@ -68,12 +112,7 @@ export function AdminIssuesPage() {
     }
 
     return (
-        <Page
-            eyebrow="Admin"
-            title="Issues"
-            purpose="Reports from households, worked through in the open."
-            frame="wide"
-        >
+        <>
             <div className="admin-filters">
                 <FormField label="Search" htmlFor="admin-issue-search">
                     <Input
@@ -146,11 +185,7 @@ export function AdminIssuesPage() {
                 ))}
             </ul>
 
-            <SupportDigestSetting manage />
-            <SupportBroadcast />
-            <SupportTemplates />
-            <AdminHiddenNote />
-        </Page>
+        </>
     );
 }
 

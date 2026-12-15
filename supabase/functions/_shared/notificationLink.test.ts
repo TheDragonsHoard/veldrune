@@ -31,6 +31,11 @@ describe('notificationLink', () => {
         expect(notificationLink(at('support_weekly', { household_id: null }))).toBe('/admin/issues');
     });
 
+    it('opens your feature requests, with or without a household', () => {
+        expect(notificationLink(at('feature_request'))).toBe('/account/requests?tab=yours');
+        expect(notificationLink(at('feature_request', { household_id: null }))).toBe('/account/requests?tab=yours');
+    });
+
     it('opens the report a recap item names', () => {
         expect(notificationLink(at('support_weekly', { household_id: null, issue_id: 'i1' }))).toBe(
             '/admin/issues?issue=i1',

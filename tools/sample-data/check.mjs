@@ -179,6 +179,9 @@ const ALL_PAGES = [
     // Your side of the support queue, and the platform admin dashboard (its own shell).
     // The stand-in answers is_platform_admin with true so these pages can be checked.
     ['Report a problem', '/account/reports', '.admin-list'],
+    ['Feature requests', '/account/requests', '.request-board'],
+    ['Your feature requests', '/account/requests?tab=yours', '.admin-row'],
+    ['Request a feature', '/account/requests?tab=new', '.section__form'],
     ['Admin overview', '/admin', '.admin-chart'],
     ['Admin overview (all time)', '/admin?days=all', '.admin-chart'],
     ['Admin as a non-admin', '/admin?notadmin=1', '.admin-denied'],
@@ -189,6 +192,7 @@ const ALL_PAGES = [
     ['Admin households search', '/admin/households?q=Hollis', '.admin-card'],
     ['Admin households archived', '/admin/households?q=Hollis&archived=1', '.admin-card'],
     ['Admin issues', '/admin/issues', '.admin-card'],
+    ['Admin feature requests', '/admin/issues?inbox=requests', '.admin-card'],
     ['Admin errors', '/admin/errors', '.admin-card'],
     ['Admin errors, fixed', '/admin/errors?status=fixed', '.empty-line'],
     ['Admin prices', '/admin/prices', '.admin-chart'],

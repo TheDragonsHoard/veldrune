@@ -52,6 +52,8 @@ declare
   kroger_store uuid;
   cal_hid uuid;
   other_cal_hid uuid;
+  fr_private uuid;
+  fr_public uuid;
   offer_ours uuid;
   offer_theirs uuid;
   offer_shared uuid;
@@ -2805,6 +2807,131 @@ begin
        and (admin_health_counts() ->> 'goals_active')::int >= 1
        and not (admin_health_counts() ? 'goals')
        and not (admin_health_counts() ? 'food');
+
+  -- ---------- Feature requests (stage4_feature_requests) ----------
+  -- Ana asks for one thing privately, shared with her household, and one in public
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
+  fr_private := submit_feature_request(hid, 'Security test private idea', 'Only our household should read this.', 'kitchen', false, null);
+  fr_public := submit_feature_request(null, 'Security test public idea', 'Everyone may vote on the title.', 'shopping', true, null);
+  insert into results (test, passed)
+    select 'The author votes for their own request', count(*) = 2
+      from my_feature_requests() r where r.id in (fr_private, fr_public) and r.votes = 1 and r.mine;
+  begin
+    perform submit_feature_request(null, 'Security test screenshot', 'Someone else''s screenshot path.', 'other', true,
+                                   '00000000-0000-4000-8000-00000000000c/x.png');
+    insert into results (test, passed) values ('A request cannot attach someone else''s screenshot', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('A request cannot attach someone else''s screenshot', true);
+  end;
+  begin
+    perform submit_feature_request(cal_hid, 'Security test wrong household', 'Not a household Ana is in.', 'other', true, null);
+    insert into results (test, passed) values ('A request cannot be shared with someone else''s household', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('A request cannot be shared with someone else''s household', true);
+  end;
+
+  -- Ben is in Ana's household: he reads the private one and its replies
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A household member sees a request shared with the household', count(*) = 1
+      from my_feature_requests() r where r.id = fr_private and r.description like 'Only our household%' and not r.mine;
+
+  -- Cal is an outsider: the public title, status and votes only
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'An outsider does not see another household''s requests', count(*) = 0
+      from my_feature_requests() r where r.id in (fr_private, fr_public);
+  insert into results (test, passed)
+    select 'An outsider sees a public request on the board', count(*) = 1
+      from public_feature_requests('new', null, 100, 0) b where b.id = fr_public;
+  insert into results (test, passed)
+    select 'A private request is not on the board', count(*) = 0
+      from public_feature_requests('new', null, 100, 0) b where b.id = fr_private;
+  insert into results (test, passed)
+    select 'The board shows no description or author',
+           not exists (select 1 from information_schema.parameters p
+                        join information_schema.routines r on r.specific_name = p.specific_name
+                       where r.routine_name = 'public_feature_requests' and p.parameter_mode = 'OUT'
+                         and p.parameter_name in ('description', 'author_email', 'author_user_id', 'household_name'));
+  insert into results (test, passed)
+    select 'An outsider reads nothing of a private request''s thread', count(*) = 0
+      from feature_request_thread(fr_private);
+  insert into results (test, passed)
+    select 'An outsider can vote for a public request', vote_feature_request(fr_public, true, true) = 2;
+  begin
+    perform vote_feature_request(fr_private, true, true);
+    insert into results (test, passed) values ('An outsider cannot vote for a private request', false);
+  exception when no_data_found then
+    insert into results (test, passed) values ('An outsider cannot vote for a private request', true);
+  end;
+  insert into results (test, passed)
+    select 'Similar requests find a public title', count(*) >= 1
+      from similar_feature_requests('security test public') s where s.id = fr_public;
+  insert into results (test, passed)
+    select 'Similar requests never show a private title', count(*) = 0
+      from similar_feature_requests('security test private idea') s where s.id = fr_private;
+  begin
+    perform count(*) from feature_requests;
+    insert into results (test, passed) values ('Nobody reads the request tables directly', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Nobody reads the request tables directly', true);
+  end;
+  begin
+    insert into feature_request_votes (request_id, user_id) values (fr_private, '00000000-0000-4000-8000-00000000000c');
+    insert into results (test, passed) values ('Nobody writes votes directly', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Nobody writes votes directly', true);
+  end;
+  begin
+    perform notify_feature_request_voters(fr_public, 'x', 'x');
+    insert into results (test, passed) values ('Nobody sends voter notices by hand', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('Nobody sends voter notices by hand', true);
+  end;
+  insert into results (test, passed)
+    select 'A non-admin reads no requests in the admin inbox', count(*) = 0 from admin_feature_requests(null, null, 200);
+  begin
+    perform admin_feature_request_status(fr_public, 'planned', null, 'Trying to change a status');
+    insert into results (test, passed) values ('A non-admin cannot change a request''s status', false);
+  exception when insufficient_privilege then
+    insert into results (test, passed) values ('A non-admin cannot change a request''s status', true);
+  end;
+
+  -- Mia, the admin: a status change tells the voters who asked, a note stays internal
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'An admin sees requests with their description', count(*) = 2
+      from admin_feature_requests(null, 'Security test', 200) r where r.description is not null;
+  insert into results (test, passed)
+    select 'A status change notifies the voters who asked', admin_feature_request_status(fr_public, 'planned', 'On the list.', 'Planned for the next release') = 2;
+  perform admin_feature_request_reply(fr_private, 'Internal: check the pantry code', true, 'Note for the team only');
+  perform admin_feature_request_merge(fr_private, fr_public, 'Same idea as the public one');
+
+  perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
+  insert into results (test, passed)
+    select 'A household never sees an internal note on its request', count(*) = 0
+      from feature_request_thread(fr_private) t where t.kind = 'note' or t.body like 'Internal:%';
+  insert into results (test, passed)
+    select 'A merge is shown to the household that asked', count(*) = 1
+      from feature_request_thread(fr_private) t where t.kind = 'merge';
+  reset role;
+  insert into results (test, passed)
+    select 'A merge moves the votes to the request it joins',
+           (select count(*) from feature_request_votes where request_id = fr_public) = 2
+       and (select merged_into from feature_requests where id = fr_private) = fr_public;
+  insert into results (test, passed)
+    select 'Admin request actions are in the audit log', count(*) = 3
+      from admin_audit_log where target_kind = 'request' and target_id in (fr_private::text, fr_public::text);
+  insert into results (test, passed)
+    select 'The screenshot bucket is private and holds 2 MB at most',
+           (select not public and file_size_limit = 2097152 from storage.buckets where id = 'request-screenshots');
+  insert into results (test, passed)
+    select 'Nobody signed out reaches feature requests',
+           not has_function_privilege('anon', 'public_feature_requests(text, text, integer, integer)', 'execute')
+       and not has_function_privilege('anon', 'submit_feature_request(uuid, text, text, text, boolean, text)', 'execute')
+       and not has_function_privilege('anon', 'vote_feature_request(uuid, boolean, boolean)', 'execute')
+       and not has_function_privilege('anon', 'admin_feature_requests(text, text, integer)', 'execute');
+  set local role authenticated;
 
   -- Mia's own download carries her health build, and only hers
   perform set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000d","role":"authenticated"}', true);

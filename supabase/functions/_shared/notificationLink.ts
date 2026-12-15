@@ -22,6 +22,8 @@ export function notificationLink(n: NotificationTarget): string | null {
     if (n.issue_id) return `/admin/issues?issue=${n.issue_id}`;
     // The daily summary of support reports still waiting (support_digest_phase18.sql)
     if (n.kind === 'support_digest' || n.kind === 'support_weekly') return '/admin/issues';
+    // A request's status changed, it was merged, or Support replied (stage4_feature_requests)
+    if (n.kind === 'feature_request') return '/account/requests?tab=yours';
     // Bill reminders (budget_reminders_phase29.sql) open the household's budget
     if (n.kind === 'budget_due' && n.household_id) return `/h/${n.household_id}/budget`;
     // Chores and pet tasks done (chore_overview_phase35.sql), for Hosts who asked

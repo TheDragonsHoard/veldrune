@@ -213,7 +213,7 @@ export function ReportProblemPage() {
                     <FormField label="What went wrong?" htmlFor="report-title" hint="A few words, like “Shopping total is wrong”.">
                         <Input id="report-title" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
                     </FormField>
-                    <FormField label="What happened?" htmlFor="report-description" hint="At least a sentence. Don't paste passwords or anything private you don't want read.">
+                    <FormField label="What happened?" htmlFor="report-description" hint="At least a sentence. Don't paste passwords, or anyone else's private information.">
                         <textarea
                             id="report-description"
                             className="input admin-action__body"

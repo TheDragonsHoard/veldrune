@@ -88,6 +88,9 @@ export function AppShell() {
                     <Link to="/account/reports" className="app-header__wide link">
                         Report a problem
                     </Link>
+                    <Link to="/account/requests?tab=new" className="app-header__wide link">
+                        Request a feature
+                    </Link>
                     {isAdmin && (
                         <Link to="/admin" className="app-header__wide app-header__admin link">
                             Admin

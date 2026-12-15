@@ -1670,6 +1670,109 @@ const rpcs: Record<string, (args: Row) => unknown> = {
         );
     },
     admin_error_triage: () => null,
+    // stage4_feature_requests
+    public_feature_requests: (args: Row) => {
+        const rows = [
+            { id: 'fr1', title: 'Share a shopping list by text', status: 'planned', votes: 14, my_vote: true, my_notify: true, created_at: iso(-20) },
+            { id: 'fr2', title: 'Print the week’s meal plan', status: 'new', votes: 9, my_vote: false, my_notify: false, created_at: iso(-3) },
+            { id: 'fr3', title: 'Chore streaks for children', status: 'in_progress', votes: 6, my_vote: false, my_notify: false, created_at: iso(-11) },
+            { id: 'fr4', title: 'Dark mode on printouts', status: 'shipped', votes: 4, my_vote: false, my_notify: false, created_at: iso(-40) },
+        ];
+        return args.p_sort === 'new'
+            ? [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))
+            : rows;
+    },
+    similar_feature_requests: (args: Row) =>
+        String(args.p_text ?? '').toLowerCase().includes('shop')
+            ? [{ id: 'fr1', title: 'Share a shopping list by text', status: 'planned', votes: 14, my_vote: true }]
+            : [],
+    vote_feature_request: () => 15,
+    submit_feature_request: () => 'fr-new',
+    my_feature_requests: () => [
+        {
+            id: 'fr1',
+            title: 'Share a shopping list by text',
+            description: 'Send the list to someone without the app before they go to the shop.',
+            category: 'shopping',
+            status: 'planned',
+            is_public: true,
+            household_name: 'The Hollis House',
+            mine: true,
+            votes: 14,
+            merged_into_title: null,
+            has_screenshot: false,
+            created_at: iso(-20),
+            updated_at: iso(-2),
+        },
+        {
+            id: 'fr5',
+            title: 'Pantry expiry reminders',
+            description: 'A reminder a few days before something in the pantry goes off.',
+            category: 'kitchen',
+            status: 'new',
+            is_public: false,
+            household_name: null,
+            mine: true,
+            votes: 1,
+            merged_into_title: 'Use-by alerts for the pantry',
+            has_screenshot: false,
+            created_at: iso(-6),
+            updated_at: iso(-1),
+        },
+    ],
+    feature_request_thread: () => [
+        { id: 'fe1', kind: 'status', status: 'planned', body: 'On the list for January.', created_at: iso(-2) },
+    ],
+    admin_feature_requests: (args: Row) => {
+        const rows = [
+            {
+                id: 'fr1',
+                title: 'Share a shopping list by text',
+                description: 'Send the list to someone without the app before they go to the shop.',
+                category: 'shopping',
+                status: 'planned',
+                is_public: true,
+                hidden: false,
+                votes: 14,
+                author_email: 'philip@example.com',
+                household_name: 'The Hollis House',
+                merged_into: null,
+                merged_into_title: null,
+                screenshot_path: null,
+                created_at: iso(-20),
+                updated_at: iso(-2),
+            },
+            {
+                id: 'fr2',
+                title: 'Print the week’s meal plan',
+                description: 'One page for the fridge.',
+                category: 'kitchen',
+                status: 'new',
+                is_public: true,
+                hidden: false,
+                votes: 9,
+                author_email: 'joan.hollis@example.com',
+                household_name: null,
+                merged_into: null,
+                merged_into_title: null,
+                screenshot_path: 'u2/shot.png',
+                created_at: iso(-3),
+                updated_at: iso(-3),
+            },
+        ];
+        const status = args.p_status as string | null;
+        return rows.filter((r) => !status || r.status === status);
+    },
+    admin_feature_request_events: () => [
+        { id: 'fe1', kind: 'status', status: 'planned', body: 'On the list for January.', created_at: iso(-2) },
+        { id: 'fe2', kind: 'note', status: null, body: 'Needs SMS pricing first.', created_at: iso(-2) },
+    ],
+    admin_feature_request_status: () => 14,
+    admin_feature_request_reply: () => 'fe3',
+    admin_feature_request_merge: () => 9,
+    admin_feature_request_hide: () => null,
+    admin_expired_request_screenshots: () => [],
+    admin_clear_request_screenshots: () => 0,
     admin_audit: () => [
         {
             id: 1,

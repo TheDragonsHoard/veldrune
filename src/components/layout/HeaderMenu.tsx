@@ -88,6 +88,9 @@ export function HeaderMenu({ email, isAdmin, signingOut, onSignOut }: HeaderMenu
                     <Link to="/account/reports" className="link">
                         Report a problem
                     </Link>
+                    <Link to="/account/requests?tab=new" className="link">
+                        Request a feature
+                    </Link>
                     {isAdmin && (
                         <Link to="/admin" className="link">
                             Admin

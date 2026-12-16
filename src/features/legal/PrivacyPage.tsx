@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Page } from '../../components/ui';
 import { ContactLine, Updated } from './contact';
+import { RECIPE_LIBRARY_ENABLED } from '../kitchen/mealDbApi';
 
 /*
   The privacy policy, in plain words. Keep it true: when a feature starts sending
@@ -143,7 +144,9 @@ export function PrivacyPage() {
             <ul>
                 <li>Google: sign-in, and your calendar if you connect it.</li>
                 <li>Open Food Facts and Open Prices: barcode numbers, to name a product and find recent prices.</li>
-                <li>TheMealDB: ingredient names and searches, for the recipe library.</li>
+                {RECIPE_LIBRARY_ENABLED && (
+                    <li>TheMealDB: ingredient names and searches, for the recipe library.</li>
+                )}
                 <li>USDA FoodData Central: ingredient names, for nutrition.</li>
                 <li>
                     GymFit: the short description of the training week you ask for (a goal, your experience, minutes, days and

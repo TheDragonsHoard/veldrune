@@ -4,6 +4,7 @@ import { TodayMealsTile } from '../meals/TodayMealsTile';
 import { useRecipeBooks } from './booksApi';
 import { PantryQuickLink } from './PantryQuickLink';
 import { useRecipeRows } from './useRecipeRows';
+import { RECIPE_LIBRARY_ENABLED } from './mealDbApi';
 
 /** "1 recipe", "3 recipes" */
 function counted(n: number, one: string, many: string): string {
@@ -95,14 +96,16 @@ export function KitchenOverview({ householdId }: { householdId: string }) {
                         }
                         meta="A link, or the Save to Veldrune bookmarklet, reviewed before it's saved"
                     />
-                    <Row
-                        title={
-                            <Link to={`/h/${householdId}/kitchen/find`} className="link">
-                                Recipe library
-                            </Link>
-                        }
-                        meta="Free recipes from TheMealDB, opened for review"
-                    />
+                    {RECIPE_LIBRARY_ENABLED && (
+                        <Row
+                            title={
+                                <Link to={`/h/${householdId}/kitchen/find`} className="link">
+                                    Recipe library
+                                </Link>
+                            }
+                            meta="Free recipes from TheMealDB, opened for review"
+                        />
+                    )}
                     <Row
                         title={
                             <Link to={`/h/${householdId}/kitchen/now`} className="link">

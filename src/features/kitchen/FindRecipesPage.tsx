@@ -15,6 +15,7 @@ import {
     type RecipeDraft,
 } from './kitchenApi';
 import {
+    RECIPE_LIBRARY_ENABLED,
     draftFromLibrary,
     fetchLibraryMeal,
     searchLibrary,
@@ -54,7 +55,8 @@ function Finder({ householdId }: { householdId: string }) {
 
     // The tab, the library search and a link being imported live in the address
     const [params, setParams] = useSearchParams();
-    const tab: Tab = params.get('tab') === 'web' ? 'web' : 'library';
+    const tabs = RECIPE_LIBRARY_ENABLED ? FIND_TABS : FIND_TABS.filter((item) => item.key === 'web');
+    const tab: Tab = !RECIPE_LIBRARY_ENABLED || params.get('tab') === 'web' ? 'web' : 'library';
 
     const [review, setReview] = useState<Review | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
@@ -63,7 +65,11 @@ function Finder({ householdId }: { householdId: string }) {
     // A suggested library recipe opens here for review (?library=<id>, from suggest/)
     const libraryId = params.get('library');
     const loadLinked = useCallback(() => fetchLibraryMeal(libraryId ?? ''), [libraryId]);
-    const linked = useAsyncData(['library-meal', libraryId], loadLinked, undefined, { enabled: Boolean(libraryId), staleTime: Infinity, refetchOnWindowFocus: false });
+    const linked = useAsyncData(['library-meal', libraryId], loadLinked, undefined, {
+        enabled: RECIPE_LIBRARY_ENABLED && Boolean(libraryId),
+        staleTime: Infinity,
+        refetchOnWindowFocus: false,
+    });
     const [shownLinked, setShownLinked] = useState<string | null>(null);
     if (libraryId && linked.data && shownLinked !== libraryId) {
         setShownLinked(libraryId);
@@ -110,7 +116,15 @@ function Finder({ householdId }: { householdId: string }) {
     }
 
     return (
-        <Page eyebrow="Kitchen" title="Find recipes" purpose="Search the recipe library, or bring one in from the web.">
+        <Page
+            eyebrow="Kitchen"
+            title="Find recipes"
+            purpose={
+                RECIPE_LIBRARY_ENABLED
+                    ? 'Search the recipe library, or bring one in from the web.'
+                    : 'Bring in a recipe from the web.'
+            }
+        >
             <p>
                 <Link to={`/h/${householdId}/kitchen?tab=book`} className="link">
                     Back to the recipe book
@@ -120,7 +134,7 @@ function Finder({ householdId }: { householdId: string }) {
             <Tabs
                 label="Where to look"
                 variant="book"
-                items={FIND_TABS}
+                items={tabs}
                 value={tab}
                 onChange={(key) => update({ tab: key === 'library' ? '' : 'web' })}
             >
@@ -157,7 +171,7 @@ function Finder({ householdId }: { householdId: string }) {
                     </div>
                 )}
 
-                {tab === 'library' ? (
+                {RECIPE_LIBRARY_ENABLED && tab === 'library' ? (
                     <LibraryTab
                         query={params.get('q') ?? ''}
                         by={params.get('by') === 'ingredient' ? 'ingredient' : 'name'}

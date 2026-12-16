@@ -4,7 +4,7 @@ import { useAsyncData } from '../../lib/useAsyncData';
 import { useIngredientsOf, useProfiles } from '../health/healthApi';
 import type { Profile } from '../health/rules';
 import { fetchRecipes, type Recipe, type RecipeIngredient } from '../kitchen/kitchenApi';
-import { MEALDB_API, draftFromLibrary, fetchLibraryMeal } from '../kitchen/mealDbApi';
+import { MEALDB_API, RECIPE_LIBRARY_ENABLED, draftFromLibrary, fetchLibraryMeal } from '../kitchen/mealDbApi';
 import { usePantry } from '../kitchen/usePantry';
 import { useNutritionData } from '../nutrition/nutritionApi';
 import { matchFood, nameKey } from '../nutrition/nutritionMath';
@@ -184,7 +184,7 @@ export function useLibraryCandidates(seeds: string[] | null): Candidate[] {
     const known = useAsyncData(['library-ingredients'], loadLibraryIngredients, undefined, {
         staleTime: Infinity,
         refetchOnWindowFocus: false,
-        enabled: seeds !== null && seeds.length > 0,
+        enabled: RECIPE_LIBRARY_ENABLED && seeds !== null && seeds.length > 0,
     }).data;
     const picked = useMemo(() => (seeds && known ? pickLibrarySeeds(seeds, known) : []), [seeds, known]);
     const key = picked.join('|');
@@ -216,7 +216,11 @@ export function useLibraryCandidates(seeds: string[] | null): Candidate[] {
                 };
             });
     }, [key]);
-    const ideas = useAsyncData(['suggest-library', key], load, undefined, { staleTime: HALF_DAY, refetchOnWindowFocus: false, enabled: key.length > 0 });
+    const ideas = useAsyncData(['suggest-library', key], load, undefined, {
+        staleTime: HALF_DAY,
+        refetchOnWindowFocus: false,
+        enabled: RECIPE_LIBRARY_ENABLED && key.length > 0,
+    });
     return ideas.data ?? NO_CANDIDATES;
 }
 
@@ -232,7 +236,10 @@ export function useSuggestions(
     const loadedBook = useBookCandidates(householdId, options.book === undefined);
     const book = options.book !== undefined ? options.book : loadedBook;
     const ctx = useSuggestContext(householdId, { eating: options.eating, recent: options.recent });
-    const seeds = useMemo(() => (ctx && options.library !== false ? librarySeeds(ctx) : null), [ctx, options.library]);
+    const seeds = useMemo(
+        () => (ctx && RECIPE_LIBRARY_ENABLED && options.library !== false ? librarySeeds(ctx) : null),
+        [ctx, options.library],
+    );
     const library = useLibraryCandidates(seeds);
     const meal = options.meal;
     return useMemo(() => {

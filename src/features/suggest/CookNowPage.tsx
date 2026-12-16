@@ -6,6 +6,7 @@ import { queryClient } from '../../lib/queryClient';
 import { HouseholdShell } from '../households/HouseholdShell';
 import { addRecipeToShopping } from '../kitchen/kitchenApi';
 import { summarizeShopping } from '../kitchen/shoppingSummary';
+import { RECIPE_LIBRARY_ENABLED } from '../kitchen/mealDbApi';
 import { usePantry } from '../kitchen/usePantry';
 import { addMeal, refreshMeals } from '../meals/mealsApi';
 import { useSuggestions } from './suggestApi';
@@ -90,7 +91,11 @@ function CookNow({ householdId }: { householdId: string }) {
         <Page
             eyebrow="Kitchen"
             title="What can I make?"
-            purpose="Recipes from your book and the recipe library, checked against the pantry and the garden."
+            purpose={
+                RECIPE_LIBRARY_ENABLED
+                    ? 'Recipes from your book and the recipe library, checked against the pantry and the garden.'
+                    : 'Recipes from your book, checked against the pantry and the garden.'
+            }
         >
             <p className="section__note">
                 For everyone in the household. Salt, pepper and oil are taken as given. Amounts aren't compared here; each

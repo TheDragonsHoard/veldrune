@@ -155,6 +155,34 @@ export type Database = {
         }
         Relationships: []
       }
+      app_error_triage: {
+        Row: {
+          group_key: string
+          note: string | null
+          priority: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          group_key: string
+          note?: string | null
+          priority?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          group_key?: string
+          note?: string | null
+          priority?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       app_errors: {
         Row: {
           browser: string | null
@@ -1751,6 +1779,149 @@ export type Database = {
           },
         ]
       }
+      feature_request_events: {
+        Row: {
+          admin_user_id: string | null
+          body: string | null
+          created_at: string
+          id: string
+          kind: string
+          request_id: string
+          status: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          admin_user_id?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          request_id: string
+          status?: string | null
+        }
+        Update: {
+          admin_user_id?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          request_id?: string
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_request_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "feature_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feature_request_votes: {
+        Row: {
+          created_at: string
+          notify: boolean
+          request_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          notify?: boolean
+          request_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          notify?: boolean
+          request_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_request_votes_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "feature_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feature_requests: {
+        Row: {
+          author_person_id: string | null
+          author_user_id: string | null
+          category: string
+          created_at: string
+          description: string
+          hidden: boolean
+          household_id: string | null
+          id: string
+          is_public: boolean
+          merged_into: string | null
+          screenshot_path: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_person_id?: string | null
+          author_user_id?: string | null
+          category?: string
+          created_at?: string
+          description: string
+          hidden?: boolean
+          household_id?: string | null
+          id?: string
+          is_public?: boolean
+          merged_into?: string | null
+          screenshot_path?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_person_id?: string | null
+          author_user_id?: string | null
+          category?: string
+          created_at?: string
+          description?: string
+          hidden?: boolean
+          household_id?: string | null
+          id?: string
+          is_public?: boolean
+          merged_into?: string | null
+          screenshot_path?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feature_requests_author_person_id_fkey"
+            columns: ["author_person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feature_requests_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feature_requests_merged_into_fkey"
+            columns: ["merged_into"]
+            isOneToOne: false
+            referencedRelation: "feature_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       flipp_flyers: {
         Row: {
           fetched_at: string
@@ -3031,6 +3202,30 @@ export type Database = {
           },
         ]
       }
+      household_activity_weeks: {
+        Row: {
+          household_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          household_id: string
+          week_start: string
+        }
+        Update: {
+          household_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "household_activity_weeks_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       household_goal_members: {
         Row: {
           goal_id: string
@@ -3619,7 +3814,7 @@ export type Database = {
           category: string
           created_at: string
           description: string
-          household_id: string
+          household_id: string | null
           id: string
           reporter_person_id: string
           reporter_user_id: string | null
@@ -3633,7 +3828,7 @@ export type Database = {
           category?: string
           created_at?: string
           description: string
-          household_id: string
+          household_id?: string | null
           id?: string
           reporter_person_id: string
           reporter_user_id?: string | null
@@ -3646,7 +3841,7 @@ export type Database = {
           category?: string
           created_at?: string
           description?: string
-          household_id?: string
+          household_id?: string | null
           id?: string
           reporter_person_id?: string
           reporter_user_id?: string | null
@@ -6976,6 +7171,25 @@ export type Database = {
           },
         ]
       }
+      screen_views: {
+        Row: {
+          day: string
+          screen: string
+          views: number
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          screen: string
+          views?: number
+        }
+        Update: {
+          day?: string
+          screen?: string
+          views?: number
+        }
+        Relationships: []
+      }
       setup_dismissals: {
         Row: {
           dismissed_at: string
@@ -8057,8 +8271,22 @@ export type Database = {
         }
         Returns: string
       }
+      admin_activity_weekly: {
+        Args: { p_weeks?: number }
+        Returns: {
+          active_households: number
+          new_households: number
+          total_households: number
+          total_users: number
+          week_start: string
+        }[]
+      }
       admin_analyst_export: {
-        Args: { dataset_input: string; days_input?: number; reason_input?: string }
+        Args: {
+          dataset_input: string
+          days_input?: number
+          reason_input?: string
+        }
         Returns: Json
       }
       admin_analytics_runs: {
@@ -8154,6 +8382,10 @@ export type Database = {
         Args: { p_invitation: string; p_reason: string }
         Returns: undefined
       }
+      admin_clear_request_screenshots: {
+        Args: { p_reason: string; p_requests: string[] }
+        Returns: number
+      }
       admin_close_account: {
         Args: { p_reason: string; p_user: string }
         Returns: Json
@@ -8200,9 +8432,102 @@ export type Database = {
         }[]
       }
       admin_database_size: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_error_triage: {
+        Args: {
+          p_group: string
+          p_note: string
+          p_priority: string
+          p_reason: string
+          p_status: string
+        }
+        Returns: undefined
+      }
+      admin_errors: {
+        Args: { p_limit?: number; p_search?: string; p_status?: string }
+        Returns: {
+          first_seen: string
+          function_name: string
+          group_key: string
+          kind: string
+          last_seen: string
+          message: string
+          note: string
+          occurrences: number
+          page: string
+          priority: string
+          seen_again: boolean
+          source: string
+          status: string
+          triaged_at: string
+          variants: number
+        }[]
+      }
+      admin_expired_request_screenshots: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          screenshot_path: string
+        }[]
+      }
       admin_export_user: {
         Args: { p_reason: string; p_user: string }
         Returns: Json
+      }
+      admin_feature_request_events: {
+        Args: { p_request: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          status: string
+        }[]
+      }
+      admin_feature_request_hide: {
+        Args: { p_hidden: boolean; p_reason: string; p_request: string }
+        Returns: undefined
+      }
+      admin_feature_request_merge: {
+        Args: { p_from: string; p_into: string; p_reason: string }
+        Returns: number
+      }
+      admin_feature_request_reply: {
+        Args: {
+          p_body: string
+          p_internal: boolean
+          p_reason: string
+          p_request: string
+        }
+        Returns: string
+      }
+      admin_feature_request_status: {
+        Args: {
+          p_reason: string
+          p_reply: string
+          p_request: string
+          p_status: string
+        }
+        Returns: number
+      }
+      admin_feature_requests: {
+        Args: { p_limit?: number; p_search?: string; p_status?: string }
+        Returns: {
+          author_email: string
+          category: string
+          created_at: string
+          description: string
+          hidden: boolean
+          household_name: string
+          id: string
+          is_public: boolean
+          merged_into: string
+          merged_into_title: string
+          screenshot_path: string
+          status: string
+          title: string
+          updated_at: string
+          votes: number
+        }[]
       }
       admin_feature_use: {
         Args: { p_days?: number }
@@ -8211,6 +8536,16 @@ export type Database = {
           households: number
           label: string
           records: number
+        }[]
+      }
+      admin_feature_use_weekly: {
+        Args: { p_weeks?: number }
+        Returns: {
+          feature: string
+          households: number
+          label: string
+          records: number
+          week_start: string
         }[]
       }
       admin_google_disconnect: {
@@ -8271,20 +8606,29 @@ export type Database = {
           name: string
         }[]
       }
-      admin_households: {
-        Args: { p_archived?: boolean; p_search?: string }
+      admin_household_search: {
+        Args: {
+          p_archived?: boolean
+          p_limit?: number
+          p_offset?: number
+          p_search: string
+        }
         Returns: {
           archived_at: string
-          chores: number
           created_at: string
           host_email: string
           host_name: string
           id: string
           members: number
           name: string
-          pets: number
-          recipes: number
-          shopping: number
+        }[]
+      }
+      admin_household_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          grp: string
+          households: number
+          label: string
         }[]
       }
       admin_invitations: {
@@ -8446,6 +8790,15 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_retention: {
+        Args: { p_weeks?: number }
+        Returns: {
+          active: number
+          cohort_week: string
+          households: number
+          week_offset: number
+        }[]
+      }
       admin_review_price: {
         Args: {
           decision_input: string
@@ -8461,6 +8814,14 @@ export type Database = {
         Returns: string
       }
       admin_schedule_preview: { Args: { p_household: string }; Returns: Json }
+      admin_screen_views: {
+        Args: { p_days?: number }
+        Returns: {
+          days_seen: number
+          screen: string
+          views: number
+        }[]
+      }
       admin_send_support_digest: {
         Args: { p_bell?: boolean; p_email?: boolean; p_reason: string }
         Returns: Json
@@ -8537,6 +8898,14 @@ export type Database = {
           updated_at: string
         }[]
       }
+      admin_table_sizes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          estimated_rows: number
+          table_name: string
+          total_bytes: number
+        }[]
+      }
       admin_user_timeline: {
         Args: { p_user: string }
         Returns: {
@@ -8555,6 +8924,26 @@ export type Database = {
           display_name: string
           email: string
           households: Json
+          last_sign_in_at: string
+          user_id: string
+        }[]
+      }
+      admin_users_page: {
+        Args: {
+          p_before?: string
+          p_limit?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: {
+          confirmed: boolean
+          created_at: string
+          disabled: boolean
+          display_name: string
+          email: string
+          household_count: number
+          households: Json
+          last_active: string
           last_sign_in_at: string
           user_id: string
         }[]
@@ -8603,6 +8992,10 @@ export type Database = {
       can_edit_recipe: { Args: { rid: string }; Returns: boolean }
       can_manage_person: { Args: { pid: string }; Returns: boolean }
       can_read_conversation: { Args: { cid: string }; Returns: boolean }
+      can_read_feature_request: {
+        Args: { p_request: string }
+        Returns: boolean
+      }
       can_remove_offer: {
         Args: { added_by: string; hid: string }
         Returns: boolean
@@ -8832,6 +9225,10 @@ export type Database = {
         Args: { need_phone: boolean; v: Json }
         Returns: boolean
       }
+      error_group_key: {
+        Args: { p_kind: string; p_message: string; p_source: string }
+        Returns: string
+      }
       estimate_shopping_price: {
         Args: {
           hid: string
@@ -8843,6 +9240,29 @@ export type Database = {
       }
       export_my_data: { Args: Record<PropertyKey, never>; Returns: Json }
       export_my_data_base: { Args: Record<PropertyKey, never>; Returns: Json }
+      feature_activity_rows: {
+        Args: { p_since: string }
+        Returns: {
+          created_at: string
+          feature: string
+          household_id: string
+          label: string
+        }[]
+      }
+      feature_request_status_label: {
+        Args: { p_status: string }
+        Returns: string
+      }
+      feature_request_thread: {
+        Args: { p_request: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          status: string
+        }[]
+      }
       find_person_by_handle: {
         Args: { code: string }
         Returns: {
@@ -9062,6 +9482,24 @@ export type Database = {
         }[]
       }
       my_email_notices: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_feature_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category: string
+          created_at: string
+          description: string
+          has_screenshot: boolean
+          household_name: string
+          id: string
+          is_public: boolean
+          merged_into_title: string
+          mine: boolean
+          status: string
+          title: string
+          updated_at: string
+          votes: number
+        }[]
+      }
       my_issue_replies: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -9106,6 +9544,10 @@ export type Database = {
       notify_chore_done: {
         Args: { doer: string; hid: string; what: string }
         Returns: undefined
+      }
+      notify_feature_request_voters: {
+        Args: { p_body: string; p_request: string; p_title: string }
+        Returns: number
       }
       notify_garden: {
         Args: {
@@ -9275,6 +9717,23 @@ export type Database = {
         Args: { purchase_input: string; reason_input: string }
         Returns: undefined
       }
+      public_feature_requests: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_sort?: string
+          p_status?: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          my_notify: boolean
+          my_vote: boolean
+          status: string
+          title: string
+          votes: number
+        }[]
+      }
       purchase_trends: {
         Args: { days_input?: number; hid: string }
         Returns: {
@@ -9335,6 +9794,7 @@ export type Database = {
         }
         Returns: string
       }
+      record_screen_view: { Args: { p_screen: string }; Returns: undefined }
       refresh_budget_groceries: {
         Args: { hid: string; month_input: string; tz_input: string }
         Returns: undefined
@@ -9942,6 +10402,16 @@ export type Database = {
           unit: string
         }[]
       }
+      similar_feature_requests: {
+        Args: { p_text: string }
+        Returns: {
+          id: string
+          my_vote: boolean
+          status: string
+          title: string
+          votes: number
+        }[]
+      }
       stock_pantry_from_scan: {
         Args: {
           amount_input: number
@@ -9962,6 +10432,17 @@ export type Database = {
         }[]
       }
       store_usage_run: { Args: { weeks_back?: number }; Returns: number }
+      submit_feature_request: {
+        Args: {
+          p_category?: string
+          p_description: string
+          p_household: string
+          p_public?: boolean
+          p_screenshot_path?: string
+          p_title: string
+        }
+        Returns: string
+      }
       support_digest_secret: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -10033,6 +10514,10 @@ export type Database = {
       update_role: {
         Args: { perms: string[]; role_id_input: string; role_name: string }
         Returns: undefined
+      }
+      vote_feature_request: {
+        Args: { p_notify?: boolean; p_request: string; p_vote: boolean }
+        Returns: number
       }
       watched_items: {
         Args: { household_id_input: string }

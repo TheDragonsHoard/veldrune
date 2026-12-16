@@ -184,7 +184,7 @@ CLAUDE.md for the rules.
 
 Run `npm run probe` and, if it names a service (an `error`/`detail` pair), check
 that service from this PC and from the function — they can disagree, as Nominatim
-does. The store list's behaviour is documented in CLAUDE.md and
+does. The store list's behaviour is documented in docs/PROJECT.md and
 `docs/data-sources.md`: Zippopotam names the place, no Overpass instance is
 asked since Dec 11, 2026, so a place never looked up answers
 `reason: 'no_source'` at once, and one kept is served with the day it was looked

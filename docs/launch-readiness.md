@@ -6,6 +6,11 @@ tests, audit, build, Deno check, 117 pages × three widths with axe, smoke,
 432 security checks, signed-in probe, 147 migrations applied). What remains is
 external account setup, production configuration and owner decisions.
 
+See also: `docs/launch-day-runbook.md` (these items in order, with commands and
+checks), `docs/flipp-shutdown.md` (the Flipp retirement plan) and
+`docs/google-verification-answers.md` (home page text, scope justification and
+demo video script).
+
 ## 1. Licensing and legal decisions (owner)
 
 - [x] **Review Privacy and Terms** (`/privacy`, `/terms`): reviewed Dec 15, 2026;
@@ -16,14 +21,15 @@ external account setup, production configuration and owner decisions.
       Confirm `VITE_CONTACT_EMAIL` is set in Vercel and `.env.local` before launch.
 - [ ] **TheMealDB**: the free key `1` is development/education only ("you cannot
       publish apps to an appstore unless you are a paid subscriber"). Buy the
-      one-off supporter key, set `VITE_THEMEALDB_KEY` in Vercel (the library
-      falls back to `1`), and flip the `themealdb` row in `data_sources` to
-      approved by migration. Otherwise launch without the recipe library.
+      one-off supporter key, set `VITE_THEMEALDB_KEY` in Vercel, and flip the
+      `themealdb` row in `data_sources` to approved by migration. Otherwise
+      leave the key unset: a production build without it hides the recipe
+      library automatically (or set `VITE_RECIPE_LIBRARY=off` to be explicit).
 - [ ] **Flipp**: the current read and storage conflict with its EULA
       (`caching_max_days = 0`). The FlyerKit enquiry was sent Dec 11, 2026, with
       a follow-up due about Dec 25. Before launch: get FlyerKit/licence terms
       (`docs/flyerkit-application.md`), or stop the Flipp read and destroy the
-      stored rows (`docs/flipp-flyers.md`).
+      stored rows (`docs/flipp-shutdown.md`).
 - [ ] **Kroger**: its price side stays off until Kroger agrees in writing
       (`KROGER_PRICE_TERMS=allowed`, `source_decisions_phase87f`). Deals launch
       on flyers, Open Prices and the household's own prices; Our stores uses the
@@ -102,8 +108,10 @@ Launching under 100 users needs nothing more. For wider launch
 - [ ] **Vault and pg_cron** entries exist on the hosted project (migrations
       create them); confirm scheduled jobs are running.
 - [ ] **Backups**: weekly `npm run backup` currently runs from this PC's Task
-      Scheduler. Keep it or move it to a machine that stays on; the restore
-      procedure is apply migrations then insert rows.
+      Scheduler. It now copies the stored photos and attachments into
+      `veldrune-YYYY-MM-DD-files` beside the row backup (use `--no-files` to
+      skip). Keep it or move it to a machine that stays on; the restore
+      procedure is apply migrations, insert rows, then upload the files back.
 
 ## 5. Repository and CI
 

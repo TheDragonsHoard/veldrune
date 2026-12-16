@@ -51,7 +51,7 @@ serves the whole app at http://localhost:5199 on sample data, with no sign-in. C
 | `npm run lint` | ESLint; kept at zero problems |
 | `npm run test:security` | The row-level security tests against the linked Supabase project (`supabase/tests/security_rules.sql`); every change they make is undone |
 | `npm run errors` | Veldrune's error log: what broke in people's browsers (`-- --days 30`, `-- --stack`) |
-| `npm run backup` | A copy of every row in the database, saved to `OneDriveVeldrune backups` (see Backups) |
+| `npm run backup` | A copy of every row in the database plus the stored files, saved to `OneDrive\Veldrune backups` (see Backups) |
 | `npm run check:pages` | Every page at phone, tablet and desktop width in a real browser: content shows, no errors, no sideways scroll, an axe-core accessibility scan in light and dark mode, and a count of database requests. `-- --build` checks the production build, `-- --only=Meds,Rewards` checks just those pages, `-- --shots` saves screenshots. First time: `npx playwright install chromium` |
 
 CI runs the type check, lint, tests, audit, build and `deno check` on the Edge Functions on every push and pull request: `.forgejo/workflows/checks.yml` on Codeberg (whose hosted runners cap jobs at 10 minutes, so the browser checks stay local), and `.github/workflows/checks.yml` on GitHub, which also runs the page checks and smoke test.
@@ -95,11 +95,11 @@ Row-level security is the real permission check; the app only hides or shows con
 npx supabase functions deploy <name>
 ```
 
-`delete-account` deletes the signed-in person's account (Account page). `google-calendar-callback`, `send-push`, `find-deals` and `garden-check` are deployed with `--no-verify-jwt`; each checks its own secret header or the caller's sign-in instead. The secrets each function needs are listed by name in CLAUDE.md. They're set with `npx supabase secrets set` and never written into the repo.
+`delete-account` deletes the signed-in person's account (Account page). `google-calendar-callback`, `send-push`, `find-deals` and `garden-check` are deployed with `--no-verify-jwt`; each checks its own secret header or the caller's sign-in instead. The secrets each function needs are listed by name in docs/PROJECT.md. They're set with `npx supabase secrets set` and never written into the repo.
 
 ## Backups
 
-`npm run backup` reads every table through the Supabase CLI (read-only; no Docker needed) and saves one `veldrune-YYYY-MM-DD.json.gz` file, keeping the latest 8. Windows Task Scheduler runs it every Sunday as "Veldrune weekly backup" (`tools/backup.cmd`, logging to `%LOCALAPPDATA%Veldruneackup.log`). To set it up on another PC:
+`npm run backup` reads every table through the Supabase CLI (read-only; no Docker needed) and saves one `veldrune-YYYY-MM-DD.json.gz` file, keeping the latest 8. It also copies the stored files (photos and attachments in Supabase Storage) into `veldrune-YYYY-MM-DD-files/` beside that file; pass `--no-files` to skip the copy. If Storage cannot be read, the row backup is still saved and the failure is printed. Windows Task Scheduler runs it every Sunday as "Veldrune weekly backup" (`tools/backup.cmd`, logging to `%LOCALAPPDATA%Veldruneackup.log`). To set it up on another PC:
 
 ```powershell
 $action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "<repo>	oolsackup.cmd"'
@@ -107,7 +107,7 @@ $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 10am
 Register-ScheduledTask -TaskName 'Veldrune weekly backup' -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
 ```
 
-A backup holds rows, not the schema (that's `supabase/migrations/`) or the photos (Supabase Storage). To restore, apply the migrations to a fresh project, then insert the rows.
+A backup holds rows and the copied stored files, not the schema (that's `supabase/migrations/`). To restore, apply the migrations to a fresh project, insert the rows, then upload each file back into its bucket.
 
 ## Deploying
 

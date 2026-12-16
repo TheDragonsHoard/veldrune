@@ -4,6 +4,7 @@
     npm run backup                       # into OneDrive\Veldrune backups (or ~\Veldrune backups)
     npm run backup -- --to "D:\Backups"  # somewhere else
     npm run backup -- --keep 12          # keep the latest 12 (default 8)
+    npm run backup -- --no-files         # rows only, skip copying stored files
 
   Windows Task Scheduler runs it every Sunday (see README, Backups). It reads
   through the Supabase CLI, which must be logged in and linked, in read-only
@@ -11,10 +12,13 @@
 
   Each backup is one file, veldrune-YYYY-MM-DD.json.gz: every table in the
   public schema, the sign-in accounts (id, email and dates only; never
-  passwords or tokens) and the list of stored files (names and sizes; the
-  photos themselves stay in Supabase Storage). The schema is in
-  supabase/migrations, so a restore is: apply the migrations to a fresh
-  project, then insert these rows.
+  passwords or tokens) and the list of stored files (names and sizes). The
+  stored files themselves (recipe, plant and message photos, and flyer photos)
+  are copied, when the CLI can reach Storage, into veldrune-YYYY-MM-DD-files/
+  beside the file. If the copy fails, the database backup is still kept and the
+  failure is printed. The schema is in supabase/migrations, so a restore is:
+  apply the migrations to a fresh project, then insert these rows and upload
+  the files back to their buckets.
 */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync, existsSync } from 'node:fs';
@@ -32,6 +36,7 @@ const option = (name) => {
 const oneDrive = process.env.OneDrive;
 const dest = option('--to') ?? path.join(oneDrive && existsSync(oneDrive) ? oneDrive : homedir(), 'Veldrune backups');
 const keep = Math.max(1, Number(option('--keep') ?? 8));
+const copyFiles = !args.includes('--no-files');
 
 // The CLI reads each query from a file; the temp folder's path has no spaces, which the shell would split
 const work = mkdtempSync(path.join(tmpdir(), 'veldrune-backup-'));
@@ -78,10 +83,11 @@ const tables = query(
 
 const backup = {
     taken_at: new Date().toISOString(),
-    note: 'Rows of every public table, plus sign-in accounts (no secrets) and the stored file list. The schema is in supabase/migrations.',
+    note: 'Rows of every public table, plus sign-in accounts (no secrets), the stored file list and (when copied) the stored files beside this file. The schema is in supabase/migrations.',
     tables: {},
     auth_users: [],
     storage_objects: [],
+    storage_files_copied: false,
 };
 
 // A few tables a query, so no single answer gets too large
@@ -106,6 +112,39 @@ mkdirSync(dest, { recursive: true });
 const now = new Date();
 const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`; // this PC's date
 const file = path.join(dest, `veldrune-${day}.json.gz`);
+
+// Copy the stored files beside the row backup. The CLI's storage command is
+// experimental, and a Storage failure must not lose the database backup.
+if (copyFiles) {
+    const buckets = [...new Set(backup.storage_objects.map((o) => o.bucket_id))].sort();
+    if (buckets.length) {
+        const filesDir = path.join(dest, `veldrune-${day}-files`);
+        mkdirSync(filesDir, { recursive: true });
+        let copied = 0;
+        for (const bucket of buckets) {
+            const run = spawnSync(
+                'npx',
+                ['supabase', 'storage', 'cp', '-r', `ss:///${bucket}`, '.', '--remote', '--experimental'],
+                { cwd: filesDir, encoding: 'utf8', shell: process.platform === 'win32' },
+            );
+            if (run.status === 0) {
+                copied += 1;
+            } else {
+                const said = `${run.stdout ?? ''}\n${run.stderr ?? ''}`.trim().split('\n').slice(-3).join(' ');
+                console.warn(`  Could not copy stored files in ${bucket}${said ? `: ${said}` : ''}`);
+            }
+        }
+        backup.storage_files_copied = copied === buckets.length;
+        console.log(
+            backup.storage_files_copied
+                ? `Copied stored files for ${copied} bucket${copied === 1 ? '' : 's'} into ${path.basename(filesDir)}`
+                : `Copied stored files for ${copied} of ${buckets.length} buckets; the row backup is complete.`,
+        );
+    } else {
+        backup.storage_files_copied = true;
+    }
+}
+
 writeFileSync(file, gzipSync(JSON.stringify(backup)));
 
 const rowCount = Object.values(backup.tables).reduce((sum, rows) => sum + rows.length, 0);
@@ -114,7 +153,7 @@ console.log(
         `${backup.storage_objects.length} stored files listed (${Math.round(statSync(file).size / 1024)} KB).`,
 );
 
-// Keep the latest few
+// Keep the latest few, and remove the file folders that go with older ones
 const old = readdirSync(dest)
     .filter((f) => /^veldrune-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(f))
     .sort()
@@ -122,3 +161,15 @@ const old = readdirSync(dest)
     .slice(keep);
 for (const f of old) rmSync(path.join(dest, f));
 if (old.length) console.log(`Removed ${old.length} older backup(s); keeping the latest ${keep}.`);
+const keptDays = new Set(
+    readdirSync(dest)
+        .filter((f) => /^veldrune-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(f))
+        .map((f) => f.slice(0, f.indexOf('.json.gz'))),
+);
+for (const f of readdirSync(dest)) {
+    const match = /^(veldrune-\d{4}-\d{2}-\d{2})-files$/.exec(f);
+    if (match && !keptDays.has(match[1])) {
+        rmSync(path.join(dest, f), { recursive: true, force: true });
+        console.log(`Removed old stored-file copy ${f}.`);
+    }
+}

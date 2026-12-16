@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders, json } from '../_shared/http.ts';
 import { signState } from '../_shared/state.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
+import { googleRedirectUri } from '../_shared/googleRedirect.ts';
 
 serve('google-calendar-connect', async (req) => {
     if (req.method === 'OPTIONS') {
@@ -58,7 +59,7 @@ serve('google-calendar-connect', async (req) => {
 
         const params = new URLSearchParams({
             client_id: Deno.env.get('GOOGLE_CLIENT_ID')!,
-            redirect_uri: `${Deno.env.get('SUPABASE_URL')}/functions/v1/google-calendar-callback`,
+            redirect_uri: googleRedirectUri(Deno.env.get('SUPABASE_URL')!, Deno.env.get('GOOGLE_REDIRECT_URI')),
             response_type: 'code',
             scope: 'openid email https://www.googleapis.com/auth/calendar.events',
             access_type: 'offline',

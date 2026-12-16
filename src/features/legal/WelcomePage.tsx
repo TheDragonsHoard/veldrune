@@ -135,6 +135,23 @@ export function WelcomePage() {
                     </ul>
                 </section>
 
+                <section className="welcome-section" aria-labelledby="welcome-google">
+                    <h2 id="welcome-google">Google Calendar, when you want it.</h2>
+                    <p>
+                        Connecting Google Calendar is optional. A household Host can connect one calendar so events sync
+                        both ways: household events from Veldrune are added to Google Calendar, and events from Google
+                        appear in Veldrune, with edits and deletions brought back. Veldrune asks only for the{' '}
+                        <code>calendar.events</code> scope. The Google refresh token is kept on the server, never in the
+                        browser, and calendar data is used only for your household&rsquo;s calendar — never sold, never used
+                        for ads, and never shared with others. A Host can disconnect at any time from the Calendar tab.
+                        Read the{' '}
+                        <Link className="link" to="/privacy">
+                            Privacy page
+                        </Link>{' '}
+                        for what Google data Veldrune keeps.
+                    </p>
+                </section>
+
                 <section className="welcome-section" aria-labelledby="welcome-free">
                     <h2 id="welcome-free">Free to use, and free of ads.</h2>
                     <p>

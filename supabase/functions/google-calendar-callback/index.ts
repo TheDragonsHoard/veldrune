@@ -2,6 +2,7 @@ import { serve } from '../_shared/serve.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { verifyState } from '../_shared/state.ts';
 import { takeRateLimit } from '../_shared/rateLimit.ts';
+import { googleRedirectUri } from '../_shared/googleRedirect.ts';
 
 type AdminClient = SupabaseClient;
 type Outcome = 'connected' | 'error' | 'denied';
@@ -72,7 +73,7 @@ serve('google-calendar-callback', async (req) => {
             return redirectToApp('error');
         }
 
-        const redirectUri = `${Deno.env.get('SUPABASE_URL')}/functions/v1/google-calendar-callback`;
+        const redirectUri = googleRedirectUri(Deno.env.get('SUPABASE_URL')!, Deno.env.get('GOOGLE_REDIRECT_URI'));
 
         // Exchange the one-time code for tokens
         const tokenRes = await fetch('https://oauth2.googleapis.com/token', {

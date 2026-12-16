@@ -83,10 +83,13 @@ already issued is best treated as suspect rather than assumed safe.
       (`…supabase.co/functions/v1/google-calendar-callback`). Verification wants
       it on the owned domain, and the way to get there without a paid Supabase
       custom domain is a **Vercel rewrite** to the callback function. Record the
-      final URI before touching the console.
+      final URI before touching the console. The connect and callback functions
+      now read the optional `GOOGLE_REDIRECT_URI` secret when it is set, so the
+      move needs that secret, the rewrite and a redeploy of those two functions;
+      without the secret they keep using the Supabase callback.
 - [ ] Confirm the only sensitive scope is `calendar.events`, and that
       `google-calendar-pull` still deletes only what Google reports as deleted
-      (see the calendar notes in CLAUDE.md) — reviewers ask what the app does
+      (see the calendar notes in docs/PROJECT.md) — reviewers ask what the app does
       with user data and expect the answer to match the code. `calendar.events`
       is a **sensitive** scope, not a **restricted** one: verification asks for
       a justification, but no CASA security assessment is needed, so nothing has

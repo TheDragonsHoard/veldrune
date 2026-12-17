@@ -4,6 +4,8 @@ A household command center for families, roommates and multigenerational homes: 
 
 It runs in the browser and installs to a phone's home screen, works offline for reading and shopping ticks, and sends phone notifications.
 
+Live at **[veldruneapp.com](https://www.veldruneapp.com)**. Designed, built and tested by [Philip R. McDavid-Hodder](https://thedragonshoard.dev). [Read the case study.](https://thedragonshoard.dev/work/veldrune/)
+
 ## Built with
 
 | Part | What |
@@ -99,10 +101,10 @@ npx supabase functions deploy <name>
 
 ## Backups
 
-`npm run backup` reads every table through the Supabase CLI (read-only; no Docker needed) and saves one `veldrune-YYYY-MM-DD.json.gz` file, keeping the latest 8. It also copies the stored files (photos and attachments in Supabase Storage) into `veldrune-YYYY-MM-DD-files/` beside that file; pass `--no-files` to skip the copy. If Storage cannot be read, the row backup is still saved and the failure is printed. Windows Task Scheduler runs it every Sunday as "Veldrune weekly backup" (`tools/backup.cmd`, logging to `%LOCALAPPDATA%Veldruneackup.log`). To set it up on another PC:
+`npm run backup` reads every table through the Supabase CLI (read-only; no Docker needed) and saves one `veldrune-YYYY-MM-DD.json.gz` file, keeping the latest 8. It also copies the stored files (photos and attachments in Supabase Storage) into `veldrune-YYYY-MM-DD-files/` beside that file; pass `--no-files` to skip the copy. If Storage cannot be read, the row backup is still saved and the failure is printed. Windows Task Scheduler runs it every Sunday as "Veldrune weekly backup" (`tools/backup.cmd`, logging to `%LOCALAPPDATA%\Veldrune\backup.log`). To set it up on another PC:
 
 ```powershell
-$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "<repo>	oolsackup.cmd"'
+$action = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c "<repo>\tools\backup.cmd"'
 $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 10am
 Register-ScheduledTask -TaskName 'Veldrune weekly backup' -Action $action -Trigger $trigger -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable)
 ```
